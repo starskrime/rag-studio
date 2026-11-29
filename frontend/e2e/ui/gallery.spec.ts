@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("renders all 7 statuses with distinct icon and text", async ({ page }) => {
-  const badges = page.locator('[data-slot="badge"][data-status]');
+  const badges = page.getByTestId("status-badges").locator('[data-slot="badge"][data-status]');
   await expect(badges).toHaveCount(7);
 
   const icons = new Set<string>();
@@ -19,7 +19,7 @@ test("renders all 7 statuses with distinct icon and text", async ({ page }) => {
   expect(icons.size).toBe(7);
   expect(texts.size).toBe(7);
 
-  const skipped = page.locator('[data-status="skipped"]');
+  const skipped = page.getByTestId("status-badges").locator('[data-status="skipped"]');
   await expect(skipped).not.toHaveClass(/error|destructive/);
 });
 
@@ -29,4 +29,88 @@ test("ErrorState shows message, correlation id and Retry only", async ({ page })
   await expect(error).toContainText("req_8f3a2c91");
   await expect(error.getByRole("button")).toHaveText(["Retry"]);
   await expect(error).not.toContainText(/\bat .*\(|Traceback|stack/i);
+});
+
+// Protects AC 10 (layout and interaction components). All fixtures are labelled not live.
+function onlyOn(project: string) {
+  test.skip(test.info().project.name !== project, `${project} layout only`);
+}
+
+test("SplitPane shows a separator at 1440", async ({ page }) => {
+  onlyOn("desktop");
+  const pane = page.getByTestId("split-pane");
+  await expect(pane.getByRole("separator")).toBeVisible();
+  await expect(pane.getByRole("tab")).toHaveCount(0);
+  await expect(pane.getByText("Left pane content")).toBeVisible();
+  await expect(pane.getByText("Right pane content")).toBeVisible();
+});
+
+test("SplitPane shows tabs at 1024", async ({ page }) => {
+  onlyOn("tablet");
+  const pane = page.getByTestId("split-pane");
+  await expect(pane.getByRole("tab")).toHaveText(["Source", "Preview"]);
+  await expect(pane.getByRole("separator")).toHaveCount(0);
+  await expect(pane.getByText("Left pane content")).toBeVisible();
+  await expect(pane.getByText("Right pane content")).toHaveCount(0);
+  await pane.getByRole("tab", { name: "Preview" }).click();
+  await expect(pane.getByText("Right pane content")).toBeVisible();
+});
+
+test("SplitPane stacks at 390", async ({ page }) => {
+  onlyOn("mobile");
+  const pane = page.getByTestId("split-pane");
+  await expect(pane.getByRole("separator")).toHaveCount(0);
+  await expect(pane.getByRole("tab")).toHaveCount(0);
+  const left = await pane.getByText("Left pane content").boundingBox();
+  const right = await pane.getByText("Right pane content").boundingBox();
+  expect(right!.y).toBeGreaterThan(left!.y + left!.height - 1);
+});
+
+test("StageTimeline scrolls inside its box at 390 without widening the page", async ({ page }) => {
+  onlyOn("mobile");
+  const timeline = page.locator('[data-slot="stage-timeline"]');
+  const box = await timeline.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+  expect(box.scroll).toBeGreaterThan(box.client);
+  const doc = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(doc).toBeLessThanOrEqual(0);
+});
+
+test("StageTimeline select fires onSelect once per click", async ({ page }) => {
+  const timeline = page.locator('[data-slot="stage-timeline"]');
+  await timeline.getByRole("button", { name: /Chunk/ }).click();
+  await expect(page.getByTestId("timeline-selected")).toHaveText("chunk:1");
+  await timeline.getByRole("button", { name: /Embed/ }).click();
+  await expect(page.getByTestId("timeline-selected")).toHaveText("embed:2");
+});
+
+test("ConfirmDialog runs onConfirm once on a double click and restores focus to the trigger", async ({ page }) => {
+  const trigger = page.getByRole("button", { name: "Delete fixture" });
+  await trigger.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm delete" }).dblclick();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByTestId("confirm-count")).toHaveText("1");
+  await expect(trigger).toBeFocused();
+});
+
+test("ConfirmDialog stays open and shows the error when onConfirm rejects", async ({ page }) => {
+  await page.getByRole("button", { name: "Delete failing fixture" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(dialog).toContainText("Fixture delete failed");
+  await expect(dialog.getByRole("button", { name: "Confirm delete" })).toBeEnabled();
+});
+
+test("JsonViewer renders markup-like strings as text", async ({ page }) => {
+  const viewer = page.getByTestId("json-viewer");
+  await expect(viewer).toContainText("<img src=x onerror=alert(1)>");
+  await expect(viewer.locator("img")).toHaveCount(0);
+});
+
+test("JsonViewer collapses and expands a node", async ({ page }) => {
+  const viewer = page.getByTestId("json-viewer");
+  await expect(viewer).toContainText("deep-value");
+  await viewer.getByRole("button", { name: /nested/ }).click();
+  await expect(viewer).not.toContainText("deep-value");
+  await viewer.getByRole("button", { name: /nested/ }).click();
+  await expect(viewer).toContainText("deep-value");
 });
