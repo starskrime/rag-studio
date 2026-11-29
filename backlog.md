@@ -4,7 +4,7 @@ Board: RUNNING
 
 ## Doing
 
-- **T02 Application shell and design system** (asked 2026-11-29) — user: "Implement the application layout, sidebar navigation, dark theme, typography, spacing, reusable UI components, responsive layout, and shared loading, empty, processing, and error states. Use the supplied SVG mockups and visual design specification. Do not create a generic dashboard that ignores the provided design references.". Size: project. Phase: spec. Scratchpad: `docs/superpowers/scratchpads/t02-application-shell-and-design-system.md`. Ticket: `docs/tickets/T02-app-shell-design-system.md`. Depends on: T01.
+- **T02 Application shell and design system** (asked 2026-11-29) — user: "Implement the application layout, sidebar navigation, dark theme, typography, spacing, reusable UI components, responsive layout, and shared loading, empty, processing, and error states. Use the supplied SVG mockups and visual design specification. Do not create a generic dashboard that ignores the provided design references.". Size: project. Phase: build. Spec: `docs/superpowers/specs/2026-11-29-t02-app-shell-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t02-app-shell.md`. Branch: feat/t02-application-shell-and-design-system. Scratchpad: `docs/superpowers/scratchpads/t02-application-shell-and-design-system.md`. Ticket: `docs/tickets/T02-app-shell-design-system.md`. Depends on: T01.
 
 ## Ready for review
 
