@@ -24,6 +24,7 @@ The ticket order on the board is the dependency order. A ticket never builds wha
 - Use meaningful type hints.
 - Implement reliability where necessary without overengineering.
 - Make every important implementation decision understandable during a technical interview.
+- **Clean-code showcase (owner, binding):** no method sprawl (a helper used once stays inline), no duplicated logic (search for and reuse an existing function before writing one), no patches or workarounds (fix root causes; no band-aid try/except, flags or special cases). Reviews treat these as Important findings.
 - Simplicity must not compromise correctness, maintainability, security or reliability.
 
 ## Global frontend engineering rules
