@@ -4,6 +4,8 @@ Board: RUNNING
 
 ## Doing
 
+- **here is a git : https://github.com/starskrime/rag-studio.git for this** (asked 2026-11-29) — user: "here is a git : https://github.com/starskrime/rag-studio.git for this project". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/here-is-a-git-https-github-com-starskrime-rag-studio-git-for-this.md`.
+
 ## Ready for review
 
 ## QA
@@ -11,7 +13,6 @@ Board: RUNNING
 
 ## Backlog
 
-- **here is a git : https://github.com/starskrime/rag-studio.git for this** (asked 2026-11-29) — user: "here is a git : https://github.com/starskrime/rag-studio.git for this project". Size: ?. Phase: intake.
 - **T02 Application shell and design system** (asked 2026-11-29) — user: "Implement the application layout, sidebar navigation, dark theme, typography, spacing, reusable UI components, responsive layout, and shared loading, empty, processing, and error states. Use the supplied SVG mockups and visual design specification. Do not create a generic dashboard that ignores the provided design references.". Size: ?. Phase: intake. Ticket: `docs/tickets/T02-app-shell-design-system.md`. Depends on: T01.
 - **T03 SQLite persistence and knowledge bases** (asked 2026-11-29) — user: "Implement SQLite persistence, migrations, database models, and knowledge base lifecycle management. Support creating, editing, listing, and deleting knowledge bases through the UI. Establish persistence for documents, original chunks, prompts, versions, configuration snapshots, conversations, pipeline executions, indexes, and evaluation records as required. Implement appropriate transaction handling, referential integrity, and concurrency safeguards.". Size: ?. Phase: intake. Ticket: `docs/tickets/T03-sqlite-knowledge-bases.md`. Depends on: T01, T02.
 - **T04 Document upload and source management** (asked 2026-11-29) — user: "Implement PDF upload, file validation, checksum calculation, duplicate detection, document metadata, original file storage, and document preview. Support document lifecycle management through the UI. Add the Transformer research paper as a reproducible example document.". Size: ?. Phase: intake. Ticket: `docs/tickets/T04-document-upload-sources.md`. Depends on: T03.
