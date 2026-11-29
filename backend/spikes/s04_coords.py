@@ -33,6 +33,12 @@ def pt_rect(el, w: float, h: float) -> pymupdf.Rect:
     )
 
 
+def bounding_rect(mask: np.ndarray) -> pymupdf.Rect:
+    """Bounding Rect of the True pixels of a mask (where something is displayed)."""
+    ys, xs = np.where(mask)
+    return pymupdf.Rect(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+
+
 def words_union(page, region=None) -> pymupdf.Rect:
     """Union of the word boxes of a page, optionally only the words whose centre lies inside region."""
     boxes = [pymupdf.Rect(w[:4]) for w in page.get_text("words")]
@@ -68,6 +74,7 @@ images = {
     p: [e for e in elements if e.category == "Image" and e.metadata.page_number == p]
     for p in (3, 4)
 }
+tables = [e for e in elements if e.category == "Table"]
 formula = next(
     e for e in elements if e.category == "Formula" and e.metadata.page_number == 4
 )
@@ -75,6 +82,7 @@ crop_specs = {  # name -> (page number, elements whose boxes are united)
     "fig1-transformer-architecture.png": (3, images[3][:1]),
     "fig2-attention.png": (4, images[4]),
     "eq1-attention.png": (4, [formula]),
+    "table1.png": (tables[0].metadata.page_number, tables[:1]),
 }
 crops = {}
 for name, (pno, els) in crop_specs.items():
@@ -137,14 +145,10 @@ with tempfile.TemporaryDirectory() as tmp:
         rgb = np.frombuffer(shot.samples, dtype=np.uint8).reshape(
             shot.height, shot.width, shot.n
         )[..., :3]
-        ys, xs = np.where((rgb[..., 0] > 200) & (rgb[..., 1] < 60) & (rgb[..., 2] < 60))
-        red = pymupdf.Rect(
-            xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-        )  # where the square is displayed
-        ys, xs = np.where((rgb < 120).all(axis=2))
-        ink = pymupdf.Rect(
-            xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-        )  # where the text is displayed
+        red = bounding_rect(
+            (rgb[..., 0] > 200) & (rgb[..., 1] < 60) & (rgb[..., 2] < 60)
+        )
+        ink = bounding_rect((rgb < 120).all(axis=2))
         crop = page.get_pixmap(clip=red, dpi=72)
         clip = np.frombuffer(crop.samples, dtype=np.uint8).reshape(-1, crop.n)[:, :3]
         # CropBox-relative, unrotated square -> displayed

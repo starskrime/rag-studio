@@ -36,9 +36,8 @@ def chunk_by_element_count(
         raise ValueError(f"overlap must be in [0, n), got {overlap} with n={n}")
     groups: list[list[Element]] = []
     window: list[Element] = []
-    fresh = (
-        0  # elements in the window that are not overlap copied from the previous group
-    )
+    # Elements in the window that are not overlap copied from the previous group.
+    fresh = 0
     for el in elements:
         if isinstance(el, ATOMIC):
             if fresh:

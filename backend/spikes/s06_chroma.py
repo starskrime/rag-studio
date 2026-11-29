@@ -210,9 +210,8 @@ def langchain_checks() -> dict:
     # Cosine: the two knobs of the pinned langchain-chroma.
     emb = CountingEmbeddings()
     store = lc_store("s06_lc", emb)
-    lc_store(
-        "s06_lc_legacy", emb, collection_metadata={"hnsw:space": "cosine"}
-    )  # creates the collection
+    # Creates the collection.
+    lc_store("s06_lc_legacy", emb, collection_metadata={"hnsw:space": "cosine"})
     out["collection_configuration_readback"] = client.get_collection(
         "s06_lc"
     ).configuration

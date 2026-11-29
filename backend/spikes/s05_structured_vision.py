@@ -27,9 +27,8 @@ if not os.environ.get("OPENAI_API_KEY") or not MODEL or not CROP.exists():
 class FigureSummary(BaseModel):
     title: str
     panel_count: int
-    text_in_image: (
-        str | None
-    )  # optional field: strict mode must express it as a nullable required one
+    # Optional field: strict mode must express it as a nullable required one.
+    text_in_image: str | None
 
 
 message = HumanMessage(

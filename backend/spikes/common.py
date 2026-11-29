@@ -28,12 +28,6 @@ def paper_path() -> Path:
     return PAPER
 
 
-def _rss_mib(who: int) -> float:
-    # ru_maxrss is KiB on Linux and bytes on macOS.
-    peak = resource.getrusage(who).ru_maxrss
-    return round(peak / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
-
-
 @contextmanager
 def measure():
     """Yields a dict filled on exit: wall seconds and peak RSS (MiB) of this process."""
@@ -43,7 +37,11 @@ def measure():
         yield out
     finally:
         out["wall_s"] = round(time.perf_counter() - start, 2)
-        out["peak_rss_mib"] = _rss_mib(resource.RUSAGE_SELF)
+        # ru_maxrss is KiB on Linux and bytes on macOS.
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        out["peak_rss_mib"] = round(
+            peak / (1024 * 1024 if sys.platform == "darwin" else 1024), 1
+        )
 
 
 def machine_line() -> dict:

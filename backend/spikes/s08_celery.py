@@ -33,16 +33,14 @@ def record_run(key: str) -> None:
     r.rpush(f"{key}:done", os.getpid())
 
 
-@celery_app.task(
-    name="s08.requeued"
-)  # inherits acks_late and reject_on_worker_lost from the product config
+# Inherits acks_late and reject_on_worker_lost from the product config.
+@celery_app.task(name="s08.requeued")
 def requeued(key: str) -> None:
     record_run(key)
 
 
-@celery_app.task(
-    name="s08.lost", reject_on_worker_lost=False
-)  # control: acks_late alone
+# Control: acks_late alone.
+@celery_app.task(name="s08.lost", reject_on_worker_lost=False)
 def lost(key: str) -> None:
     record_run(key)
 

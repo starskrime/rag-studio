@@ -15,18 +15,14 @@ from pathlib import Path
 from common import measure, write_result
 
 BUSY_MS = (5000, 30000)
-BEGINS = (
-    "BEGIN IMMEDIATE",
-    "BEGIN",
-)  # BEGIN = deferred: reads first, then upgrades to a write
+# BEGIN is deferred: it reads first, then upgrades to a write.
+BEGINS = ("BEGIN IMMEDIATE", "BEGIN")
 WRITERS = (2, 4, 8)
 # (rows per transaction, seconds the write lock is held after the inserts, transactions per writer)
-SHORT = (1, 0.0, 300)  # an API request: one row
-LONG = (
-    100,
-    1.0,
-    3,
-)  # a worker stage: a batch while it does other work inside the transaction
+# An API request: one row.
+SHORT = (1, 0.0, 300)
+# A worker stage: a batch while it does other work inside the transaction.
+LONG = (100, 1.0, 3)
 
 
 def writer(db, busy_ms, begin, spec, barrier, results):
@@ -39,9 +35,8 @@ def writer(db, busy_ms, begin, spec, barrier, results):
         start = time.perf_counter()
         try:
             con.execute(begin)
-            con.execute(
-                "SELECT count(*) FROM t"
-            ).fetchone()  # read first, as an ORM session does
+            # Read first, as an ORM session does.
+            con.execute("SELECT count(*) FROM t").fetchone()
             con.executemany("INSERT INTO t(v) VALUES (?)", [("x" * 100,)] * rows)
             time.sleep(hold_s)
             con.execute("COMMIT")
@@ -119,9 +114,8 @@ if __name__ == "__main__":  # spawned writers re-import this module
                     **run_cell(directory, busy_ms, begin, [spec] * n),
                 }
             )
-    for busy_ms, begin in itertools.product(
-        BUSY_MS, BEGINS
-    ):  # one worker holding the lock, three API writers
+    # One worker holding the lock, three API writers.
+    for busy_ms, begin in itertools.product(BUSY_MS, BEGINS):
         cells.append(
             {
                 "kind": "mixed",

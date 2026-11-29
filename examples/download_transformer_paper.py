@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
 
     actual = sha256_of(part)
     print(f"sha256:  {actual}")
-    if part.stat().st_size == 0 or actual != expected:
+    if actual != expected:
         part.unlink()
         args.out.unlink(missing_ok=True)
         print(f"checksum mismatch (expected {expected}); file deleted", file=sys.stderr)
