@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlsplit
 from functools import lru_cache
 from typing import Literal
 
@@ -39,12 +40,13 @@ def get_settings() -> Settings:
 
 def log_startup_summary(settings: Settings) -> None:
     """Log the config without the API key (only whether one is set)."""
+    redis = urlsplit(settings.redis_url)  # host only: the URL may hold a password
     log.info(
-        "config app_env=%s storage_root=%s redis_url=%s chroma=%s:%s cors=%s "
+        "config app_env=%s storage_root=%s redis=%s chroma=%s:%s cors=%s "
         "openai_key_set=%s fake_ai=%s",
         settings.app_env,
         settings.storage_root,
-        settings.redis_url,
+        f"{redis.hostname}:{redis.port}",
         settings.chroma_host,
         settings.chroma_port,
         settings.cors_origins,

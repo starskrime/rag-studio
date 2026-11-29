@@ -19,10 +19,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="openRag", lifespan=lifespan)
-install_error_handling(app)
+cors_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+install_error_handling(app, cors_origins)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    allow_origins=cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Correlation-ID"],

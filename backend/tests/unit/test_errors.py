@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 import pytest
@@ -5,6 +6,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from app.logging import correlation_id_var
 from app.main import app
 
 router = APIRouter(prefix="/api/v1/_t")
@@ -99,3 +101,31 @@ def test_hostile_correlation_id_is_replaced(hostile):
 
     r = client.get("/api/v1/nope")
     assert uuid.UUID(r.headers["X-Correlation-ID"]).version == 4
+
+
+def test_unhandled_error_log_carries_the_response_correlation_id():
+    """The 500 log line is tagged with the same id the client received."""
+    seen = []
+
+    class Capture(logging.Handler):
+        def emit(self, record):
+            if record.getMessage() == "unhandled error":
+                seen.append(correlation_id_var.get())
+
+    handler = Capture()
+    logging.getLogger().addHandler(handler)
+    try:
+        r = client.get("/api/v1/_t/boom")
+    finally:
+        logging.getLogger().removeHandler(handler)
+    assert seen == [r.headers["X-Correlation-ID"]]
+
+
+def test_500_envelope_carries_cors_headers_for_allowed_origin_only():
+    """500s bypass CORSMiddleware, so the handler adds CORS for allowed origins."""
+    r = client.get("/api/v1/_t/boom", headers={"Origin": "http://localhost:3000"})
+    assert r.status_code == 500
+    assert r.headers["Access-Control-Allow-Origin"] == "http://localhost:3000"
+
+    r = client.get("/api/v1/_t/boom", headers={"Origin": "http://evil.example"})
+    assert "Access-Control-Allow-Origin" not in r.headers

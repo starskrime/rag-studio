@@ -36,6 +36,7 @@ def test_unreachable_dependencies_answer_in_bounded_time(make_client):
     assert body["status"] == "degraded"
     assert body["checks"]["redis"]["ok"] is False
     assert body["checks"]["chroma"]["ok"] is False
+    assert body["checks"]["worker"]["ok"] is False
 
 
 def test_health_needs_no_dependencies(make_client):

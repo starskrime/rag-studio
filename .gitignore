@@ -11,8 +11,9 @@ graphify-out/
 
 .env
 *.pdf
-examples/data/
-data/
+!/backend/tests/fixtures/**/*.pdf
+/examples/data/
+/data/
 node_modules
 .venv
 __pycache__

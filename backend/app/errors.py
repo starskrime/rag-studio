@@ -58,12 +58,13 @@ def _respond(
     code: str,
     message: str,
     details: object | None = None,
+    headers: dict[str, str] | None = None,
 ):
     cid = request.state.correlation_id
     return JSONResponse(
         error_body(code, message, cid, details),
         status_code=status,
-        headers={"X-Correlation-ID": cid},
+        headers={"X-Correlation-ID": cid, **(headers or {})},
     )
 
 
@@ -78,7 +79,7 @@ def _validation_details(exc: RequestValidationError) -> list[dict]:
     ]
 
 
-def install_error_handling(app: FastAPI) -> None:
+def install_error_handling(app: FastAPI, cors_origins: list[str] = ()) -> None:
     @app.middleware("http")
     async def correlation_middleware(request: Request, call_next):
         # Client ids are only trusted when they are short and plain (log injection).
@@ -115,5 +116,21 @@ def install_error_handling(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
-        log.error("unhandled error", exc_info=exc)
-        return _respond(request, 500, "internal_error", "Internal server error")
+        # This handler runs outside the correlation middleware (and outside
+        # CORSMiddleware), so restore the id for the log line and add CORS by hand.
+        token = correlation_id_var.set(request.state.correlation_id)
+        try:
+            log.error("unhandled error", exc_info=exc)
+        finally:
+            correlation_id_var.reset(token)
+        origin = request.headers.get("Origin")
+        cors = {}
+        if origin and origin in cors_origins:
+            cors = {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Expose-Headers": "X-Correlation-ID",
+                "Vary": "Origin",
+            }
+        return _respond(
+            request, 500, "internal_error", "Internal server error", headers=cors
+        )

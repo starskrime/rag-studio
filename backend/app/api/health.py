@@ -41,7 +41,10 @@ def check_redis(url: str) -> Check:
 
 def check_chroma(host: str, port: int) -> Check:
     # The raw client has no connect timeout, so probe the socket first.
-    socket.create_connection((host, port), timeout=1).close()
+    try:
+        socket.create_connection((host, port), timeout=1).close()
+    except TimeoutError:
+        return Check(ok=False, detail="connect timed out after 1s")
     chromadb.HttpClient(host=host, port=port).heartbeat()
     return Check(ok=True)
 
@@ -53,8 +56,11 @@ def check_storage(root: str) -> Check:
     return Check(ok=True)
 
 
-def check_worker() -> Check:
-    if not celery_app.control.ping(timeout=1.0):
+def check_worker(redis_url: str) -> Check:
+    with celery_app.connection_for_read(redis_url, connect_timeout=1) as conn:
+        conn.ensure_connection(max_retries=1, timeout=2)
+        replies = celery_app.control.ping(timeout=1.0, connection=conn)
+    if not replies:
         return Check(ok=False, detail="no worker replied to ping")
     return Check(ok=True)
 
@@ -64,7 +70,7 @@ async def _run(name: str, fn, *args) -> Check:
     try:
         return await asyncio.wait_for(asyncio.to_thread(fn, *args), CHECK_TIMEOUT)
     except TimeoutError:
-        return Check(ok=False, detail=f"timed out after {CHECK_TIMEOUT:g}s")
+        return Check(ok=False, detail=f"check exceeded the {CHECK_TIMEOUT:g}s cap")
     except Exception as exc:  # noqa: BLE001 - one failure must not hide the others
         log.warning("ready check %s failed: %s", name, exc)
         return Check(ok=False, detail=f"{type(exc).__name__}: {exc}"[:200])
@@ -82,7 +88,7 @@ async def ready(settings: Annotated[Settings, Depends(get_settings)]):
         _run("redis", check_redis, settings.redis_url),
         _run("chroma", check_chroma, settings.chroma_host, settings.chroma_port),
         _run("storage", check_storage, settings.storage_root),
-        _run("worker", check_worker),
+        _run("worker", check_worker, settings.redis_url),
     )
     body = ReadyResponse(
         status="ok" if all(r.ok for r in results) else "degraded",
