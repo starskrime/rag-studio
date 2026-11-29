@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -6,7 +7,6 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     StringConstraints,
-    field_validator,
     model_validator,
 )
 from sqlalchemy import func, select
@@ -52,12 +52,6 @@ class KnowledgeBaseOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    @field_validator("created_at", "updated_at")
-    @classmethod
-    def _as_utc(cls, value: datetime) -> datetime:
-        # SQLite hands back naive datetimes; they were stored as UTC.
-        return value.replace(tzinfo=UTC) if value.tzinfo is None else value
-
 
 class KnowledgeBasePage(BaseModel):
     items: list[KnowledgeBaseOut]
@@ -73,17 +67,19 @@ def get_kb_or_404(session: Session, kb_id: str) -> KnowledgeBase:
     return kb
 
 
-def _name_taken() -> ApiError:
-    return ApiError(
-        "knowledge_base_name_taken",
-        "A knowledge base with this name already exists",
-        409,
-    )
-
-
-def _is_name_conflict(exc: IntegrityError) -> bool:
-    # SQLite reports the violated column, not the constraint name.
-    return "knowledge_bases.name_key" in str(exc.orig)
+def _save(fn: Callable[[Session], KnowledgeBaseOut]) -> KnowledgeBaseOut:
+    """write_with_retry, answering a name collision with 409."""
+    try:
+        return write_with_retry(fn)
+    except IntegrityError as exc:
+        # SQLite reports the violated column, not the constraint name.
+        if "knowledge_bases.name_key" not in str(exc.orig):
+            raise
+        raise ApiError(
+            "knowledge_base_name_taken",
+            "A knowledge base with this name already exists",
+            409,
+        ) from exc
 
 
 @router.get("")
@@ -91,7 +87,7 @@ def list_knowledge_bases(
     session: Annotated[Session, Depends(get_session)],
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-    q: str = "",
+    q: Annotated[str, Query(max_length=80)] = "",
 ) -> KnowledgeBasePage:
     query = select(KnowledgeBase)
     if q:
@@ -129,12 +125,7 @@ def create_knowledge_base(body: KnowledgeBaseIn) -> KnowledgeBaseOut:
         session.flush()
         return KnowledgeBaseOut.model_validate(kb)
 
-    try:
-        return write_with_retry(insert)
-    except IntegrityError as exc:
-        if _is_name_conflict(exc):
-            raise _name_taken() from exc
-        raise
+    return _save(insert)
 
 
 @router.get("/{kb_id}")
@@ -158,12 +149,7 @@ def update_knowledge_base(kb_id: str, body: KnowledgeBasePatch) -> KnowledgeBase
         session.flush()
         return KnowledgeBaseOut.model_validate(kb)
 
-    try:
-        return write_with_retry(apply)
-    except IntegrityError as exc:
-        if _is_name_conflict(exc):
-            raise _name_taken() from exc
-        raise
+    return _save(apply)
 
 
 @router.delete("/{kb_id}", status_code=204)

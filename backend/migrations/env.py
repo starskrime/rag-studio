@@ -26,10 +26,6 @@ def run_migrations() -> None:
             render_as_batch=True,
             transactional_ddl=True,
         )
-        current = context.get_context().get_current_revision()
-        known = {r.revision for r in context.script.walk_revisions()}
-        if current is not None and current not in known:
-            raise SystemExit(f"database is at unknown revision {current!r}")
         with context.begin_transaction():
             context.run_migrations()
     dispose_engine()

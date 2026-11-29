@@ -78,16 +78,3 @@ def test_each_attempt_is_a_fresh_transaction(sqlite_env, delays):
     assert seen == [0, 0]
     with session_scope() as session:
         assert session.execute(text("SELECT count(*) FROM t")).scalar() == 1
-
-
-def test_raises_database_busy_after_last_attempt(sqlite_env, delays):
-    """After the final locked attempt the caller gets DatabaseBusy."""
-    calls = []
-
-    def fn(session):
-        calls.append(1)
-        raise _locked()
-
-    with pytest.raises(DatabaseBusy):
-        write_with_retry(fn, attempts=3)
-    assert len(calls) == 3

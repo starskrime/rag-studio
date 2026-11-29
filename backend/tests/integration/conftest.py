@@ -18,8 +18,11 @@ def pytest_collection_modifyitems(items):
 
 
 @pytest.fixture
-def make_client(tmp_path):
-    """Build a TestClient whose settings point at the env services, with overrides."""
+def make_client(tmp_path, sqlite_env):
+    """Build a TestClient whose settings point at the env services, with overrides.
+
+    `sqlite_env` points the app engine at the same tmp_path/app.db that /ready probes.
+    """
     base = {
         "redis_url": os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
         "chroma_host": os.environ.get("CHROMA_HOST", "localhost"),

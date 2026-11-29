@@ -1,3 +1,4 @@
+import sqlite3
 import time
 
 
@@ -66,3 +67,16 @@ def test_ready_flags_unmigrated_file(make_client, tmp_path):
     r = make_client().get("/api/v1/ready")
     assert r.status_code == 503
     assert "!= head" in r.json()["checks"]["sqlite"]["detail"]
+
+
+def test_ready_probe_does_not_convert_a_non_wal_file(make_client, alembic, tmp_path):
+    """A migrated file left in rollback-journal mode fails /ready and stays that way."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    with sqlite3.connect(db) as conn:
+        conn.execute("PRAGMA journal_mode=DELETE")
+    for _ in range(2):
+        r = make_client().get("/api/v1/ready")
+        assert r.json()["checks"]["sqlite"]["detail"] == "journal_mode delete"
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "delete"

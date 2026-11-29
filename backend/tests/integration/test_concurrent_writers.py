@@ -1,14 +1,20 @@
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import httpx
 import pytest
 
 URL = "/api/v1/knowledge-bases"
+BACKEND = Path(__file__).resolve().parents[2]
 WRITER = Path(__file__).with_name("_writer.py")
+N = 150
 FAST_FAIL = {"SQLITE_BUSY_TIMEOUT_MS": "200", "DB_WRITE_RETRIES": "2"}
 
 
@@ -21,14 +27,13 @@ def fast_fail(monkeypatch):
 
 def _writer(db_path, *args):
     """Start the writer script; it prints `ready`, then waits for a line on stdin."""
-    backend = Path(__file__).resolve().parents[2]
     proc = subprocess.Popen(
         [sys.executable, str(WRITER), str(db_path), *args],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        env={**os.environ, "PYTHONPATH": str(backend)},
+        env={**os.environ, "PYTHONPATH": str(BACKEND)},
     )
     assert proc.stdout.readline().strip() == "ready"
     return proc
@@ -40,16 +45,54 @@ def _hold_lock(db_path) -> sqlite3.Connection:
     return conn
 
 
-def test_two_processes_200_inserts_each_lose_nothing(kb_client, sqlite_env):
-    """AC11: two real processes insert 200 rows each; all 400 land, no lock errors."""
-    procs = [_writer(sqlite_env, "insert", prefix, "200") for prefix in ("a", "b")]
-    for proc in procs:
-        proc.stdin.write("go\n")
-        proc.stdin.flush()
-    results = [proc.communicate(timeout=120) for proc in procs]
-    assert [proc.returncode for proc in procs] == [0, 0]
-    assert all("database is locked" not in stderr for _, stderr in results)
-    assert kb_client.get(URL, params={"limit": 1}).json()["total"] == 400
+def test_api_and_worker_processes_write_concurrently_without_loss(sqlite_env, alembic):
+    """AC11: a running API takes concurrent POSTs while a worker-like process writes."""
+    assert alembic(sqlite_env, "upgrade", "head").returncode == 0
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    base = f"http://127.0.0.1:{port}/api/v1"
+    api = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)],
+        cwd=BACKEND,
+        env={**os.environ, "SQLITE_PATH": str(sqlite_env)},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        for _ in range(100):
+            try:
+                if httpx.get(f"{base}/health").status_code == 200:
+                    break
+            except httpx.TransportError:
+                time.sleep(0.1)
+        worker = _writer(sqlite_env, "insert", "worker", str(N))
+        worker.stdin.write("go\n")
+        worker.stdin.flush()
+
+        def post(i: int) -> int:
+            return httpx.post(
+                f"{base}/knowledge-bases", json={"name": f"api-{i}"}, timeout=60
+            ).status_code
+
+        api_start = time.time()
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            statuses = list(pool.map(post, range(N)))
+        api_end = time.time()
+        out, err = worker.communicate(timeout=120)
+        total = httpx.get(f"{base}/knowledge-bases", params={"limit": 1}).json()[
+            "total"
+        ]
+    finally:
+        api.terminate()
+        api.wait(timeout=10)
+    worker_start, worker_end = map(float, out.split()[-2:])
+    assert worker.returncode == 0, err
+    assert statuses == [201] * N
+    assert total == 2 * N
+    assert max(api_start, worker_start) < min(
+        api_end, worker_end
+    )  # the writes overlapped
 
 
 def test_held_lock_gives_503_with_retry_after_then_succeeds_after_release(
