@@ -15,6 +15,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM base AS worker
+# Stops `uv run` in `compose exec` from re-syncing the environment.
+ENV UV_NO_SYNC=1
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        poppler-utils tesseract-ocr libmagic1 libgl1 libglib2.0-0 \

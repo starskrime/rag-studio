@@ -92,9 +92,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Free disk space
+        # The worker image is ~8GB; remove toolchains this job never uses.
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - run: cp .env.example .env
       - run: docker compose up -d --build --wait --wait-timeout 600
       - run: curl -fsS localhost:8000/api/v1/ready
+      - run: curl -fsS localhost:3000/ -o /dev/null
       - run: docker compose ps
       - name: Compose logs
         if: failure()

@@ -2,6 +2,7 @@ name: openrag
 
 x-app-env: &app-env
   APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
   RAG_TEST_STAGES: ${RAG_TEST_STAGES:-false}
   RAG_FAKE_AI: ${RAG_FAKE_AI:-false}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
