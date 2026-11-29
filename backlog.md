@@ -6,10 +6,9 @@ Board: RUNNING
 
 ## Ready for review
 
-- ~~**T03 SQLite persistence and knowledge bases**~~ (asked 2026-11-29) — user: "Implement SQLite persistence, migrations, database models, and knowledge base lifecycle management. Support creating, editing, listing, and deleting knowledge bases through the UI. Establish persistence for documents, original chunks, prompts, versions, configuration snapshots, conversations, pipeline executions, indexes, and evaluation records as required. Implement appropriate transaction handling, referential integrity, and concurrency safeguards.". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-11-29-t03-sqlite-knowledge-bases-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t03-sqlite-knowledge-bases.md`. Branch: feat/t03-sqlite-persistence-and-knowledge-bases. Scratchpad: `docs/superpowers/scratchpads/t03-sqlite-persistence-and-knowledge-bases.md`. Ticket: `docs/tickets/T03-sqlite-knowledge-bases.md`. Depends on: T01, T02.
-
 ## QA
 
+- ~~**T03 SQLite persistence and knowledge bases**~~ (asked 2026-11-29) — user: "Implement SQLite persistence, migrations, database models, and knowledge base lifecycle management. Support creating, editing, listing, and deleting knowledge bases through the UI. Establish persistence for documents, original chunks, prompts, versions, configuration snapshots, conversations, pipeline executions, indexes, and evaluation records as required. Implement appropriate transaction handling, referential integrity, and concurrency safeguards.". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-11-29-t03-sqlite-knowledge-bases-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t03-sqlite-knowledge-bases.md`. Branch: feat/t03-sqlite-persistence-and-knowledge-bases. Scratchpad: `docs/superpowers/scratchpads/t03-sqlite-persistence-and-knowledge-bases.md`. Ticket: `docs/tickets/T03-sqlite-knowledge-bases.md`. Depends on: T01, T02.
 
 ## Backlog
 
