@@ -13,7 +13,7 @@ feat/t02-application-shell-and-design-system
 664539322090575e6a21381549e69e2552961eb7
 
 ## Step
-7 Review (final whole-branch review)
+7 Review done → QA
 
 ## Steps
 none
@@ -25,7 +25,7 @@ none
 none
 
 ## Next action
-Dispatch final_review (opus) on the whole branch.
+Rebase, run the full suite on the tip, verification, ship.
 
 ## Decisions
 - my call: fg-muted lifted #8193a8→#8b9db1 for WCAG AA on raised (spec §19 requires verified AA).
@@ -34,7 +34,8 @@ Dispatch final_review (opus) on the whole branch.
 - my call: Size project — why: theme tokens, shell, ~10 shared components, responsive breakpoints, API client and Playwright setup.
 
 ## Open findings
-none
+- Naming: page <title> is 'OpenRAG' while the SVG brand is 'RAG Studio'; no product name in the mobile top bar (T20 branding pass).
+- Two 'Primary' nav landmarks while the Sheet is open (minor a11y; revisit in T19).
 
 ## Tests
 none
@@ -63,3 +64,5 @@ Task 6: complete 0b4ed25 (e2e ui 64 pass/35 skipped across 3 viewports)
 Task 7: complete a2cdbcc (proxy measured build-fixed → keep narrowed rewrites + API_URL build arg; SSE through standalone unbuffered with compress:false; playwright on standalone server; decisions.md T02 section)
 Task 8: complete 6645393 (e2e 70 pass/35 skipped incl 3 stack specs; curl :3000 checks)
 ALL TASKS COMPLETE — head 6645393
+Final review (opus): ready with fixes; 0 Critical, 7 Important, 12 Minor; AC16 unmet (CI no vitest). Rebased → 8093a35
+Fix round: 48e5c51 2b25248 65ddde2 (all 7 Important + AC16 fixed; lead spot-checked: npm test in CI, aria-current on timeline, no eslint-disable/ts-ignore/any/!important). Skipped minors: duplicate Primary landmark with Sheet open; title OpenRAG vs RAG Studio naming → open finding.
