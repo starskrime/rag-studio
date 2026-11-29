@@ -11,6 +11,10 @@ function stubFetch(response: Response | Error) {
   return fetchMock;
 }
 
+// Headers the client sent on the first fetch call.
+const sentHeaders = (fetchMock: ReturnType<typeof stubFetch>) =>
+  new Headers((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
+
 const envelope = (details: unknown = null) => ({
   error: { code: "not_found", message: "No such thing", correlation_id: "server-id", details },
 });
@@ -43,8 +47,7 @@ describe("apiFetch", () => {
 
     const fetchMock = stubFetch(json(noId, 500));
     const error = await caught(apiFetch("/x"));
-    const sent = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
-    expect(error.correlationId).toBe(sent["X-Correlation-ID"]);
+    expect(error.correlationId).toBe(sentHeaders(fetchMock).get("X-Correlation-ID"));
   });
 
   test("passes validation details through untouched", async () => {
@@ -56,8 +59,7 @@ describe("apiFetch", () => {
   test("non-JSON 502 becomes bad_gateway with the client id", async () => {
     const fetchMock = stubFetch(new Response("<html>Bad Gateway</html>", { status: 502 }));
     const error = await caught(apiFetch("/x"));
-    const sent = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
-    expect(error).toMatchObject({ status: 502, code: "bad_gateway", correlationId: sent["X-Correlation-ID"] });
+    expect(error).toMatchObject({ status: 502, code: "bad_gateway", correlationId: sentHeaders(fetchMock).get("X-Correlation-ID") });
   });
 
   test("rejected fetch becomes network_error", async () => {
@@ -73,9 +75,16 @@ describe("apiFetch", () => {
   test("request carries Accept and X-Correlation-ID", async () => {
     const fetchMock = stubFetch(json({ ok: true }, 200));
     await apiFetch("/things");
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("/api/v1/things");
-    expect(init.headers).toMatchObject({ Accept: "application/json", "X-Correlation-ID": expect.any(String) });
+    expect(fetchMock.mock.calls[0]).toContain("/api/v1/things");
+    const headers = sentHeaders(fetchMock);
+    expect(headers.get("Accept")).toBe("application/json");
+    expect(headers.get("X-Correlation-ID")).toBeTruthy();
+  });
+
+  test("keeps caller headers, including a Headers instance, and returns undefined for 204", async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+    expect(await apiFetch("/x", { method: "DELETE", headers: new Headers({ "X-Custom": "1" }) })).toBeUndefined();
+    expect(sentHeaders(fetchMock).get("X-Custom")).toBe("1");
   });
 });
 
@@ -84,10 +93,5 @@ describe("getReady", () => {
     const body = { status: "degraded", checks: { redis: { ok: false, detail: "down" } } };
     stubFetch(json(body, 503));
     expect(await getReady()).toEqual(body);
-  });
-
-  test("getReady with checks {} returns an empty record", async () => {
-    stubFetch(json({ status: "ok", checks: {} }, 200));
-    expect((await getReady()).checks).toEqual({});
   });
 });

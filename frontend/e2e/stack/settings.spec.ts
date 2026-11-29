@@ -1,6 +1,6 @@
 // Purpose: integration tests against the real compose stack on :3000; no mocks; serial; each test restores any container it stops.
 import { expect, test } from "@playwright/test";
-import { composeStart, composeStop } from "./compose";
+import { compose } from "./compose";
 
 test.describe.configure({ mode: "serial" });
 
@@ -8,15 +8,20 @@ let stopped: string | null = null;
 
 const stop = (service: string) => {
   stopped = service;
-  composeStop(service);
+  compose("stop", service);
 };
 
 test.afterEach(() => {
-  if (stopped) composeStart(stopped);
+  if (stopped) compose("start", stopped);
   stopped = null;
 });
 
 test("loads real readiness with one row per check and an overall status matching the HTTP status", async ({ page }) => {
+  // Hold the real response for a moment so the loading state is observable without racing it.
+  await page.route("**/api/v1/ready", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
   const readyResponse = page.waitForResponse((r) => r.url().endsWith("/api/v1/ready"));
   await page.goto("/settings");
   await expect(page.getByRole("main").locator('[aria-busy="true"]')).toBeVisible();
@@ -26,7 +31,11 @@ test("loads real readiness with one row per check and an overall status matching
   const rows = page.getByRole("list", { name: "Readiness checks" }).getByRole("listitem");
   await expect(rows).toHaveCount(Object.keys(body.checks).length);
   const label = response.status() === 200 ? "OK" : "Degraded";
-  await expect(page.getByRole("main").getByText(label, { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId("overall-status")).toContainText(label);
+});
+
+test("the dev gallery is not served when ENABLE_DEV_GALLERY is off", async ({ request }) => {
+  expect((await request.get("/dev/components")).status()).toBe(404);
 });
 
 test("stopping chroma shows a failed chroma row and Degraded within 15s, announces it, and recovers without reload", async ({ page }) => {
@@ -37,10 +46,10 @@ test("stopping chroma shows a failed chroma row and Degraded within 15s, announc
   stop("chroma");
   const chromaRow = page.getByRole("listitem").filter({ hasText: "chroma" });
   await expect(chromaRow.locator('[data-status="failed"]')).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByText("Degraded")).toBeVisible();
+  await expect(page.getByTestId("overall-status")).toContainText("Degraded");
   await expect(main.getByRole("status")).toContainText("Failing checks: chroma");
 
-  composeStart("chroma");
+  compose("start", "chroma");
   stopped = null;
   await expect(chromaRow.locator('[data-status="completed"]')).toBeVisible({ timeout: 60_000 });
   await expect(main.getByRole("status")).toHaveText("All checks passing");
@@ -52,7 +61,7 @@ test("stopping api shows ErrorState with a correlation id and Retry recovers aft
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toContainText("Correlation ID");
 
-  composeStart("api");
+  compose("start", "api");
   stopped = null;
   await expect(async () => {
     await alert.getByRole("button", { name: "Retry" }).click();

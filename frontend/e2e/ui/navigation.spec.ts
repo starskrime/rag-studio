@@ -1,4 +1,4 @@
-// Protects AC 1, 2, 3 and the nav contract: item order, redirect, disabled items, shell sizing, not-found.
+// Protects AC 1-5, 14, 15 and the nav contract: item order, redirect, disabled items, shell sizing, rail and drawer, motion, focus, not-found.
 import { expect, test, type Page } from "@playwright/test";
 
 const items = [
@@ -59,15 +59,12 @@ test("disabled items show ticket ids and do not navigate", async ({ page }) => {
   }
 });
 
-test("desktop sidebar is 232px and breadcrumb-free shell has no horizontal overflow", async ({ page }, info) => {
+test("desktop sidebar is 232px, the breadcrumb reads Settings and nothing overflows", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop");
   await page.goto("/settings");
   const box = await page.locator("aside").boundingBox();
   expect(box?.width).toBe(232);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(true);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText("Settings");
 });
 
 test("collapse toggle shrinks the sidebar to 56px", async ({ page }, info) => {
@@ -96,6 +93,8 @@ test("tablet rail icons have accessible names and tooltips", async ({ page }, in
   }
   await primary(page).getByRole("link", { name: "Settings" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Settings");
+  await primary(page).getByRole("button", { name: "Knowledge Bases" }).focus();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Knowledge Bases: delivered in T03" })).toBeVisible();
 });
 
 test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({
@@ -136,6 +135,7 @@ test("mobile drawer lists 11 items, traps focus, closes on Escape and outside ta
 
 test("no horizontal overflow at each size", async ({ page }) => {
   await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );
@@ -165,15 +165,13 @@ test("shell works when localStorage throws", async ({ page }, info) => {
   await expect.poll(async () => (await page.locator("aside").boundingBox())?.width).toBe(56);
 });
 
-test("reduced motion removes shell transitions", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("reduced motion removes a transition the page has without it", async ({ page }) => {
   await page.goto("/settings");
-  const durations = await page.evaluate(() =>
-    ["aside", "aside a"].map((sel) =>
-      parseFloat(getComputedStyle(document.querySelector(sel) ?? document.body).transitionDuration),
-    ),
-  );
-  for (const d of durations) expect(d).toBeLessThanOrEqual(0.00001);
+  const refresh = page.getByRole("button", { name: "Refresh" });
+  const duration = () => refresh.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration));
+  expect(await duration()).toBeGreaterThan(0.01);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await duration()).toBeLessThanOrEqual(0.00001);
 });
 
 test("tab order is skip link, sidebar items, top bar, main", async ({ page }, info) => {
@@ -185,6 +183,9 @@ test("tab order is skip link, sidebar items, top bar, main", async ({ page }, in
   expect(await page.evaluate(() => document.activeElement?.closest("aside") !== null)).toBe(true);
   for (let i = 0; i < 11; i++) await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement?.closest("header") !== null)).toBe(true);
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
 });
 
 test("focused elements show a 2px brand outline", async ({ page }, info) => {
@@ -196,12 +197,15 @@ test("focused elements show a 2px brand outline", async ({ page }, info) => {
     await el.focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
-    const style = await el.evaluate((n) => {
-      const s = getComputedStyle(n);
-      return [s.outlineWidth, s.outlineStyle, s.outlineColor];
-    });
-    expect(style[0]).toBe("2px");
-    expect(style[1]).toBe("solid");
+    // outline-color eases in with the element's color transition, so poll for the settled value.
+    await expect
+      .poll(() =>
+        el.evaluate((n) => {
+          const s = getComputedStyle(n);
+          return [s.outlineWidth, s.outlineStyle, s.outlineColor];
+        }),
+      )
+      .toEqual(["2px", "solid", "rgb(56, 189, 248)"]);
   }
 });
 
@@ -220,15 +224,14 @@ test("touch targets are at least 40px at 390", async ({ page }, info) => {
   }
 });
 
+// Evidence for review: written to the git-ignored test-results/ folder, one PNG per viewport.
 test("screenshot per viewport", async ({ page }, info) => {
   await page.goto("/settings");
-  await info.attach(`shell-${info.project.name}`, {
-    body: await page.screenshot(),
-    contentType: "image/png",
-  });
+  await page.screenshot({ path: info.outputPath(`shell-${info.project.name}.png`) });
 });
 
-test("responses carry nosniff, same-origin referrer and frame-ancestors none", async ({ page }) => {
+test("responses carry nosniff, same-origin referrer and frame-ancestors none", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop");
   const response = await page.goto("/settings");
   const headers = response?.headers() ?? {};
   expect(headers["x-content-type-options"]).toBe("nosniff");

@@ -48,7 +48,16 @@ describe("contrast guard", () => {
     expect(ratio(token("on-nav-active"), token("nav-active"))).toBeGreaterThanOrEqual(AA);
   });
 
-  test("the guard fails when a token is replaced by a failing value", () => {
+  test("tinted tile pairs meet AA", () => {
+    expect(ratio(token("brand"), token("running-bg")), "brand on running-bg").toBeGreaterThanOrEqual(AA);
+    expect(ratio(token("success"), token("success-bg")), "success on success-bg").toBeGreaterThanOrEqual(AA);
+    expect(ratio(token("canvas"), token("brand")), "canvas on brand").toBeGreaterThanOrEqual(AA);
+    for (const code of ["code-key", "code-string"]) {
+      expect(ratio(token(code), token("canvas")), `${code} on canvas`).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  test("ratio rejects a known failing pair", () => {
     expect(ratio("#334155", token("canvas"))).toBeLessThan(AA);
   });
 });
