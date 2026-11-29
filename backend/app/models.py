@@ -1,8 +1,16 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Dialect, MetaData, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Dialect,
+    ForeignKey,
+    MetaData,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
 
@@ -51,3 +59,71 @@ class KnowledgeBase(Base):
     description: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class Document(Base):
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint("format IN ('pdf', 'docx', 'html', 'txt')", name="format"),
+        CheckConstraint(
+            "status IN ('uploaded', 'processing', 'ready', 'failed')", name="status"
+        ),
+        # Page count exists for PDF only.
+        CheckConstraint(
+            "(format = 'pdf') = (page_count IS NOT NULL)", name="page_count_pdf_only"
+        ),
+        UniqueConstraint(
+            "knowledge_base_id", "checksum", name="uq_documents_kb_checksum"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    knowledge_base_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE")
+    )
+    filename: Mapped[str] = mapped_column(String)
+    format: Mapped[str] = mapped_column(String)
+    checksum: Mapped[str] = mapped_column(String)
+    size_bytes: Mapped[int]
+    page_count: Mapped[int | None]
+    source_uri: Mapped[str | None] = mapped_column(String)
+    file_path: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    active_version_id: Mapped[str | None] = mapped_column(
+        ForeignKey("document_versions.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    versions: Mapped[list["DocumentVersion"]] = relationship(
+        back_populates="document",
+        foreign_keys="DocumentVersion.document_id",
+        passive_deletes=True,
+    )
+    active_version: Mapped["DocumentVersion | None"] = relationship(
+        foreign_keys=active_version_id, post_update=True
+    )
+
+
+class DocumentVersion(Base):
+    __tablename__ = "document_versions"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('uploaded', 'processing', 'ready', 'failed')", name="status"
+        ),
+        UniqueConstraint(
+            "document_id", "version_number", name="uq_document_versions_doc_number"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE")
+    )
+    version_number: Mapped[int]
+    status: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    document: Mapped[Document] = relationship(
+        back_populates="versions", foreign_keys=document_id
+    )

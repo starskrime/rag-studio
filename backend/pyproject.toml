@@ -18,11 +18,13 @@ dependencies = [
     "tiktoken",
     "sqlalchemy>=2.1.9",
     "alembic>=1.20.1",
+    "pymupdf",
 ]
 
 [dependency-groups]
-# The api image syncs without `pdf`; the worker image syncs with it.
-pdf = ["unstructured[pdf]==0.27.38", "pymupdf", "langchain-text-splitters"]
+# The api image syncs without `pdf` (it opens PDFs with pymupdf, a main dependency);
+# the worker image syncs with it.
+pdf = ["unstructured[pdf]==0.27.38", "langchain-text-splitters"]
 dev = ["pytest", "ruff", "httpx"]
 
 [tool.uv]

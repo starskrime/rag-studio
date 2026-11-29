@@ -1889,6 +1889,7 @@ dependencies = [
     { name = "langchain-openai" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "pymupdf" },
     { name = "python-multipart" },
     { name = "redis" },
     { name = "sqlalchemy" },
@@ -1904,7 +1905,6 @@ dev = [
 ]
 pdf = [
     { name = "langchain-text-splitters" },
-    { name = "pymupdf" },
     { name = "unstructured", extra = ["pdf"] },
 ]
 
@@ -1920,6 +1920,7 @@ requires-dist = [
     { name = "langchain-openai" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "pymupdf" },
     { name = "python-multipart" },
     { name = "redis" },
     { name = "sqlalchemy", specifier = ">=2.1.9" },
@@ -1935,7 +1936,6 @@ dev = [
 ]
 pdf = [
     { name = "langchain-text-splitters" },
-    { name = "pymupdf" },
     { name = "unstructured", extras = ["pdf"], specifier = "==0.27.38" },
 ]
 

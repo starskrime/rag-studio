@@ -8,6 +8,7 @@ from app.api.knowledge_bases import router as knowledge_bases_router
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
 from app.logging import configure_logging
+from app.storage import sweep
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -16,6 +17,7 @@ configure_logging(settings.log_level)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log_startup_summary(settings)
+    sweep()
     yield
 
 

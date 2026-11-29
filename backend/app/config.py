@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     sqlite_path: str = "/data/app.db"
     sqlite_busy_timeout_ms: int = 30000
     db_write_retries: int = 5
+    max_upload_mb: int = 50
+    max_pdf_pages: int = 200
     # Test-only switches; refused outside APP_ENV=test.
     rag_fake_ai: bool = False
     rag_test_stages: bool = False
