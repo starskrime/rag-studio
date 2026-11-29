@@ -1,25 +1,24 @@
-// Purpose: protects the selection states, especially that a failed query is "error", never "missing".
+// Purpose: protects the selection states, especially that only a 404 is "missing" and any other failure is "error".
 import { describe, expect, test } from "vitest";
 import { resolveKbStatus } from "@/hooks/use-selected-kb";
-import type { Kb } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 
-const kb: Kb = { id: "a", name: "A", description: null, created_at: "", updated_at: "" };
-const loaded = { isPending: false, isError: false, items: [kb] };
+const failure = (status: number) => new ApiError("x", status, "code", "cid");
 
 describe("resolveKbStatus", () => {
   test("no id is none", () => {
-    expect(resolveKbStatus(null, loaded)).toBe("none");
+    expect(resolveKbStatus(null, { isPending: true, error: null })).toBe("none");
   });
   test("pending query is loading", () => {
-    expect(resolveKbStatus("a", { isPending: true, isError: false, items: undefined })).toBe("loading");
+    expect(resolveKbStatus("a", { isPending: true, error: null })).toBe("loading");
   });
-  test("a stale id with a failed query is error, not missing", () => {
-    expect(resolveKbStatus("a", { isPending: false, isError: true, items: undefined })).toBe("error");
+  test("a 404 is missing", () => {
+    expect(resolveKbStatus("a", { isPending: false, error: failure(404) })).toBe("missing");
   });
-  test("id absent from a loaded list is missing", () => {
-    expect(resolveKbStatus("zzz", loaded)).toBe("missing");
+  test("a server failure is error, not missing", () => {
+    expect(resolveKbStatus("a", { isPending: false, error: failure(500) })).toBe("error");
   });
-  test("id present is found", () => {
-    expect(resolveKbStatus("a", loaded)).toBe("found");
+  test("a loaded knowledge base is found", () => {
+    expect(resolveKbStatus("a", { isPending: false, error: null })).toBe("found");
   });
 });

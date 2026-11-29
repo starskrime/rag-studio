@@ -52,7 +52,6 @@ function KnowledgeBases() {
       Create
     </Button>
   );
-  const onSaved = (verb: string) => (saved: { name: string }) => setAnnouncement(`Knowledge base ${saved.name} ${verb}`);
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,7 +59,7 @@ function KnowledgeBases() {
         trail={[{ label: "Knowledge Bases" }]}
         title="Knowledge Bases"
         subtitle="Create, rename and delete knowledge bases"
-        actions={<KbFormDialog trigger={createButton} onSaved={onSaved("created")} />}
+        actions={<KbFormDialog trigger={createButton} onSaved={(saved) => setAnnouncement(`Knowledge base ${saved.name} created`)} />}
       />
       <StatusAnnouncer message={announcement} />
       <Input
@@ -94,7 +93,7 @@ function KnowledgeBases() {
           <EmptyState
             title="No knowledge bases yet"
             description="Create a knowledge base to start organizing documents."
-            action={<KbFormDialog trigger={createButton} onSaved={onSaved("created")} />}
+            action={<KbFormDialog trigger={createButton} onSaved={(saved) => setAnnouncement(`Knowledge base ${saved.name} created`)} />}
           />
         )
       ) : (
@@ -142,7 +141,7 @@ function KnowledgeBases() {
                         </Button>
                         <KbFormDialog
                           kb={kb}
-                          onSaved={onSaved("renamed")}
+                          onSaved={(saved) => setAnnouncement(`Knowledge base ${saved.name} renamed`)}
                           trigger={
                             <Button variant="outline" size="sm" className="max-md:h-10" aria-label={`Rename ${kb.name}`}>
                               Rename

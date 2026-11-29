@@ -40,7 +40,7 @@ function subscribe(notify: () => void) {
   return () => listeners.delete(notify);
 }
 
-export function AppShell({ children, selector }: { children: ReactNode; selector?: ReactNode }) {
+export function AppShell({ children, selector, notice }: { children: ReactNode; selector?: ReactNode; notice?: ReactNode }) {
   const collapsed = useSyncExternalStore(subscribe, getCollapsed, () => false);
   const [navOpen, setNavOpen] = useState(false);
 
@@ -113,6 +113,7 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
             </Button>
             <div className="ml-auto flex items-center gap-3">{selector}</div>
           </header>
+          {notice}
           <main id="main" tabIndex={-1} className="flex-1 overflow-auto p-6 outline-none">
             {children}
           </main>

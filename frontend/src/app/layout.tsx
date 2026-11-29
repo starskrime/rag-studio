@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
-import { KbSelector } from "@/components/kb-selector";
+import { KbNotFoundNotice, KbSelector } from "@/components/kb-selector";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -19,6 +19,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             selector={
               <Suspense>
                 <KbSelector />
+              </Suspense>
+            }
+            notice={
+              <Suspense>
+                <KbNotFoundNotice />
               </Suspense>
             }
           >

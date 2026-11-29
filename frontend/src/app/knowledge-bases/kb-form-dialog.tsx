@@ -39,6 +39,7 @@ export function KbFormDialog({
     mutationFn: (body) => (kb ? updateKb(kb.id, body) : createKb(body)),
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ["kbs"] });
+      queryClient.setQueryData(["kb", saved.id], saved);
       setOpen(false);
       onSaved(saved);
     },

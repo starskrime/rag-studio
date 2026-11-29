@@ -82,6 +82,8 @@ export function listKbs(params: { q?: string; limit?: number; offset?: number })
   return apiFetch<KbPage>(`/knowledge-bases?${query}`);
 }
 
+export const getKb = (id: string) => apiFetch<Kb>(`/knowledge-bases/${encodeURIComponent(id)}`);
+
 export const createKb = (body: { name: string; description?: string | null }) =>
   apiFetch<Kb>("/knowledge-bases", json("POST", body));
 

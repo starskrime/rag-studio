@@ -1,25 +1,45 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ErrorState } from "@/components/error-state";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SELECTOR_LIMIT, useSelectedKb } from "@/hooks/use-selected-kb";
+import { useSelectedKb } from "@/hooks/use-selected-kb";
+import { listKbs, type ApiError, type KbPage } from "@/lib/api";
 import { hrefWithKb } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+
+const SELECTOR_LIMIT = 200;
 
 const triggerLabels = {
   none: "Select knowledge base",
   loading: "Loading...",
-  error: "Knowledge bases unavailable",
+  error: "Knowledge base unavailable",
   missing: "Knowledge base not found",
   found: "Select knowledge base",
 } as const;
 
+/** Shown under the header whenever `?kb=` names a knowledge base that does not exist. */
+export function KbNotFoundNotice() {
+  const { status } = useSelectedKb();
+  if (status !== "missing") return null;
+  return (
+    <p role="alert" className="border-b border-error/40 bg-card px-6 py-2 text-meta text-error">
+      The knowledge base in the URL was not found.{" "}
+      <Link href={"/knowledge-bases"} className="text-brand underline">
+        Manage knowledge bases
+      </Link>{" "}
+      to pick another.
+    </p>
+  );
+}
+
 export function KbSelector() {
-  const { kb, kbId, list, status, select } = useSelectedKb();
+  const { kb, kbId, status, select } = useSelectedKb();
+  const list = useQuery<KbPage, ApiError>({ queryKey: ["kbs", "selector"], queryFn: () => listKbs({ limit: SELECTOR_LIMIT }) });
   const [open, setOpen] = useState(false);
   const items = list.data?.items ?? [];
 
@@ -37,11 +57,6 @@ export function KbSelector() {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        {status === "missing" && (
-          <p role="alert" className="text-meta text-error">
-            The knowledge base in the URL was not found. Pick another or manage them below.
-          </p>
-        )}
         {list.error ? (
           <ErrorState error={list.error} onRetry={() => list.refetch()} />
         ) : (
@@ -64,7 +79,7 @@ export function KbSelector() {
                 </button>
               </li>
             ))}
-            {status !== "loading" && items.length === 0 && <li className="px-2 py-1 text-fg-muted">No knowledge bases yet</li>}
+            {!list.isPending && items.length === 0 && <li className="px-2 py-1 text-fg-muted">No knowledge bases yet</li>}
           </ul>
         )}
         {(list.data?.total ?? 0) > SELECTOR_LIMIT && (

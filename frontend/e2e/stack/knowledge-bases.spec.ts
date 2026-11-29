@@ -107,9 +107,9 @@ test("a stale kb id shows the not-found banner with a link and picks nothing", a
   await page.goto(`/knowledge-bases?kb=${notFoundId}`);
   const selector = page.getByRole("button", { name: "Knowledge base", exact: true });
   await expect(selector).toContainText("Knowledge base not found");
-  await selector.click();
-  await expect(page.getByRole("alert").filter({ hasText: "was not found" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Manage knowledge bases" })).toBeVisible();
+  const notice = page.getByRole("alert").filter({ hasText: "was not found" });
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole("link", { name: "Manage knowledge bases" })).toBeVisible();
   await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("kb")).toBe(notFoundId);
 });
