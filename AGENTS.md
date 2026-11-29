@@ -20,6 +20,7 @@ cd backend && uv sync --frozen               # install from uv.lock
 cd backend && uv run ruff check . && uv run ruff format --check .
 cd backend && uv run pytest                  # unit only (default addopts exclude live, slow, integration)
 cd backend && uv run pytest -m integration   # needs redis + chroma (compose, or CI service containers)
+docker compose exec worker uv run pytest tests/integration -m integration   # same, inside the worker (the image has no examples/, so name the folder)
 cd backend && uv run pytest -m live          # needs OPENAI_API_KEY, otherwise skips
 cd frontend && npm ci && npm run lint && npm run typecheck && npm run build
 python3 examples/download_transformer_paper.py   # the sample paper into examples/data/ (sha256-checked, git-ignored)
