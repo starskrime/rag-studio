@@ -20,3 +20,6 @@ __pycache__
 .ruff_cache
 .pytest_cache
 .next
+
+# Crops of the arXiv paper: redistribution not confirmed (docs/spike.md S11), regenerate with spikes/s04_coords.py
+/docs/spike-assets/*.png

@@ -1,0 +1,9 @@
+# Spike override: mounts the repo into the worker so scripts, the paper and results are shared with the host.
+#   docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker
+#   docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker python /repo/backend/spikes/s01_partition.py
+services:
+  worker:
+    environment:
+      OPENRAG_ROOT: /repo
+    volumes:
+      - ./:/repo
