@@ -51,6 +51,8 @@ services:
   migrate:
     build:
       context: backend
+      additional_contexts:
+        examples: ./examples
       target: api
     command: ["alembic", "upgrade", "head"]
     restart: "no"
@@ -61,6 +63,8 @@ services:
   api:
     build:
       context: backend
+      additional_contexts:
+        examples: ./examples
       target: api
     environment: *app-env
     ports:
@@ -83,6 +87,8 @@ services:
   worker:
     build:
       context: backend
+      additional_contexts:
+        examples: ./examples
       target: worker
     environment:
       <<: *app-env

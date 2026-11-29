@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import shutil
@@ -25,6 +26,7 @@ from app.storage import (
     save_stream,
 )
 from app.validation import resolve_format, validate
+from examples import download_transformer_paper as sample
 
 log = logging.getLogger(__name__)
 
@@ -207,6 +209,36 @@ def upload_document(kb_id: str, file: UploadFile) -> DocumentCreated:
         size,
         page_count,
         None,
+    )
+
+
+@router.post("/knowledge-bases/{kb_id}/sample-document", status_code=201)
+async def add_sample_document(kb_id: str) -> DocumentCreated:
+    with session_scope() as session:
+        get_kb_or_404(session, kb_id)
+    tmp_path = Path(get_settings().storage_root) / "tmp" / f"{uuid.uuid4()}.part"
+    code = await asyncio.to_thread(sample.main, ["--out", str(tmp_path)])
+    if code:
+        failures = {
+            1: ("sample_checksum_mismatch", "The downloaded paper failed verification"),
+            2: ("sample_download_failed", "The paper could not be downloaded"),
+        }
+        raise ApiError(*failures[code], 502)
+    try:
+        page_count = await asyncio.to_thread(validate, tmp_path, "pdf")
+    except ApiError:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    return await asyncio.to_thread(
+        add_document,
+        kb_id,
+        tmp_path,
+        "pdf",
+        "attention-is-all-you-need.pdf",
+        sample.sha256_of(tmp_path),
+        tmp_path.stat().st_size,
+        page_count,
+        sample.LISTING,
     )
 
 

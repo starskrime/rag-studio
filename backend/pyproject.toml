@@ -33,9 +33,12 @@ default-groups = ["dev"]
 [tool.ruff.lint]
 extend-select = ["I", "B", "UP"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app", "examples"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", ".."]
 addopts = '--strict-markers -m "not live and not slow and not integration"'
 markers = [
     "live: needs a real OPENAI_API_KEY (opt-in)",

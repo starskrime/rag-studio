@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Build context is backend/. Targets: `api` (no pdf group) and `worker` (pdf group).
+# Build context is backend/; compose adds the repo's examples/ as the `examples` context. Targets: `api` (no pdf group) and `worker` (pdf group).
 FROM python:3.12-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -11,6 +11,7 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 COPY app ./app
+COPY --from=examples . ./examples
 COPY alembic.ini ./
 COPY migrations ./migrations
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
@@ -28,6 +29,7 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --group pdf
 COPY app ./app
+COPY --from=examples . ./examples
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY tests ./tests

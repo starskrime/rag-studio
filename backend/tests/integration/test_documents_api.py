@@ -294,3 +294,90 @@ def test_unknown_kb_and_document_404(kb_client, make_pdf):
             404,
             "document_not_found",
         )
+
+
+@pytest.fixture
+def sample_source(tmp_path, monkeypatch, make_pdf):
+    """Point the example script at a local synthetic PDF; returns (pdf bytes, set_checksum)."""
+    from examples import download_transformer_paper as script
+
+    data = make_pdf(2)
+    source = tmp_path / "source.pdf"
+    source.write_bytes(data)
+    home = tmp_path / "script_home"
+    home.mkdir()
+    monkeypatch.setattr(script, "URL", source.as_uri())
+    monkeypatch.setattr(script, "HERE", home)
+
+    def expect(checksum: str) -> None:
+        (home / "transformer-paper.sha256").write_text(f"{checksum}  paper.pdf\n")
+
+    expect(hashlib.sha256(data).hexdigest())
+    return data, expect
+
+
+def test_sample_adds_document_with_source_uri(
+    kb_client, make_kb, storage_root, sample_source
+):
+    """AC13: the sample route stores the verified paper with its arXiv listing as source."""
+    from examples.download_transformer_paper import LISTING
+
+    data, _ = sample_source
+    kb = make_kb()
+    r = kb_client.post(f"{KBS}/{kb}/sample-document")
+    assert r.status_code == 201, r.text
+    doc = r.json()["document"]
+    assert doc["filename"] == "attention-is-all-you-need.pdf"
+    assert doc["source_uri"] == LISTING
+    assert doc["checksum"] == hashlib.sha256(data).hexdigest()
+    stored = storage_root / "documents" / doc["id"] / "original.pdf"
+    assert stored.read_bytes() == data
+    assert _debris(storage_root)[0] == []
+
+
+def test_sample_second_call_409(kb_client, make_kb, storage_root, sample_source):
+    """A second sample request conflicts and leaves one stored document."""
+    kb = make_kb()
+    assert kb_client.post(f"{KBS}/{kb}/sample-document").status_code == 201
+    r = kb_client.post(f"{KBS}/{kb}/sample-document")
+    assert r.status_code == 409
+    assert r.json()["error"]["code"] == "duplicate_document"
+    assert len(list((storage_root / "documents").iterdir())) == 1
+    assert _debris(storage_root)[0] == []
+
+
+def test_sample_checksum_mismatch_502_leaves_nothing(
+    kb_client, make_kb, storage_root, sample_source
+):
+    """A download that fails verification answers 502 and stores nothing."""
+    _, expect = sample_source
+    expect("0" * 64)
+    r = kb_client.post(f"{KBS}/{make_kb()}/sample-document")
+    assert (r.status_code, r.json()["error"]["code"]) == (
+        502,
+        "sample_checksum_mismatch",
+    )
+    assert list((storage_root / "documents").glob("*")) == []
+    assert _debris(storage_root)[0] == []
+
+
+def test_sample_download_failed_502(
+    kb_client, make_kb, storage_root, sample_source, monkeypatch, tmp_path
+):
+    """An unreachable source answers 502 and stores nothing."""
+    from examples import download_transformer_paper as script
+
+    monkeypatch.setattr(script, "URL", (tmp_path / "missing.pdf").as_uri())
+    r = kb_client.post(f"{KBS}/{make_kb()}/sample-document")
+    assert (r.status_code, r.json()["error"]["code"]) == (502, "sample_download_failed")
+    assert list((storage_root / "documents").glob("*")) == []
+    assert _debris(storage_root)[0] == []
+
+
+def test_sample_unknown_kb_404(kb_client, sample_source):
+    """An unknown knowledge base answers 404 before any download."""
+    r = kb_client.post(f"{KBS}/00000000-0000-0000-0000-000000000000/sample-document")
+    assert (r.status_code, r.json()["error"]["code"]) == (
+        404,
+        "knowledge_base_not_found",
+    )
