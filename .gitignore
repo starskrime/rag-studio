@@ -1,0 +1,8 @@
+# openKanban
+.claude/worktrees/
+.claude/kanban-web.pid
+.claude/kanban-web.url
+.claude/kanban-events.jsonl
+.claude/kanban-lead
+.superpowers/
+graphify-out/

@@ -1,0 +1,44 @@
+{
+  "framework": "superpowers",
+  "graphify": true,
+  "prompt_optimizer": false,
+  "models": {
+    "orchestrator": {
+      "model": "opus"
+    },
+    "implement": {
+      "model": "sonnet",
+      "mode": "subagent"
+    },
+    "tests": {
+      "model": "haiku",
+      "mode": "subagent"
+    },
+    "review": {
+      "model": "sonnet",
+      "mode": "subagent"
+    },
+    "final_review": {
+      "model": "opus",
+      "mode": "subagent"
+    },
+    "research": {
+      "model": "sonnet",
+      "mode": "subagent"
+    },
+    "optimizer": {
+      "model": "sonnet",
+      "mode": "subagent"
+    }
+  },
+  "tests": "",
+  "release": [],
+  "gates": [],
+  "notify": {
+    "desktop": true,
+    "bell": true,
+    "command": ""
+  },
+  "release_commands": [],
+  "version": 1
+}
