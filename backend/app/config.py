@@ -1,7 +1,7 @@
 import logging
-from urllib.parse import urlsplit
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict

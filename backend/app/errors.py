@@ -1,6 +1,7 @@
 import logging
 import re
 import uuid
+from collections.abc import Sequence
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -79,7 +80,7 @@ def _validation_details(exc: RequestValidationError) -> list[dict]:
     ]
 
 
-def install_error_handling(app: FastAPI, cors_origins: list[str] = ()) -> None:
+def install_error_handling(app: FastAPI, cors_origins: Sequence[str] = ()) -> None:
     @app.middleware("http")
     async def correlation_middleware(request: Request, call_next):
         # Client ids are only trusted when they are short and plain (log injection).
