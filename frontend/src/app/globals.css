@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Design tokens: RAG_STUDIO_SPEC section 19, plus SVG values it does not name. Dark only. */
+@theme {
+  --color-canvas: #101722;
+  --color-panel: #182231;
+  --color-card: #1d2939;
+  --color-raised: #222f40;
+  --color-line: #344153;
+  --color-fg: #f1f5f9;
+  --color-fg-2: #a3b3c7;
+  --color-fg-muted: #8b9db1;
+  --color-brand: #38bdf8;
+  --color-success: #6ee7b7;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-nav-active: #28465b;
+  --color-on-nav-active: #e0f2fe;
+  --color-success-bg: #163c33;
+  --color-success-line: #347b64;
+  --color-running-bg: #173a53;
+  --color-code-key: #7dd3fc;
+  --color-code-string: #86efac;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-meta: 12px;
+  --text-body: 13px;
+  --text-title: 20px;
+  --text-metric: 24px;
+
+  --spacing-sidebar: 232px;
+  --spacing-rail: 56px;
+}
+
+/* shadcn semantic variables, mapped onto our tokens so copied components work untouched. */
+:root {
+  --background: var(--color-canvas);
+  --foreground: var(--color-fg);
+  --card: var(--color-card);
+  --card-foreground: var(--color-fg);
+  --popover: var(--color-raised);
+  --popover-foreground: var(--color-fg);
+  --primary: var(--color-brand);
+  --primary-foreground: var(--color-canvas);
+  --secondary: var(--color-raised);
+  --secondary-foreground: var(--color-fg);
+  --muted: var(--color-raised);
+  --muted-foreground: var(--color-fg-muted);
+  --accent: var(--color-raised);
+  --accent-foreground: var(--color-fg);
+  --destructive: var(--color-error);
+  --border: var(--color-line);
+  --input: var(--color-line);
+  --ring: var(--color-brand);
+  --radius: 6px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * {
+    @apply border-line;
+  }
+  body {
+    @apply bg-canvas font-sans text-body text-fg;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}
