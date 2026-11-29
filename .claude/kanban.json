@@ -40,5 +40,6 @@
     "command": ""
   },
   "release_commands": [],
-  "version": 1
+  "version": 1,
+  "auto_update_offered": true
 }
