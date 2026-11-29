@@ -8,7 +8,6 @@ Board: RUNNING
 
 ## QA
 
-- ~~**here is a git : https://github.com/starskrime/rag-studio.git for this**~~ (asked 2026-11-29) — user: "here is a git : https://github.com/starskrime/rag-studio.git for this project". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/here-is-a-git-https-github-com-starskrime-rag-studio-git-for-this.md`.
 
 ## Backlog
 
@@ -35,5 +34,7 @@ Board: RUNNING
 ## Blocked
 
 ## Shipped
+
+- **Wire the GitHub repo (here is a git : https://github.com/starskrime/rag-studio.git for this)** — v0.1.1 (2026-11-29): origin set to github.com/starskrime/rag-studio, main pushed, CI green on GitHub (backend + frontend; compose-smoke removed at your request). Story: `docs/superpowers/cards/here-is-a-git-https-github-com-starskrime-rag-studio-git-for-this.md`.
 
 - **T01 Foundation and technical spike** — v0.1.0 (2026-11-29): repo skeleton, FastAPI + Celery + Next.js in Docker Compose behind ./start.sh, CI, AGENTS.md, and a measured technical spike on the Transformer paper (docs/spike.md). Story: `docs/superpowers/cards/t01-foundation-and-technical-spike.md`.
