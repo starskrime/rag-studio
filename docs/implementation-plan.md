@@ -31,6 +31,7 @@ Planned 2026-11-29. No implementation has started.
 | D20 | Routes beyond spec §7/§20 are kept only where a UI requirement needs them. Removed as speculative: `GET /upload-limits` (T04; Settings shows limits via T06), dataset file export (T16; the version GET is the importable JSON), `GET /experiments/{id}/runs` (T17; folded into `GET /experiments/{id}`), and T12's `summarization=` chunk filter (T10's `search-representations` route covers it). | Fewer routes to test and secure; every remaining extra is listed in the contracts table with the screen that uses it. |
 | D21 | Deterministic IDs of run outputs include the run: artifact IDs (T08) and chunk IDs (T09) are `uuid5` over `run_id` plus content identity. | With version-only IDs, two runs of the same document version (T17's prompt × chunk matrix) would collide on primary keys. Retries of the same run still reproduce the same IDs. |
 | D22 | ChromaDB is used through LangChain (`langchain_chroma.Chroma`), over the HTTP server container. Each index variant collection is opened as `Chroma(client=chromadb.HttpClient(...), collection_name=..., embedding_function=OpenAIEmbeddings(model, dimensions))` with cosine set the way the pinned version supports; no `persist_directory`. Indexing uses `add_documents(documents, ids=<deterministic ids>)`; search uses `similarity_search_with_score` / `similarity_search_by_vector_with_relevance_scores` with a KB and variant `filter=` (scores are distances, never normalized similarity); the Vector Explorer uses `Chroma.get(where, limit, offset, include)`; cleanup uses `delete_collection()` / `delete(ids=)`. The embed stage stays separate and computes vectors once through `CacheBackedEmbeddings` (namespaced by model + dimensions) so `add_documents` does not re-embed. The raw `chromadb` client is used only for what `Chroma` does not expose (listing collections, reading collection configuration; each named in T11 Research first). | Owner decision of 2026-11-29 to use Chroma via LangChain. Replaces the earlier direct-client recommendation (research §5). Stack (Compose, Celery + Redis, Chroma HTTP container) is unchanged. |
+| D23 | Supported upload formats: PDF, DOCX, HTML, TXT (owner, 2026-11-29, via the T08 card title "T08 High-resolution TXT, DOCX, HTML, PDF partitioning and visual extraction"). Overrides spec V3 §13, where extra formats were post-MVP. PDF keeps the full pipeline (hi_res, bounding boxes, page images, formula crops, PyMuPDF). DOCX, HTML and TXT have no page coordinates: provenance is element order, `page_number` if present, and a text offset; citations for them open the original document view at the element/offset. The "load sample paper" flow and the Transformer-paper validation stay PDF. | The owner renamed the card; the minimal consistent reading is one partition stage that dispatches by format. |
 
 ## Ordered tickets and dependencies
 
@@ -43,7 +44,7 @@ Planned 2026-11-29. No implementation has started.
 | T05 | Prompt Studio and immutable prompt versions | T03 | §3 (seed prompt), §17 (prompts), §19, §20 |
 | T06 | Configuration Studio and execution snapshots | T05 | §1, §16, §17 (config, snapshots), §19, §20 |
 | T07 | Async pipeline execution and observability | T04, T06 | §3 contract, §5 statuses/events, §6, §7, §9, §17 (run setup) |
-| T08 | High-resolution PDF partitioning and visual extraction | T07 | §3 Partition, §9, §16 (partition group) |
+| T08 | High-resolution TXT, DOCX, HTML, PDF partitioning and visual extraction | T07 | §3 Partition, §9, §16 (partition group) |
 | T09 | Configurable chunking, classification and context assembly | T08 | §3 Chunking and original chunks, §16, §20 (chunk preview) |
 | T10 | Conditional multimodal search-text generation | T09, T05 | §3 Conditional summarization |
 | T11 | LangChain documents, embeddings and versioned Chroma collections | T10 | §3 Documents/embeddings, §17 (index variants), §21 |
@@ -64,11 +65,11 @@ The dependencies form a DAG, and board order equals a valid topological order. C
 - **T01**: `APP_ENV`, error envelope, repo skeleton (backend/, frontend/ scaffold that builds, examples/, docs/), uv and pinned deps, Ruff, pytest split, `compose.yaml` (api, worker, redis, chroma, frontend) with healthchecks, Dockerfiles, `start.sh`, `.env.example`, `.gitignore`, CI, FastAPI `/api/v1/health` and `/ready`, Celery ping, sample paper download script with checksum, `docs/mockups/pipeline-original.svg`, AGENTS.md (CLAUDE.md points to it), and `docs/spike.md` covering real paper partitioning, all four chunkers, formula crops, a structured multimodal call, a Chroma round trip, SQLite WAL contention and the PyMuPDF license.
 - **T02**: theme tokens, shadcn/ui, AppShell (sidebar, breadcrumb, KB/index selector slot), shared components (PageHeader, MetricCard, StatusBadge, StageTimeline, SplitPane, JsonViewer, ConfirmDialog, EmptyState, ErrorState, skeletons), API client with error envelope and correlation ID, responsive breakpoints, a11y basics, a Settings page backed by `/ready`, and Playwright setup.
 - **T03**: engine and pragmas, Alembic baseline, busy-retry helper, KB CRUD API and screen, KB selector wired, data-model doc.
-- **T04**: upload validation, storage paths, dedupe and reprocess, documents and document_versions, file serving, delete (DB and files; vector cleanup hook added by T11), Documents screen with real progress and PDF preview, the "load sample paper" path. Original PDFs are not `artifacts` rows (D14).
+- **T04**: per-format (PDF, DOCX, HTML, TXT, D23) upload validation, storage paths, dedupe and reprocess, documents and document_versions, file serving, delete (DB and files; vector cleanup hook added by T11), Documents screen with real progress and PDF viewer for PDF and sanitized text/HTML preview for the other formats, the "load sample paper" path (stays PDF). Original files are not `artifacts` rows (D14).
 - **T05**: prompt tables, idempotent seeding of 4 purposes (search_text, query_rewrite, answer, eval_judge), restricted renderer, preview and token estimate, immutable versions, restore, clone, archive, diff UI, `resolve_prompt_version`, per-purpose code-owned boundaries appended by `render`.
 - **T06**: typed config schema (all §16 groups), config profiles and immutable versions, clone/compare/reset, prompt-version selectors, model capability rules, pricing config, `run_snapshots` (four kinds, deduped by hash) with secrets excluded, `index_variant_key`, the `diagnostic` snapshot field (D17), Configuration and Settings screens.
 - **T07**: Celery worker, transactional snapshot, run and outbox before enqueue, reconciler, stage runner with stage_executions and pipeline_events, checkpoints, bounded retry, retry endpoint, cancellation, SSE with Last-Event-ID replay, ingest endpoint and auto-ingest on upload (upload becomes 202 with `run_id`), `launch_run`, `RAG_TEST_STAGES`, run setup wizard, basic live run view.
-- **T08**: partition stage, raw JSON artifact, extracted images and tables, formula heuristics, PyMuPDF crops with coordinate conversion, element modality and uncertainty flags, `artifacts` table, `GET /artifacts/{id}` and element-list APIs, artifact cleanup on document delete.
+- **T08**: partition stage dispatching by format (`partition_pdf` hi_res for PDF; DOCX, HTML, TXT without bounding boxes, D23), raw JSON artifact, extracted images and tables, formula heuristics, PyMuPDF crops with coordinate conversion, element modality and uncertainty flags, `artifacts` table, `GET /artifacts/{id}` and element-list APIs, artifact cleanup on document delete.
 - **T09**: chunk stage (title, count-based element/token, recursive, basic), visual association, section paths, chunks table, classify stage, chunk preview API and UI.
 - **T10**: summarize stage, text-only skip, one structured multimodal call per multimodal chunk, cache, persistence of AI input/output/usage/cost, retry of failed chunks, `app/ai.py` `chat_model` and `RAG_FAKE_AI` (D18), diagnostic branch (D17).
 - **T11**: prepare_documents, embed (vectors computed once via `CacheBackedEmbeddings`, D22), index (`langchain_chroma.Chroma.add_documents`) and validate stages, `index_records` per run with stored vectors, index_variants with carry-forward (D15), `embedding_model`, staging-then-publish, reconciliation, protected historical collections, purge, vector cleanup on delete, index-variant APIs, chat-eligible variant selection.
@@ -133,8 +134,8 @@ Every mandatory requirement in the spec maps to at least one owning ticket. T19 
 | §2 | Modular monolith plus worker; SQLite authoritative; Redis queue only; Chroma derived; shared volume | T01, T07 |
 | §3 | Run records config, pipeline version, doc version, status, timestamps, metrics, errors, artifacts | T07 |
 | §3 | 9 stages exposed independently, no double embedding | T07 (runner), T08–T11 (stages) |
-| §3 Upload | Signature/MIME/size/pages; encrypted rejection; safe paths; checksum; dedupe per KB; reprocess; enqueue; 202 prompt return | T04, T07 |
-| §3 Partition | partition_pdf hi_res, tables, images; raw JSON and assets; element fields; no equation assumption; native deps documented | T01 (spike), T08 |
+| §3 Upload | Per-format (PDF, DOCX, HTML, TXT, D23) signature/MIME/size, pages (PDF only); encrypted rejection; safe paths; checksum; dedupe per KB; reprocess; enqueue; 202 prompt return | T04, T07 |
+| §3 Partition | partition_pdf hi_res for PDF, plus partition_docx/partition_html/partition_text for the other formats (D23); tables, images; raw JSON and assets; element fields; no equation assumption; native deps documented | T01 (spike), T08 |
 | §3 Chunking | chunk_by_title defaults; settings recorded; association of figures/captions/tables/equations; tables standalone; no all-page images; association method recorded; formula crops; uncertainty flags | T09 (crops in T08) |
 | §3 Original chunks | Canonical originals before AI; full provenance; stable UUIDs; no base64 in Chroma | T09, T11 |
 | §3 Conditional summarization | Table rules; inspect original elements; no LLM classification; empty chunks; one structured multimodal call; record model/prompt/inputs/usage/status; concurrency, timeouts, retries; cache key; no silent substitution; retry failed | T09 (classify), T10 |
@@ -174,7 +175,7 @@ Every mandatory requirement in the spec maps to at least one owning ticket. T19 
 | §11 | Frontend E2E smoke | T19 (specs added by T12, T13, T15) |
 | §11 | MVP completion definition | T19 verifies, T20 documents |
 | §12 | Implementation order | board order |
-| §13 | Post-MVP backlog: **not built** (explicitly out of scope everywhere) | — |
+| §13 | Post-MVP backlog: **not built**, except additional source formats DOCX, HTML, TXT, which D23 pulls in (owner decision) | T04, T08 (D23) |
 | §14 | README content, `.env.example`, pins, migrations, volumes, health, CI, model download time and costs, license review | T01, T20 |
 | §16 | All settings UI-editable without restart; validation, defaults, units, ranges, reset, save-as-version, clone, compare; effective values | T06 |
 | §16 | Four chunk strategies with their controls; count unit element/token; tokenizer check; offsets; atomic visual assets; no dropped visuals; preview and distribution; recorded params | T09 (UI fields in T06; preview uses the auto-ingest partition, D16) |
@@ -203,7 +204,7 @@ Every mandatory requirement in the spec maps to at least one owning ticket. T19 
 | §21 | Reconcile staging; purge protection; listed tests | T11, T19 |
 | §22 | ≤20 tickets, native board, traceability, no implementation during planning | this plan |
 
-Coverage check: no mandatory requirement is unmapped, and §13 is the only section deliberately excluded (the spec labels it post-MVP). Deliberate simplifications of suggested spec items: no `knowledge_bases.config` (D19), no partition-only preview mode (D16).
+Coverage check: no mandatory requirement is unmapped, and §13 is the only section deliberately excluded (the spec labels it post-MVP), except the extra source formats pulled in by D23. Deliberate simplifications of suggested spec items: no `knowledge_bases.config` (D19), no partition-only preview mode (D16).
 
 ## Technical risks and validating ticket
 
@@ -212,6 +213,7 @@ Risk details and their sources are in the research files. The ticket owning vali
 | Risk | Validated in |
 |---|---|
 | Unstructured hi_res native deps and model downloads (image size, first-run time, CI cost) | T01 |
+| Unstructured extras per format (D23): `unstructured[pdf,docx]`, HTML via `partition_html`, TXT via `partition_text`; DOCX/HTML/TXT have no page coordinates (provenance is order, optional page, text offset); DOCX image extraction unverified | T01, T08 |
 | Formula elements are not reliably classified; heuristic crop detection quality on the paper | T01 (spike), T08 |
 | Unstructured coordinates (pixels, top-left) vs PyMuPDF points: crop alignment | T01, T08 |
 | Count-based (element/token) chunking has no single native API; needs a minimal explicit implementation | T01, T09 |

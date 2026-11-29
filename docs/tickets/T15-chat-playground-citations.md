@@ -17,6 +17,7 @@ Deliver persistent multi-conversation chat over a pinned index variant: streamed
 - Citation parsing, server resolution and validation; persisted citations.
 - Idempotency, background-task generation decoupled from the HTTP request, startup reconciliation of in-flight messages.
 - Chat UI: conversation sidebar, streaming Markdown/KaTeX, source cards, PDF viewer at page + bbox, retrieval inspector.
+- Non-PDF sources (D23): `bbox_frac` and page are null; the citation opens the original document view (T04 preview) at the cited element/offset instead of the PDF page and box.
 - Vitest sanitization corpus; Playwright citation-opening spec.
 
 ## Out of scope

@@ -1,15 +1,15 @@
-# T08 — High-resolution PDF partitioning and visual extraction
+# T08 — High-resolution TXT, DOCX, HTML, PDF partitioning and visual extraction
 
 Spec: RAG_STUDIO_SPEC.md (V3) · Depends on: T07 (T04, T06 transitively)
 
 ## Objective
-Register the `partition` stage: run Unstructured `hi_res` on the stored PDF, persist the raw partition JSON and every extracted visual asset as artifacts, detect formula candidates with deterministic heuristics, and render PyMuPDF crops with correct pixel-to-point conversion. Expose the results through safe artifact serving and a paginated element API. Everything downstream (chunking, summarization, citations) depends on this evidence being faithful and inspectable.
+Register the `partition` stage, which dispatches by document format (plan D23): for PDF run Unstructured `hi_res` on the stored file, persist the raw partition JSON and every extracted visual asset as artifacts, detect formula candidates with deterministic heuristics, and render PyMuPDF crops with correct pixel-to-point conversion. Expose the results through safe artifact serving and a paginated element API. Everything downstream (chunking, summarization, citations) depends on this evidence being faithful and inspectable.
 
 ## Context
-Spec §3 Partition (use `partition_pdf` directly, preserve element ID, category, text, page, coordinates and system, order, hierarchy, HTML tables and image references; do not assume equations or charts are classified; document native deps and model downloads with actionable failures), §3 chunking last paragraph (render crops when text is unreliable, heuristics documented, uncertainty flags), §9 (pixel limits, path traversal, isolate untrusted PDF processing), §6 (versioned artifact paths relative to the storage root), §10 (validate on the real paper). Plan D10: no `elements` table; the raw JSON artifact is the store. T07 provides the runner and registry, T06 the `partition` and `visual_association` config groups, T01's `docs/spike.md` the measured findings on this paper.
+Spec §3 Partition (use `partition_pdf` directly, preserve element ID, category, text, page, coordinates and system, order, hierarchy, HTML tables and image references; do not assume equations or charts are classified; document native deps and model downloads with actionable failures), §3 chunking last paragraph (render crops when text is unreliable, heuristics documented, uncertainty flags), §9 (pixel limits, path traversal, isolate untrusted PDF processing), §6 (versioned artifact paths relative to the storage root), §10 (validate on the real paper). Plan D23: the stage also accepts DOCX, HTML and TXT; everything about bounding boxes, PyMuPDF rendering and formula crops below is PDF only. Plan D10: no `elements` table; the raw JSON artifact is the store. T07 provides the runner and registry, T06 the `partition` and `visual_association` config groups, T01's `docs/spike.md` the measured findings on this paper.
 
 ## Scope
-- `ingestion/partition.py` with the stage function registered in `STAGES`.
+- `ingestion/partition.py` with the stage function registered in `STAGES`, dispatching on `documents.format`: `partition_pdf` (hi_res), `partition_docx`, `partition_html`, `partition_text` (or `unstructured.partition.auto.partition` if simpler; see Research first). Non-PDF elements carry no bounding boxes: provenance is element `order`, `page_number` if Unstructured provides one, and a `char_offset` into the source text.
 - Artifacts: raw partition JSON, enriched elements JSON, image and table crops, formula crops, `artifacts` table and migration.
 - Coordinate normalisation and PyMuPDF region rendering.
 - Element modality flags and uncertainty flags.
@@ -21,7 +21,7 @@ Spec §3 Partition (use `partition_pdf` directly, preserve element ID, category,
 Chunking, section paths and associating visuals with chunks (T09). AI transcription of formulas (T10). Pipeline Explorer split pane, bounding-box overlay and PDF viewer (T12). Upload validation, page limits at upload time, source PDF storage (T04). Docker image and system packages (T01), except fixing a missing dependency found here.
 
 ## Dependencies
-T07 (`STAGES` registry, `StageContext`, events, run-scoped artifacts), T06 (config groups, snapshot), T04 (stored PDF path, document_version). Libraries: `unstructured[pdf]==0.27.38` with Python 3.12 (3.14 unsupported), `unstructured-inference`, `pymupdf` 2.2 (`import pymupdf`), system `poppler-utils`, `tesseract-ocr`, `libmagic-dev`, and `libgl1` verified by `import cv2`.
+T07 (`STAGES` registry, `StageContext`, events, run-scoped artifacts), T06 (config groups, snapshot), T04 (stored PDF path, document_version). Libraries: `unstructured[pdf,docx]==0.27.38` (HTML and text need no extra; confirm in Research) with Python 3.12 (3.14 unsupported), `unstructured-inference`, `pymupdf` 2.2 (`import pymupdf`), system `poppler-utils`, `tesseract-ocr`, `libmagic-dev`, and `libgl1` verified by `import cv2`.
 
 ## Technical implementation guidance
 ### Libraries & native APIs
@@ -31,6 +31,7 @@ T07 (`STAGES` registry, `StageContext`, events, run-scoped artifacts), T06 (conf
 - Process isolation: run `partition_pdf` in a spawned subprocess (`multiprocessing.get_context("spawn")`) with a timeout from deployment config, so a parser crash or hang fails the stage and not the worker. Plain function plus a small result file; no class.
 - Files: `backend/app/ingestion/partition.py`, `backend/app/api/artifacts.py`, `backend/app/api/elements.py`, additions to `storage.py` for safe path building.
 ### Constraints
+- Non-PDF formats (D23): `pages` in the wrapper is empty or has only a `page_number` when Unstructured sets one; `bbox_pts` and `coordinates` are `null`; enriched elements add `char_offset: [start, end]|null` into the concatenated element text; no PyMuPDF rendering, no formula crops (`formula_candidate` stays null), no `table_image` (table `text_as_html` is kept). `provenance` of any asset records its source format.
 - The raw JSON is written as returned by Unstructured plus a wrapper (below) and is never edited afterwards. Derived data goes into the enriched file only.
 - Artifact paths are relative to the storage root: `artifacts/{kb_id}/{document_id}/{document_version_id}/{run_id}/partition/...`. Names are generated (`el_{index}_{sha8}.png`), never derived from element text or PDF content.
 - Hi_res coordinates are `PixelSpace` (origin top-left, y down) at the render DPI (`PDF_RENDER_DPI`, default 350 in the library, process-wide env var). Convert with `x_pt = x_px * page_width_pts / system.layout_width` (same for y with `layout_height`), per page. Do not assume 72/DPI.
@@ -55,6 +56,8 @@ From the snapshot `partition` and `visual_association` groups (T06): strategy (h
 - Oversized crops over the pixel ceiling are downscaled by lowering DPI for that crop and recorded in `provenance`, never silently skipped.
 - Encrypted or corrupt PDF reaching the worker: stage fails with a non-transient actionable error.
 ### Research first
+- Verify, with the pinned Unstructured, whether to dispatch with `partition_pdf`/`partition_docx`/`partition_html`/`partition_text` or the single `unstructured.partition.auto.partition` (file-type detection via libmagic, kwargs passthrough, whether the hi_res PDF parameters still reach `partition_pdf`); pick the simpler one that keeps the PDF path unchanged and record it in `docs/decisions.md`. Confirm the extras per format (`unstructured[pdf,docx]`; HTML and TXT) and what `page_number`, `coordinates` and `text_as_html` each non-PDF partitioner emits (UNVERIFIED).
+- Does `partition_docx` extract embedded images (to a directory or payload)? UNVERIFIED; extract them as `image` artifacts if supported, otherwise record the limitation in `docs/limitations.md` and treat DOCX as text and tables only. Same check for HTML `<img>` (no remote fetching in any case).
 - Confirm `partition_pdf` accepts `"Formula"` in `extract_image_block_types` in 0.27.38 (research: UNVERIFIED). If not, rely on PyMuPDF crops for formulas.
 - Confirm the element-to-dict helper (`unstructured.staging.base` or equivalent) and its output field names, `coordinates.system` keys (`layout_width`, `layout_height`) and whether `parent_id` and `category_depth` are populated for this paper.
 - Confirm which table-structure model is downloaded and its Hugging Face repo and size (research: UNVERIFIED) so the missing-model error message and docs are accurate. Measure first-run download time and record only measured numbers.
@@ -77,12 +80,16 @@ Never open paths taken from request input; `GET /artifacts/{id}` resolves only b
 - AC9. Given the stage is re-run after a failure, then no duplicate artifact rows exist, artifact IDs are unchanged for unchanged content, and partial files from the failed attempt are gone; given a second run of the same document version, then it succeeds with its own artifact rows.
 - AC10. Given a corrupt PDF, an encrypted PDF, a missing poppler binary or an unreachable model hub, then the stage fails with an error whose message names the cause and the fix, and the run shows it with retry available.
 - AC11. Given the live run view (UI), when partition completes, then the timeline shows element, image, table, formula and uncertain counts from the stage result, and a link lists the first page of elements from the API. No count is hardcoded.
+- AC13. Per format (D23): given tiny fixtures (`backend/tests/fixtures/`: a DOCX with a heading, paragraph and table; an HTML page with heading, list, table and a script tag; a TXT with paragraphs), when the `partition` stage runs, then each yields `elements_raw.json` and enriched elements with categories and `order`, `bbox_pts` null, `char_offset` set, tables keep `text_as_html`, and HTML `<script>` content never appears as an element.
+- AC14. Given a DOCX with an embedded image, then either an `image` artifact exists (if Research found support) or the element list records the documented limitation; no format other than PDF produces a `formula_crop` or PyMuPDF render.
+- AC15. Given the dispatcher and a file whose `documents.format` is unknown or whose bytes do not match, then the stage fails with a non-transient error naming the format; the PDF path (AC1 to AC10) is unchanged.
 - AC12. Given a document with partition artifacts, when it is deleted (or its KB is deleted), then its `artifacts` rows and `artifacts/{kb_id}/{document_id}/` are gone and `GET /artifacts/{id}` returns 404; an artifact directory left without rows is removed by the next startup sweep.
 
 ## Testing requirements
 - Unit: pixel-to-point conversion (normal, rotated, CropBox) guards the citation highlight accuracy; formula heuristic on fixture strings (positive, negative, and the equation number pattern); artifact ID determinism; artifact path builder rejects traversal; element enrichment from a canned raw JSON (no model needed).
 - Integration (file-backed SQLite, real PyMuPDF, small generated PDF fixture with text, an embedded image and a table-like block, Unstructured stubbed at the `partition_pdf` boundary with canned output): stage persists artifacts, rows, counts and events; idempotent rerun; artifact serving and element API (pagination, filters, 404, 410, 422); failure mapping to actionable errors.
-- Slow (`-m slow`, real hi_res on the Transformer paper): AC1 to AC5, verifying against the fixture expectations; records elapsed time.
+- Unit/integration per format: real Unstructured (not slow, no model download) on the small DOCX, HTML and TXT fixtures covering AC13 to AC15; dispatch table test with stubs.
+- Slow (`-m slow`, real hi_res on the Transformer paper; PDF validation stays on the paper): AC1 to AC5, verifying against the fixture expectations; records elapsed time.
 - Frontend E2E: run view shows partition counts and the element list from the API at 1440 and 390 widths (stubbed stage output via test flag is not acceptable for AC11; use the slow stack or canned integration data seeded through the API).
 - Failure recovery: kill the child during partition, then retry.
 

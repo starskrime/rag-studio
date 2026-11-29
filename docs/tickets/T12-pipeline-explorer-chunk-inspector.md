@@ -17,6 +17,7 @@ Build the observability UI that makes every ingestion stage and every chunk insp
 - Backend: `GET /chunks/{id}`, a run chunk-list endpoint, an ingestion overview endpoint, and any missing read route (see Research first).
 - Overview ingestion section: actual counts, recent runs, failures, processing metrics.
 - Shared `PdfEvidenceViewer` component (page + normalized bbox overlays) reused by later screens.
+- Non-PDF sources (D23): the viewer is PDF only; for DOCX, HTML and TXT the pane opens the original document view (text/sanitized HTML from T04) scrolled to the element or text offset, with no box overlay.
 - Playwright stage-drilldown spec at 1440, 1024, 390 px.
 
 ## Out of scope

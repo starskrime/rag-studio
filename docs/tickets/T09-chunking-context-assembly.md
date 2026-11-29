@@ -57,6 +57,7 @@ From T06 `chunking` (title: max_characters 4000, new_after_n_chars 3000, combine
 - Recursive: build a text stream per section (join text-flow elements with a separator, keep per-element spans), run the splitter, map `start_index` back to element IDs. `add_start_index` is approximate with overlap or whitespace stripping: verify `stream[start:start+len]` equals the chunk text and otherwise search from the cursor; record `offsets_verified` in `association`/source data. Flush the stream at tables and visuals.
 - Empty or whitespace-only chunk: `status=skipped`, `skip_reason=empty`; counted, listed, never silently removed.
 - Page-spanning text: `pages` lists all pages; `page_start`/`page_end` derive from them.
+- Non-PDF sources (D23): elements have no bounding boxes and may have no `page_number`; `pages`/`page_start`/`page_end` and `bboxes` are null or empty, "same page" association falls back to adjacency in element order, and `source_elements` offsets (char_start/char_end) are the provenance.
 ### Research first
 - Does `chunk_by_title` retain an empty-text `Image` element in `orig_elements` or drop it? Test with a real element from T08 output.
 - Does the native token chunker (`max_tokens`, `new_after_n_tokens`, `tokenizer`) measure `overlap` in tokens or characters? Read source and test. Choose native versus explicit tiktoken windows based on the result, and record it in `docs/decisions.md`. Verify the chosen tokenizer name works offline (tiktoken downloads encodings on first use; pre-seed `TIKTOKEN_CACHE_DIR` in the worker image).

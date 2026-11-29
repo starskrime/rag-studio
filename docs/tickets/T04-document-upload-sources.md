@@ -3,11 +3,11 @@
 Spec: RAG_STUDIO_SPEC.md (V3) · Depends on: T03
 
 ## Objective
-Let a user put a validated PDF into a knowledge base safely, see it, preview the original, create new versions for reprocessing, and delete it cleanly. This ticket produces the immutable source of truth (original PDF, checksum, document and version rows) that every ingestion stage and every citation later points at. It also provides the reproducible "load sample paper" path for the Transformer paper.
+Let a user put a validated PDF, DOCX, HTML or TXT file (plan D23) into a knowledge base safely, see it, preview the original, create new versions for reprocessing, and delete it cleanly. This ticket produces the immutable source of truth (original file, checksum, document and version rows) that every ingestion stage and every citation later points at. It also provides the reproducible "load sample paper" path for the Transformer paper (this flow stays PDF).
 
 ## Context
 - §3 Upload (signature, MIME, size, page limits; encrypted rejected; safe server-side paths; checksum; document ID; dedupe by checksum per KB with explicit reprocessing; original persisted; never block on ingestion), §6 (documents, document_versions, versioned relative artifact paths), §7 (`/knowledge-bases/{id}/documents`, `/documents/{id}`, `/documents/{id}/file`), §9 (limit upload size/pages; path traversal; isolation where feasible), §10 (sample paper script, attribution, checksum), §5 and §19 (Documents screen: upload progress, status, PDF preview, reprocess, delete; document detail with PDF and metadata), §18 step 1 (upload the paper once, freeze checksum).
-- Plan: D4, D10, D11 (no OpenAI here), T07 owns auto-ingest and the run/202 response.
+- Plan: D4, D10, D11 (no OpenAI here), D23 (formats: PDF, DOCX, HTML, TXT; overrides spec §13), T07 owns auto-ingest and the run/202 response.
 - Research: `backend-libraries.md` sections 2 (PyMuPDF), 8 (FastAPI upload limits); `frontend-infra.md` section 4 (react-pdf).
 
 ## Scope
@@ -30,7 +30,7 @@ FastAPI `UploadFile` + `python-multipart` (stream `file.file` in 1 MiB chunks; d
 
 ### Constraints
 - Functions, no classes beyond ORM/Pydantic. The shared core `add_pdf(session, kb_id, tmp_path, filename, sha256, size, source_uri)` is used by upload and by the sample route.
-- Never trust the client filename for paths. Storage layout: `STORAGE_ROOT/documents/<document_id>/original.pdf` (one stored file per document; versions share it because identical bytes are the dedupe key). DB stores only the relative path.
+- Never trust the client filename for paths. Storage layout: `STORAGE_ROOT/documents/<document_id>/original.<ext>` (`<ext>` from the validated format: pdf, docx, html, txt) (one stored file per document; versions share it because identical bytes are the dedupe key). DB stores only the relative path.
 - No network or PyMuPDF work while a DB transaction is open: stream, hash and validate first, then one short write transaction.
 - Upload answers `201` (no job exists yet). T07 changes this route and the sample route to `202 {"document","version","run_id"}` (same body plus `run_id`); clients must read the body, not rely on the status code.
 - The original PDF is **not** an `artifacts` row (plan D14): it is `documents.file_path`, served only by `GET /documents/{id}/file`. T08's `artifacts` table holds derived, run-scoped outputs only.
@@ -40,7 +40,7 @@ FastAPI `UploadFile` + `python-multipart` (stream `file.file` in 1 MiB chunks; d
 `document_versions`: `id`, `document_id FK CASCADE (indexed)`, `version_number INT`, `status` (same CHECK), `created_at`, `UNIQUE (document_id, version_number)`. Upload creates version 1. The circular FK is declared inline in the migration (SQLite accepts forward references); see Research first.
 Schemas: `DocumentOut {id, knowledge_base_id, filename, checksum, size_bytes, page_count, source_uri, status, active_version_id, version_count, latest_version{id, version_number, status}, created_at, updated_at}`; `DocumentDetail` adds `versions[]`.
 Routes (all `/api/v1`, errors in the T01 envelope):
-- `POST /knowledge-bases/{id}/documents` multipart field `file` → 201 `{"document":DocumentOut,"version":{id,version_number,status}}`. Errors: 404 `knowledge_base_not_found`; 413 `file_too_large` with `details:{size_bytes|null,max}` (streaming counter, also checks `Content-Length`); 415 `unsupported_media_type` (declared type not `application/pdf`/`application/x-pdf`); 422 `invalid_pdf` (`%PDF-` not at offset 0 or PyMuPDF cannot open), `encrypted_pdf`, `too_many_pages` (`details:{page_count,max}`), `empty_file`; 409 `duplicate_document` with `details:{existing_document_id}`.
+- `POST /knowledge-bases/{id}/documents` multipart field `file` → 201 `{"document":DocumentOut,"version":{id,version_number,status}}`. Errors: 404 `knowledge_base_not_found`; 413 `file_too_large` with `details:{size_bytes|null,max}` (streaming counter, also checks `Content-Length`); 415 `unsupported_media_type` (declared type not one of the four formats' MIME types, e.g. `application/pdf`/`application/x-pdf` for PDF); 422 `invalid_pdf` (`%PDF-` not at offset 0 or PyMuPDF cannot open) and the other per-format codes under "Supported formats", `encrypted_pdf`, `too_many_pages` (`details:{page_count,max}`), `empty_file`; 409 `duplicate_document` with `details:{existing_document_id}`.
 - `GET /knowledge-bases/{id}/documents?limit=50&offset=0&q=&status=` → `{items,total,limit,offset}`.
 - `GET /documents/{id}` → `DocumentDetail`; 404 `document_not_found`.
 - `GET /documents/{id}/file` → the PDF with `Content-Type: application/pdf`, `Content-Disposition: inline; filename*=UTF-8''<sanitized>`, `X-Content-Type-Options: nosniff`; Range supported (206). Missing file on disk → 404 `document_file_missing` and an error log.
@@ -54,7 +54,16 @@ Routes (all `/api/v1`, errors in the T01 envelope):
 Upload order: stream to `STORAGE_ROOT/tmp/<uuid>.part` while hashing → validate (MIME, signature, PyMuPDF open, pages) → `os.replace` to `documents/<new_id>/original.pdf` → one write transaction inserting document + version → on `IntegrityError` or any failure remove the new directory and the tmp file. Delete: in the handler rename `documents/<id>` to `STORAGE_ROOT/trash/<id>`, delete rows, commit (rename back if the commit fails), then `shutil.rmtree` the trash entry; a failed rmtree is retried by the startup sweep. Startup sweep (`storage.sweep()` called from app lifespan): remove `tmp/*` older than 1 hour, remove everything in `trash/`, remove `documents/<id>` directories that have no row. KB delete (T03 handler) trashes all of its documents' directories the same way.
 
 ### Configuration options
-`MAX_UPLOAD_MB=50`, `MAX_PDF_PAGES=200` (defaults are proposals; adjust against spike S1 timings and record the reason in `docs/decisions.md`), `STORAGE_ROOT` (T01). Values are deployment configuration, enforced server-side.
+`MAX_UPLOAD_MB=50`, `MAX_PDF_PAGES=200` (PDF only; defaults are proposals; adjust against spike S1 timings and record the reason in `docs/decisions.md`), `STORAGE_ROOT` (T01). Values are deployment configuration, enforced server-side.
+
+### Supported formats and per-format validation (D23)
+Validation dispatches on the sniffed format, never on the extension; `documents` gains `format TEXT` (`pdf|docx|html|txt`, named CHECK) and the stored file is `original.<ext>`; `page_count` is NULL for non-PDF.
+- PDF: signature `%PDF-` at offset 0, PyMuPDF opens it, page limit, encrypted rejected (as above).
+- DOCX: ZIP signature (`PK\x03\x04`) containing `[Content_Types].xml` and `word/document.xml`; MIME `application/vnd.openxmlformats-officedocument.wordprocessingml.document`; zip-bomb guard (member count and uncompressed size caps); encrypted DOCX (OLE compound file, no ZIP signature) and ZIPs without those parts rejected as `invalid_docx` / `encrypted_docx`.
+- HTML: MIME `text/html`; sniff that the bytes decode (BOM, `<meta charset>`, else UTF-8) and contain an HTML tag (`<html`, `<!doctype html`, `<body` or similar in the first 4 KiB); binary or undecodable content rejected as `invalid_html`.
+- TXT: MIME `text/plain`; valid UTF-8 and no NUL bytes; otherwise `invalid_txt`.
+- All formats: size limit, safe storage, sha256 checksum and per-KB dedupe unchanged. `GET /documents/{id}/file` serves the original with its own content type and `nosniff`; HTML is served as an attachment, never rendered from this route.
+- Preview: PDF viewer for PDF; sanitized HTML (scripts and remote resources removed) or plain-text rendering for HTML and TXT; DOCX shows a text preview built from the partition elements, or "Preview available after ingestion" until a run exists.
 
 ### Edge cases
 Filename with path parts (`../../x.pdf`), control characters, 500 characters, Unicode normalization, no extension: only a display name, normalized NFC, basename only, ≤255 chars, fallback `document.pdf`. PDF with leading garbage before `%PDF-`; `.pdf` extension but HTML content; MIME says pdf but bytes are not; password-protected (needs_pass) and encrypted-without-password files; 0 pages; zero bytes; truncated upload (client aborts: tmp removed); two simultaneous identical uploads (one 201, one 409, one directory); same bytes to a different KB (allowed); delete during preview (404 on next page load, UI shows state); storage volume read-only (500 `storage_unavailable` with envelope, no row); KB deleted during upload (FK failure → 404); filename collisions (allowed, checksum decides).
@@ -90,6 +99,11 @@ Path built only from UUIDs; `safe_path()` resolves and asserts the result is ins
 16. UI: Given a 409 duplicate, then the dialog says the document exists and offers "Create new version" (calls `/versions`); Documents table columns show Upload as completed with size and pages, and Ingestion as "Not started" text (no run exists), never a fake status or percentage.
 17. UI: Given a document row, when the user opens it (`?doc=<id>`), then at ≥1280 a `SplitPane` shows list and detail with metadata and the PDF rendering page 1 with next/prev, page input and zoom controls; at 1024 the detail is a tab; at 390 it is stacked; reload keeps the selection; no horizontal overflow.
 18. UI: Given Delete, then `ConfirmDialog` names the file and warns that the original and later artifacts are removed; the KB table shows the updated `document_count`.
+19. Per format (D23): given a valid small PDF, DOCX, HTML and TXT, then each uploads with 201, correct `format`, checksum equal to `shasum -a 256`, and `original.<ext>` stored byte-identical; `page_count` is set for PDF only.
+20. Given a `.docx` that is not a ZIP, a ZIP lacking `word/document.xml`, a zip-bomb, or an encrypted DOCX, then 422 (`invalid_docx` or `encrypted_docx`) and nothing is stored.
+21. Given an HTML file with undecodable bytes or no HTML markup, and a TXT with invalid UTF-8 or NUL bytes, then 422 `invalid_html` / `invalid_txt`; a MIME not matching the sniffed format gives 415.
+22. Given a file whose extension and MIME claim one format but whose bytes are another, then it is rejected (sniffed format wins); the page limit never applies to non-PDF formats.
+23. UI: Given a stored HTML, TXT and DOCX, then the detail pane shows sanitized HTML (no script execution, no remote loads), plain text, and the DOCX text preview or "available after ingestion"; PDF still uses the PDF viewer; "Load sample paper" still adds the PDF.
 
 ## Testing requirements
 - Unit `test_storage.py`: `safe_path` traversal/symlink/absolute rejection and filename sanitization (protects §9 path traversal), sweep rules (protects crash cleanup).
@@ -98,6 +112,7 @@ Path built only from UUIDs; `safe_path()` resolves and asserts the result is ins
 - Integration `test_upload_atomicity.py`: forced failure after `os.replace` but before commit removes the directory; forced `IntegrityError` removes it; write-lock contention returns 503 `database_busy` with no file left (proves file/DB consistency).
 - Failure recovery: restart (new app instance on same storage/DB) keeps documents and files; sweep run at startup cleans seeded debris.
 - Sample route test with the download function monkeypatched to a local fixture PDF and a wrong checksum (the real download is a manual/network step).
+- Unit `test_format_validation.py` with tiny generated fixtures per format (valid and each rejection: fake extension, truncated or encrypted DOCX, zip-bomb, bad-charset HTML, invalid-UTF-8 and NUL TXT, MIME mismatch); API tests for AC19-AC22 per format; Vitest/Playwright sanitisation payloads (`<script>`, `onerror`, remote `<img>`) for AC23.
 - Playwright `e2e/documents.spec.ts` (1440 and 390): upload fixture, progress UI, duplicate then new version, preview renders a canvas, delete with confirmation, no overflow; the "Load sample paper" test runs only with `E2E_NETWORK=1`. Fixture: a small synthetic PDF in `backend/tests/fixtures/`.
 
 ## Definition of done

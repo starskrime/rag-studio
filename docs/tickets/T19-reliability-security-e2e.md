@@ -51,6 +51,7 @@ No new product tables. The restore script verifies: `PRAGMA integrity_check` = `
 
 ### Edge cases
 Hostile PDFs: encrypted, truncated, wrong magic bytes with `.pdf` name, MIME mismatch, 10k-page count, huge MediaBox (pixel bomb), embedded text that imitates instructions, filename `../../x.pdf` or with HTML. Concurrent upload of the same file (one document). Worker killed while holding a SQLite write lock (WAL recovers; transaction rolled back). Redis restart mid-run (outbox reconciler, T07). Chroma restart with data (persisted). Backup taken during writes. Limiter fairness with a single local user (limits generous; tests set low values through env).
+Hostile non-PDF uploads (D23): extend the matrix per format (non-ZIP and zip-bomb DOCX, encrypted DOCX, HTML with `<script>`/remote resources/bad charset, TXT with invalid UTF-8 or NUL, extension/MIME/sniff mismatch); the PDF checks below stay as written.
 
 ### Research first
 - Whether the pinned FastAPI version enforces `max_body_size` on multipart and returns 413 before spooling to disk (research §8, UNVERIFIED on pinned version).

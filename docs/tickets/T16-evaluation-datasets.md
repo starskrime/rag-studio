@@ -17,6 +17,7 @@ Deliver versioned, immutable evaluation datasets whose ground truth is anchored 
 - Routes below, including import with per-row errors and version diff.
 - Frontend `/evaluations` (dataset list), `/evaluations/[datasetId]` (cases table, editor, version history, diff, import dialog). URL-addressable dataset, version and case selection.
 - `evaluations/transformer-v1.json` (≥20 cases) and `backend/scripts/verify_dataset.py`, which checks every anchor against the downloaded PDF.
+- Non-PDF sources (D23): the seed dataset and `verify_dataset.py` stay PDF; for a DOCX, HTML or TXT document an anchor has no `page` or `bbox` and uses `element` plus a text offset or quote (anchor `page` becomes optional for those sources).
 - Docs: `docs/evaluation-datasets.md` (case schema, anchor semantics, CSV columns, how the seed was verified); decision and limitation entries.
 
 ## Out of scope
