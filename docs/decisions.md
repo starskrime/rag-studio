@@ -4,6 +4,8 @@ Consequential decisions made in T01, with why. Evidence is in [`spike.md`](spike
 
 ## Stack and pins
 
+- **No compose-smoke job in CI (owner, 2026-11-29).** Building the ~8GB worker image on every push made CI slow. CI keeps `backend` and `frontend`; the full stack is checked locally with `./start.sh` in QA.
+
 - **Chroma through `langchain_chroma` (D22), not Qdrant.** The card says Qdrant; the spec and the owner chose Chroma. Pinned `chromadb==1.5.9`, `langchain-chroma==1.2.0`, `langchain-core==1.8.5`, server image `chromadb/chroma:1.5.9` (client = server; the tag exists for amd64 and arm64, S6). Cosine is set with `collection_configuration={"hnsw": {"space": "cosine"}}`, the 1.x way; `hnsw:space` metadata also works but is legacy (S6).
 - **`CacheBackedEmbeddings` for the embed stage.** One embed call per text, and `add_documents` afterwards does not re-embed (S6: calls `[10]` instead of `[10, 10]`), so no hand-written fallback. It lives in `langchain-classic`, now a direct pin (`==1.1.0`). Query embeddings are not cached by default and we do not rely on that.
 - **No list metadata in Chroma.** Lists are accepted, but deleting a collection that held a list leaks that key into records of collections created earlier (S6, same result in 4 runs). Use scalars or a joined string; omit keys instead of passing `None` (not stored).
