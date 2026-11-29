@@ -10,6 +10,7 @@ import os
 import signal
 import subprocess
 import time
+from urllib.parse import urlparse
 
 import redis
 from common import write_result
@@ -18,6 +19,11 @@ from kombu import Connection, Exchange, Queue
 from app.worker import celery_app
 
 TASK_SECONDS = 6
+_url = urlparse(os.environ["REDIS_URL"])
+# The driver flushes its database: never the product's (db 0) and never another host.
+assert _url.hostname == "redis" and _url.path not in ("", "/", "/0"), (
+    "REDIS_URL must be the compose redis on a spike database (/1 or /15)"
+)
 r = redis.Redis.from_url(os.environ["REDIS_URL"])
 
 

@@ -11,9 +11,10 @@ dependencies = [
     "celery[redis]",
     "redis",
     "chromadb==1.5.9",
-    "langchain-chroma",
+    "langchain-chroma==1.2.0",
     "langchain-openai",
-    "langchain-core",
+    "langchain-core==1.8.5",
+    "langchain-classic==1.1.0",
     "tiktoken",
 ]
 

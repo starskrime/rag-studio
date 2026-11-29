@@ -1,17 +1,18 @@
 """S6: Chroma behind langchain_chroma (plan D22), against the compose `chroma` service. No OpenAI calls.
 
 `python s06_chroma.py` runs everything and leaves one collection behind; after `docker compose restart chroma`,
-`python s06_chroma.py after-restart` checks that it survived.
+`python s06_chroma.py after-restart` checks that it survived (its own result file, s06-restart.json).
 """
 
 import hashlib
-import json
+import importlib.metadata
 import os
 import sys
+import time
 
 import chromadb
 import numpy as np
-from common import RESULTS, measure, write_result
+from common import measure, write_result
 from langchain_chroma import Chroma
 from langchain_classic.embeddings import CacheBackedEmbeddings
 from langchain_core.documents import Document
@@ -40,10 +41,14 @@ def names() -> list[str]:
     return [c.name for c in client.list_collections()]
 
 
-def fresh(name: str, **kwargs):
-    """A new raw collection with embedding_function=None (the default ONNX embedder must never be used)."""
+def drop(name: str) -> None:
     if name in names():
         client.delete_collection(name)
+
+
+def fresh(name: str, **kwargs):
+    """A new raw collection with embedding_function=None (the default ONNX embedder must never be used)."""
+    drop(name)
     return client.create_collection(name, embedding_function=None, **kwargs)
 
 
@@ -70,6 +75,16 @@ class CountingEmbeddings(Embeddings):
     def embed_query(self, text):
         self.query_calls += 1
         return self._vector(text)
+
+
+def lc_store(name: str, embedding: Embeddings, **config) -> Chroma:
+    """D22: Chroma over the HTTP client; cosine through collection_configuration unless `config` says otherwise."""
+    return Chroma(
+        client=client,
+        collection_name=name,
+        embedding_function=embedding,
+        **(config or {"collection_configuration": COSINE}),
+    )
 
 
 def raw_client_checks() -> dict:
@@ -124,6 +139,24 @@ def raw_client_checks() -> dict:
         "bool_value": meta_error({"k": True}),
     }
     one.upsert(ids=["n"], embeddings=vec, metadatas=[{"k": None, "j": 1}])
+    none_readback = one.get(ids=["n"])["metadatas"][0]
+    # Does metadata of a deleted collection reach records of other collections? A key unique to this run tells.
+    leak = {}
+    for kind, value in (("list", ["x"]), ("scalar", "x")):
+        key = f"leak_{kind}_{time.time_ns()}"
+        src = fresh("s06_leak_src")
+        src.upsert(ids=["s"], embeddings=vec, metadatas=[{key: value}])
+        created_before = fresh("s06_leak_before")
+        client.delete_collection("s06_leak_src")
+        created_after = fresh("s06_leak_after")
+        leaked = {}
+        for label, target in (
+            ("created_before_delete", created_before),
+            ("created_after_delete", created_after),
+        ):
+            target.upsert(ids=["p"], embeddings=vec, metadatas=[{"j": 1}])
+            leaked[label] = key in target.get(ids=["p"])["metadatas"][0]
+        leak[kind] = leaked
     contains = col.get(where={"tags": {"$contains": "x"}}, include=[])["ids"]
     and_filter = col.get(
         where={"$and": [{"kb": "a"}, {"page": {"$gte": 10}}]}, include=["metadatas"]
@@ -145,7 +178,9 @@ def raw_client_checks() -> dict:
             query, vectors[int(default_d["ids"][0][0][1:])]
         ),
         "metadata_types": types,
-        "none_value_stored_as": one.get(ids=["n"])["metadatas"][0],
+        "none_value_key_stored": "k" in none_readback,
+        "none_value_other_key_kept": none_readback.get("j") == 1,
+        "metadata_leak_after_delete_collection": leak,
         "list_metadata_contains_filter_hits": len(contains),
         "and_filter_ids": and_filter["ids"],
         "and_filter_all_match": all(
@@ -155,29 +190,6 @@ def raw_client_checks() -> dict:
         "dimension_mismatch": error_of(
             lambda: col.upsert(ids=["bad"], embeddings=[[0.1] * (DIM + 1)])
         ),
-    }
-
-
-def bulk_checks() -> dict:
-    rng = np.random.default_rng(1)
-    n, dim = 5000, 256
-    col = fresh("s06_bulk", configuration=COSINE)
-    vectors = rng.normal(size=(n, dim)).tolist()
-    with measure() as upsert:
-        for i in range(0, n, 1000):
-            col.upsert(
-                ids=[f"b{j}" for j in range(i, i + 1000)],
-                embeddings=vectors[i : i + 1000],
-            )
-    with measure() as query:
-        for v in vectors[:100]:
-            col.query(query_embeddings=[v], n_results=10)
-    client.delete_collection("s06_bulk")
-    return {
-        "vectors": n,
-        "dim": dim,
-        "upsert_wall_s": upsert["wall_s"],
-        "query_100_wall_s": query["wall_s"],
     }
 
 
@@ -192,23 +204,14 @@ def langchain_checks() -> dict:
     ]
     ids = [f"c{i}" for i in range(10)]
     for name in ("s06_lc", "s06_lc_legacy", "s06_lc_cached"):
-        if name in names():
-            client.delete_collection(name)
+        drop(name)
 
     # Cosine: the two knobs of the pinned langchain-chroma.
     emb = CountingEmbeddings()
-    store = Chroma(
-        client=client,
-        collection_name="s06_lc",
-        embedding_function=emb,
-        collection_configuration=COSINE,
-    )
-    Chroma(  # constructing it creates the collection; only the readback below is used
-        client=client,
-        collection_name="s06_lc_legacy",
-        embedding_function=emb,
-        collection_metadata={"hnsw:space": "cosine"},
-    )
+    store = lc_store("s06_lc", emb)
+    lc_store(
+        "s06_lc_legacy", emb, collection_metadata={"hnsw:space": "cosine"}
+    )  # creates the collection
     out["collection_configuration_readback"] = client.get_collection(
         "s06_lc"
     ).configuration
@@ -231,12 +234,7 @@ def langchain_checks() -> dict:
 
     # Score: distance, checked against the fake's own vectors.
     emb = CountingEmbeddings()
-    store = Chroma(
-        client=client,
-        collection_name="s06_lc",
-        embedding_function=emb,
-        collection_configuration=COSINE,
-    )
+    store = lc_store("s06_lc", emb)
     hits = store.similarity_search_with_score("chunk 4 v2", k=3, filter={"kb": "b"})
     hand = [
         cosine_distance(emb._vector("chunk 4 v2"), emb._vector(d.page_content))
@@ -284,12 +282,7 @@ def langchain_checks() -> dict:
     texts = [d.page_content for d in docs]
     cached.embed_documents(texts)
     after_embed_stage = list(inner.document_calls)
-    stage = Chroma(
-        client=client,
-        collection_name="s06_lc_cached",
-        embedding_function=cached,
-        collection_configuration=COSINE,
-    )
+    stage = lc_store("s06_lc_cached", cached)
     stage.add_documents(docs, ids=ids)
     stage.add_documents(docs, ids=ids)
     stage.similarity_search("chunk 1", k=2)
@@ -312,39 +305,45 @@ def langchain_checks() -> dict:
     return out
 
 
-def persist_marker() -> dict:
-    col = fresh(PERSIST, configuration=COSINE)
-    col.upsert(
-        ids=[f"p{i}" for i in range(5)],
-        embeddings=np.random.default_rng(2).normal(size=(5, DIM)).tolist(),
-    )
-    return {"count_before_restart": col.count()}
+def main() -> None:
+    if sys.argv[1:] == ["after-restart"]:
+        col = client.get_collection(PERSIST)
+        result = {
+            "count": col.count(),
+            "configuration": col.configuration,
+            "heartbeat_ok": client.heartbeat() > 0,
+        }
+        client.delete_collection(PERSIST)
+        write_result("s06-restart", result)
+        return
 
-
-if sys.argv[1:] == ["after-restart"]:
-    path = RESULTS / "s06.json"
-    result = json.loads(path.read_text())
-    col = client.get_collection(PERSIST)
-    result["after_restart"] = {
-        "count": col.count(),
-        "configuration": col.configuration,
-        "heartbeat_ok": client.heartbeat() > 0,
-    }
-    client.delete_collection(PERSIST)
-    write_result(
-        "s06", {k: v for k, v in result.items() if k not in ("sid", "machine")}
-    )
-else:
     with measure() as total:
         result = {
-            "chromadb": chromadb.__version__,
-            "server_version": client.get_version(),
+            "packages": {
+                p: importlib.metadata.version(p)
+                for p in (
+                    "chromadb",
+                    "langchain-chroma",
+                    "langchain-core",
+                    "langchain-classic",
+                    "numpy",
+                )
+            },
+            "server_get_version": client.get_version(),
             "raw": raw_client_checks(),
-            "bulk": bulk_checks(),
             "langchain": langchain_checks(),
-            "persist": persist_marker(),
         }
+        col = fresh(PERSIST, configuration=COSINE)
+        col.upsert(
+            ids=[f"p{i}" for i in range(5)],
+            embeddings=np.random.default_rng(2).normal(size=(5, DIM)).tolist(),
+        )
+        result["count_before_restart"] = col.count()
     for name in names():
         if name != PERSIST:
             client.delete_collection(name)
     write_result("s06", {**result, "total": total})
+
+
+if __name__ == "__main__":
+    main()

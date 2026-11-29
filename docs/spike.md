@@ -118,118 +118,117 @@ The host exports `HOST_MACHINE` and `DOCKER_ENGINE` first (two lines at the top 
 
 ## S6: Chroma through langchain_chroma (D22)
 
-- Command: `python s06_chroma.py`, then `docker compose restart chroma` and `python s06_chroma.py after-restart` (same worker-container setup as above; Chroma at `chroma:8000`, no OpenAI calls: fixed-seed random vectors and a deterministic fake `Embeddings`). Output: `examples/data/spike-results/s06.json`. chromadb 1.5.9 client against the `chromadb/chroma:1.5.9` server, langchain-chroma 1.2.0, langchain-core 1.8.5, langchain-classic 1.1.0 (see the finding on `CacheBackedEmbeddings`). Whole script: 0.95 s, peak RSS 874.4 MiB.
-- Image: `docker manifest inspect chromadb/chroma:1.5.9` succeeds (an index with linux/amd64 and linux/arm64 manifests plus an unknown/unknown attestation), so the tag exists. `client.get_version()` returns `1.0.0` (the API version, not the image tag).
-- Healthcheck: `docker compose exec chroma bash -c 'command -v curl'` prints nothing (no curl), and the image has no python3 and no wget; `bash` exists. The compose healthcheck (bash `/dev/tcp`, hand-written `GET /api/v2/heartbeat`, `grep ' 200 '`) already uses this, so `compose.yaml` was not changed. Checked by hand: the probe exits 0 for `/api/v2/heartbeat` and 1 for `/api/v2/nope`, and the container reports healthy after `docker compose up -d --wait`.
-- Cosine (raw client, `create_collection(name, configuration={"hnsw": {"space": "cosine"}}, embedding_function=None)`): `collection.configuration` reads back `space: cosine` (plus defaults `ef_construction` 100, `ef_search` 100, `max_neighbors` 16, `resize_factor` 1.2, `sync_threshold` 1000); a collection created without it reads back `l2`. The legacy `metadata={"hnsw:space": "cosine"}` is **honoured** in 1.5.9: its `configuration` reads back cosine and its top-1 distance (0.412419) equals the cosine one. Passing both is accepted without an error (`accepted`). An l2 collection returned 5.2629 for the same vectors where the by-hand cosine distance is 0.412419.
-- Distance: for the top 3 of 20 random 8-d vectors, Chroma distances `[0.41241896, 0.49245733, 0.8304642]` vs by hand `1 - a.b/(|a||b|)` `[0.41241895638751846, 0.4924573133258189, 0.8304641876645489]`, max abs diff 1.7e-08. So cosine distance = 1 - cosine similarity (float32 precision).
-- Metadata (raw `upsert`): str, int, float, bool accepted; lists of one type (str or int) **accepted** (round trip returns the list, and `{"tags": {"$contains": "x"}}` matched 20 of 20); empty list, mixed-type list, nested list and dict rejected with `ValueError`. `None` is accepted but **not stored** (readback `{'j': 1}`). `$and` of `{"kb": "a"}` and `{"page": {"$gte": 10}}` returned only matching rows (['v11', 'v13', 'v15', 'v17', 'v19']). `get_max_batch_size()` = 5461. A 9-d vector into an 8-d collection: `InvalidArgumentError: Collection expecting embedding with dimension of 8, got 9`.
-- Bulk: 5000 vectors x 256 dims upserted in batches of 1000 in 0.62 s; 100 queries (k=10) in 0.14 s.
-- Restart: after `docker compose restart chroma` the 5-vector collection is still there: count 5, configuration still cosine.
+- Command: `python s06_chroma.py`, then `docker compose restart chroma` and `python s06_chroma.py after-restart` (same worker-container setup as above; Chroma at `chroma:8000`, no OpenAI calls: fixed-seed random vectors and a deterministic fake `Embeddings`), and on the host `python3 backend/spikes/s06_image_checks.py`. Output: `examples/data/spike-results/s06.json`, `s06-restart.json`, `s06-image.json`. Packages (`s06.json` `packages`, all locked in `backend/pyproject.toml` and `uv.lock`; the worker image was rebuilt from that lock for this run): chromadb 1.5.9, langchain-chroma 1.2.0, langchain-core 1.8.5, langchain-classic 1.1.0, numpy 2.5.5. The server is the `chromadb/chroma:1.5.9` image tag; `client.get_version()` returns `1.0.0`, which is the API version, so the run does not show the server's own version beyond the tag. Script wall time 0.21 s, peak RSS 832.1 MiB.
+- Image facts (`s06-image.json`): `docker manifest inspect` lists platforms ['linux/amd64', 'unknown/unknown', 'linux/arm64', 'unknown/unknown'] for `chromadb/chroma:1.5.9` (the `unknown/unknown` entries are attestation manifests), so the tag exists; `redis:8.12.0` also exists (16 manifest entries) and the compose redis reports `Redis server v=8.12.0`. `command -v` exit codes in the chroma container: {'bash': 0, 'curl': 1, 'python3': 1, 'wget': 1} (0 = found), so there is no curl, python3 or wget, only bash. The compose healthcheck (bash `/dev/tcp`, hand-written `GET /api/v2/heartbeat`, `grep ' 200 '`) already works with that, so `compose.yaml` was not changed: the same probe exits 0 for `/api/v2/heartbeat` and 1 for `/api/v2/nope`, and the container health is `healthy`.
+- Cosine (raw client, `create_collection(name, configuration={"hnsw": {"space": "cosine"}}, embedding_function=None)`): `collection.configuration` reads back `space: cosine` (the full readbacks are in `s06.json`); a collection created without it reads back `l2`. The legacy `metadata={"hnsw:space": "cosine"}` is **honoured** in 1.5.9: its `configuration` reads back cosine and its top-1 distance (0.412419) equals the cosine one. Passing both is accepted without an error (`accepted`). The l2 collection returned 5.2629 for the same query where the by-hand cosine distance is 0.412419.
+- Distance: for the top 3 of 20 random 8-d vectors, Chroma distances `[0.41241896, 0.49245733, 0.8304642]` vs by hand `1 - a.b/(|a||b|)` `[0.41241896, 0.49245731, 0.83046419]`, max abs diff 1.7e-08. So cosine distance = 1 - cosine similarity (float32 precision).
+- Metadata (raw `upsert`, `metadata_types`): str, int, float, bool accepted; lists of one type (str or int) **accepted** (they round-trip, and `{"tags": {"$contains": "x"}}` matched 20 of 20); empty list, mixed-type list, nested list and dict rejected with `ValueError`. `None` for a key is accepted and the key is **not stored** (`none_value_key_stored` False, the other key kept: True). `$and` of `{"kb": "a"}` and `{"page": {"$gte": 10}}` returned only matching rows (['v11', 'v13', 'v15', 'v17', 'v19']). `get_max_batch_size()` = 5461. A 9-d vector into an 8-d collection: `InvalidArgumentError: Collection expecting embedding with dimension of 8, got 9`.
+- Anomaly, list metadata leaks across collections (`metadata_leak_after_delete_collection`): with a metadata key unique to the run, a collection holding a **list** value is deleted; a record then upserted into a collection that was created *before* that delete came back with the deleted collection's key (`True`), while one created *after* did not (`False`). The same test with a scalar value leaked nothing (`{'created_before_delete': False, 'created_after_delete': False}`). The result was the same in 4 consecutive runs. Earlier, while the none-value readback showed stray `tags` keys, ad hoc probes (not recorded in a JSON) saw the same on records of brand-new collections, and a fresh `chromadb/chroma:1.5.9` container without a volume showed it only after deleting a collection that held a list; the exact scope was not characterised. Practical rule for D22: do not put lists in metadata (use scalars, or a joined string), especially where collections are deleted and recreated.
+- Restart (`s06-restart.json`): after `docker compose restart chroma` the 5-vector collection is still there: count 5 (before: 5), configuration still `cosine`.
 - D22, `langchain_chroma.Chroma(client=HttpClient, collection_name=..., embedding_function=..., ...)`:
-  - Cosine is set with **either** `collection_configuration={"hnsw": {"space": "cosine"}}` or `collection_metadata={"hnsw:space": "cosine"}`; both read back cosine through `client.get_collection(name).configuration`. Use `collection_configuration` (the 1.x way).
+  - Cosine is set with **either** `collection_configuration={"hnsw": {"space": "cosine"}}` or `collection_metadata={"hnsw:space": "cosine"}`; both read back cosine through `client.get_collection(name).configuration` (`s06.json` `langchain.collection_configuration_readback` and `collection_metadata_readback`). Use `collection_configuration` (the 1.x way).
   - `add_documents(docs, ids=ids)` twice: 10 rows after two adds of 10 ids (idempotent), and the changed texts replaced the old ones (`c0` is now `chunk 0 v2`).
-  - `similarity_search_with_score(q, k=3, filter={"kb": "b"})` returns `(Document, distance)`: all hits match the filter and the scores `[0.331349, 0.525636, 0.762273]` equal the by-hand `1 - cosine` to 1e-7. `similarity_search_with_relevance_scores` returns `1 - distance` here (`[0.6687, 0.4744, 0.2377]`), which must not be shown as a normalised similarity. A compound `{"$and": [...]}` filter works (3 hits).
-  - `store.get(include=["embeddings","documents","metadatas"], limit=4, offset=0/4)`: pages of 4 and 4, disjoint; `embeddings` is a numpy array of dim 8 equal to what the embedder produced; list metadata round-trips (`['x', 'y']`); `where=` works.
+  - `similarity_search_with_score(q, k=3, filter={"kb": "b"})` returns `(Document, distance)`: all hits match the filter and the scores `[0.331349, 0.525636, 0.762273]` equal the by-hand `1 - cosine` `[0.331349, 0.525636, 0.762273]`. `similarity_search_with_relevance_scores` returns `1 - distance` here (`[0.6687, 0.4744, 0.2377]`), which must not be shown as a normalised similarity. A compound `{"$and": [...]}` filter works (3 hits).
+  - `store.get(include=["embeddings","documents","metadatas"], limit=4, offset=0/4)`: pages of [4, 4], disjoint (True); `embeddings` is a numpy array (`ndarray`) of dim 8 equal to what the embedder produced (True); `where=` works (`['c1', 'c3', 'c5', 'c7', 'c9']`).
   - `CacheBackedEmbeddings`: without it the embedder was called twice with 10 texts (`[10, 10]`). With `CacheBackedEmbeddings.from_bytes_store(inner, InMemoryByteStore(), namespace=...)` as the store's `embedding_function`: the embed stage (`embed_documents(texts)`) made `[10]` underlying call; two `add_documents` calls afterwards left it at `[10]`. So the index step does not re-embed, and the ~10-line fallback is not needed. Query embeddings are **not** cached by default: two identical searches made 2 `embed_query` calls (`query_embedding_cache=True` exists; not tested).
-  - Cleanup: `delete(ids=[...])` left 8 of 10; `delete_collection()` removed the collection (it no longer appears in `client.list_collections()`).
-- Finding: `CacheBackedEmbeddings` is not in `langchain-core` or `langchain-chroma`; it lives in `langchain_classic.embeddings` (package `langchain-classic`, not in `pyproject.toml`; the spike installed 1.1.0 into the container with `uv pip install`). T11 must add the dependency.
+  - Cleanup: `delete(ids=[...])` left 8 of 10; `delete_collection()` removed the collection (`listed_after_delete_collection` is `[]`, the s06 collections still listed after cleanup).
+- Finding: `CacheBackedEmbeddings` is not in `langchain-core` or `langchain-chroma`; it lives in `langchain_classic.embeddings` (package `langchain-classic`). It is now a direct, pinned dependency in `backend/pyproject.toml` (with `langchain-chroma` and `langchain-core` pinned to the verified versions).
 - Operations that needed the raw `chromadb` client: listing collections (`list_collections`), reading a collection's `configuration`, `get_max_batch_size()`, and `count()` (only via the private `store._collection`). Everything else (add with ids, search with score and filter, `get` with embeddings and pagination, `delete`, `delete_collection`) went through `Chroma`.
-- Verdict: confirmed with changes: D22 works as planned on the pinned versions; changes: add `langchain-classic` for `CacheBackedEmbeddings`, set cosine with `collection_configuration`, never store `None` metadata and never empty lists (omit the key), and do not rely on the default query-embedding cache.
+- Verdict: confirmed with changes: D22 works as planned on the pinned versions; changes: add `langchain-classic` for `CacheBackedEmbeddings` (done), set cosine with `collection_configuration`, avoid list metadata (leak above) and `None` values (not stored; omit the key), and do not rely on the default query-embedding cache.
 
 ## S7: SQLite WAL contention between processes
 
 - Command: `python s07_sqlite_wal.py /data/s07 volume` (leg 1: the `app_data` compose named volume, ext4 in the Docker VM) and `python s07_sqlite_wal.py /repo/examples/data/s07-bind bind-mount` (leg 2: the repo bind mount, which Docker Desktop serves from macOS through the VM file sharing). Both legs ran inside the worker container; no run was made natively on macOS, so "host leg" here means the bind mount. Output: `s07-volume.json`, `s07-bind-mount.json`.
 - Setup: one WAL database, N writer processes (`multiprocessing` spawn, one connection each, `synchronous=NORMAL`, started together at a barrier). Every transaction first reads (`SELECT count(*)`, as an ORM session does) and then inserts. `short` = 300 transactions of 1 row per writer (an API request); `long` = 3 transactions per writer, each 100 rows then the lock held 1.0 s before commit (a worker stage doing other work inside the transaction); `mixed` = one `long` writer and three `short` writers. Variables: `busy_timeout` 5000 and 30000 ms (`sqlite3.connect(timeout=)`), `BEGIN IMMEDIATE` vs plain (deferred) `BEGIN`, N = 2, 4, 8. A `locked` is one transaction that failed with `database is locked` (counted, rolled back, not retried).
-- Findings:
-  - Deferred `BEGIN` + read first fails at once and ignores `busy_timeout`: with 2 writers one of them lost every transaction (300 of 600 short, 3 of 6 long) and the same at 5000 and 30000 ms; the failed transactions took 1 to 10 ms at most (max short-txn column). The plan's read-then-write sessions must therefore open write transactions with `BEGIN IMMEDIATE`. (Cause per the SQLite docs: a read transaction that cannot be upgraded to a write returns BUSY without calling the busy handler; I did not test that mechanism separately.)
-  - With `BEGIN IMMEDIATE`, `busy_timeout` 30000 gave 0 locked in all 7 cells (short, long and mixed), including 8 writers each holding the lock 1 s (26.6 s wall). With 5000 ms, `short` never failed but `long` failed once the queue exceeded 5 s: 2 of 12 with 4 writers, 9 of 24 with 8 (2 writers: 0).
-  - The queue is not fair: in `mixed`, the three short writers' slowest transaction took about 3.1 to 3.2 s while the worker held the lock for 3 x 1 s, even though a short transaction alone has a p99 of 0.2 ms.
-  - Throughput is bound by the lock, not by N: short transactions 290 to 882 rows/s (more writers, more rows/s because each commit is tiny), long ones 76 to 91 rows/s whatever N.
-  - The two legs are indistinguishable for IMMEDIATE (e.g. long x8 at 30000 ms: 26.64 s vs 26.49 s; short x8: 882 vs 822 rows/s). The deferred cells differ only in how many of the instantly failing transactions happened to win a race (e.g. 2208 vs 2100 locked), so no storage-dependent behaviour was found on the bind mount.
-- Recommendation for T03: open the connection with `timeout=30` (busy_timeout 30000 ms), `journal_mode=WAL`, `synchronous=NORMAL`; start every write transaction with `BEGIN IMMEDIATE` (SQLAlchemy: `isolation_level=None` plus an explicit `BEGIN IMMEDIATE` in the `begin` event); keep write transactions to the database work only (no model or network call inside); bound the worst-case wait as writers x longest hold < 30 s; on `database is locked` retry the whole transaction at most 3 times with a short backoff, then fail the task. Worker write concurrency: one writing task at a time per worker process (`-c 1`, as `celery_app` already has prefetch 1) is enough, since throughput does not rise with more writers.
+- Findings (both legs, 28 cells each):
+  - Deferred `BEGIN` + read first fails at once and ignores `busy_timeout`: with 2 writers (5000 ms, volume) one writer lost 300 of 600 short transactions and the 30000 ms cell lost the same number of transactions as the 5000 ms one (the table); the failed short transactions took at most 7.5 ms (max short-txn column over all deferred short cells). The plan's read-then-write sessions must therefore open write transactions with `BEGIN IMMEDIATE`. (Cause per the SQLite docs: a read transaction that cannot be upgraded to a write returns BUSY without calling the busy handler; not tested separately.)
+  - With `BEGIN IMMEDIATE`, `busy_timeout` 30000 gave 0 locked in all 14 cells of both legs (short, long and mixed), including 8 writers each holding the lock 1 s (about 26.44 s wall). With 5000 ms, `short` and `mixed` never failed, but `long` failed once the queue exceeded 5 s: 0 of 6 transactions with 2 writers, 2 of 12 with 4, 9 of 24 with 8 (same on the bind mount: 0, 2, 9).
+  - The queue is not fair: in `mixed` with `BEGIN IMMEDIATE`, the slowest short transaction took 3110.4 to 3251.7 ms while the worker held the lock for 3 x 1 s, though short transactions are fast otherwise (p99 in the JSON roles).
+  - Throughput is bound by the lock, not by N: with `BEGIN IMMEDIATE`, short transactions 311 to 964 rows/s (more writers, more rows/s), long ones 76 to 91 rows/s whatever N.
+  - The two legs are indistinguishable for `BEGIN IMMEDIATE`: long x8 at 30000 ms 26.44 s (volume) vs 26.35 s (bind mount); short x8 964 vs 873 rows/s. Deferred cells only differ in how many instantly failing transactions won a race. No storage-dependent behaviour was found on the bind mount.
+- Recommendation for T03: open the connection with `timeout=30` (busy_timeout 30000 ms), `journal_mode=WAL`, `synchronous=NORMAL`; start every write transaction with `BEGIN IMMEDIATE` (SQLAlchemy: `isolation_level=None` plus an explicit `BEGIN IMMEDIATE` in the `begin` event); keep write transactions to the database work only (no model or network call inside); bound the worst-case wait as writers x longest hold < 30 s; on `database is locked` retry the whole transaction at most 3 times with a short backoff, then fail the task. Worker write concurrency: one writing task at a time per worker process (`-c 1`, as `celery_app` already has prefetch 1) is enough, since throughput does not rise with more long writers.
 - Caveats: one machine, tiny rows, `time.sleep` stands in for the work done while holding the lock, and each cell ran once.
 
 ### S7 volume leg (`/data/s07`, compose volume)
 
 | kind | writers | busy_timeout ms | BEGIN | locked | rows committed / expected | wall s | rows/s | max short-txn ms |
 |---|---|---|---|---|---|---|---|---|
-| short | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 1.93 | 311 | 36.3 |
-| long | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 7.84 | 77 | - |
-| short | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 2.12 | 566 | 87.2 |
-| long | 4 | 5000 | IMMEDIATE | 2 | 1000 / 1200 | 12.01 | 83 | - |
-| short | 8 | 5000 | IMMEDIATE | 0 | 2400 / 2400 | 2.83 | 848 | 447.6 |
-| long | 8 | 5000 | IMMEDIATE | 9 | 1500 / 2400 | 17.42 | 86 | - |
-| short | 2 | 5000 | DEFERRED | 300 | 300 / 600 | 1.89 | 159 | 1.4 |
-| long | 2 | 5000 | DEFERRED | 3 | 300 / 600 | 4.95 | 61 | - |
-| short | 4 | 5000 | DEFERRED | 952 | 248 / 1200 | 2.09 | 119 | 0.8 |
-| long | 4 | 5000 | DEFERRED | 9 | 300 / 1200 | 4.94 | 61 | - |
-| short | 8 | 5000 | DEFERRED | 2100 | 300 / 2400 | 2.46 | 122 | 9.4 |
-| long | 8 | 5000 | DEFERRED | 21 | 300 / 2400 | 5.29 | 57 | - |
-| short | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 2.07 | 290 | 34.3 |
-| long | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 7.86 | 76 | - |
-| short | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 2.25 | 533 | 90.7 |
-| long | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 14.25 | 84 | - |
-| short | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 2.72 | 882 | 336.0 |
-| long | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 26.64 | 90 | - |
-| short | 2 | 30000 | DEFERRED | 300 | 300 / 600 | 1.84 | 163 | 2.0 |
-| long | 2 | 30000 | DEFERRED | 3 | 300 / 600 | 4.84 | 62 | - |
-| short | 4 | 30000 | DEFERRED | 900 | 300 / 1200 | 2.19 | 137 | 2.7 |
-| long | 4 | 30000 | DEFERRED | 9 | 300 / 1200 | 5.01 | 60 | - |
-| short | 8 | 30000 | DEFERRED | 2100 | 300 / 2400 | 2.62 | 115 | 3.5 |
-| long | 8 | 30000 | DEFERRED | 21 | 300 / 2400 | 5.28 | 57 | - |
-| mixed | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 5.2 | 231 | 3138.3 |
-| mixed | 4 | 5000 | DEFERRED | 603 | 300 / 1200 | 2.1 | 143 | 5.1 |
-| mixed | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 5.3 | 226 | 3243.2 |
-| mixed | 4 | 30000 | DEFERRED | 603 | 300 / 1200 | 2.16 | 139 | 6.9 |
+| short | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 1.81 | 331 | 34.4 |
+| long | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 7.82 | 77 | - |
+| short | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 2.07 | 580 | 93.0 |
+| long | 4 | 5000 | IMMEDIATE | 2 | 1000 / 1200 | 11.97 | 84 | - |
+| short | 8 | 5000 | IMMEDIATE | 0 | 2400 / 2400 | 2.51 | 956 | 233.3 |
+| long | 8 | 5000 | IMMEDIATE | 9 | 1500 / 2400 | 17.31 | 87 | - |
+| short | 2 | 5000 | DEFERRED | 300 | 300 / 600 | 1.79 | 168 | 1.5 |
+| long | 2 | 5000 | DEFERRED | 3 | 300 / 600 | 4.74 | 63 | - |
+| short | 4 | 5000 | DEFERRED | 900 | 300 / 1200 | 1.97 | 152 | 5.2 |
+| long | 4 | 5000 | DEFERRED | 9 | 300 / 1200 | 4.83 | 62 | - |
+| short | 8 | 5000 | DEFERRED | 2100 | 300 / 2400 | 2.39 | 126 | 7.5 |
+| long | 8 | 5000 | DEFERRED | 21 | 300 / 2400 | 5.08 | 59 | - |
+| short | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 1.82 | 330 | 34.0 |
+| long | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 7.78 | 77 | - |
+| short | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 2.02 | 594 | 86.8 |
+| long | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 13.9 | 86 | - |
+| short | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 2.49 | 964 | 237.5 |
+| long | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 26.44 | 91 | - |
+| short | 2 | 30000 | DEFERRED | 300 | 300 / 600 | 1.8 | 167 | 2.0 |
+| long | 2 | 30000 | DEFERRED | 3 | 300 / 600 | 4.8 | 62 | - |
+| short | 4 | 30000 | DEFERRED | 900 | 300 / 1200 | 1.95 | 154 | 2.7 |
+| long | 4 | 30000 | DEFERRED | 9 | 300 / 1200 | 4.83 | 62 | - |
+| short | 8 | 30000 | DEFERRED | 2100 | 300 / 2400 | 2.39 | 126 | 3.5 |
+| long | 8 | 30000 | DEFERRED | 21 | 300 / 2400 | 5.11 | 59 | - |
+| mixed | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 5.08 | 236 | 3125.7 |
+| mixed | 4 | 5000 | DEFERRED | 900 | 300 / 1200 | 4.83 | 62 | 0.1 |
+| mixed | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 5.2 | 231 | 3251.7 |
+| mixed | 4 | 30000 | DEFERRED | 603 | 300 / 1200 | 1.94 | 155 | 6.5 |
 
 ### S7 bind-mount leg (`/repo/examples/data/s07-bind`)
 
 | kind | writers | busy_timeout ms | BEGIN | locked | rows committed / expected | wall s | rows/s | max short-txn ms |
 |---|---|---|---|---|---|---|---|---|
-| short | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 1.98 | 303 | 55.2 |
-| long | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 7.88 | 76 | - |
-| short | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 2.25 | 533 | 192.0 |
-| long | 4 | 5000 | IMMEDIATE | 2 | 1000 / 1200 | 12.15 | 82 | - |
-| short | 8 | 5000 | IMMEDIATE | 0 | 2400 / 2400 | 2.94 | 816 | 540.2 |
-| long | 8 | 5000 | IMMEDIATE | 9 | 1500 / 2400 | 17.38 | 86 | - |
-| short | 2 | 5000 | DEFERRED | 300 | 300 / 600 | 2.05 | 146 | 3.6 |
-| long | 2 | 5000 | DEFERRED | 3 | 300 / 600 | 4.81 | 62 | - |
-| short | 4 | 5000 | DEFERRED | 900 | 300 / 1200 | 2.03 | 148 | 3.3 |
-| long | 4 | 5000 | DEFERRED | 9 | 300 / 1200 | 4.88 | 61 | - |
-| short | 8 | 5000 | DEFERRED | 2100 | 300 / 2400 | 2.44 | 123 | 6.6 |
-| long | 8 | 5000 | DEFERRED | 21 | 300 / 2400 | 5.09 | 59 | - |
-| short | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 1.89 | 317 | 54.5 |
-| long | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 7.81 | 77 | - |
-| short | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 2.09 | 574 | 129.1 |
-| long | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 14.04 | 85 | - |
-| short | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 2.92 | 822 | 644.1 |
-| long | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 26.49 | 91 | - |
-| short | 2 | 30000 | DEFERRED | 300 | 300 / 600 | 1.96 | 153 | 6.2 |
-| long | 2 | 30000 | DEFERRED | 3 | 300 / 600 | 4.82 | 62 | - |
-| short | 4 | 30000 | DEFERRED | 900 | 300 / 1200 | 2.08 | 144 | 5.3 |
-| long | 4 | 30000 | DEFERRED | 9 | 300 / 1200 | 4.92 | 61 | - |
-| short | 8 | 30000 | DEFERRED | 2208 | 192 / 2400 | 2.39 | 80 | 6.4 |
-| long | 8 | 30000 | DEFERRED | 21 | 300 / 2400 | 5.24 | 57 | - |
-| mixed | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 5.2 | 231 | 3219.7 |
-| mixed | 4 | 5000 | DEFERRED | 603 | 300 / 1200 | 2.09 | 144 | 5.1 |
-| mixed | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 5.14 | 233 | 3133.6 |
-| mixed | 4 | 30000 | DEFERRED | 679 | 224 / 1200 | 2.05 | 109 | 3.9 |
+| short | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 1.93 | 311 | 55.3 |
+| long | 2 | 5000 | IMMEDIATE | 0 | 600 / 600 | 7.89 | 76 | - |
+| short | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 2.2 | 545 | 132.2 |
+| long | 4 | 5000 | IMMEDIATE | 2 | 1000 / 1200 | 12.03 | 83 | - |
+| short | 8 | 5000 | IMMEDIATE | 0 | 2400 / 2400 | 2.64 | 909 | 445.0 |
+| long | 8 | 5000 | IMMEDIATE | 9 | 1500 / 2400 | 17.49 | 86 | - |
+| short | 2 | 5000 | DEFERRED | 300 | 300 / 600 | 1.88 | 160 | 2.5 |
+| long | 2 | 5000 | DEFERRED | 3 | 300 / 600 | 4.82 | 62 | - |
+| short | 4 | 5000 | DEFERRED | 1186 | 14 / 1200 | 2.07 | 7 | 3.8 |
+| long | 4 | 5000 | DEFERRED | 9 | 300 / 1200 | 4.92 | 61 | - |
+| short | 8 | 5000 | DEFERRED | 2301 | 99 / 2400 | 2.47 | 40 | 3.6 |
+| long | 8 | 5000 | DEFERRED | 21 | 300 / 2400 | 5.15 | 58 | - |
+| short | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 1.87 | 321 | 54.2 |
+| long | 2 | 30000 | IMMEDIATE | 0 | 600 / 600 | 7.83 | 77 | - |
+| short | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 2.19 | 548 | 192.5 |
+| long | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 14.1 | 85 | - |
+| short | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 2.75 | 873 | 544.7 |
+| long | 8 | 30000 | IMMEDIATE | 0 | 2400 / 2400 | 26.35 | 91 | - |
+| short | 2 | 30000 | DEFERRED | 300 | 300 / 600 | 1.85 | 162 | 4.1 |
+| long | 2 | 30000 | DEFERRED | 3 | 300 / 600 | 4.8 | 62 | - |
+| short | 4 | 30000 | DEFERRED | 900 | 300 / 1200 | 2.07 | 145 | 6.2 |
+| long | 4 | 30000 | DEFERRED | 9 | 300 / 1200 | 4.94 | 61 | - |
+| short | 8 | 30000 | DEFERRED | 2291 | 109 / 2400 | 2.34 | 47 | 2.9 |
+| long | 8 | 30000 | DEFERRED | 21 | 300 / 2400 | 5.2 | 58 | - |
+| mixed | 4 | 5000 | IMMEDIATE | 0 | 1200 / 1200 | 5.25 | 229 | 3240.6 |
+| mixed | 4 | 5000 | DEFERRED | 770 | 133 / 1200 | 2.11 | 63 | 3.8 |
+| mixed | 4 | 30000 | IMMEDIATE | 0 | 1200 / 1200 | 5.2 | 231 | 3110.4 |
+| mixed | 4 | 30000 | DEFERRED | 777 | 126 / 1200 | 2.09 | 60 | 3.9 |
 
 ## S8: Celery 5.7, redis-py and worker-loss redelivery
 
-- Command: `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec -e PYTHONPATH=/app -e REDIS_URL=redis://redis:6379/1 worker sh -c 'cd /repo/backend/spikes && python s08_celery.py'`. It imports the product's `app.worker.celery_app` (so the settings below are the product's), starts its own `celery -A s08_celery worker -Q s08 -c 1` on Redis database 1 and its own queue (the compose worker is untouched), and kills processes mid-task. Output: `s08.json`.
-- Versions: celery 5.7.0, kombu 5.7.0, redis-py 8.2.0, billiard 4.3.2, vine 5.1.0; Redis server 8.12.0. `redis.ping()` true, a kombu `SimpleQueue` put/get round trip returned the payload, and a Celery task sent to the worker ran (`celery_task_roundtrip`: True). The locked redis-py works with Celery 5.7.0 and kombu 5.7.0.
-- Settings in force (`s08.json` `conf`): `task_acks_late` True, `task_reject_on_worker_lost` True, `worker_prefetch_multiplier` 1, `broker_transport_options` {'visibility_timeout': 14400}.
-- Kill tests (a task that records its start and its completion in Redis lists, sleeping 6 s in between; kill with SIGKILL after it started):
+- Command: `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec -e PYTHONPATH=/app -e REDIS_URL=redis://redis:6379/1 worker sh -c 'cd /repo/backend/spikes && python s08_celery.py'`. It imports the product's `app.worker.celery_app` (so the settings below are the product's), starts its own `celery -A s08_celery worker -Q s08 -c 1` on Redis database 1 and its own queue (the compose worker is untouched), and kills processes mid-task. It refuses to run unless `REDIS_URL` is the compose `redis` host on a database other than 0, because it flushes that database. Output: `s08.json`.
+- Versions: celery 5.7.0, kombu 5.7.0, redis-py 8.2.0, billiard 4.3.2, vine 5.1.0; Redis server 8.12.0. `redis.ping()` True, a kombu `SimpleQueue` put/get round trip returned `{'hello': 'kombu'}`, and a Celery task sent to the worker ran (`celery_task_roundtrip`: True). The locked redis-py works with Celery 5.7.0 and kombu 5.7.0.
+- Settings in force (`conf`): `task_acks_late` True, `task_reject_on_worker_lost` True, `worker_prefetch_multiplier` 1, `broker_transport_options` {'visibility_timeout': 14400}.
+- Kill tests (a task that records its start and its completion in Redis lists, sleeping 6 s in between; SIGKILL after it started; redelivery waited for up to 20 s):
 
 | case | starts | completions | redelivered after | queue / unacked after |
 |---|---|---|---|---|
-| pool child killed, `acks_late` + `reject_on_worker_lost` (product settings) | 2 | 1 | 0.21 s | 0 / 0 |
+| pool child killed, `acks_late` + `reject_on_worker_lost` (product settings) | 2 | 1 | 0.2 s | 0 / 0 |
 | pool child killed, `acks_late` only (control) | 1 | 0 | never | 0 / 0 |
-| whole worker (main + child) killed, product settings | 1 | 0 | not within 20 s | 0 / 1 |
+| whole worker (main + child) killed, product settings | 1 | 0 | never within 20 s | 0 / 1 |
 
-  - With the product settings the task was redelivered 0.21 s after the kill and completed exactly once. Without `reject_on_worker_lost` the task is lost (acked on worker loss, no rerun), so the setting is needed.
-  - If the whole worker process dies (container OOM-kill or `docker kill`), the message stays in Redis's `unacked` hash and is not redelivered until `visibility_timeout` (14400 s = 4 h) passes; this is the accepted cost of a long visibility timeout, and so the pipeline needs its own recovery for stuck runs instead of relying on Celery for that case. Not tested: waiting out the timeout.
-- Redis tag: `redis:8.12.0` is what compose uses; `docker manifest inspect redis:8.12.0` succeeds (multi-platform index) and the running container reports `redis-server` v=8.12.0.
-- Verdict: confirmed: the locked versions work together and `acks_late` + `reject_on_worker_lost` redelivers after a pool-child SIGKILL; whole-worker death is not covered by it (4 h visibility timeout).
+  - With the product settings the task was redelivered 0.2 s after the kill and completed exactly once. Without `reject_on_worker_lost` the task is lost (no rerun), so the setting is needed.
+  - If the whole worker process dies (container OOM-kill or `docker kill`), the message stays in Redis's `unacked` hash and was not redelivered within 20 s; it would come back only after `visibility_timeout` (14400 s), which was not waited out. The pipeline therefore needs its own recovery for stuck runs instead of relying on Celery for that case.
+- Redis tag: `redis:8.12.0` is what compose uses; the manifest check and server version are in `s06-image.json` (above).
+- Verdict: confirmed: the locked versions work together and `acks_late` + `reject_on_worker_lost` redelivers after a pool-child SIGKILL; whole-worker death is not covered by it.

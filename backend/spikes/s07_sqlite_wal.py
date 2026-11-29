@@ -81,10 +81,11 @@ def run_cell(directory: Path, busy_ms: int, begin: str, specs: list) -> dict:
         for p in procs:
             p.join()
 
-    def role(spec) -> dict:
+    roles = {}
+    for spec in dict.fromkeys(specs):
         mine = [d for d in done if d["spec"] == spec]
         lat = sorted(x for d in mine for x in d["latencies"])
-        return {
+        roles[str(spec)] = {
             "writers": len(mine),
             "locked": sum(d["locked"] for d in mine),
             "transactions": len(lat),
@@ -92,12 +93,11 @@ def run_cell(directory: Path, busy_ms: int, begin: str, specs: list) -> dict:
             "p99_ms": round(lat[int(len(lat) * 0.99)] * 1000, 1),
             "max_ms": round(lat[-1] * 1000, 1),
         }
-
     committed = sum(d["committed"] for d in done)
     return {
         "busy_timeout_ms": busy_ms,
         "begin": begin,
-        "roles": {str(spec): role(spec) for spec in dict.fromkeys(specs)},
+        "roles": roles,
         "locked_total": sum(d["locked"] for d in done),
         "rows_committed": committed,
         "rows_expected": sum(s[0] * s[2] for s in specs),
