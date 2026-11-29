@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const items = [
   ["Overview", "T12"],
   ["Knowledge Bases", undefined],
-  ["Documents", "T04"],
+  ["Documents", null],
   ["Pipeline Explorer", "T07"],
   ["Prompt Studio", "T05"],
   ["Configuration", "T06"],

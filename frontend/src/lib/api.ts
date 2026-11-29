@@ -18,6 +18,23 @@ function isEnvelope(body: unknown): body is Envelope {
   return typeof error?.code === "string" && typeof error.message === "string";
 }
 
+/** The one place an HTTP failure becomes an ApiError; `body` is undefined when the response was not JSON. */
+export function toApiError(
+  status: number,
+  body: unknown,
+  headers: Pick<Headers, "get">,
+  clientId: string,
+): ApiError {
+  if (body === undefined) {
+    return new ApiError("The API is not responding properly; check that the stack is running", status, "bad_gateway", clientId);
+  }
+  if (!isEnvelope(body)) {
+    return new ApiError("The API returned an unexpected response", status, "bad_gateway", clientId);
+  }
+  const { code, message, correlation_id, details } = body.error;
+  return new ApiError(message, status, code, correlation_id ?? headers.get("X-Correlation-ID") ?? clientId, details);
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
@@ -40,21 +57,11 @@ export async function apiFetch<T>(
   try {
     body = await response.json();
   } catch {
-    throw new ApiError("The API is not responding properly; check that the stack is running", response.status, "bad_gateway", clientId);
+    throw toApiError(response.status, undefined, response.headers, clientId);
   }
 
   if (response.ok || opts?.acceptStatus?.includes(response.status)) return body as T;
-  if (!isEnvelope(body)) {
-    throw new ApiError("The API returned an unexpected response", response.status, "bad_gateway", clientId);
-  }
-  const { code, message, correlation_id, details } = body.error;
-  throw new ApiError(
-    message,
-    response.status,
-    code,
-    correlation_id ?? response.headers.get("X-Correlation-ID") ?? clientId,
-    details,
-  );
+  throw toApiError(response.status, body, response.headers, clientId);
 }
 
 export type Ready = {
@@ -65,22 +72,33 @@ export type Ready = {
 // /ready answers 503 with a full body when degraded; that body is data, not an error.
 export const getReady = () => apiFetch<Ready>("/ready", undefined, { acceptStatus: [503] });
 
-export type Kb = { id: string; name: string; description: string | null; created_at: string; updated_at: string };
+export type Kb = {
+  id: string;
+  name: string;
+  description: string | null;
+  document_count: number;
+  created_at: string;
+  updated_at: string;
+};
 export type KbPage = { items: Kb[]; total: number; limit: number; offset: number };
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
 
-export function listKbs(params: { q?: string; limit?: number; offset?: number }) {
+/** Query string from params, skipping unset and empty values. */
+export function toQuery(params: Record<string, string | number | undefined>) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== "") query.set(key, String(value));
   }
-  return apiFetch<KbPage>(`/knowledge-bases?${query}`);
+  return query.toString();
 }
+
+export const listKbs = (params: { q?: string; limit?: number; offset?: number }) =>
+  apiFetch<KbPage>(`/knowledge-bases?${toQuery(params)}`);
 
 export const getKb = (id: string) => apiFetch<Kb>(`/knowledge-bases/${encodeURIComponent(id)}`);
 

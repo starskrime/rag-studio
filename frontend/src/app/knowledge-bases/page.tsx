@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { Pager } from "@/components/pager";
 import { PageHeader } from "@/components/page-header";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { Button } from "@/components/ui/button";
@@ -104,6 +105,7 @@ function KnowledgeBases() {
                 <tr>
                   <th className="px-3 py-2 font-medium">Name</th>
                   <th className="px-3 py-2 font-medium">Description</th>
+                  <th className="px-3 py-2 text-right font-medium">Documents</th>
                   <th className="px-3 py-2 font-medium">Created</th>
                   <th className="px-3 py-2 text-right font-medium">Actions</th>
                 </tr>
@@ -117,6 +119,7 @@ function KnowledgeBases() {
                     <td className="max-w-80 truncate px-3 py-2.5 text-fg-2" title={kb.description ?? undefined}>
                       {kb.description}
                     </td>
+                    <td className="px-3 py-2.5 text-right text-fg-2">{kb.document_count}</td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-fg-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -171,31 +174,7 @@ function KnowledgeBases() {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between gap-3 text-meta text-fg-muted">
-            <span>
-              {offset + 1}-{offset + data.items.length} of {data.total}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="max-md:h-10"
-                disabled={offset === 0}
-                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="max-md:h-10"
-                disabled={offset + PAGE_SIZE >= data.total}
-                onClick={() => setOffset(offset + PAGE_SIZE)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pager offset={offset} shown={data.items.length} total={data.total} pageSize={PAGE_SIZE} onChange={setOffset} />
         </>
       )}
     </div>

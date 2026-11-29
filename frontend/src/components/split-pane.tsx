@@ -9,10 +9,13 @@ export function SplitPane({
   left,
   right,
   tabLabels,
+  showRight = false,
 }: {
   left: ReactNode;
   right: ReactNode;
   tabLabels: [string, string];
+  /** Medium widths open on the right tab when true (for example once an item is selected). */
+  showRight?: boolean;
 }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const medium = useMediaQuery("(min-width:768px)");
@@ -32,7 +35,7 @@ export function SplitPane({
   }
   if (medium) {
     return (
-      <Tabs defaultValue="left">
+      <Tabs key={String(showRight)} defaultValue={showRight ? "right" : "left"}>
         <TabsList>
           <TabsTrigger value="left">{tabLabels[0]}</TabsTrigger>
           <TabsTrigger value="right">{tabLabels[1]}</TabsTrigger>
