@@ -8,7 +8,7 @@ dependencies = [
     "pydantic",
     "pydantic-settings",
     "python-multipart",
-    "celery[redis]",
+    "celery[redis]==5.7.0",
     "redis",
     "chromadb==1.5.9",
     "langchain-chroma==1.2.0",
@@ -20,13 +20,11 @@ dependencies = [
 
 [dependency-groups]
 # The api image syncs without `pdf`; the worker image syncs with it.
-pdf = ["unstructured[pdf]", "pymupdf", "langchain-text-splitters"]
+pdf = ["unstructured[pdf]==0.27.38", "pymupdf", "langchain-text-splitters"]
 dev = ["pytest", "ruff", "httpx"]
 
 [tool.uv]
 default-groups = ["dev"]
-# Intel macs need an onnxruntime build that still ships x86_64 wheels.
-required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
 
 [tool.ruff.lint]
 extend-select = ["I", "B", "UP"]
