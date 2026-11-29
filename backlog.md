@@ -6,10 +6,9 @@ Board: RUNNING
 
 ## Ready for review
 
-- ~~**here is a git : https://github.com/starskrime/rag-studio.git for this**~~ (asked 2026-11-29) — user: "here is a git : https://github.com/starskrime/rag-studio.git for this project". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/here-is-a-git-https-github-com-starskrime-rag-studio-git-for-this.md`.
-
 ## QA
 
+- ~~**here is a git : https://github.com/starskrime/rag-studio.git for this**~~ (asked 2026-11-29) — user: "here is a git : https://github.com/starskrime/rag-studio.git for this project". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/here-is-a-git-https-github-com-starskrime-rag-studio-git-for-this.md`.
 
 ## Backlog
 
