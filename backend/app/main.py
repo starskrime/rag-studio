@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.health import router as health_router
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
 from app.logging import configure_logging
@@ -26,3 +27,4 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Correlation-ID"],
 )
+app.include_router(health_router, prefix="/api/v1")
