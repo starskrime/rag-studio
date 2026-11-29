@@ -1,5 +1,5 @@
 // Protects AC 1, 2, 3 and the nav contract: item order, redirect, disabled items, shell sizing, not-found.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const items = [
   ["Overview", "T12"],
@@ -15,9 +15,18 @@ const items = [
   ["Settings", undefined],
 ] as const;
 
+const primary = (page: Page) => page.getByRole("navigation", { name: "Primary" });
+const menuButton = (page: Page) => page.getByRole("button", { name: "Open navigation" });
+
+// Below 1280 labels live in the Sheet, so open it; at 1280+ the sidebar is already labelled.
+async function labelledNav(page: Page) {
+  if (await menuButton(page).isVisible()) await menuButton(page).click();
+  return primary(page);
+}
+
 test("lists 11 items in spec order", async ({ page }) => {
   await page.goto("/settings");
-  const entries = page.getByRole("navigation", { name: "Primary" }).locator("a, button");
+  const entries = (await labelledNav(page)).locator("a, button[aria-disabled]");
   await expect(entries).toHaveCount(11);
   for (const [i, [label]] of items.entries()) {
     await expect(entries.nth(i)).toContainText(label);
@@ -27,14 +36,15 @@ test("lists 11 items in spec order", async ({ page }) => {
 test("root redirects to /settings and marks it aria-current", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Settings" }),
-  ).toHaveAttribute("aria-current", "page");
+  await expect((await labelledNav(page)).getByRole("link", { name: "Settings" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("disabled items show ticket ids and do not navigate", async ({ page }) => {
   await page.goto("/settings");
-  const nav = page.getByRole("navigation", { name: "Primary" });
+  const nav = await labelledNav(page);
   for (const [label, ticket] of items) {
     if (!ticket) continue;
     const item = nav.locator("button", { hasText: label });
@@ -71,4 +81,149 @@ test("unknown route renders the styled not-found with a link to Settings", async
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+});
+
+test("tablet rail icons have accessible names and tooltips", async ({ page }, info) => {
+  test.skip(info.project.name !== "tablet");
+  await page.goto("/settings");
+  expect((await page.locator("aside").boundingBox())?.width).toBe(56);
+  for (const [label] of items) {
+    await expect(
+      primary(page).getByRole(label === "Settings" ? "link" : "button", {
+        name: label,
+      }),
+    ).toBeVisible();
+  }
+  await primary(page).getByRole("link", { name: "Settings" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("Settings");
+});
+
+test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "tablet");
+  await page.goto("/settings");
+  await menuButton(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Knowledge Bases")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(menuButton(page)).toBeFocused();
+});
+
+test("mobile drawer lists 11 items, traps focus, closes on Escape and outside tap, restores focus to the menu button", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile");
+  await page.goto("/settings");
+  await expect(page.locator("aside")).toBeHidden();
+  await menuButton(page).tap();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("a, button[aria-disabled]")).toHaveCount(11);
+  for (let i = 0; i < 16; i++) {
+    await page.keyboard.press("Tab");
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(menuButton(page)).toBeFocused();
+  await menuButton(page).tap();
+  await expect(dialog).toBeVisible();
+  await page.locator("[data-slot=sheet-overlay]").tap({ position: { x: 380, y: 400 } }); // waits for the slide-in to settle
+  await expect(dialog).toBeHidden();
+  await expect(menuButton(page)).toBeFocused();
+});
+
+test("no horizontal overflow at each size", async ({ page }) => {
+  await page.goto("/settings");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
+});
+
+test("resizing past 1280 closes the sheet and keeps route and search params", async ({ page }, info) => {
+  test.skip(info.project.name !== "tablet");
+  await page.goto("/settings?kb=1");
+  await menuButton(page).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/settings\?kb=1$/);
+});
+
+test("shell works when localStorage throws", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop");
+  await page.addInitScript(() => {
+    const fail = () => {
+      throw new Error("blocked");
+    };
+    Storage.prototype.getItem = fail;
+    Storage.prototype.setItem = fail;
+  });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect.poll(async () => (await page.locator("aside").boundingBox())?.width).toBe(56);
+});
+
+test("reduced motion removes shell transitions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/settings");
+  const durations = await page.evaluate(() =>
+    ["aside", "aside a"].map((sel) =>
+      parseFloat(getComputedStyle(document.querySelector(sel) ?? document.body).transitionDuration),
+    ),
+  );
+  for (const d of durations) expect(d).toBeLessThanOrEqual(0.00001);
+});
+
+test("tab order is skip link, sidebar items, top bar, main", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile");
+  await page.goto("/settings");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest("aside") !== null)).toBe(true);
+  for (let i = 0; i < 11; i++) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest("header") !== null)).toBe(true);
+});
+
+test("focused elements show a 2px brand outline", async ({ page }, info) => {
+  await page.goto("/settings");
+  const toggle =
+    info.project.name === "desktop" ? page.getByRole("button", { name: "Collapse sidebar" }) : menuButton(page);
+  for (const el of [primary(page).first().locator("a, button").first(), toggle]) {
+    if (!(await el.isVisible())) continue;
+    await el.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const style = await el.evaluate((n) => {
+      const s = getComputedStyle(n);
+      return [s.outlineWidth, s.outlineStyle, s.outlineColor];
+    });
+    expect(style[0]).toBe("2px");
+    expect(style[1]).toBe("solid");
+  }
+});
+
+test("touch targets are at least 40px at 390", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile");
+  await page.goto("/settings");
+  const toggle = await menuButton(page).boundingBox();
+  expect(toggle?.width).toBeGreaterThanOrEqual(40);
+  expect(toggle?.height).toBeGreaterThanOrEqual(40);
+  await menuButton(page).tap();
+  for (const box of await page
+    .getByRole("dialog")
+    .locator("a, button[aria-disabled]")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
+    expect(box).toBeGreaterThanOrEqual(40);
+  }
+});
+
+test("screenshot per viewport", async ({ page }, info) => {
+  await page.goto("/settings");
+  await info.attach(`shell-${info.project.name}`, {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
 });

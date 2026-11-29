@@ -6,7 +6,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+// The shell's aside is a `group/rail`: below 1280 it is always an icon rail, so those items drop labels via CSS.
+// Elsewhere (the Sheet) labels always show; `collapsed` is the 1280+ user choice.
+export function NavList({
+  collapsed,
+  tooltips = true,
+  onNavigate,
+}: {
+  collapsed?: boolean;
+  tooltips?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
 
   return (
@@ -14,7 +24,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
       {navItems.map(({ label, href, icon: Icon, ticket, enabled }) => {
         const active = enabled && pathname.startsWith(href);
         const className = cn(
-          "flex h-8 w-full items-center gap-3 rounded-md px-3 text-left text-body",
+          "flex h-8 w-full items-center gap-3 rounded-md px-3 text-left text-body max-md:h-10 max-xl:group-data-rail/rail:justify-center max-xl:group-data-rail/rail:px-0",
           collapsed && "justify-center px-0",
           active ? "bg-nav-active text-on-nav-active" : "text-fg-2",
           enabled ? "hover:bg-raised hover:text-fg" : "cursor-not-allowed text-fg-muted",
@@ -22,33 +32,34 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
         const content = (
           <>
             <Icon className="size-4 shrink-0" aria-hidden />
-            {!collapsed && <span className="flex-1 truncate">{label}</span>}
+            {!collapsed && <span className="flex-1 truncate max-xl:group-data-rail/rail:hidden">{label}</span>}
             {!collapsed && !enabled && (
-              <span className="rounded-sm bg-raised px-1 font-mono text-[10px] text-fg-muted">{ticket}</span>
+              <span className="rounded-sm bg-raised px-1 font-mono text-[10px] text-fg-muted max-xl:group-data-rail/rail:hidden">
+                {ticket}
+              </span>
             )}
           </>
         );
-        const accessibleName = collapsed ? { "aria-label": label } : {};
         const item = enabled ? (
           <Link
             href={href}
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={className}
-            {...accessibleName}
+            aria-label={label}
           >
             {content}
           </Link>
         ) : (
-          <button type="button" aria-disabled="true" className={className} {...accessibleName}>
+          <button type="button" aria-disabled="true" className={className} aria-label={label}>
             {content}
           </button>
         );
-        const tip = enabled ? label : `${collapsed ? `${label}: d` : "D"}elivered in ${ticket}`;
+        const tip = enabled ? label : `${label}: delivered in ${ticket}`;
 
         return (
           <li key={href}>
-            {collapsed || !enabled ? (
+            {tooltips ? (
               <Tooltip>
                 <TooltipTrigger asChild>{item}</TooltipTrigger>
                 <TooltipContent side="right">{tip}</TooltipContent>

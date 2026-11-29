@@ -1,9 +1,10 @@
 "use client";
 
 import { Hexagon, PanelLeft } from "lucide-react";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { NavList } from "@/components/nav-list";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,15 @@ function subscribe(notify: () => void) {
 
 export function AppShell({ children, selector }: { children: ReactNode; selector?: ReactNode }) {
   const collapsed = useSyncExternalStore(subscribe, getCollapsed, () => false);
+  const [navOpen, setNavOpen] = useState(false);
+
+  // The permanent sidebar takes over at 1280, so a Sheet left open must close.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => desktop.matches && setNavOpen(false);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   return (
     <TooltipProvider>
@@ -52,14 +62,20 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
       <div className="flex h-dvh overflow-hidden">
         <aside
           className={cn(
-            "hidden shrink-0 flex-col border-r border-line bg-panel xl:flex",
-            collapsed ? "w-rail" : "w-sidebar",
+            "group/rail hidden w-rail shrink-0 flex-col border-r border-line bg-panel md:flex",
+            collapsed ? "xl:w-rail" : "xl:w-sidebar",
           )}
+          data-rail
         >
-          <div className={cn("flex h-12 items-center gap-3 px-4", collapsed && "justify-center px-0")}>
+          <div
+            className={cn(
+              "flex h-12 items-center gap-3 px-4 max-xl:justify-center max-xl:px-0",
+              collapsed && "justify-center px-0",
+            )}
+          >
             <Hexagon className="size-5 shrink-0 text-brand" aria-hidden />
             {!collapsed && (
-              <div className="min-w-0 leading-tight">
+              <div className="min-w-0 leading-tight max-xl:hidden">
                 <div className="truncate text-base font-bold">RAG Studio</div>
                 <div className="text-[10px] text-fg-muted">MULTIMODAL AI PLATFORM</div>
               </div>
@@ -71,6 +87,20 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
+            <Sheet open={navOpen} onOpenChange={setNavOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="max-md:size-10 xl:hidden" aria-label="Open navigation">
+                  <PanelLeft aria-hidden />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-sidebar" showCloseButton={false}>
+                <SheetTitle className="sr-only">Navigation</SheetTitle>
+                <SheetDescription className="sr-only">Primary navigation</SheetDescription>
+                <nav aria-label="Primary" className="flex-1 overflow-y-auto p-2 pt-4">
+                  <NavList tooltips={false} onNavigate={() => setNavOpen(false)} />
+                </nav>
+              </SheetContent>
+            </Sheet>
             <Button
               variant="ghost"
               size="icon"
