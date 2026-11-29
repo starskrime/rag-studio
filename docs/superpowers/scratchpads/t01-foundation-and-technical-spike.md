@@ -18,7 +18,8 @@ none
 3 Size → 4 Spec and plan
 
 ## Steps
-none
+
+- 1 brainstorming — 2026-11-29T12:49:49 — spec docs/superpowers/specs/2026-11-29-t01-foundation-design.md committed 34baa6d
 
 ## Done
 none

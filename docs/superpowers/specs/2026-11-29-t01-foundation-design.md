@@ -115,3 +115,10 @@ Exact Redis tag and `uv` image pin; Chroma healthcheck command (depends on S6); 
 
 ## Acceptance checks
 The ticket's AC 1-15 apply verbatim. Mapping: AC1-2 start.sh and compose; AC3-7 backend contracts plus `test_errors`, `test_config`, `test_ready`; AC8 test layout and markers; AC9 frontend; AC10 download script; AC11-12 spike.md and assets; AC13 svg; AC14 AGENTS.md/CLAUDE.md; AC15 CI. Run the ticket's "Verification steps" block as the final gate and attach output as evidence.
+
+## Builder check: settled calls
+
+- my call: `backend/tests/integration/conftest.py` marks every test there `integration`. The default `addopts` is `-m "not live and not slow and not integration"`, so plain `uv run pytest` runs unit tests only and needs no stack (AC8). Integration tests run with `uv run pytest -m integration`. Why: it keeps the owner's unit/integration split explicit and never hides a failure behind an auto-skip.
+- my call: integration tests read hosts from env (`REDIS_URL`, `CHROMA_HOST`, `CHROMA_PORT`, defaulting to localhost). In compose, `docker compose exec worker uv run pytest -m integration` uses the service names from `.env`. Why: one test suite, no per-environment code.
+- my call: the CI `backend` job starts a Celery worker in the background (`uv run celery -A app.worker worker --loglevel=warning &`) before `pytest -m integration`, with redis and chroma as service containers. So `test_celery_ping.py` and the all-ok `test_ready.py` run for real in CI. Why: it tests the real ping, not a mock, and needs no compose in CI.
+- my call: model IDs come from env vars `OPENAI_CHAT_MODEL` and `OPENAI_EMBEDDING_MODEL` in `.env.example`. The spike S5 picks the chat model from OpenAI's current models docs (vision + structured outputs) and records the ID and source URL in docs/spike.md. `text-embedding-3-small` is the embedding default (spec §1). Why: T06 later moves these into UI config; until then env is the simplest honest source.
