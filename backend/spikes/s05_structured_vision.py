@@ -63,7 +63,7 @@ raw = result["raw"]
 out = {
     "model": MODEL,
     "parsed": result["parsed"].model_dump() if result["parsed"] else None,
-    "parsing_error": str(result["parsing_error"]),
+    "parsing_error": result["parsing_error"] and str(result["parsing_error"]),
     "refusal": raw.additional_kwargs.get("refusal"),
     "usage_metadata": dict(raw.usage_metadata),
     "response_model": raw.response_metadata.get("model_name"),

@@ -12,6 +12,7 @@ import time
 
 import chromadb
 import numpy as np
+from chromadb.errors import ChromaError
 from common import measure, write_result
 from langchain_chroma import Chroma
 from langchain_classic.embeddings import CacheBackedEmbeddings
@@ -32,7 +33,7 @@ def error_of(fn) -> str:
     """'accepted', or the exception type and the start of its message."""
     try:
         fn()
-    except Exception as e:
+    except (ValueError, ChromaError) as e:
         return f"{type(e).__name__}: {str(e)[:240]}"
     return "accepted"
 

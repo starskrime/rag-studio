@@ -13,7 +13,7 @@ COMPOSE = ["docker", "compose", "-f", str(ROOT / "compose.yaml")]
 
 
 def sh(*cmd: str) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+    return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, check=False)
 
 
 def platforms(image: str) -> list[str]:
