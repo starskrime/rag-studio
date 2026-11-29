@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
+from app.api.knowledge_bases import router as knowledge_bases_router
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
 from app.logging import configure_logging
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
 api = FastAPI(title="openRag", lifespan=lifespan)
 install_error_handling(api)
 api.include_router(health_router, prefix="/api/v1")
+api.include_router(knowledge_bases_router, prefix="/api/v1")
 
 # CORS wraps the whole FastAPI app, outside ServerErrorMiddleware, so 500 responses get
 # CORS headers too (middleware added with add_middleware sits inside it).
