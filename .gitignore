@@ -6,3 +6,5 @@
 .claude/kanban-lead
 .superpowers/
 graphify-out/
+
+.DS_Store
