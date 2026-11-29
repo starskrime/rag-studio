@@ -3,13 +3,13 @@ import {
   ChartScatter,
   FileText,
   FlaskConical,
-  Library,
   LayoutDashboard,
+  Library,
   MessagesSquare,
   Settings,
   SlidersHorizontal,
-  Workflow,
   MessageSquareText,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,3 +35,6 @@ export const navItems: readonly NavItem[] = [
   { label: "Experiments", href: "/experiments", icon: Beaker, ticket: "T17", enabled: false },
   { label: "Settings", href: "/settings", icon: Settings, ticket: "T02", enabled: true },
 ];
+
+/** The landing screen: the first item a ticket has delivered. */
+export const [homeItem] = navItems.filter((item) => item.enabled);

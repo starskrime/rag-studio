@@ -1,8 +1,9 @@
-import { StatusBadge, type Status } from "@/components/status-badge";
+import { statuses, type Status } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
 
 export type Stage = { id: string; label: string; status: Status };
 
+// Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.
 export function StageTimeline({
   stages,
   selectedId,
@@ -13,23 +14,30 @@ export function StageTimeline({
   onSelect: (id: string) => void;
 }) {
   return (
-    <ol data-slot="stage-timeline" className="flex gap-2 overflow-x-auto pb-2">
-      {stages.map((stage) => (
-        <li key={stage.id} className="shrink-0">
-          <button
-            type="button"
-            aria-pressed={stage.id === selectedId}
-            onClick={() => onSelect(stage.id)}
-            className={cn(
-              "flex min-w-32 flex-col items-start gap-2 rounded-lg border border-line bg-card p-3 text-left text-body font-medium transition-colors hover:bg-raised",
-              stage.id === selectedId && "border-brand",
-            )}
-          >
-            {stage.label}
-            <StatusBadge status={stage.status} />
-          </button>
-        </li>
-      ))}
+    <ol data-slot="stage-timeline" className="flex gap-2 overflow-x-auto p-1">
+      {stages.map((stage) => {
+        const { Icon, text, style } = statuses[stage.status];
+        const selected = stage.id === selectedId;
+        return (
+          <li key={stage.id} className="shrink-0">
+            <button
+              type="button"
+              data-status={stage.status}
+              aria-current={selected ? "step" : undefined}
+              onClick={() => onSelect(stage.id)}
+              className={cn(
+                "flex h-12 w-22 flex-col items-center justify-center gap-0.5 rounded-md border bg-card text-meta transition-colors hover:brightness-125",
+                style,
+                selected && "ring-2 ring-fg ring-offset-2 ring-offset-canvas",
+              )}
+            >
+              <Icon aria-hidden="true" className="size-3.5" />
+              <span className="text-fg">{stage.label}</span>
+              <span className="sr-only">{text}</span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { Hexagon, PanelLeft } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { NavList } from "@/components/nav-list";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useMediaQuery, WIDE_QUERY } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 
 // Sidebar collapse state: persisted in localStorage, but the shell renders fine when storage is blocked.
@@ -44,12 +45,8 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
   const [navOpen, setNavOpen] = useState(false);
 
   // The permanent sidebar takes over at 1280, so a Sheet left open must close.
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1280px)");
-    const closeOnDesktop = () => desktop.matches && setNavOpen(false);
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, []);
+  const wide = useMediaQuery(WIDE_QUERY);
+  if (wide && navOpen) setNavOpen(false);
 
   return (
     <TooltipProvider>
@@ -112,7 +109,7 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
             </Button>
             <div className="ml-auto flex items-center gap-3">{selector}</div>
           </header>
-          <main id="main" className="flex-1 overflow-auto p-6">
+          <main id="main" tabIndex={-1} className="flex-1 overflow-auto p-6 outline-none">
             {children}
           </main>
         </div>

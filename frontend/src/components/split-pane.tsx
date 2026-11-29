@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useMediaQuery, WIDE_QUERY } from "@/hooks/use-media-query";
 
 export function SplitPane({
   left,
@@ -14,7 +14,7 @@ export function SplitPane({
   right: ReactNode;
   tabLabels: [string, string];
 }) {
-  const wide = useMediaQuery("(min-width:1280px)");
+  const wide = useMediaQuery(WIDE_QUERY);
   const medium = useMediaQuery("(min-width:768px)");
 
   if (wide) {

@@ -47,13 +47,14 @@ function JsonNode({ name, value }: { name?: string; value: unknown }) {
           ))}
         </div>
       )}
+      {open && <div className="pl-5 text-fg-muted">{end}</div>}
     </div>
   );
 }
 
 export function JsonViewer({ value }: { value: unknown }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-card p-3 font-mono text-meta">
+    <div className="overflow-x-auto rounded-lg border border-line bg-canvas p-3 font-mono text-meta">
       <JsonNode value={value} />
     </div>
   );

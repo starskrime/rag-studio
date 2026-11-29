@@ -24,21 +24,23 @@ export async function apiFetch<T>(
   opts?: { acceptStatus?: number[] },
 ): Promise<T> {
   const clientId = crypto.randomUUID();
+  const headers = new Headers(init?.headers);
+  headers.set("Accept", "application/json");
+  headers.set("X-Correlation-ID", clientId);
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
-      ...init,
-      headers: { Accept: "application/json", "X-Correlation-ID": clientId, ...init?.headers },
-    });
+    response = await fetch(`/api/v1${path}`, { ...init, headers });
   } catch {
     throw new ApiError("Cannot reach the API", 0, "network_error", clientId);
   }
+
+  if (response.status === 204) return undefined as T;
 
   let body: unknown;
   try {
     body = await response.json();
   } catch {
-    throw new ApiError("The API returned an unreadable response", response.status, "bad_gateway", clientId);
+    throw new ApiError("The API is not responding properly; check that the stack is running", response.status, "bad_gateway", clientId);
   }
 
   if (response.ok || opts?.acceptStatus?.includes(response.status)) return body as T;

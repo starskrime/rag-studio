@@ -29,7 +29,7 @@ export default function SettingsPage() {
         title="Settings"
         subtitle="Service readiness"
         actions={
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          <Button variant="outline" size="sm" className="max-md:h-10" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw aria-hidden="true" className={isFetching ? "animate-spin" : undefined} />
             Refresh
           </Button>
@@ -47,9 +47,9 @@ export default function SettingsPage() {
       ) : (
         <>
           <StatusAnnouncer message={failing.length ? `Failing checks: ${failing.join(", ")}` : "All checks passing"} />
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-testid="overall-status" className="flex flex-wrap items-center gap-3">
             <StatusBadge
-              status={data.status === "ok" ? "completed" : "retrying"}
+              status={data.status === "ok" ? "completed" : "failed"}
               label={data.status === "ok" ? "OK" : "Degraded"}
             />
             <span className="text-meta text-fg-muted">
@@ -67,7 +67,7 @@ export default function SettingsPage() {
                 {check.detail && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <span tabIndex={0} className="min-w-0 flex-1 truncate text-fg-2">
+                      <span tabIndex={0} className="min-w-0 flex-1 truncate text-fg-2 max-md:whitespace-normal max-md:break-words">
                         {check.detail}
                       </span>
                     </TooltipTrigger>

@@ -13,7 +13,7 @@ export function ErrorState({
       <p className="text-meta text-fg-muted">
         Correlation ID <code className="font-mono text-fg-2">{error.correlationId}</code>
       </p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <Button variant="outline" size="sm" className="max-md:h-10" onClick={onRetry}>
         Retry
       </Button>
     </div>

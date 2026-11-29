@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { navItems } from "@/lib/nav";
+import { homeItem } from "@/lib/nav";
 
 export default function Home() {
-  redirect(navItems.find((item) => item.enabled)!.href);
+  redirect(homeItem.href);
 }
