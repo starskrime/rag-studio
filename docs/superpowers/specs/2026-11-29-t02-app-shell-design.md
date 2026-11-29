@@ -177,3 +177,12 @@ Exact Lucide icon names (verify they exist in lucide-react 1.x); shadcn 4.x CLI 
 | 14 reduced motion | `navigation.spec` with `emulateMedia` |
 | 15 keyboard order and focus ring | `navigation.spec` Tab walk, computed outline |
 | 16 CI green | CI job |
+
+## Builder check: settled calls
+
+- my call: the `src/` move is in scope. Move `frontend/app` → `frontend/src/app`, remap `@/*` to `./src/*`, and update tsconfig, eslint and any Dockerfile COPY or standalone paths it affects. It is verified in QA by `./start.sh` serving :3000. Why: every later ticket cites `frontend/src/...`, so moving now is cheapest.
+- my call: install dependencies from npm at their current stable versions, verified on npm at install time, and pin them in package-lock.json. Use the shadcn CLI to add components. If the CLI's output differs from the docs (Radix vs. Base UI, the resizable API), follow what the pinned version generates, record it, and keep to the components this card needs. Why: the lockfile is the pin; nothing is invented.
+- my call: Playwright is NOT added to CI (the owner wants fast CI). Specs run locally in QA against the `./start.sh` stack. Specs that stop containers (the AC7/AC8 degraded states) live in one file, run serially (`workers: 1` for that project), and use `docker compose stop/start <svc>` through a small helper. Why: real degraded states with no mocks, and without slowing CI.
+- my call: add `src/app/not-found.tsx` rendered inside the shell (EmptyState plus a link to Settings). Typed URLs of disabled items land there. Why: a styled, consistent 404 instead of the default.
+- my call: `/ready` returns HTTP 200 with `status: "ok"` or 503 with `status: "degraded"` (backend/app/api/health.py, T01). The client treats a 503 `/ready` body as data, not an error, and the overall badge comes from `status`. A network failure or a non-envelope response becomes an ErrorState. Why: the degraded state must show which check failed.
+- my call: render `detail` as plain text (never HTML), truncated to one line with the full text in a tooltip. Why: it's backend-authored diagnostic text in a local single-user tool; plain text rules out injection.
