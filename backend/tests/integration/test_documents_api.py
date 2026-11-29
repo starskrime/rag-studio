@@ -1,0 +1,296 @@
+import hashlib
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from app.config import get_settings
+
+KBS = "/api/v1/knowledge-bases"
+DOCS = "/api/v1/documents"
+PDF = "application/pdf"
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _upload(client, kb_id, data, name="a.pdf", mime=PDF):
+    return client.post(f"{KBS}/{kb_id}/documents", files={"file": (name, data, mime)})
+
+
+def _debris(root):
+    """Everything left in storage besides the documents directory contents."""
+    parts = list((root / "tmp").glob("*")) if (root / "tmp").exists() else []
+    dirs = list((root / "documents").glob("*")) if (root / "documents").exists() else []
+    return parts, dirs
+
+
+def test_upload_each_format(kb_client, make_kb, storage_root, make_pdf, make_docx):
+    """AC1, AC19: each format is stored byte-identical with its sha256; pages for PDF only."""
+    kb = make_kb()
+    cases = [
+        ("a.pdf", make_pdf(3), PDF, 3),
+        ("a.docx", make_docx(), DOCX, None),
+        ("a.html", b"<!DOCTYPE html><html><body>x</body></html>", "text/html", None),
+        ("a.txt", "héllo\n".encode(), "text/plain", None),
+    ]
+    for name, data, mime, pages in cases:
+        r = _upload(kb_client, kb, data, name, mime)
+        assert r.status_code == 201, r.text
+        doc, version = r.json()["document"], r.json()["version"]
+        assert doc["checksum"] == hashlib.sha256(data).hexdigest()
+        assert doc["size_bytes"] == len(data)
+        assert doc["page_count"] == pages
+        assert doc["format"] == name.split(".")[1]
+        assert doc["status"] == "uploaded"
+        assert doc["active_version_id"] is None
+        assert "file_path" not in doc
+        assert (version["version_number"], version["status"]) == (1, "uploaded")
+        stored = storage_root / "documents" / doc["id"] / f"original.{doc['format']}"
+        assert stored.read_bytes() == data
+    assert _debris(storage_root)[0] == []
+
+
+def test_duplicate_same_kb_409_other_kb_201(kb_client, make_kb, storage_root, make_pdf):
+    """AC2: identical bytes conflict inside one KB (naming the original) but not across KBs."""
+    a, b = make_kb("A"), make_kb("B")
+    data = make_pdf(1)
+    first = _upload(kb_client, a, data).json()["document"]
+    r = _upload(kb_client, a, data, "renamed.pdf")
+    assert r.status_code == 409
+    error = r.json()["error"]
+    assert error["code"] == "duplicate_document"
+    assert error["details"]["existing_document_id"] == first["id"]
+    assert _upload(kb_client, b, data).status_code == 201
+    assert len(list((storage_root / "documents").iterdir())) == 2
+    assert _debris(storage_root)[0] == []
+
+
+def test_parallel_identical_uploads_one_201_one_409(
+    kb_client, make_kb, storage_root, make_pdf
+):
+    """AC3: two simultaneous identical uploads commit once and leave one directory."""
+    kb = make_kb()
+    data = make_pdf(2)
+    barrier = threading.Barrier(2)
+
+    def go(_):
+        barrier.wait()
+        return _upload(kb_client, kb, data).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = sorted(pool.map(go, range(2)))
+    assert statuses == [201, 409]
+    parts, dirs = _debris(storage_root)
+    assert parts == []
+    assert len(dirs) == 1
+
+
+@pytest.mark.parametrize(
+    ("data", "name", "mime", "status", "code"),
+    [
+        (b"", "a.pdf", PDF, 422, "empty_file"),
+        (b"%PDF-1.4 nope", "a.pdf", PDF, 422, "invalid_pdf"),
+        (b"plain", "fake.pdf", "text/plain", 415, "unsupported_media_type"),
+        (b"x", "a.exe", "application/octet-stream", 415, "unsupported_media_type"),
+        (b"x", "a.txt", PDF, 415, "unsupported_media_type"),
+        (b"%PDF-1.4", "a.txt", "text/plain", 415, "unsupported_media_type"),
+        (b"\x00\x01", "a.txt", "text/plain", 422, "invalid_txt"),
+        (b"not a zip", "a.docx", DOCX, 422, "invalid_docx"),
+    ],
+)
+def test_rejections_leave_nothing(
+    kb_client, make_kb, storage_root, data, name, mime, status, code
+):
+    """AC4-AC6, AC20-22: a rejected upload answers its code and leaves no rows, dirs or parts."""
+    kb = make_kb()
+    r = _upload(kb_client, kb, data, name, mime)
+    assert (r.status_code, r.json()["error"]["code"]) == (status, code)
+    assert kb_client.get(f"{KBS}/{kb}/documents").json()["total"] == 0
+    assert _debris(storage_root) == ([], [])
+
+
+def test_rejects_oversize_and_encrypted_and_too_many_pages(
+    kb_client, make_kb, storage_root, make_pdf, monkeypatch
+):
+    """AC5, AC6: size cap, password and page cap are refused and cleaned up."""
+    kb = make_kb()
+    r = _upload(kb_client, kb, make_pdf(1, password="pw"))
+    assert r.json()["error"]["code"] == "encrypted_pdf"
+    monkeypatch.setenv("MAX_PDF_PAGES", "2")
+    get_settings.cache_clear()
+    r = _upload(kb_client, kb, make_pdf(3))
+    assert r.json()["error"]["code"] == "too_many_pages"
+    monkeypatch.setenv("MAX_UPLOAD_MB", "1")
+    get_settings.cache_clear()
+    r = _upload(kb_client, kb, b"x" * (1024 * 1024 + 1), "a.txt", "text/plain")
+    assert (r.status_code, r.json()["error"]["code"]) == (413, "file_too_large")
+    assert _debris(storage_root) == ([], [])
+
+
+def test_hostile_filenames_stored_safely(kb_client, make_kb, storage_root, make_pdf):
+    """AC7: traversal, backslashes, long names and control characters never reach the path."""
+    kb = make_kb()
+    names = {
+        "../../evil.pdf": "evil.pdf",
+        "..\\..\\evil2.pdf": "evil2.pdf",
+        "a" * 300 + ".pdf": None,
+    }
+    for n, (raw, expected) in enumerate(names.items()):
+        r = _upload(kb_client, kb, make_pdf(n + 1), raw)
+        assert r.status_code == 201, (raw, r.text)
+        doc = r.json()["document"]
+        assert "/" not in doc["filename"] and "\\" not in doc["filename"]
+        assert len(doc["filename"]) <= 255
+        if expected:
+            assert doc["filename"] == expected
+        stored = storage_root / "documents" / doc["id"] / "original.pdf"
+        assert stored.is_file()
+    assert not (storage_root.parent / "evil.pdf").exists()
+    # httpx percent-encodes control characters, so send them raw.
+    body = (
+        b'--b\r\nContent-Disposition: form-data; name="file"; '
+        b'filename="bad\x07\x1fname.pdf"\r\nContent-Type: application/pdf\r\n\r\n'
+        + make_pdf(9)
+        + b"\r\n--b--\r\n"
+    )
+    r = kb_client.post(
+        f"{KBS}/{kb}/documents",
+        content=body,
+        headers={"Content-Type": "multipart/form-data; boundary=b"},
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["document"]["filename"] == "badname.pdf"
+
+
+def test_file_route_headers_and_range(
+    kb_client, make_kb, storage_root, make_pdf, make_docx
+):
+    """AC8: bytes match the hash, nosniff, per-format disposition, Range 206, missing 404."""
+    kb = make_kb()
+    pdf = make_pdf(40)
+    docs = {
+        "pdf": _upload(kb_client, kb, pdf).json()["document"],
+        "txt": _upload(kb_client, kb, b"hi", "a.txt", "text/plain").json()["document"],
+        "html": _upload(
+            kb_client, kb, b"<html><body>x</body></html>", "a.html", "text/html"
+        ).json()["document"],
+        "docx": _upload(kb_client, kb, make_docx(), "a.docx", DOCX).json()["document"],
+    }
+    for fmt, doc in docs.items():
+        r = kb_client.get(f"{DOCS}/{doc['id']}/file")
+        assert r.status_code == 200
+        assert hashlib.sha256(r.content).hexdigest() == doc["checksum"]
+        assert r.headers["x-content-type-options"] == "nosniff"
+        disposition = r.headers["content-disposition"].split(";")[0]
+        assert disposition == ("inline" if fmt in ("pdf", "txt") else "attachment")
+        assert ("content-security-policy" in r.headers) == (fmt == "html")
+    assert (
+        kb_client.get(f"{DOCS}/{docs['html']['id']}/file").headers[
+            "content-security-policy"
+        ]
+        == "sandbox"
+    )
+    ranged = kb_client.get(
+        f"{DOCS}/{docs['pdf']['id']}/file", headers={"Range": "bytes=0-99"}
+    )
+    assert ranged.status_code == 206
+    assert ranged.content == pdf[:100]
+    (storage_root / "documents" / docs["txt"]["id"] / "original.txt").unlink()
+    r = kb_client.get(f"{DOCS}/{docs['txt']['id']}/file")
+    assert (r.status_code, r.json()["error"]["code"]) == (404, "document_file_missing")
+
+
+def test_versions_increment_and_keep_active_null(kb_client, make_kb, make_pdf):
+    """AC9: each reprocess adds the next version number and never sets the active version."""
+    kb = make_kb()
+    doc = _upload(kb_client, kb, make_pdf(1)).json()["document"]
+    for expected in (2, 3):
+        r = kb_client.post(f"{DOCS}/{doc['id']}/versions")
+        assert r.status_code == 201
+        assert r.json()["version_number"] == expected
+    detail = kb_client.get(f"{DOCS}/{doc['id']}").json()
+    assert [v["version_number"] for v in detail["versions"]] == [1, 2, 3]
+    assert detail["version_count"] == 3
+    assert detail["latest_version"]["version_number"] == 3
+    assert detail["active_version_id"] is None
+
+
+def test_delete_document(kb_client, make_kb, storage_root, make_pdf):
+    """AC10: delete removes the row, versions and directory; a second read is 404."""
+    kb = make_kb()
+    doc = _upload(kb_client, kb, make_pdf(1)).json()["document"]
+    assert kb_client.delete(f"{DOCS}/{doc['id']}").status_code == 204
+    assert kb_client.get(f"{DOCS}/{doc['id']}").status_code == 404
+    assert kb_client.delete(f"{DOCS}/{doc['id']}").status_code == 404
+    assert list((storage_root / "documents").iterdir()) == []
+    assert list((storage_root / "trash").iterdir()) == []
+    assert kb_client.get(f"{KBS}/{kb}/documents").json()["total"] == 0
+
+
+def test_delete_kb_removes_files(kb_client, make_kb, storage_root, make_pdf):
+    """AC11: deleting a KB removes its documents' files, tolerating one already missing."""
+    kb, other = make_kb("A"), make_kb("B")
+    first = _upload(kb_client, kb, make_pdf(1)).json()["document"]
+    second = _upload(kb_client, kb, make_pdf(2)).json()["document"]
+    kept = _upload(kb_client, other, make_pdf(3)).json()["document"]
+    (storage_root / "documents" / first["id"] / "original.pdf").unlink()
+    (storage_root / "documents" / first["id"]).rmdir()
+    assert kb_client.delete(f"{KBS}/{kb}").status_code == 204
+    assert not (storage_root / "documents" / second["id"]).exists()
+    assert (storage_root / "documents" / kept["id"]).is_dir()
+    assert kb_client.get(f"{DOCS}/{second['id']}").status_code == 404
+    assert kb_client.get(f"{DOCS}/{kept['id']}").status_code == 200
+
+
+def test_list_filter_search_paging(kb_client, make_kb, make_pdf):
+    """List is newest first, `q` is a literal substring, status is validated, paging is stable."""
+    kb = make_kb()
+    names = ["100%.pdf", "a_b.pdf", "axb.pdf"]
+    for n, name in enumerate(names):
+        assert _upload(kb_client, kb, make_pdf(n + 1), name).status_code == 201
+    url = f"{KBS}/{kb}/documents"
+    page = kb_client.get(url, params={"limit": 2}).json()
+    assert [d["filename"] for d in page["items"]] == ["axb.pdf", "a_b.pdf"]
+    assert page["total"] == 3
+    for q, expected in (("%", ["100%.pdf"]), ("_", ["a_b.pdf"]), ("AX", ["axb.pdf"])):
+        found = kb_client.get(url, params={"q": q}).json()
+        assert [d["filename"] for d in found["items"]] == expected
+    assert kb_client.get(url, params={"status": "ready"}).json()["total"] == 0
+    assert kb_client.get(url, params={"status": "uploaded"}).json()["total"] == 3
+    assert kb_client.get(url, params={"status": "bogus"}).status_code == 422
+    past = kb_client.get(url, params={"offset": 10}).json()
+    assert (past["items"], past["total"]) == ([], 3)
+
+
+def test_document_count_on_kb_routes(kb_client, make_kb, make_pdf):
+    """KB list and read report document_count, updated by upload and delete."""
+    kb, empty = make_kb("A"), make_kb("B")
+    assert kb_client.get(f"{KBS}/{kb}").json()["document_count"] == 0
+    doc = _upload(kb_client, kb, make_pdf(1)).json()["document"]
+    counts = {k["id"]: k["document_count"] for k in kb_client.get(KBS).json()["items"]}
+    assert counts == {kb: 1, empty: 0}
+    assert kb_client.get(f"{KBS}/{kb}").json()["document_count"] == 1
+    kb_client.delete(f"{DOCS}/{doc['id']}")
+    assert kb_client.get(f"{KBS}/{kb}").json()["document_count"] == 0
+    created = kb_client.post(KBS, json={"name": "C"}).json()
+    assert created["document_count"] == 0
+
+
+def test_unknown_kb_and_document_404(kb_client, make_pdf):
+    """Unknown ids answer 404 with their own codes; nothing is stored."""
+    missing = "00000000-0000-0000-0000-000000000000"
+    r = _upload(kb_client, missing, make_pdf(1))
+    assert (r.status_code, r.json()["error"]["code"]) == (
+        404,
+        "knowledge_base_not_found",
+    )
+    assert kb_client.get(f"{KBS}/{missing}/documents").status_code == 404
+    for call in (
+        kb_client.get(f"{DOCS}/{missing}"),
+        kb_client.get(f"{DOCS}/{missing}/file"),
+        kb_client.post(f"{DOCS}/{missing}/versions"),
+        kb_client.delete(f"{DOCS}/{missing}"),
+    ):
+        assert (call.status_code, call.json()["error"]["code"]) == (
+            404,
+            "document_not_found",
+        )

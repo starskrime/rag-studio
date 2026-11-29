@@ -9,8 +9,16 @@ from sqlalchemy import (
     MetaData,
     String,
     UniqueConstraint,
+    func,
+    select,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    column_property,
+    mapped_column,
+    relationship,
+)
 from sqlalchemy.types import TypeDecorator
 
 
@@ -98,6 +106,7 @@ class Document(Base):
     versions: Mapped[list["DocumentVersion"]] = relationship(
         back_populates="document",
         foreign_keys="DocumentVersion.document_id",
+        order_by="DocumentVersion.version_number",
         passive_deletes=True,
     )
     active_version: Mapped["DocumentVersion | None"] = relationship(
@@ -127,3 +136,11 @@ class DocumentVersion(Base):
     document: Mapped[Document] = relationship(
         back_populates="versions", foreign_keys=document_id
     )
+
+
+# Loaded with every knowledge base as one correlated count (no N+1 on the list route).
+KnowledgeBase.document_count = column_property(
+    select(func.count(Document.id))
+    .where(Document.knowledge_base_id == KnowledgeBase.id)
+    .scalar_subquery()
+)

@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import ColumnElement, Engine, create_engine, event
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -89,3 +89,9 @@ def write_with_retry[T](
             if n < attempts - 1:
                 time.sleep(min(0.05 * 2**n, 1.0) + random.uniform(0, 0.05))
     raise DatabaseBusy(f"database still locked after {attempts} attempts") from last
+
+
+def like_contains(column: ColumnElement[str], text: str) -> ColumnElement[bool]:
+    """`column LIKE %text%` with `%`, `_` and `\\` in text matched literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return column.like(f"%{escaped}%", escape="\\")

@@ -13,9 +13,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db import get_session, write_with_retry
+from app.db import get_session, like_contains, session_scope, write_with_retry
 from app.errors import ApiError
-from app.models import KnowledgeBase, name_key
+from app.models import Document, KnowledgeBase, name_key
+from app.storage import remove_documents
 
 router = APIRouter(prefix="/knowledge-bases", tags=["knowledge-bases"])
 
@@ -49,6 +50,7 @@ class KnowledgeBaseOut(BaseModel):
     id: str
     name: str
     description: str | None
+    document_count: int
     created_at: datetime
     updated_at: datetime
 
@@ -91,10 +93,7 @@ def list_knowledge_bases(
 ) -> KnowledgeBasePage:
     query = select(KnowledgeBase)
     if q:
-        escaped = (
-            name_key(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        )
-        query = query.where(KnowledgeBase.name_key.like(f"%{escaped}%", escape="\\"))
+        query = query.where(like_contains(KnowledgeBase.name_key, name_key(q)))
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     rows = session.scalars(
         query.order_by(KnowledgeBase.created_at.desc(), KnowledgeBase.id)
@@ -157,5 +156,11 @@ def delete_knowledge_base(kb_id: str) -> Response:
     def remove(session: Session) -> None:
         session.delete(get_kb_or_404(session, kb_id))
 
-    write_with_retry(remove)
+    with session_scope() as session:
+        doc_ids = list(
+            session.scalars(
+                select(Document.id).where(Document.knowledge_base_id == kb_id)
+            )
+        )
+    remove_documents(doc_ids, lambda: write_with_retry(remove))
     return Response(status_code=204)

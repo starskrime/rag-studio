@@ -58,7 +58,24 @@ def alembic():
 
 
 @pytest.fixture
-def kb_client(sqlite_env, alembic):
-    """TestClient over a temp file DB migrated to head (no external services needed)."""
+def kb_client(sqlite_env, storage_root, alembic):
+    """TestClient over a temp file DB and storage root, migrated to head (no services)."""
     assert alembic(sqlite_env, "upgrade", "head").returncode == 0
     return TestClient(app)
+
+
+@pytest.fixture
+def storage_root(tmp_path, monkeypatch) -> Path:
+    """A temp STORAGE_ROOT wired into the settings."""
+    root = tmp_path / "storage"
+    monkeypatch.setenv("STORAGE_ROOT", str(root))
+    get_settings.cache_clear()
+    return root
+
+
+@pytest.fixture
+def make_kb(kb_client):
+    """Create a knowledge base; returns its id."""
+    return lambda name="Papers": kb_client.post(
+        "/api/v1/knowledge-bases", json={"name": name}
+    ).json()["id"]
