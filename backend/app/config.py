@@ -10,12 +10,10 @@ log = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore")
 
     app_env: Literal["development", "test", "production"] = "development"
     openai_api_key: SecretStr = SecretStr("")
-    openai_chat_model: str = ""
-    openai_embedding_model: str = "text-embedding-3-small"
     storage_root: str = "/data/storage"
     redis_url: str = "redis://redis:6379/0"
     chroma_host: str = "chroma"

@@ -18,14 +18,16 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="openRag", lifespan=lifespan)
-cors_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
-install_error_handling(app, cors_origins)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
+api = FastAPI(title="openRag", lifespan=lifespan)
+install_error_handling(api)
+api.include_router(health_router, prefix="/api/v1")
+
+# CORS wraps the whole FastAPI app, outside ServerErrorMiddleware, so 500 responses get
+# CORS headers too (middleware added with add_middleware sits inside it).
+app = CORSMiddleware(
+    api,
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Correlation-ID"],
 )
-app.include_router(health_router, prefix="/api/v1")

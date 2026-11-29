@@ -83,16 +83,18 @@ async def health() -> dict:
 
 @router.get("/ready", response_model=ReadyResponse)
 async def ready(settings: Annotated[Settings, Depends(get_settings)]):
-    names = ["redis", "chroma", "storage", "worker"]
-    results = await asyncio.gather(
-        _run("redis", check_redis, settings.redis_url),
-        _run("chroma", check_chroma, settings.chroma_host, settings.chroma_port),
-        _run("storage", check_storage, settings.storage_root),
-        _run("worker", check_worker, settings.redis_url),
-    )
+    checks = {
+        "redis": _run("redis", check_redis, settings.redis_url),
+        "chroma": _run(
+            "chroma", check_chroma, settings.chroma_host, settings.chroma_port
+        ),
+        "storage": _run("storage", check_storage, settings.storage_root),
+        "worker": _run("worker", check_worker, settings.redis_url),
+    }
+    results = dict(zip(checks, await asyncio.gather(*checks.values()), strict=True))
     body = ReadyResponse(
-        status="ok" if all(r.ok for r in results) else "degraded",
-        checks=dict(zip(names, results, strict=True)),
+        status="ok" if all(r.ok for r in results.values()) else "degraded",
+        checks=results,
     )
     return JSONResponse(
         body.model_dump(),

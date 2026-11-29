@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
-from app.main import app
+from app.main import api, app
 
 
 def pytest_collection_modifyitems(items):
@@ -26,8 +26,8 @@ def make_client(tmp_path):
 
     def _make(**overrides) -> TestClient:
         settings = Settings(**{**base, **overrides})
-        app.dependency_overrides[get_settings] = lambda: settings
+        api.dependency_overrides[get_settings] = lambda: settings
         return TestClient(app)
 
     yield _make
-    app.dependency_overrides.clear()
+    api.dependency_overrides.clear()

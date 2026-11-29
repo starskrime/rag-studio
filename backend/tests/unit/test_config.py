@@ -1,14 +1,18 @@
+import json
 import logging
+from logging.config import dictConfig
 
 import pytest
+from celery.signals import setup_logging
 from pydantic import ValidationError
+from uvicorn.config import LOGGING_CONFIG
 
 from app.config import Settings, get_settings, log_startup_summary
-from app.logging import configure_logging
+from app.worker import celery_app  # noqa: F401  (connects the setup_logging handler)
 
 
 def test_secret_not_in_repr_or_startup_log(monkeypatch, caplog):
-    """The API key never shows in repr, the startup summary, a ready-style body or logs."""
+    """The API key never shows in repr, the startup summary or logs."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-123")
     settings = get_settings()
     assert settings.openai_api_key.get_secret_value() == "sk-test-123"
@@ -19,17 +23,16 @@ def test_secret_not_in_repr_or_startup_log(monkeypatch, caplog):
     assert "app_env" in caplog.text
     assert "sk-test-123" not in caplog.text
 
-    body = {"status": "ok", "config": settings.model_dump(mode="json")}
-    assert "sk-test-123" not in str(body)
 
-
-def test_redaction_filter_masks_keys(capsys):
-    """The logging filter rewrites sk- tokens to [REDACTED] in emitted JSON lines."""
-    configure_logging("INFO")
-    logging.getLogger("redact-test").info("calling with sk-test-123 now")
-    out = capsys.readouterr().err
-    assert "[REDACTED]" in out
-    assert "sk-test-123" not in out
+@pytest.mark.parametrize("name", ["redact-test", "celery.app.trace", "uvicorn.access"])
+def test_every_logger_is_json_and_redacted(capsys, name):
+    """App, Celery and uvicorn loggers all emit JSON lines with sk- tokens redacted."""
+    dictConfig(LOGGING_CONFIG)  # uvicorn's own handlers, as at server start
+    setup_logging.send(sender=None)
+    logging.getLogger(name).info("calling with sk-test-123 now")
+    line = json.loads(capsys.readouterr().err)
+    assert line["message"] == "calling with [REDACTED] now"
+    assert line["logger"] == name
 
 
 @pytest.mark.parametrize("switch", ["RAG_FAKE_AI", "RAG_TEST_STAGES"])

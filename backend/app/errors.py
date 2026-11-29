@@ -1,7 +1,6 @@
 import logging
 import re
 import uuid
-from collections.abc import Sequence
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,12 +14,8 @@ log = logging.getLogger(__name__)
 _VALID_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 _HTTP_CODES = {
     400: "bad_request",
-    401: "unauthorized",
-    403: "forbidden",
     404: "not_found",
     405: "method_not_allowed",
-    409: "conflict",
-    413: "payload_too_large",
     422: "validation_error",
 }
 
@@ -59,13 +54,12 @@ def _respond(
     code: str,
     message: str,
     details: object | None = None,
-    headers: dict[str, str] | None = None,
 ):
     cid = request.state.correlation_id
     return JSONResponse(
         error_body(code, message, cid, details),
         status_code=status,
-        headers={"X-Correlation-ID": cid, **(headers or {})},
+        headers={"X-Correlation-ID": cid},
     )
 
 
@@ -80,7 +74,7 @@ def _validation_details(exc: RequestValidationError) -> list[dict]:
     ]
 
 
-def install_error_handling(app: FastAPI, cors_origins: Sequence[str] = ()) -> None:
+def install_error_handling(app: FastAPI) -> None:
     @app.middleware("http")
     async def correlation_middleware(request: Request, call_next):
         # Client ids are only trusted when they are short and plain (log injection).
@@ -117,21 +111,10 @@ def install_error_handling(app: FastAPI, cors_origins: Sequence[str] = ()) -> No
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
-        # This handler runs outside the correlation middleware (and outside
-        # CORSMiddleware), so restore the id for the log line and add CORS by hand.
+        # Runs in ServerErrorMiddleware, outside the correlation middleware: restore the id.
         token = correlation_id_var.set(request.state.correlation_id)
         try:
             log.error("unhandled error", exc_info=exc)
         finally:
             correlation_id_var.reset(token)
-        origin = request.headers.get("Origin")
-        cors = {}
-        if origin and origin in cors_origins:
-            cors = {
-                "Access-Control-Allow-Origin": origin,
-                "Access-Control-Expose-Headers": "X-Correlation-ID",
-                "Vary": "Origin",
-            }
-        return _respond(
-            request, 500, "internal_error", "Internal server error", headers=cors
-        )
+        return _respond(request, 500, "internal_error", "Internal server error")

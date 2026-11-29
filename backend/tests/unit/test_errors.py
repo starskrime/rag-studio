@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from app.logging import correlation_id_var
-from app.main import app
+from app.main import api, app
 
 router = APIRouter(prefix="/api/v1/_t")
 
@@ -31,7 +31,7 @@ def only_get():
     return {}
 
 
-app.include_router(router)
+api.include_router(router)
 client = TestClient(app, raise_server_exceptions=False)
 
 
@@ -122,7 +122,7 @@ def test_unhandled_error_log_carries_the_response_correlation_id():
 
 
 def test_500_envelope_carries_cors_headers_for_allowed_origin_only():
-    """500s bypass CORSMiddleware, so the handler adds CORS for allowed origins."""
+    """CORS wraps the app outside ServerErrorMiddleware, so 500s carry CORS for allowed origins."""
     r = client.get("/api/v1/_t/boom", headers={"Origin": "http://localhost:3000"})
     assert r.status_code == 500
     assert r.headers["Access-Control-Allow-Origin"] == "http://localhost:3000"
