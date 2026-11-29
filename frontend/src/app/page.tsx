@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { navItems } from "@/lib/nav";
+
 export default function Home() {
-  return <main className="p-8">OpenRAG</main>;
+  redirect(navItems.find((item) => item.enabled)!.href);
 }

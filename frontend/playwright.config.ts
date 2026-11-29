@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const ui = /ui\/.*\.spec\.ts/;
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  reporter: "list",
+  use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
+  webServer: {
+    command: "npm run build && npm run start -- -p 3100",
+    url: "http://localhost:3100",
+    reuseExistingServer: true,
+    timeout: 240_000,
+    env: { API_URL: "http://localhost:8000", ENABLE_DEV_GALLERY: "1" },
+  },
+  projects: [
+    {
+      name: "desktop",
+      testMatch: ui,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "tablet",
+      testMatch: ui,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 } },
+    },
+    {
+      name: "mobile",
+      testMatch: ui,
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    },
+  ],
+});

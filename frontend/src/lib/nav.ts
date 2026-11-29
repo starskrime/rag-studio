@@ -1,0 +1,37 @@
+import {
+  Beaker,
+  ChartScatter,
+  FileText,
+  FlaskConical,
+  Library,
+  LayoutDashboard,
+  MessagesSquare,
+  Settings,
+  SlidersHorizontal,
+  Workflow,
+  MessageSquareText,
+  type LucideIcon,
+} from "lucide-react";
+
+export type NavItem = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Ticket that delivers the screen. A delivering ticket flips `enabled`; nothing else changes. */
+  ticket: string;
+  enabled: boolean;
+};
+
+export const navItems: readonly NavItem[] = [
+  { label: "Overview", href: "/overview", icon: LayoutDashboard, ticket: "T12", enabled: false },
+  { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: false },
+  { label: "Documents", href: "/documents", icon: FileText, ticket: "T04", enabled: false },
+  { label: "Pipeline Explorer", href: "/pipeline", icon: Workflow, ticket: "T07", enabled: false },
+  { label: "Prompt Studio", href: "/prompts", icon: MessageSquareText, ticket: "T05", enabled: false },
+  { label: "Configuration", href: "/configuration", icon: SlidersHorizontal, ticket: "T06", enabled: false },
+  { label: "Vector Explorer", href: "/vectors", icon: ChartScatter, ticket: "T13", enabled: false },
+  { label: "Chat Playground", href: "/chat", icon: MessagesSquare, ticket: "T15", enabled: false },
+  { label: "Evaluations", href: "/evaluations", icon: FlaskConical, ticket: "T16", enabled: false },
+  { label: "Experiments", href: "/experiments", icon: Beaker, ticket: "T17", enabled: false },
+  { label: "Settings", href: "/settings", icon: Settings, ticket: "T02", enabled: true },
+];
