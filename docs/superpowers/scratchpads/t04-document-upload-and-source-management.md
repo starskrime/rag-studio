@@ -4,30 +4,32 @@
 user: "Implement PDF upload, file validation, checksum calculation, duplicate detection, document metadata, original file storage, and document preview. Support document lifecycle management through the UI. Add the Transformer research paper as a reproducible example document." (asked 2026-11-29). Ticket: `docs/tickets/T04-document-upload-sources.md` (widened by plan D23 to PDF, DOCX, HTML, TXT per the owner's T08 rename). Shared rules: `docs/tickets/README.md`, AGENTS.md. Size: project.
 
 ## Branch
-none
+feat/t04-document-upload-and-source-management
 
 ## Worktree
-none
+.claude/worktrees/t04-document-upload-and-source-management
 
 ## Head
-none
+840b5366bc55fce8fa0f18f0c577cd24baf19984
 
 ## Step
-4 Spec and plan
+7 Review (final whole-branch review)
 
 ## Steps
 none
 
 ## Done
-none
+- Plan tasks 1-7 — f1ae145..840b536 — why: T04 plan (see ledger)
 
 ## In flight
 none
 
 ## Next action
-brainstorming (questions opted out): write docs/superpowers/specs/2026-11-29-t04-document-upload-design.md.
+Dispatch final_review (opus) on the whole branch.
 
 ## Decisions
+- my call: owner asked mid-build for an explicit file-select block → added to Task 5 (drop zone + Choose file + inspect + client reject).
+- my call: worktree compose runs use COMPOSE_PROJECT_NAME=t04 (shared openrag volume broke the owner's start.sh; root fix = owner's bug card next).
 - my call: Size project — why: per-format upload validation, storage, dedupe/versions, file serving, delete, a Documents screen with upload progress and preview, sample paper flow.
 - Upload returns 201 (no enqueue yet); T07 changes it to 202 + run_id. Delete removes DB rows + files; T11 adds vector cleanup (plan contracts).
 
@@ -50,4 +52,13 @@ origin/main = 1a8b0cc pushed.
 none
 
 ## Ledger
-none
+# SDD ledger — plan: /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t04-document-upload-and-source-management/docs/superpowers/plans/2026-11-29-t04-document-upload.md
+Task 1: complete f1ae145 (unit 47, integration 36; implementer ran 'docker builder prune -af' when the Docker VM disk was full — global build cache cleared)
+Task 2: complete 9f062de (validate() table-driven; generic MIME → extension per settled call; 84 unit)
+Task 3: complete ce3fe67 (unit 84, compose integration 61). Open finding: host-run cross-process test fails because lifespan sweep writes /data/storage (introduced by T04 sweep) — fix in final round: the test sets STORAGE_ROOT to a tmp dir.
+Task 4: complete 9d6d7da (sample route reuses add_document; examples via additional_contexts on api/worker/migrate; live: 201 then 409, sha matches, 15 pages; integration 66)
+Ruling: worktree compose runs use COMPOSE_PROJECT_NAME=t04 from Task 5 on (owner's start.sh broke: shared openrag_app_data at 0002 while main has 0001) — root fix is the owner's bug card, next after T04.
+Task 5: complete 371f7d5 (file-select block per owner: drop zone + Choose file + inspect + client reject; vitest 37, e2e 55 incl documents stack spec on t04 project; shared pager; client 50MB mirrors backend default)
+Task 6: complete aee1821 (react-pdf 11.1.0 worker via import.meta.url, dynamic ssr:false; DOMPurify sandboxed iframe; vitest 43; previews stack spec green)
+Task 7: complete 840b536 (found+fixed: Next proxy truncated bodies >10MB → proxyClientMaxBodySize 64mb, 12MB e2e guard; host cross-process test env fixed; e2e 88 pass/53 skip; integration 66; vitest 43)
+ALL TASKS COMPLETE — head 840b536
