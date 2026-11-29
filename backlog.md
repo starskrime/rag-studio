@@ -8,7 +8,6 @@ Board: RUNNING
 
 ## QA
 
-- ~~**T01 Foundation and technical spike**~~ (asked 2026-11-29) — user: "Initialize the repository, Python backend, Next.js frontend, local development environment, Docker Compose, dependency management, CI, linting, and testing. Research official library documentation and validate the critical technical assumptions using the Attention Is All You Need paper. Investigate Unstructured PDF partitioning, mathematical formula detection, visual extraction, title-based chunking, multimodal model input, Qdrant integration, and SQLite concurrency. Create project-level engineering instructions in AGENTS.md and ensure CLAUDE.md references them.". Size: project. Phase: qa. Branch: feat/t01-foundation-and-technical-spike. Spec: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t01-foundation.md`. Scratchpad: `docs/superpowers/scratchpads/t01-foundation-and-technical-spike.md`. Ticket: `docs/tickets/T01-foundation-technical-spike.md`. Depends on: none. Vector store: ChromaDB per spec §21 (plan D2), not Qdrant.
 
 ## Backlog
 
@@ -36,3 +35,5 @@ Board: RUNNING
 ## Blocked
 
 ## Shipped
+
+- **T01 Foundation and technical spike** — v0.1.0 (2026-11-29): repo skeleton, FastAPI + Celery + Next.js in Docker Compose behind ./start.sh, CI, AGENTS.md, and a measured technical spike on the Transformer paper (docs/spike.md). Story: `docs/superpowers/cards/t01-foundation-and-technical-spike.md`.
