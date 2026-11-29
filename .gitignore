@@ -8,3 +8,14 @@
 graphify-out/
 
 .DS_Store
+
+.env
+*.pdf
+examples/data/
+data/
+node_modules
+.venv
+__pycache__
+.ruff_cache
+.pytest_cache
+.next

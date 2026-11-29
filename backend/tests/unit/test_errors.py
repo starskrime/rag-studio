@@ -1,0 +1,101 @@
+import uuid
+
+import pytest
+from fastapi import APIRouter
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+from app.main import app
+
+router = APIRouter(prefix="/api/v1/_t")
+
+
+class Body(BaseModel):
+    name: str
+
+
+@router.post("/body")
+def post_body(body: Body):
+    return {"name": body.name}
+
+
+@router.get("/boom")
+def boom():
+    raise RuntimeError("secret-sk-abc")
+
+
+@router.get("/only-get")
+def only_get():
+    return {}
+
+
+app.include_router(router)
+client = TestClient(app, raise_server_exceptions=False)
+
+
+def test_unknown_route_uses_envelope_and_echoes_correlation_id():
+    """A 404 uses the error envelope and echoes a valid client correlation id."""
+    r = client.get("/api/v1/nope", headers={"X-Correlation-ID": "abc"})
+    assert r.status_code == 404
+    assert r.json() == {
+        "error": {
+            "code": "not_found",
+            "message": r.json()["error"]["message"],
+            "correlation_id": "abc",
+            "details": None,
+        }
+    }
+    assert r.headers["X-Correlation-ID"] == "abc"
+
+
+def test_validation_error_details_list():
+    """422 bodies carry details as [{path, message, code}] (contract T02 parses)."""
+    r = client.post("/api/v1/_t/body", json={})
+    assert r.status_code == 422
+    err = r.json()["error"]
+    assert err["code"] == "validation_error"
+    assert err["details"] == [
+        {
+            "path": "body.name",
+            "message": err["details"][0]["message"],
+            "code": "missing",
+        }
+    ]
+    assert isinstance(err["details"][0]["message"], str)
+
+
+def test_malformed_json_and_wrong_method_use_envelope():
+    """Bad JSON and a wrong method both return the envelope, not framework bodies."""
+    r = client.post(
+        "/api/v1/_t/body", content="{bad", headers={"Content-Type": "application/json"}
+    )
+    assert r.status_code in (400, 422)
+    assert set(r.json()["error"]) == {"code", "message", "correlation_id", "details"}
+
+    r = client.delete("/api/v1/_t/only-get")
+    assert r.status_code == 405
+    assert r.json()["error"]["code"] == "method_not_allowed"
+
+
+def test_unhandled_exception_is_500_envelope_without_traceback():
+    """Unhandled errors give a generic 500 envelope that leaks nothing."""
+    r = client.get("/api/v1/_t/boom")
+    assert r.status_code == 500
+    assert r.json()["error"]["code"] == "internal_error"
+    assert "RuntimeError" not in r.text
+    assert "sk-abc" not in r.text
+    cid = r.headers["X-Correlation-ID"]
+    assert uuid.UUID(cid).version == 4
+    assert r.json()["error"]["correlation_id"] == cid
+
+
+@pytest.mark.parametrize("hostile", ["x" * 300, "bad id"])
+def test_hostile_correlation_id_is_replaced(hostile):
+    """Oversized or control-char ids are replaced by a fresh UUID4; absent ids get one."""
+    r = client.get("/api/v1/nope", headers={"X-Correlation-ID": hostile})
+    cid = r.headers["X-Correlation-ID"]
+    assert cid != hostile
+    assert uuid.UUID(cid).version == 4
+
+    r = client.get("/api/v1/nope")
+    assert uuid.UUID(r.headers["X-Correlation-ID"]).version == 4
