@@ -8,7 +8,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
   webServer: {
-    command: "npm run build && npm run start -- -p 3100",
+    // Serve the standalone output that ships; it needs static assets copied in (Next output docs).
+    command: "npm run build && cp -r .next/static .next/standalone/.next/ && PORT=3100 node .next/standalone/server.js",
     url: "http://localhost:3100",
     reuseExistingServer: true,
     timeout: 240_000,

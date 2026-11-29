@@ -227,3 +227,11 @@ test("screenshot per viewport", async ({ page }, info) => {
     contentType: "image/png",
   });
 });
+
+test("responses carry nosniff, same-origin referrer and frame-ancestors none", async ({ page }) => {
+  const response = await page.goto("/settings");
+  const headers = response?.headers() ?? {};
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("same-origin");
+  expect(headers["content-security-policy"]).toBe("frame-ancestors 'none'");
+});

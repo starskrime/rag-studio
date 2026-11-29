@@ -56,6 +56,7 @@ docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker
 - Keep navigation and component hierarchy consistent across screens. Verify the visual result against the spec and mockup during review.
 - Responsive: 1280+ split panes, 768-1279 collapsed sidebar with drawer or tabs, below 768 stacked, no horizontal page overflow.
 - Accessible: keyboard navigation, visible focus, WCAG AA contrast, reduced motion, status announcements.
+- A ticket that delivers a screen adds `src/app/<route>/page.tsx` and flips `enabled` in `src/lib/nav.ts`; nothing else in the shell changes.
 - `API_URL` is baked into the build (Next `rewrites()` is evaluated at `next build`): pass it as a build arg.
 
 ## 5. Architectural invariants

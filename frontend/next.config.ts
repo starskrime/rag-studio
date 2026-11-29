@@ -2,10 +2,24 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Proxy /api to the backend. Evaluated at build time (see docs/spike.md S10).
+  // Compression buffers chunks; off so SSE (T07) reaches the browser incrementally.
+  compress: false,
+  // Evaluated at build time (docs/decisions.md, Containers): API_URL is a build arg.
   async rewrites() {
     const api = process.env.API_URL ?? "http://localhost:8000";
-    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+    return [{ source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` }];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
   },
 };
 

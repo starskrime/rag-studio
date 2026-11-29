@@ -86,7 +86,7 @@ services:
   frontend:
     build:
       context: frontend
-      # The /api rewrite destination is baked in at build time (docs/spike.md S10).
+      # The /api/v1 rewrite destination is baked in at build time (docs/spike.md S10).
       args:
         API_URL: http://api:8000
     ports:
