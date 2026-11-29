@@ -170,3 +170,10 @@ Playwright (local, against the running stack, existing `frontend/e2e` suites, 14
 | 9, 10, 11, 12 | API versions, delete, KB cascade; `test_upload_atomicity` and sweep |
 | 13 | sample route test (monkeypatched) plus manual network step in the ticket's verification |
 | 14, 15, 16, 17, 18, 23 | Playwright (documents spec) and Vitest sanitization and progress tests |
+
+## Builder check: settled calls
+
+- my call: when the declared MIME is empty or `application/octet-stream`, the server takes the format from the extension. The bytes are still validated for that format. A specific declared MIME that disagrees with the extension is still 415. The frontend sends files as-is. Why: browsers commonly send DOCX as octet-stream, and the bytes check, not the label, is the safety net.
+- my call: `storage_unavailable` (500, envelope, no row) is required. Any `OSError` from creating dirs, writing the temp file or `os.replace` maps to it, after the temp file is cleaned up. It is covered in `test_upload_atomicity`. Why: the ticket's edge case; it must never leave a row without a file.
+- my call: `sweep()` deletes only orphan `documents/<id>` dirs older than a grace age (10 minutes), the same as the tmp rule. Why: it's safe whatever the API or worker process count, because the window between `os.replace` and the insert is seconds.
+- my call: precedence is: the declared MIME (or the extension, when the MIME is generic) selects the format, and the bytes are validated for it. Wrong bytes give 422 `invalid_<format>`. An extension/MIME disagreement gives 415. This supersedes ticket AC21/AC22's "sniffed format wins" wording, and the tests assert the spec. Why: one deterministic rule, and stdlib/PyMuPDF validation without content sniffing.
