@@ -12,10 +12,10 @@ feat/t01-foundation-and-technical-spike
 .claude/worktrees/t01-foundation-and-technical-spike
 
 ## Head
-ba31baec954e83ed8bf2bf94d6a8f9ca287f6665
+2e0b0ac2dac67e4436f23d95efa438830224791b
 
 ## Step
-7 Review (final whole-branch review + tests)
+7 Review done → QA (full tests on rebased tip, verification)
 
 ## Steps
 
@@ -24,6 +24,9 @@ ba31baec954e83ed8bf2bf94d6a8f9ca287f6665
 - 3 writing-plans — 2026-11-29T12:52:50 — plan committed 5f47d29; drift check vs card words: all card items covered, nothing extra beyond owner's start.sh rule
 - 4 using-git-worktrees — 2026-11-29T12:53:00 — worktree .claude/worktrees/t01-foundation-and-technical-spike on feat/t01-foundation-and-technical-spike from 0961569; no code yet, no baseline tests
 - 5 subagent-driven-development — 2026-11-29T14:30:34 — 10/10 plan tasks done in 6 review batches, each 1 review + 1 fix round; head ba31bae
+- 6 tests — 2026-11-29T14:31:56 — ruff check+format+pytest; npm ci+lint+typecheck+build; compose up+ready+frontend+integration pytest -> unit 17 passed; frontend build ok; ready 200, frontend 200; integration 5 passed on ba31bae
+- 7 requesting-code-review — 2026-11-29T14:44:06 — final_review (opus): ready with fixes, 0 Critical / 9 Important / 15 Minor; report .superpowers/sdd/2026-11-29-t01-foundation/final-review-report.md
+- 8 receiving-code-review — 2026-11-29T14:44:07 — rebased on main; one fix wave f358bb8..2e0b0ac; scoped check: I1,I2,I4-I8 fixed, I3 partial by ruling (ApiError kept), I9 partial (cold-cache start not measured); 11 minors fixed, 4 skipped with reasons; head 2e0b0ac
 
 ## Done
 - Plan tasks 1-10 — 0961569..ba31bae — why: T01 plan; see ledger copy below
@@ -32,10 +35,11 @@ ba31baec954e83ed8bf2bf94d6a8f9ca287f6665
 none
 
 ## Next action
-Dispatch final_review (opus) and tests (haiku) together; then receiving-code-review.
+Dispatch tests role full suite on 2e0b0ac, then verification-before-completion, then ship.
 
 ## Decisions
 - my call: review batches per plan: B1=1+2, B2=3+6, B3=4+5, B4=7+8, B5=9, B6=10 — why: same-module groups; B5/B6 large, so reviewed alone.
+- my call: I2 reversed the lock-fork ruling (host is Apple silicon under Rosetta, not Intel) — why: the root fix beats a workaround.
 - my call: added origin remote now instead of waiting for the owner's git card — why: local config only; T01 ship pushes when a remote exists.
 - my call: Size project — why: the repo skeleton, compose, CI, AGENTS.md and a multi-part spike touch many files and need design.
 - my call: vector store ChromaDB (plan D2), accessed via langchain_chroma (D22), not Qdrant as the card words say — why: spec V3 §21 and the owner's later decision.
