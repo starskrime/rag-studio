@@ -78,11 +78,6 @@ def get_session() -> Iterator[Session]:
         yield session
 
 
-def get_write_session() -> Iterator[Session]:
-    with session_scope(write=True) as session:
-        yield session
-
-
 def write_with_retry[T](
     fn: Callable[[Session], T], *, attempts: int | None = None
 ) -> T:
