@@ -1,7 +1,7 @@
 "use client";
 
 import { Hexagon, PanelLeft } from "lucide-react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
 import { NavList } from "@/components/nav-list";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -79,7 +79,9 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
             )}
           </div>
           <nav aria-label="Primary" className="flex-1 overflow-y-auto p-2">
-            <NavList collapsed={collapsed} />
+            <Suspense>
+              <NavList collapsed={collapsed} />
+            </Suspense>
           </nav>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -94,7 +96,9 @@ export function AppShell({ children, selector }: { children: ReactNode; selector
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <SheetDescription className="sr-only">Primary navigation</SheetDescription>
                 <nav aria-label="Primary" className="flex-1 overflow-y-auto p-2 pt-4">
-                  <NavList tooltips={false} onNavigate={() => setNavOpen(false)} />
+                  <Suspense>
+                    <NavList tooltips={false} onNavigate={() => setNavOpen(false)} />
+                  </Suspense>
                 </nav>
               </SheetContent>
             </Sheet>

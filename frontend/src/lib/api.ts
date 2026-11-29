@@ -64,3 +64,28 @@ export type Ready = {
 
 // /ready answers 503 with a full body when degraded; that body is data, not an error.
 export const getReady = () => apiFetch<Ready>("/ready", undefined, { acceptStatus: [503] });
+
+export type Kb = { id: string; name: string; description: string | null; created_at: string; updated_at: string };
+export type KbPage = { items: Kb[]; total: number; limit: number; offset: number };
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export function listKbs(params: { q?: string; limit?: number; offset?: number }) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  return apiFetch<KbPage>(`/knowledge-bases?${query}`);
+}
+
+export const createKb = (body: { name: string; description?: string | null }) =>
+  apiFetch<Kb>("/knowledge-bases", json("POST", body));
+
+export const updateKb = (id: string, body: Partial<{ name: string; description: string | null }>) =>
+  apiFetch<Kb>(`/knowledge-bases/${id}`, json("PATCH", body));
+
+export const deleteKb = (id: string) => apiFetch<void>(`/knowledge-bases/${id}`, { method: "DELETE" });

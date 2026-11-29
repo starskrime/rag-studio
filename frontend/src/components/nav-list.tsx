@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { navItems } from "@/lib/nav";
+import { hrefWithKb, navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 // The shell's aside is a `group/rail`: below 1280 it is always an icon rail, so those items drop labels via CSS.
@@ -18,6 +18,7 @@ export function NavList({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const kbId = useSearchParams().get("kb");
 
   return (
     <ul className="flex flex-col gap-1">
@@ -42,7 +43,7 @@ export function NavList({
         );
         const item = enabled ? (
           <Link
-            href={href}
+            href={hrefWithKb(href, kbId)}
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={className}

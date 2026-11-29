@@ -24,7 +24,7 @@ export type NavItem = {
 
 export const navItems: readonly NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard, ticket: "T12", enabled: false },
-  { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: false },
+  { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: true },
   { label: "Documents", href: "/documents", icon: FileText, ticket: "T04", enabled: false },
   { label: "Pipeline Explorer", href: "/pipeline", icon: Workflow, ticket: "T07", enabled: false },
   { label: "Prompt Studio", href: "/prompts", icon: MessageSquareText, ticket: "T05", enabled: false },
@@ -38,3 +38,12 @@ export const navItems: readonly NavItem[] = [
 
 /** The landing screen: the first item a ticket has delivered. */
 export const [homeItem] = navItems.filter((item) => item.enabled);
+
+/** The one place nav hrefs are built: keeps the selected knowledge base (`?kb=`) and any params already on the href. */
+export function hrefWithKb(href: string, kbId: string | null) {
+  if (!kbId) return href;
+  const [path, query] = href.split("?");
+  const params = new URLSearchParams(query);
+  params.set("kb", kbId);
+  return `${path}?${params}`;
+}

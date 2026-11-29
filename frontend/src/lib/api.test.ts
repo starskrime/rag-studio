@@ -1,6 +1,6 @@
 // Purpose: protects AC 9 (error envelope + correlation id handling) and the /ready 503-as-data contract with T01; stubs global fetch only.
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ApiError, apiFetch, getReady } from "@/lib/api";
+import { ApiError, apiFetch, createKb, deleteKb, getReady, listKbs } from "@/lib/api";
 
 function stubFetch(response: Response | Error) {
   const fetchMock = vi.fn(async () => {
@@ -12,6 +12,9 @@ function stubFetch(response: Response | Error) {
 }
 
 // Headers the client sent on the first fetch call.
+const sentUrl = (fetchMock: ReturnType<typeof stubFetch>, call = 0) =>
+  (fetchMock.mock.calls[call] as unknown as [string])[0];
+
 const sentHeaders = (fetchMock: ReturnType<typeof stubFetch>) =>
   new Headers((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
 
@@ -93,5 +96,29 @@ describe("getReady", () => {
     const body = { status: "degraded", checks: { redis: { ok: false, detail: "down" } } };
     stubFetch(json(body, 503));
     expect(await getReady()).toEqual(body);
+  });
+});
+
+describe("knowledge base client", () => {
+  test("listKbs builds the query string and omits empty params", async () => {
+    const page = { items: [], total: 0, limit: 50, offset: 0 };
+    const fetchMock = stubFetch(json(page, 200));
+    await listKbs({ q: "", limit: 50, offset: 0 });
+    expect(sentUrl(fetchMock)).toBe("/api/v1/knowledge-bases?limit=50&offset=0");
+    const second = stubFetch(json(page, 200));
+    await listKbs({ q: "a b" });
+    expect(sentUrl(second)).toBe("/api/v1/knowledge-bases?q=a+b");
+  });
+
+  test("deleteKb resolves on 204", async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+    await expect(deleteKb("k1")).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[0]).toContain("/api/v1/knowledge-bases/k1");
+  });
+
+  test("createKb surfaces the 409 envelope as ApiError with code knowledge_base_name_taken", async () => {
+    const taken = { error: { code: "knowledge_base_name_taken", message: "taken", correlation_id: "c", details: null } };
+    stubFetch(json(taken, 409));
+    expect(await caught(createKb({ name: "A" }))).toMatchObject({ status: 409, code: "knowledge_base_name_taken" });
   });
 });

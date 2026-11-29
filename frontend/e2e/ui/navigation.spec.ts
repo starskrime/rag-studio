@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const items = [
   ["Overview", "T12"],
-  ["Knowledge Bases", "T03"],
+  ["Knowledge Bases", undefined],
   ["Documents", "T04"],
   ["Pipeline Explorer", "T07"],
   ["Prompt Studio", "T05"],
@@ -33,10 +33,10 @@ test("lists 11 items in spec order", async ({ page }) => {
   }
 });
 
-test("root redirects to /settings and marks it aria-current", async ({ page }) => {
+test("root redirects to the first enabled item, /knowledge-bases, and marks it aria-current", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/settings$/);
-  await expect((await labelledNav(page)).getByRole("link", { name: "Settings" })).toHaveAttribute(
+  await expect(page).toHaveURL(/\/knowledge-bases$/);
+  await expect((await labelledNav(page)).getByRole("link", { name: "Knowledge Bases" })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -74,27 +74,30 @@ test("collapse toggle shrinks the sidebar to 56px", async ({ page }, info) => {
   await expect.poll(async () => (await page.locator("aside").boundingBox())?.width).toBe(56);
 });
 
-test("unknown route renders the styled not-found with a link to Settings", async ({ page }) => {
+test("unknown route renders the styled not-found with a link to the first enabled item", async ({ page }) => {
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByRole("main").getByRole("link", { name: "Knowledge Bases" })).toHaveAttribute(
+    "href",
+    "/knowledge-bases",
+  );
 });
 
 test("tablet rail icons have accessible names and tooltips", async ({ page }, info) => {
   test.skip(info.project.name !== "tablet");
   await page.goto("/settings");
   expect((await page.locator("aside").boundingBox())?.width).toBe(56);
-  for (const [label] of items) {
+  for (const [label, ticket] of items) {
     await expect(
-      primary(page).getByRole(label === "Settings" ? "link" : "button", {
+      primary(page).getByRole(ticket ? "button" : "link", {
         name: label,
       }),
     ).toBeVisible();
   }
   await primary(page).getByRole("link", { name: "Settings" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Settings");
-  await primary(page).getByRole("button", { name: "Knowledge Bases" }).focus();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Knowledge Bases: delivered in T03" })).toBeVisible();
+  await primary(page).getByRole("button", { name: "Overview" }).focus();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Overview: delivered in T12" })).toBeVisible();
 });
 
 test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({

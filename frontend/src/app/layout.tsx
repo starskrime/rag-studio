@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { KbSelector } from "@/components/kb-selector";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -13,7 +15,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className="dark" style={{ colorScheme: "dark" }}>
       <body>
         <Providers>
-          <AppShell>{children}</AppShell>
+          <AppShell
+            selector={
+              <Suspense>
+                <KbSelector />
+              </Suspense>
+            }
+          >
+            {children}
+          </AppShell>
         </Providers>
       </body>
     </html>
