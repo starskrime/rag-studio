@@ -16,7 +16,7 @@ openRag is a local-first multimodal RAG studio and an engineering portfolio: upl
 ./start.sh                                   # copies .env.example to .env if missing, builds and starts the whole stack
 docker compose up -d --build --wait          # same, detached and waiting for healthy (scripts, CI)
 docker compose down                          # stop (add -v to drop volumes)
-cd backend && uv sync --frozen               # install from uv.lock
+cd backend && uv sync --frozen               # install from uv.lock (on an Apple-silicon Mac use an arm64 uv: a Rosetta x86_64 uv cannot install onnxruntime)
 cd backend && uv run ruff check . && uv run ruff format --check .
 cd backend && uv run pytest                  # unit only (default addopts exclude live, slow, integration)
 cd backend && uv run pytest -m integration   # needs redis + chroma (compose, or CI service containers)
@@ -41,13 +41,19 @@ docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker
 - Clean-code showcase (binding): no method sprawl (a helper used once stays inline); no duplication (grep `def ` before writing a helper and reuse it); no patching (fix root causes, no try/except band-aids, flags, sleeps or special cases to make something pass); delete what is unused.
 - CPU-heavy work (partitioning) runs in the Celery worker, never on the API event loop. Handle sync/async boundaries explicitly (`asyncio.to_thread` for blocking calls).
 - SQLite writes open with `BEGIN IMMEDIATE`; no DB transaction is held across a model or network call. No lists in Chroma metadata.
+- The `pdf` dependency group (unstructured, hi_res models) is container-only: only the worker image installs it. Host commands need the default groups only.
 - Secrets stay server-side, are never logged, and are excluded from configuration snapshots.
 - Verify every library API against the pinned version before use. Do not invent APIs.
+
+- Inspect the repo before changing it. Work in vertical slices (API, worker, UI together) and run the tests at each milestone; keep a short checklist of what is done.
+- Deliver working functionality, not mock screens or TODO-only code. Do not trade backend correctness for visual polish, and do not disguise AI authorship.
+- Code must be easy to explain in a technical interview: every important decision should be justifiable. Simplicity must not cost correctness, maintainability, security or reliability; add reliability where it is needed, without overengineering.
 
 ## 4. Frontend rules
 
 - Follow `docs/mockups/pipeline-original.svg` and the spec section 19 tokens (dark theme, palette, typography, spacing). Reuse the shell components.
 - Real backend data only: no static mockups. Cover loading (skeleton), empty (with next action), processing (real counts), success, and error (actionable, with correlation ID and retry).
+- Keep navigation and component hierarchy consistent across screens. Verify the visual result against the spec and mockup during review.
 - Responsive: 1280+ split panes, 768-1279 collapsed sidebar with drawer or tabs, below 768 stacked, no horizontal page overflow.
 - Accessible: keyboard navigation, visible focus, WCAG AA contrast, reduced motion, status announcements.
 - `API_URL` is baked into the build (Next `rewrites()` is evaluated at `next build`): pass it as a build arg.
@@ -85,7 +91,7 @@ All acceptance criteria met without placeholders; relevant tests pass; ruff chec
 
 ## 8. Never
 
-- Commit secrets, a `.env`, the arXiv PDF or other PDFs (except small fixtures under `backend/tests/fixtures/`), or full-page crops of the paper.
+- Commit secrets, a `.env`, private documents, the arXiv PDF or other PDFs (except small fixtures under `backend/tests/fixtures/`), or full-page crops of the paper.
 - Write fabricated, estimated or copied-from-research numbers as results.
 - Run `graphify claude install` or `graphify install --project` (they write into the project), or index docs/images/PDFs with graphify without the owner's OK.
 - Promote spike code into `backend/app/`, or claim capabilities that are not implemented.

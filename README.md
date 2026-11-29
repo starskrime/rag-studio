@@ -12,9 +12,11 @@ This creates `.env` from `.env.example` on first run (add `OPENAI_API_KEY` to en
 
 For scripts and CI: `docker compose up -d --build --wait`.
 
+Time until all five services are healthy (`./start.sh -d --wait`, Apple M5 Max, Docker 29.9.3): 44 s after a change to the backend code (images already built, so the app layers rebuild), 18 s with nothing changed. A build from an empty Docker cache was not measured: the worker image is 8.31 GB and CI allows 10 minutes.
+
 ## Docs
 
-- Spec: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`
+- Spec: `RAG_STUDIO_SPEC.md` (T01 design: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`)
 - Tickets: `docs/tickets/`
 - Engineering instructions: `AGENTS.md`
 - Measured results: `docs/spike.md`; decisions: `docs/decisions.md`; known limits: `docs/limitations.md`
