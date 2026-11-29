@@ -31,5 +31,12 @@ export default defineConfig({
       testMatch: ui,
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
+    {
+      // Real compose stack on :3000. It stops containers, so it runs only after the UI projects finish.
+      name: "stack",
+      testMatch: /stack\/.*\.spec\.ts/,
+      dependencies: ["desktop", "tablet", "mobile"],
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000" },
+    },
   ],
 });
