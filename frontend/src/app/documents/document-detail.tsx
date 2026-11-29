@@ -19,6 +19,7 @@ import {
   type DocDetail,
   type DocVersion,
 } from "@/lib/documents";
+import { DocumentPreview } from "./document-preview";
 
 const when = (iso: string) => new Date(iso).toLocaleString();
 
@@ -93,6 +94,8 @@ export function DocumentDetail({
           Download original
         </a>
       </Button>
+
+      <DocumentPreview doc={doc} />
 
       <section aria-labelledby="versions-heading" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">

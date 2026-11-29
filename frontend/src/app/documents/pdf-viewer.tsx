@@ -1,0 +1,65 @@
+"use client";
+
+import { Minus, Plus } from "lucide-react";
+import { useState } from "react";
+import { Document, Page, pdfjs } from "react-pdf";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+// Must live in the module that renders <Document>; the bundler emits the worker from the pinned pdfjs-dist.
+pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+/** Canvas PDF viewer with page navigation and zoom; page 1 first. */
+export default function PdfViewer({ url }: { url: string }) {
+  const [pages, setPages] = useState(0);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(2);
+  const go = (to: number) => setPage(Math.min(Math.max(1, to), pages));
+  const zoomBy = (step: number) => setZoom((z) => Math.min(Math.max(0, z + step), ZOOMS.length - 1));
+
+  return (
+    <div role="group" aria-label="PDF preview" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" className="max-md:h-10" disabled={page <= 1} onClick={() => go(page - 1)}>
+          Previous
+        </Button>
+        <label className="flex items-center gap-1 text-fg-2">
+          Page
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={pages || 1}
+            value={page}
+            onChange={(e) => go(Number(e.target.value) || 1)}
+            className="h-8 w-16 max-md:h-10"
+          />
+          of {pages || "–"}
+        </label>
+        <Button variant="outline" size="sm" className="max-md:h-10" disabled={page >= pages} onClick={() => go(page + 1)}>
+          Next
+        </Button>
+        <Button variant="ghost" size="icon-sm" className="max-md:size-10" aria-label="Zoom out" disabled={zoom === 0} onClick={() => zoomBy(-1)}>
+          <Minus aria-hidden="true" />
+        </Button>
+        <span className="text-fg-muted tabular-nums">{Math.round(ZOOMS[zoom] * 100)}%</span>
+        <Button variant="ghost" size="icon-sm" className="max-md:size-10" aria-label="Zoom in" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomBy(1)}>
+          <Plus aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="max-h-[70vh] overflow-auto rounded-lg border border-line bg-card">
+        <Document
+          file={url}
+          suspense={false}
+          loading="Loading PDF…"
+          error="Could not render this PDF. Download the original instead."
+          onLoadSuccess={({ numPages }) => setPages(numPages)}
+        >
+          <Page pageNumber={page} scale={ZOOMS[zoom]} renderTextLayer={false} renderAnnotationLayer={false} />
+        </Document>
+      </div>
+    </div>
+  );
+}
