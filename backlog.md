@@ -8,7 +8,6 @@ Board: RUNNING
 
 ## QA
 
-- ~~**T02 Application shell and design system**~~ (asked 2026-11-29) — user: "Implement the application layout, sidebar navigation, dark theme, typography, spacing, reusable UI components, responsive layout, and shared loading, empty, processing, and error states. Use the supplied SVG mockups and visual design specification. Do not create a generic dashboard that ignores the provided design references.". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-11-29-t02-app-shell-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t02-app-shell.md`. Branch: feat/t02-application-shell-and-design-system. Scratchpad: `docs/superpowers/scratchpads/t02-application-shell-and-design-system.md`. Ticket: `docs/tickets/T02-app-shell-design-system.md`. Depends on: T01.
 
 ## Backlog
 
@@ -34,6 +33,8 @@ Board: RUNNING
 ## Blocked
 
 ## Shipped
+
+- **T02 Application shell and design system** — v0.2.0 (2026-11-29): dark RAG Studio shell matching the SVG and §19 tokens — responsive sidebar/rail/drawer, shared state and layout components, typed API client, Settings on live /ready, Playwright on 3 viewports. Story: `docs/superpowers/cards/t02-application-shell-and-design-system.md`.
 
 - **Wire the GitHub repo (here is a git : https://github.com/starskrime/rag-studio.git for this)** — v0.1.1 (2026-11-29): origin set to github.com/starskrime/rag-studio, main pushed, CI green on GitHub (backend + frontend; compose-smoke removed at your request). Story: `docs/superpowers/cards/here-is-a-git-https-github-com-starskrime-rag-studio-git-for-this.md`.
 
