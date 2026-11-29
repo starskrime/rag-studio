@@ -35,7 +35,7 @@ export default defineConfig({
       // Real compose stack on :3000. It stops containers, so it runs only after the UI projects finish.
       name: "stack",
       testMatch: /stack\/.*\.spec\.ts/,
-      testIgnore: /stack\/knowledge-bases\.spec\.ts/,
+      testIgnore: /stack\/(knowledge-bases|documents)\.spec\.ts/,
       dependencies: ["desktop", "tablet", "mobile"],
       use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000" },
     },
@@ -50,6 +50,24 @@ export default defineConfig({
       name: "stack-mobile",
       testMatch: /stack\/knowledge-bases\.spec\.ts/,
       dependencies: ["stack-kb"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: "http://localhost:3000",
+      },
+    },
+    {
+      name: "stack-documents",
+      testMatch: /stack\/documents\.spec\.ts/,
+      dependencies: ["stack-mobile"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: "http://localhost:3000" },
+    },
+    {
+      name: "stack-documents-mobile",
+      testMatch: /stack\/documents\.spec\.ts/,
+      dependencies: ["stack-documents"],
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 390, height: 844 },

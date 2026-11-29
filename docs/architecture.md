@@ -72,8 +72,8 @@ Length limits live in the Pydantic schemas, not in CHECK constraints.
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `documents` | `id`, `knowledge_base_id`, `filename` (sanitized display name), `checksum` (sha256 hex), `size_bytes`, `page_count`, `source_uri` NULL, `file_path` (relative to the storage root), `status` (CHECK `uploaded\|processing\|ready\|failed`), `active_version_id` NULL, `created_at`, `updated_at` | PK; `knowledge_base_id` FK CASCADE, indexed; `active_version_id` FK `document_versions` SET NULL; `uq_documents_kb_checksum (knowledge_base_id, checksum)` |
-| `document_versions` | `id`, `document_id`, `version_number`, `status` (same CHECK), `created_at`; `index_version` is added by T11 | PK; `document_id` FK CASCADE, indexed; `UNIQUE (document_id, version_number)` |
+| `documents` | `id`, `knowledge_base_id`, `filename` (sanitized display name), `format` (CHECK `pdf\|docx\|html\|txt`), `checksum` (sha256 hex), `size_bytes`, `page_count` NULL (CHECK: set exactly when `format = 'pdf'`), `source_uri` NULL, `file_path` (relative to the storage root, `documents/<id>/original.<ext>`), `status` (CHECK `uploaded\|processing\|ready\|failed`), `active_version_id` NULL, `created_at`, `updated_at` | PK; `knowledge_base_id` FK CASCADE, indexed; `active_version_id` FK `document_versions` SET NULL; `uq_documents_kb_checksum (knowledge_base_id, checksum)` |
+| `document_versions` | `id`, `document_id`, `version_number`, `status` (same CHECK as documents), `created_at`; `index_version` is added by T11 | PK; `document_id` FK CASCADE, indexed; `UNIQUE (document_id, version_number)` |
 
 `snapshot_id` and `index_version` columns arrive with T07 and T11 migrations. The original file is not an `artifacts` row (D14).
 

@@ -45,7 +45,9 @@ def _hold_lock(db_path) -> sqlite3.Connection:
     return conn
 
 
-def test_api_and_worker_processes_write_concurrently_without_loss(sqlite_env, alembic):
+def test_api_and_worker_processes_write_concurrently_without_loss(
+    sqlite_env, storage_root, alembic
+):
     """AC11: a running API takes concurrent POSTs while a worker-like process writes."""
     assert alembic(sqlite_env, "upgrade", "head").returncode == 0
     with socket.socket() as s:
@@ -55,7 +57,13 @@ def test_api_and_worker_processes_write_concurrently_without_loss(sqlite_env, al
     api = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)],
         cwd=BACKEND,
-        env={**os.environ, "SQLITE_PATH": str(sqlite_env)},
+        env={
+            **os.environ,
+            "SQLITE_PATH": str(sqlite_env),
+            # The lifespan sweep writes under STORAGE_ROOT; `examples` lives at the repo root.
+            "STORAGE_ROOT": str(storage_root),
+            "PYTHONPATH": str(BACKEND.parent),
+        },
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
