@@ -22,3 +22,56 @@ def sqlite_env(tmp_path, monkeypatch):
     yield path
     dispose_engine()
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def make_pdf():
+    """Build a tiny PDF in memory, optionally password-protected."""
+    import pymupdf
+
+    def build(pages: int = 3, password: str | None = None) -> bytes:
+        with pymupdf.open() as doc:
+            for n in range(pages):
+                doc.new_page().insert_text((72, 72), f"page {n + 1}")
+            if password:
+                return doc.tobytes(
+                    encryption=pymupdf.PDF_ENCRYPT_AES_256,
+                    owner_pw=password,
+                    user_pw=password,
+                )
+            return doc.tobytes()
+
+    return build
+
+
+@pytest.fixture
+def make_docx():
+    """Build a minimal valid DOCX zip; `extra` adds members (name -> bytes)."""
+    import io
+    import zipfile
+
+    def build(extra: dict[str, bytes] | None = None) -> bytes:
+        members = {
+            "[Content_Types].xml": b"<Types/>",
+            "word/document.xml": b"<w:document/>",
+            **(extra or {}),
+        }
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for name, data in members.items():
+                z.writestr(name, data)
+        return buf.getvalue()
+
+    return build
+
+
+@pytest.fixture
+def html_bytes():
+    """Return a minimal HTML document as bytes."""
+    return lambda: b"<!DOCTYPE html><html><head></head><body>hi</body></html>"
+
+
+@pytest.fixture
+def txt_bytes():
+    """Return a small UTF-8 text file as bytes."""
+    return lambda: "plain text, café\n".encode()
