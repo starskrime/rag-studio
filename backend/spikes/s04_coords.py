@@ -7,8 +7,14 @@ from pathlib import Path
 
 import numpy as np
 import pymupdf
-from common import ROOT, cached_partition, iou, paper_path, write_result
-from unstructured.partition.pdf import partition_pdf
+from common import (
+    ROOT,
+    cached_partition,
+    hi_res_partition,
+    iou,
+    paper_path,
+    write_result,
+)
 
 ASSETS = ROOT / "docs" / "spike-assets"
 ASSETS.mkdir(parents=True, exist_ok=True)
@@ -30,7 +36,14 @@ def pt_rect(el, w: float, h: float) -> pymupdf.Rect:
 def words_union(page, region=None) -> pymupdf.Rect:
     """Union of the word boxes of a page, optionally only the words whose centre lies inside region."""
     boxes = [pymupdf.Rect(w[:4]) for w in page.get_text("words")]
-    return reduce(lambda a, b: a | b, [b for b in boxes if region is None or region.contains(b.tl + (b.br - b.tl) / 2)])
+    return reduce(
+        lambda a, b: a | b,
+        [
+            b
+            for b in boxes
+            if region is None or region.contains(b.tl + (b.br - b.tl) / 2)
+        ],
+    )
 
 
 # --- Real paper -------------------------------------------------------------------------------------------------
@@ -51,8 +64,13 @@ for e in text_els:
     r = pt_rect(e, page.rect.width, page.rect.height)
     ious.append(iou(r, words_union(page, r)))
 
-images = {p: [e for e in elements if e.category == "Image" and e.metadata.page_number == p] for p in (3, 4)}
-formula = next(e for e in elements if e.category == "Formula" and e.metadata.page_number == 4)
+images = {
+    p: [e for e in elements if e.category == "Image" and e.metadata.page_number == p]
+    for p in (3, 4)
+}
+formula = next(
+    e for e in elements if e.category == "Formula" and e.metadata.page_number == 4
+)
 crop_specs = {  # name -> (page number, elements whose boxes are united)
     "fig1-transformer-architecture.png": (3, images[3][:1]),
     "fig2-attention.png": (4, images[4]),
@@ -61,7 +79,9 @@ crop_specs = {  # name -> (page number, elements whose boxes are united)
 crops = {}
 for name, (pno, els) in crop_specs.items():
     page = doc[pno - 1]
-    rect = reduce(lambda a, b: a | b, [pt_rect(e, page.rect.width, page.rect.height) for e in els])
+    rect = reduce(
+        lambda a, b: a | b, [pt_rect(e, page.rect.width, page.rect.height) for e in els]
+    )
     pix = page.get_pixmap(clip=rect, dpi=CROP_DPI)
     pix.save(ASSETS / name)
     crops[name] = {
@@ -80,7 +100,9 @@ pix = p.get_pixmap(dpi=72)
 origin = {
     "pixel(5,5)": pix.pixel(5, 5)[:3],
     "pixel(5,height-5)": pix.pixel(5, pix.height - 5)[:3],
-    "word_y0_for_baseline_100": round(next(w[1] for w in p.get_text("words") if w[4] == "TOPWORD"), 1),
+    "word_y0_for_baseline_100": round(
+        next(w[1] for w in p.get_text("words") if w[4] == "TOPWORD"), 1
+    ),
 }
 
 # --- Synthetic rotation / CropBox cases: red square at (100,100)-(200,160), text paragraph below it ---------------
@@ -112,18 +134,31 @@ with tempfile.TemporaryDirectory() as tmp:
 
         page = pymupdf.open(path)[0]
         shot = page.get_pixmap(dpi=72)
-        rgb = np.frombuffer(shot.samples, dtype=np.uint8).reshape(shot.height, shot.width, shot.n)[..., :3]
+        rgb = np.frombuffer(shot.samples, dtype=np.uint8).reshape(
+            shot.height, shot.width, shot.n
+        )[..., :3]
         ys, xs = np.where((rgb[..., 0] > 200) & (rgb[..., 1] < 60) & (rgb[..., 2] < 60))
-        red = pymupdf.Rect(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)  # where the square is displayed
+        red = pymupdf.Rect(
+            xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        )  # where the square is displayed
         ys, xs = np.where((rgb < 120).all(axis=2))
-        ink = pymupdf.Rect(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)  # where the text is displayed
+        ink = pymupdf.Rect(
+            xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        )  # where the text is displayed
         crop = page.get_pixmap(clip=red, dpi=72)
         clip = np.frombuffer(crop.samples, dtype=np.uint8).reshape(-1, crop.n)[:, :3]
         # CropBox-relative, unrotated square -> displayed
         mapped = (square - tuple(page.cropbox.tl) * 2) * page.rotation_matrix
 
-        big = max(partition_pdf(filename=str(path), strategy="hi_res", languages=["eng"]), key=lambda e: len(e.text))
-        w, h = (page.rect.height, page.rect.width) if rotation in (90, 270) else (page.rect.width, page.rect.height)
+        big = max(
+            hi_res_partition(path, Path(tmp) / f"{name}-crops"),
+            key=lambda e: len(e.text),
+        )
+        w, h = (
+            (page.rect.height, page.rect.width)
+            if rotation in (90, 270)
+            else (page.rect.width, page.rect.height)
+        )
         converted = pt_rect(big, w, h)  # unrotated-size scale
         naive = pt_rect(big, page.rect.width, page.rect.height)  # page.rect scale
         synthetic[name] = {
@@ -131,14 +166,23 @@ with tempfile.TemporaryDirectory() as tmp:
             "mediabox": list(page.mediabox),
             "cropbox": list(page.cropbox),
             "rotation_matrix": [round(v, 3) for v in page.rotation_matrix],
-            "layout_px": [big.metadata.coordinates.system.width, big.metadata.coordinates.system.height],
+            "layout_px": [
+                big.metadata.coordinates.system.width,
+                big.metadata.coordinates.system.height,
+            ],
             "red_square_displayed": list(red),
             "square_times_rotation_matrix": list(mapped),
-            "rotation_matrix_maps_square": all(abs(a - b) <= 1 for a, b in zip(mapped, red, strict=True)),
-            "red_fraction_of_crop_with_displayed_box_as_clip": round(float((clip[:, 0] > 200).mean()), 3),
+            "rotation_matrix_maps_square": all(
+                abs(a - b) <= 1 for a, b in zip(mapped, red, strict=True)
+            ),
+            "red_fraction_of_crop_with_displayed_box_as_clip": round(
+                float((clip[:, 0] > 200).mean()), 3
+            ),
             "converted_unrotated_size_pt": [round(v, 1) for v in converted],
             "get_text_words_union_pt": [round(v, 1) for v in words_union(page)],
-            "iou_converted_vs_get_text_words": round(iou(converted, words_union(page)), 3),
+            "iou_converted_vs_get_text_words": round(
+                iou(converted, words_union(page)), 3
+            ),
             "iou_displayed_ink_vs_converted_times_rotation_matrix": round(
                 iou(ink, converted * page.rotation_matrix), 3
             ),
@@ -151,7 +195,9 @@ write_result(
         "pymupdf": pymupdf.__version__,
         "coordinate_systems_seen": sorted(map(str, systems)),
         "elements": len(elements),
-        "elements_without_coordinates": sum(1 for e in elements if not e.metadata.coordinates),
+        "elements_without_coordinates": sum(
+            1 for e in elements if not e.metadata.coordinates
+        ),
         "pdf_page_size_pt": list(doc[0].rect.br),
         "layout_over_page_ratio": round(next(iter(systems))[1] / doc[0].rect.width, 4),
         "text_elements_checked": len(ious),
@@ -160,7 +206,9 @@ write_result(
             "min": round(min(ious), 3),
             "below_0.5": sum(i < 0.5 for i in ious),
         },
-        "example_figure1_px": [list(pt) for pt in images[3][0].metadata.coordinates.points],
+        "example_figure1_px": [
+            list(pt) for pt in images[3][0].metadata.coordinates.points
+        ],
         "crops": crops,
         "origin_test_unrotated": origin,
         "synthetic": synthetic,

@@ -1,9 +1,15 @@
 # Spike override: mounts the repo into the worker so scripts, the paper and results are shared with the host.
+# HOST_MACHINE and DOCKER_ENGINE cannot be read from inside the container; the host passes them in and the scripts
+# record them as "given by the host":
+#   export HOST_MACHINE="$(sysctl -n machdep.cpu.brand_string), $(($(sysctl -n hw.memsize) / 1073741824)) GiB RAM"
+#   export DOCKER_ENGINE="$(docker version --format '{{.Server.Version}}')"
 #   docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker
-#   docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker python /repo/backend/spikes/s01_partition.py
+#   docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker sh -c 'cd /repo/backend/spikes && python s01_partition.py 350 cold'
 services:
   worker:
     environment:
       OPENRAG_ROOT: /repo
+      HOST_MACHINE: ${HOST_MACHINE:-}
+      DOCKER_ENGINE: ${DOCKER_ENGINE:-}
     volumes:
       - ./:/repo
