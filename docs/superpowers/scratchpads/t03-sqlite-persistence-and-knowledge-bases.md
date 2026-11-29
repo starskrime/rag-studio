@@ -13,7 +13,7 @@ feat/t03-sqlite-persistence-and-knowledge-bases
 60b473940830dd54b558f6c3e07503b37f188091
 
 ## Step
-7 Review (final whole-branch review)
+7 Review done → QA
 
 ## Steps
 none
@@ -34,7 +34,8 @@ Dispatch final_review (opus) on the whole branch.
 - Plan D4: per-ticket migrations; T03 creates the DB layer + knowledge_bases only (D19: no knowledge_bases.config column).
 
 ## Open findings
-none
+- Worst-case write latency 5 retries x 30s busy_timeout (documented; owner tuning call).
+- e2e gaps: EmptyState conditional, pending-disabled, Cancel, 1024 resize (T19).
 
 ## Tests
 none
@@ -60,3 +61,5 @@ Task 3: complete 13402e2 (4 cross-process concurrency tests, 3x stable; get_writ
 Task 4: complete e5351fa (vitest 24, ui e2e 54; / now redirects to /knowledge-bases; NavList in Suspense; stale-KB banner inside selector popover)
 Task 5: complete 60b4739 (e2e 72 pass/51 skip incl stack-kb + stack-mobile chain; migrate before api proven; negative check via override exits 1; docs)
 ALL TASKS COMPLETE — head 60b4739
+Final review (opus): ready with fixes; 0 Critical, 8 Important (I1-I8); AC15/AC17 partial. Rebased → 415121d
+Fix round: 8f6953f b787d45 2474ce6 (I1-I8 fixed; lead spot-checked isolation_level in connect listener, no check_database, UTC column type, 18 explicit ondelete, uvicorn+worker cross-process test). Skipped minors: dispose(close=False), 5x30s worst latency (documented), new e2e coverage gaps.
