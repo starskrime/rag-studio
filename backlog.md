@@ -4,6 +4,8 @@ Board: RUNNING
 
 ## Doing
 
+- **T04 Document upload and source management** (asked 2026-11-29) — user: "Implement PDF upload, file validation, checksum calculation, duplicate detection, document metadata, original file storage, and document preview. Support document lifecycle management through the UI. Add the Transformer research paper as a reproducible example document.". Size: project. Phase: spec. Scratchpad: `docs/superpowers/scratchpads/t04-document-upload-and-source-management.md`. Ticket: `docs/tickets/T04-document-upload-sources.md`. Depends on: T03.
+
 ## Ready for review
 
 ## QA
@@ -11,7 +13,6 @@ Board: RUNNING
 
 ## Backlog
 
-- **T04 Document upload and source management** (asked 2026-11-29) — user: "Implement PDF upload, file validation, checksum calculation, duplicate detection, document metadata, original file storage, and document preview. Support document lifecycle management through the UI. Add the Transformer research paper as a reproducible example document.". Size: ?. Phase: intake. Ticket: `docs/tickets/T04-document-upload-sources.md`. Depends on: T03.
 - **T05 Prompt Studio and immutable prompt versions** (asked 2026-11-29) — user: "Implement centralized prompt management for every application-level LLM prompt. Support prompt creation, editing, version history, version comparison, restoration, template variables, preview, validation, and default selection through the UI. Editing a prompt must create a new immutable version. Include prompts for multimodal summarization, answer generation, query rewriting, evaluation, and any other implemented LLM operation. Ensure historical executions retain their original prompt versions.". Size: ?. Phase: intake. Ticket: `docs/tickets/T05-prompt-studio.md`. Depends on: T03.
 - **T06 Configuration Studio and execution snapshots** (asked 2026-11-29) — user: "Implement comprehensive UI-driven configuration management. Support partitioning, chunking, model selection, multimodal summarization, embedding, retrieval, generation, and evaluation settings. Allow users to select specific prompt versions for applicable stages. Persist immutable configuration versions and execution snapshots. Store resolved settings rather than references to mutable defaults. Record selected prompts, model identifiers, processing parameters, document versions, and other information necessary to reproduce and inspect an execution.". Size: ?. Phase: intake. Ticket: `docs/tickets/T06-configuration-studio-snapshots.md`. Depends on: T05.
 - **T07 Async pipeline execution and observability** (asked 2026-11-29) — user: "Implement background pipeline execution using the selected architecture. Support stage orchestration, progress reporting, SSE updates, execution history, timestamps, cancellation, bounded retries, checkpointing, failure recovery, and artifact persistence. Implement idempotent execution and stable execution identifiers. Every pipeline run must reference its immutable configuration snapshot.". Size: ?. Phase: intake. Ticket: `docs/tickets/T07-async-pipeline-observability.md`. Depends on: T04, T06.
