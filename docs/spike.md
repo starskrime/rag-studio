@@ -116,6 +116,22 @@ The host exports `HOST_MACHINE` and `DOCKER_ENGINE` first (two lines at the top 
   - Rule: scale by the unrotated page size (swap `page.rect` width and height when `page.rotation` is 90 or 270), then multiply by `page.rotation_matrix` before `get_pixmap(clip=)`; at rotation 0 and without a CropBox it is the identity, which is the case for the paper.
 - Verdict: confirmed with a change: the documented formula holds for unrotated pages (the paper); rotated pages need the unrotated-size scale plus `rotation_matrix`, CropBox needs nothing extra.
 
+## S5: structured output with an image (live)
+
+**Blocked: waits on owner to add OPENAI_API_KEY to .env.** No `.env` and no key exist in the repo or the worktree, so nothing was called and no number is recorded.
+
+- Script: `backend/spikes/s05_structured_vision.py` (marker `live`; it exits with a message when the key, the model or the S4 crop is missing). One `ChatOpenAI(model=$OPENAI_CHAT_MODEL, timeout=60, max_retries=1).with_structured_output(FigureSummary, method="json_schema", include_raw=True, strict=True)` call with a text block plus a `data:image/png;base64` `image_url` block (`detail: high`) of the Figure 2 crop (`docs/spike-assets/fig2-attention.png`, from S4). It records: the parsed object and `parsing_error`; `additional_kwargs["refusal"]`; `raw.usage_metadata` fields; the nullable optional field (`text_in_image: str | None`) under `strict=True`; whether `temperature=0` is accepted (`BadRequestError` text if rejected); `tiktoken.encoding_for_model(<id>)` or the `KeyError` plus the `o200k_base` fallback. The key is read by `ChatOpenAI` from the environment and never printed. A forced refusal is not provoked: refusals are only recorded if one occurs.
+- Default model: `gpt-6.2-astra`, set in `.env.example` as `OPENAI_CHAT_MODEL`. Read on 2026-11-29: https://developers.openai.com/api/docs/models says "If you're not sure where to start, use GPT-6.2 Astra" and that the latest models take text and image input; https://developers.openai.com/api/docs/models/gpt-6.2-astra lists `image_input` and `structured_outputs` among its features. The page does not mention `temperature`, so that stays open until the run. This is documentation, not a measured result.
+- Rerun (after adding the key to `.env`; compose passes it to the worker):
+
+```
+docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker
+docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker sh -c 'cd /repo/backend/spikes && python s05_structured_vision.py'
+```
+
+  (The task text's `docker compose run --rm -e OPENAI_API_KEY worker python -m spikes.s05_structured_vision` does not work: the worker image does not contain `backend/spikes`, which the spike override mounts at `/repo`.)
+- Verdict: blocked. It is listed on the board card.
+
 ## S6: Chroma through langchain_chroma (D22)
 
 - Command: `python s06_chroma.py`, then `docker compose restart chroma` and `python s06_chroma.py after-restart` (same worker-container setup as above; Chroma at `chroma:8000`, no OpenAI calls: fixed-seed random vectors and a deterministic fake `Embeddings`), and on the host `python3 backend/spikes/s06_image_checks.py`. Output: `examples/data/spike-results/s06.json`, `s06-restart.json`, `s06-image.json`. Packages (`s06.json` `packages`, all locked in `backend/pyproject.toml` and `uv.lock`; the worker image was rebuilt from that lock for this run): chromadb 1.5.9, langchain-chroma 1.2.0, langchain-core 1.8.5, langchain-classic 1.1.0, numpy 2.5.5. The server is the `chromadb/chroma:1.5.9` image tag; `client.get_version()` returns `1.0.0`, which is the API version, so the run does not show the server's own version beyond the tag. Script wall time 0.21 s, peak RSS 832.1 MiB.
@@ -232,3 +248,20 @@ The host exports `HOST_MACHINE` and `DOCKER_ENGINE` first (two lines at the top 
   - If the whole worker process dies (container OOM-kill or `docker kill`), the message stays in Redis's `unacked` hash and was not redelivered within 20 s; it would come back only after `visibility_timeout` (14400 s), which was not waited out. The pipeline therefore needs its own recovery for stuck runs instead of relying on Celery for that case.
 - Redis tag: `redis:8.12.0` is what compose uses; the manifest check and server version are in `s06-image.json` (above).
 - Verdict: confirmed: the locked versions work together and `acks_late` + `reject_on_worker_lost` redelivers after a pool-child SIGKILL; whole-worker death is not covered by it.
+
+## S9: PyMuPDF and dependency licences
+
+Read on 2026-11-29.
+
+- PyMuPDF 2.2 (the locked version): PyPI metadata (https://pypi.org/pypi/PyMuPDF/json) says "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License". https://pymupdf.readthedocs.io/en/latest/about.html says PyMuPDF and MuPDF are "available under both, open-source AGPL and commercial license agreements" and names Artifex as the exclusive commercial licensing agent.
+- AGPL-3.0 section 13 (https://www.gnu.org/licenses/agpl-3.0.txt): "if you modify the Program, your modified version must prominently offer all users interacting with it remotely through a computer network ... an opportunity to receive the Corresponding Source". The clause applies to a modified PyMuPDF. Whether importing it into this application makes the application a covered work is a legal question this spike does not answer; the conservative reading is that distributing the application, or offering it as a network service, requires AGPL-compatible terms or a commercial licence.
+- Other major dependencies (PyPI metadata of the locked versions, https://pypi.org/pypi/<name>/json; npm registry for next): unstructured 0.27.38 Apache-2.0; chromadb 1.5.9 Apache-2.0 (classifier); langchain-core 1.8.5, langchain-chroma 1.2.0, langchain-openai 1.8.5, langchain-classic 1.1.0, langchain-text-splitters 1.2.0 MIT; celery 5.7.0 BSD-3-Clause; fastapi 0.165.0 MIT; next 16.4.6 MIT (https://registry.npmjs.org/next/16.4.6). All permissive, so PyMuPDF is the only copyleft dependency found. Not checked: transitive dependencies (torch, onnxruntime, opencv, the other npm packages) and the licences of the Hugging Face model weights hi_res downloads (S1).
+- Implication: if PyMuPDF stays, the repository would have to be AGPL-3.0 (or a commercial Artifex licence bought). A permissive licence (MIT, Apache-2.0) needs PyMuPDF replaced; `pypdfium2` (PyPI lists BSD-3-Clause and Apache-2.0) is the named fallback, and its rendering and clip API have not been researched or tried here. **No licence is chosen**: the decision stays with T20 and the owner.
+- Verdict: confirmed (dual licence as stated in the research note; the AGPL fallback is named, not evaluated).
+
+## Research items marked UNVERIFIED that T01 owned
+
+- Confirmed: Next standalone `rewrites()` destination is fixed at build time (S10); `chromadb/chroma:1.5.9` tag exists and has no curl, python3 or wget (S6); the Redis tag, now `redis:8.12.0` (S6, S8); `libgl1` + `libglib2.0-0` make `import cv2` work in the worker image (S1); model repos and download size, 332,122,538 bytes (S1); `Formula` accepted in `extract_image_block_types` (S2); token-mode overlap unit (S3); legacy `hnsw:space` and the `configuration` cosine setting both work, and cosine distance is `1 - similarity` (S6); lists accepted in metadata, empty and mixed rejected, `None` not stored, `get_max_batch_size()` is 5461 (S6); redis-py 8.2.0 works with Celery 5.7.0 and kombu 5.7.0 (S8); PyMuPDF licence (S9); `typescript@5.9.3` builds with Next 16.4.6 (S10).
+- Changed: Unstructured hi_res coordinates are `PixelSpace`, and rotated pages need the unrotated-size scale plus `rotation_matrix` (S4); `tailwindcss` resolved to 4.3.3, not 4.3.5 (S10); `CacheBackedEmbeddings` is in `langchain-classic` (S6).
+- Blocked: whether `gpt-6.2-astra` accepts `temperature`, and the strict-schema, usage and refusal behaviour of a real call (S5, no key).
+- Not measured here: the `fast` strategy coordinate system, memory per Celery prefork process, whether `query` returns `distances` by default, token counts of the embedding models, and the `TableChunk` cause in S3.

@@ -16,3 +16,5 @@ For scripts and CI: `docker compose up -d --build --wait`.
 
 - Spec: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`
 - Tickets: `docs/tickets/`
+- Engineering instructions: `AGENTS.md`
+- Measured results: `docs/spike.md`; decisions: `docs/decisions.md`; known limits: `docs/limitations.md`

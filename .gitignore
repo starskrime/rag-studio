@@ -23,3 +23,6 @@ __pycache__
 
 # Crops of the arXiv paper: redistribution not confirmed (docs/spike.md S11), regenerate with spikes/s04_coords.py
 /docs/spike-assets/*.png
+
+# create-next-app's `next dev` regenerates this; the project-level AGENTS.md is the source of truth
+/frontend/AGENTS.md

@@ -1,0 +1,39 @@
+# Decisions
+
+Consequential decisions made in T01, with why. Evidence is in [`spike.md`](spike.md); known limits are in [`limitations.md`](limitations.md). Plan decisions (D1..) live in `docs/implementation-plan.md`.
+
+## Stack and pins
+
+- **Chroma through `langchain_chroma` (D22), not Qdrant.** The card says Qdrant; the spec and the owner chose Chroma. Pinned `chromadb==1.5.9`, `langchain-chroma==1.2.0`, `langchain-core==1.8.5`, server image `chromadb/chroma:1.5.9` (client = server; the tag exists for amd64 and arm64, S6). Cosine is set with `collection_configuration={"hnsw": {"space": "cosine"}}`, the 1.x way; `hnsw:space` metadata also works but is legacy (S6).
+- **`CacheBackedEmbeddings` for the embed stage.** One embed call per text, and `add_documents` afterwards does not re-embed (S6: calls `[10]` instead of `[10, 10]`), so no hand-written fallback. It lives in `langchain-classic`, now a direct pin (`==1.1.0`). Query embeddings are not cached by default and we do not rely on that.
+- **No list metadata in Chroma.** Lists are accepted, but deleting a collection that held a list leaks that key into records of collections created earlier (S6, same result in 4 runs). Use scalars or a joined string; omit keys instead of passing `None` (not stored).
+- **Redis `redis:8.12.0`**, the latest 8.x tag on Docker Hub with a verified manifest. **uv image `ghcr.io/astral-sh/uv:0.13.10`**, the latest release with a verified manifest. Python `>=3.12,<3.13`, base image `python:3.12-slim`.
+- **Node 24 (`node:24-alpine`), `next@16.4.6`, `typescript@5.9.3`, Tailwind 4.3.3, TanStack Query 5.108.4.** TypeScript stays on 5.x: npm `latest` is 7, which the Next and typescript-eslint stack is not validated against. Next and TypeScript are exact pins.
+- **GitHub Actions pinned by commit SHA** (checkout v7.0.1, setup-uv v10.4.0, setup-node v7.1.0); CI service images mirror compose.
+- **`tool.uv.required-environments` for Intel macOS.** onnxruntime has no x86_64 mac wheel for the newest releases, so the lock forks: the dev host resolves older onnxruntime, torch and unstructured, Linux (Docker, CI) gets the newest. Spikes run in the worker image, so their results describe the Linux pins. Remove the line if the owner drops Intel-mac development.
+- **`langchain-text-splitters` and `pymupdf` in the `pdf` dependency group.** The api image syncs without it (719 MB), the worker with it (8.31 GB).
+
+## Containers
+
+- **Separate `api` and `worker` image targets**, one Dockerfile and one lockfile. The api stays slim; the heavy hi_res stack is only where it runs.
+- **Model downloads at first use, cached in the `hf_cache` volume** (`HF_HOME=/hf_cache`), not baked into the image and not triggered by healthchecks. Cold cost measured in S1: 332,122,538 bytes in 9.07 s on this connection.
+- **`API_URL` is fixed at build time.** Next evaluates `rewrites()` during `next build`; a runtime env var is ignored (S10 test: the baked 9101 won over a runtime 9102). The frontend Dockerfile takes it as a build arg, default `http://api:8000`.
+- **Healthchecks.** The api checks `/health` (liveness), not `/ready`, so a stopped chroma does not restart-loop the api. Chroma's image has only bash, so its probe is a hand-written HTTP GET over `/dev/tcp` (S6).
+- **Only `api:8000` and `frontend:3000` publish host ports.** Redis and Chroma stay on the compose network.
+- **`UV_NO_SYNC=1` in the worker image** so `uv run` does not re-sync at runtime.
+
+## Backend
+
+- **`BEGIN IMMEDIATE` for every SQLite write transaction**, `busy_timeout` 30 s, WAL, `synchronous=NORMAL` (S7). A read-then-write transaction opened with a plain `BEGIN` fails at once and ignores `busy_timeout` (300 of 600 short transactions lost with 2 writers). With `BEGIN IMMEDIATE` and 30 s, 0 locked in 14 cells. Keep write transactions free of model or network calls. One writing task per worker process.
+- **Celery: `acks_late`, `reject_on_worker_lost`, prefetch 1, `visibility_timeout` 4 h.** 4 h is above any single run (T07 may tune it). `reject_on_worker_lost` is required: without it a SIGKILLed pool child's task is lost; with it the task was redelivered in 0.2 s and ran once (S8).
+- **Settings in one `pydantic-settings` class**, key as `SecretStr`, redaction filter for `sk-` patterns in logs. Model ids come from env (`OPENAI_CHAT_MODEL`, `OPENAI_EMBEDDING_MODEL`), never code.
+- **Default chat model `gpt-6.2-astra`** (OpenAI's recommended default, which its model page lists with image input and structured outputs). Documentation only: S5 is blocked until a key exists.
+- **`pytest` default is `-m "not live and not slow and not integration"`.** The default run needs no network or services; integration runs against real Redis and Chroma in CI and compose.
+
+## Spike results that changed a plan
+
+- **Coordinates (S4):** hi_res emits `PixelSpace` at `PDF_RENDER_DPI`; scale by the layout size, not an assumed DPI. Rotated pages need the unrotated-size scale plus `Page.rotation_matrix` before `get_pixmap(clip=)`.
+- **Chunking (S3):** native `chunk_by_title` and basic/token modes keep `orig_elements` with coordinates and keep tables whole; text splitters lose provenance. Token-mode overlap is tokens for split text but characters under `overlap_all`: do not combine them. `add_start_index` is only reliable with character overlap. Formula and Image are not atomic in `chunk_by_title`, so the association step reads `orig_elements`.
+- **Formulas (S2):** native `Formula` covers 5 of 7 equation lines in the paper; a geometry heuristic recovers the rest (see limitations for how far to trust it).
+- **`PDF_RENDER_DPI` stays 350** (S1): 200 is about 22 percent faster but changes the element classification.
+- **PyMuPDF licensing (S9):** AGPL-3.0 or commercial; the project licence is not chosen here (T20 and the owner).

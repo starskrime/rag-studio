@@ -1,0 +1,16 @@
+# Known limitations
+
+Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spike.md).
+
+- **Unreproduced hi_res run.** One earlier cold run returned 186 elements in 86.9 s with a different category mix; four later runs from an empty cache or fresh container returned 264 elements in about 38 s. The raw JSON of the odd run was overwritten, so there is no evidence of the cause. hi_res output may be nondeterministic; T08 should not assume identical element counts between runs. A token-mode chunking run also returned one table as `TableChunk` (S3), not investigated.
+- **Formula heuristic is tuned on n=7.** The S2 rule and its thresholds were written after reading this one partition of one paper (7 equation lines). Its 6 true positives, 0 false positives and 0 misses are an upper bound, not a measured precision. Native `Formula` detection also misses multi-line and multi-head equations, and the text is garbled linearisation, not LaTeX.
+- **Rotated pages.** The rotation rule (S4) was checked on synthetic PyMuPDF-generated PDFs (rotate 90 plus CropBox), not on real scanned or rotated documents. The paper itself is unrotated and uncropped. hi_res ignores `/Rotate`, so every consumer of coordinates must apply the rule.
+- **Chroma list-metadata leak.** In 1.5.9, deleting a collection that held list metadata leaks that key into records of collections created before the delete (S6). Its exact scope was not characterised. The mitigation is a rule (no list metadata), not a fix.
+- **Whole-worker death waits for `visibility_timeout`.** If the whole worker (main process and child) dies, for example an OOM kill, the task stays in Redis `unacked` and was not redelivered within 20 s; it returns only after 4 h (S8, not waited out). Pool-child death is covered. The pipeline needs its own recovery for stuck runs.
+- **Worker image is 8.31 GB** (api 719 MB). First build is long and needs disk; the image carries torch, onnxruntime, opencv and the dev group. Models (317 MiB) download on first use into the `hf_cache` volume, so the first ingestion needs network.
+- **hi_res memory.** One partition process peaked at about 2.2 GiB RSS on a 7.65 GiB Docker VM. Concurrent partitions were not measured; keep worker concurrency low.
+- **S5 is Blocked.** No `OPENAI_API_KEY` was available, so the structured multimodal call, `usage_metadata`, `temperature` acceptance, refusal handling and tiktoken behaviour for `gpt-6.2-astra` are unmeasured. Rerun command in `spike.md`.
+- **CI has not run on GitHub.** The workflow was validated with actionlint and zizmor and its jobs were run locally (unit, integration, frontend), but no remote exists yet, so there is no hosted run and the compose-smoke job has not run in CI.
+- **PyMuPDF licence unresolved.** The AGPL-3.0 or commercial choice affects the project licence (S9); the `pypdfium2` fallback is named but untried. Transitive dependency and model-weight licences were not reviewed.
+- **Spike scope.** One machine (Apple M5 Max host, Docker VM 7.65 GiB, aarch64 containers), one paper, mostly one run per setting; the SQLite bind-mount leg ran through Docker Desktop file sharing, not natively on macOS. The S7 tables use tiny rows and `time.sleep` for lock hold time.
+- **Local single-user only.** No authentication; `/ready` returns exception text in its detail. Do not expose publicly.
