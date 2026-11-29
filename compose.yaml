@@ -1,0 +1,104 @@
+name: openrag
+
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-development}
+  RAG_TEST_STAGES: ${RAG_TEST_STAGES:-false}
+  RAG_FAKE_AI: ${RAG_FAKE_AI:-false}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-}
+  OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+  STORAGE_ROOT: /data/storage
+  REDIS_URL: redis://redis:6379/0
+  CHROMA_HOST: chroma
+  CHROMA_PORT: "8000"
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+
+x-health: &health
+  interval: 5s
+  timeout: 10s
+  retries: 12
+
+services:
+  redis:
+    image: redis:8.12.0
+    healthcheck:
+      <<: *health
+      test: ["CMD", "redis-cli", "ping"]
+      start_period: 5s
+
+  chroma:
+    image: chromadb/chroma:1.5.9
+    volumes:
+      - chroma_data:/data
+    healthcheck:
+      <<: *health
+      # The image has no curl or python; bash /dev/tcp sends the GET by hand.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/localhost/8000 &&
+          printf 'GET /api/v2/heartbeat HTTP/1.0\r\n\r\n' >&3 &&
+          head -n1 <&3 | grep -q ' 200 '
+      start_period: 10s
+
+  api:
+    build:
+      context: backend
+      target: api
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_data:/data
+    healthcheck:
+      <<: *health
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=5)
+      start_period: 15s
+    depends_on:
+      redis: {condition: service_healthy}
+      chroma: {condition: service_healthy}
+
+  worker:
+    build:
+      context: backend
+      target: worker
+    environment:
+      <<: *app-env
+      HF_HOME: /hf_cache
+    volumes:
+      - app_data:/data
+      - hf_cache:/hf_cache
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "celery -A app.worker inspect ping -d celery@$$HOSTNAME"]
+      start_period: 30s
+    depends_on:
+      redis: {condition: service_healthy}
+      chroma: {condition: service_healthy}
+
+  frontend:
+    build:
+      context: frontend
+    ports:
+      - "3000:3000"
+    healthcheck:
+      <<: *health
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      start_period: 15s
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  app_data:
+  chroma_data:
+  hf_cache:
