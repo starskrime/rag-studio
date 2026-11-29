@@ -1,84 +1,57 @@
 """S1: hi_res partition of the paper. One process per run, so peak RSS belongs to that run.
 
-python s01_partition.py LABEL [--dpi N] [--cache]
+  python s01_partition.py DPI RUN    # DPI 350 (the default) or 200, RUN a label such as cold or warm
+Also writes examples/data/partition-dpi<DPI>.json for S2-S4.
 """
 
-import argparse
 import collections
 import os
-import subprocess
+import sys
+from pathlib import Path
 
-from common import DATA, PARTITION_CACHE, measure, paper_path, write_result
+import cv2  # importing proves libgl1 is enough; a failure here is the answer
+from common import DATA, measure, paper_path, write_result
+from unstructured.partition.pdf import partition_pdf
+from unstructured.staging.base import elements_to_json
 
-HF_HOME = os.environ.get("HF_HOME", "/hf_cache")
+dpi, run = sys.argv[1:3]
+os.environ["PDF_RENDER_DPI"] = dpi  # read by unstructured on each call
 
-
-def tree_bytes(path: str) -> int:
-    out = subprocess.run(["du", "-sb", path], capture_output=True, text=True)
-    return int(out.stdout.split()[0]) if out.returncode == 0 else 0
-
-
-def hf_repos() -> dict:
-    hub = os.path.join(HF_HOME, "hub")
-    return {d: tree_bytes(os.path.join(hub, d)) for d in sorted(os.listdir(hub))} if os.path.isdir(hub) else {}
+hf_home = Path(os.environ["HF_HOME"])
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("label")
-    ap.add_argument("--dpi", type=int)
-    ap.add_argument("--cache", action="store_true", help="save the partition JSON for S2-S4")
-    args = ap.parse_args()
-    if args.dpi:
-        os.environ["PDF_RENDER_DPI"] = str(args.dpi)
+def hf_bytes() -> int:
+    return sum(p.stat().st_size for p in hf_home.rglob("*") if p.is_file() and not p.is_symlink())
 
-    try:
-        import cv2
 
-        cv2_note = f"import cv2 ok, {cv2.__version__}"
-    except Exception as e:  # the answer to the libgl1 question is the error text
-        cv2_note = f"import cv2 failed: {e!r}"
+bytes_before = hf_bytes()
+out_dir = DATA / f"s01-images-dpi{dpi}"
+out_dir.mkdir(parents=True, exist_ok=True)
 
-    before = {"hf": hf_repos(), "hf_bytes": tree_bytes(HF_HOME)}
-    out_dir = DATA / f"s01-images-{args.label}"
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    from unstructured.partition.pdf import partition_pdf
-    from unstructured.partition.utils.config import env_config
-    from unstructured.staging.base import elements_to_json
-
-    with measure() as m:
-        elements = partition_pdf(
-            filename=str(paper_path()),
-            strategy="hi_res",
-            infer_table_structure=True,
-            extract_image_block_types=["Image", "Table"],
-            extract_image_block_to_payload=False,
-            extract_image_block_output_dir=str(out_dir),
-            languages=["eng"],
-        )
-
-    after = {"hf": hf_repos(), "hf_bytes": tree_bytes(HF_HOME)}
-    counts = collections.Counter(e.category for e in elements)
-    if args.cache:
-        elements_to_json(elements, filename=str(PARTITION_CACHE))
-    write_result(
-        f"s01-{args.label}",
-        {
-            "pdf_render_dpi_effective": env_config.PDF_RENDER_DPI,
-            "cv2": cv2_note,
-            **m,
-            "elements": len(elements),
-            "pages": len({e.metadata.page_number for e in elements}),
-            "by_category": dict(counts.most_common()),
-            "image_crops_written": sorted(p.name for p in out_dir.iterdir()),
-            "hf_cache_bytes_before": before["hf_bytes"],
-            "hf_cache_bytes_after": after["hf_bytes"],
-            "hf_repos_after": after["hf"],
-            "partition_cached": args.cache,
-        },
+with measure() as m:
+    elements = partition_pdf(
+        filename=str(paper_path()),
+        strategy="hi_res",
+        infer_table_structure=True,
+        extract_image_block_types=["Image", "Table"],
+        extract_image_block_to_payload=False,
+        extract_image_block_output_dir=str(out_dir),
+        languages=["eng"],
     )
 
-
-if __name__ == "__main__":
-    main()
+elements_to_json(elements, filename=str(DATA / f"partition-dpi{dpi}.json"))
+write_result(
+    f"s01-dpi{dpi}-{run}",
+    {
+        "pdf_render_dpi": int(dpi),
+        "cv2": cv2.__version__,
+        **m,
+        "elements": len(elements),
+        "pages": len({e.metadata.page_number for e in elements}),
+        "by_category": dict(collections.Counter(e.category for e in elements).most_common()),
+        "image_crops": sorted(p.name for p in out_dir.iterdir()),
+        "hf_cache_bytes_before": bytes_before,
+        "hf_cache_bytes_after": hf_bytes(),
+        "hf_repos": sorted(p.name for p in (hf_home / "hub").glob("models--*")),
+    },
+)

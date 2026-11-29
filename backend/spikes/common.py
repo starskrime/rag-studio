@@ -12,7 +12,6 @@ ROOT = Path(os.environ.get("OPENRAG_ROOT") or Path(__file__).resolve().parents[2
 DATA = ROOT / "examples" / "data"
 RESULTS = DATA / "spike-results"
 PAPER = DATA / "attention-is-all-you-need.pdf"
-PARTITION_CACHE = DATA / "partition.json"
 
 
 def paper_path() -> Path:
@@ -58,10 +57,14 @@ def write_result(sid: str, data: dict) -> None:
     print(text)
 
 
-def cached_partition():
-    """The element list S1 saved; S2-S4 read it instead of re-running hi_res."""
+def cached_partition(dpi: int = 350):
+    """The element list S1 saved at this PDF_RENDER_DPI; S2-S4 read it instead of re-running hi_res."""
     from unstructured.staging.base import elements_from_json
 
-    if not PARTITION_CACHE.exists():
-        sys.exit(f"{PARTITION_CACHE} is missing: run s01_partition.py first")
-    return elements_from_json(filename=str(PARTITION_CACHE))
+    return elements_from_json(filename=str(DATA / f"partition-dpi{dpi}.json"))
+
+
+def iou(a, b) -> float:
+    """Intersection over union of two pymupdf.Rect."""
+    inter = (a & b).get_area()
+    return inter / (a.get_area() + b.get_area() - inter) if inter > 0 else 0.0
