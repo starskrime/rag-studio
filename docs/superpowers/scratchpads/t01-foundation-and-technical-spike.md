@@ -20,6 +20,7 @@ none
 ## Steps
 
 - 1 brainstorming — 2026-11-29T12:49:49 — spec docs/superpowers/specs/2026-11-29-t01-foundation-design.md committed 34baa6d
+- 2 builder-check — 2026-11-29T12:50:26 — 3 questions, all minor, settled as my calls in spec 97725ce
 
 ## Done
 none
