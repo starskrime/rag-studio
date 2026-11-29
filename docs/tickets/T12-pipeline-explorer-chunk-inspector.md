@@ -28,7 +28,7 @@ T11 (embedding/Chroma data), T02 (shell and components), T07 (runs, stages, even
 ## Technical implementation guidance
 ### Libraries & native APIs
 - Frontend: Next.js App Router client components, TanStack Query (`setQueryData` from SSE handlers, `invalidateQueries` on reconnect), native `EventSource` for GET `/pipeline-runs/{id}/events` (sends `Last-Event-ID` on reconnect), `react-pdf` 11 loaded with `next/dynamic({ssr:false})`, worker set in the same module via `new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)`, `react-resizable-panels` v4 through shadcn `resizable`, Lucide icons. No `customTextRenderer`.
-- Backend: FastAPI, SQLAlchemy, `chromadb` `collection.get(ids=[...], include=["documents","metadatas","embeddings"])` for the live payload.
+- Backend: FastAPI, SQLAlchemy, `Chroma.get(ids=[...], include=["documents","metadatas","embeddings"])` via T11's `chroma_store(variant)` (D22) for the live payload.
 
 ### Constraints
 - Every number comes from the API; unavailable data shows "unavailable", not 0. Never fake progress percentages; show real counts (`completed/total`) from stage counts.

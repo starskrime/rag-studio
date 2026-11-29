@@ -24,7 +24,7 @@ T13 (`search.py` raw search, variant resolution), T11 (variants, `index_records`
 
 ## Technical implementation guidance
 ### Libraries & native APIs
-- `chromadb` `collection.query(query_embeddings, n_results, where, include=["documents","metadatas","distances"])`.
+- `langchain_chroma.Chroma` via T11's `chroma_store(variant)` (D22): `similarity_search_with_score(query, k, filter={"$and":[{"knowledge_base_id":...},{"index_variant_id":...}]})` or `similarity_search_by_vector_with_relevance_scores(vector, k, filter=...)`. The returned score is a Chroma distance (not similarity) and is stored and shown as such.
 - `embedding_model(variant.embedding_model, dimensions=variant.embedding_dimensions).aembed_query` (T11 helper; honours `RAG_FAKE_AI`).
 - `chat_model(model, temperature=..., timeout=..., max_retries=...).ainvoke` (T10 helper over `ChatOpenAI`) for rewrite (plain text output, read `usage_metadata`); messages come only from T05 `render(query_rewrite version from the snapshot, {history, question})`.
 - `tiktoken.get_encoding("o200k_base")` (explicit; `encoding_for_model` may not know gpt-6 IDs) for text budget estimates, labelled estimates.
@@ -61,7 +61,7 @@ Empty collection or zero candidates (valid empty result); fewer records than `to
 
 ### Research first
 - Settled by the plan's cross-ticket contracts: `query_rewrite` variables `history`, `question`; T06 retrieval keys above; `create_snapshot` dedupes by `(kind, hash)`. Re-read the merged code to confirm before wiring.
-- Chroma `distance` semantics for `cosine`, `l2`, `ip` and whether `n_results` above count errors (shared with T13).
+- Chroma `distance` semantics for `cosine`, `l2`, `ip` and whether `k` above count errors, and that the pinned `langchain-chroma` returns the raw distance from the chosen search method (shared with T13).
 - Image content-block format accepted by the pinned `langchain-openai`, and image token cost rules (UNVERIFIED; do not estimate until verified).
 - Structure of `chunks.source_elements` and `asset_refs` written by T09 (fields for page, bbox, element ids).
 - `with_structured_output` is not needed for rewrite; confirm plain `ainvoke` returns `usage_metadata`.

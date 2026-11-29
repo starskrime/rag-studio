@@ -204,6 +204,7 @@ Chroma(collection_name="langchain", embedding_function: Embeddings|None=None, pe
 ```
 - It accepts an existing `client=` and `collection_configuration={"hnsw":{"space":"cosine"}}`. `add_documents`/`add_texts` call the `embedding_function` internally and then `collection.upsert` (it does not accept precomputed vectors; only `similarity_search_by_vector` takes a vector). Hence it cannot do separate "embed" then "index" stages without reaching into `._collection`.
 - `similarity_search_with_score` returns raw distances (lower is better); `relevance_score_fn` auto-selects from the collection's configured space.
+- **Note (D22, 2026-11-29): superseded.** The owner decided to use Chroma through `langchain_chroma.Chroma` (see docs/implementation-plan.md D22); the recommendation below is kept as research history.
 - **Recommendation: use the `chromadb` client directly** for ingestion (explicit `OpenAIEmbeddings.embed_documents` stage, then `collection.upsert(ids, embeddings, documents, metadatas)`) and for retrieval (`embed_query`, then `collection.query(query_embeddings=..., where=..., include=["documents","metadatas","distances"])`). It is simpler, exposes raw vectors for the Explorer, and avoids double embedding. Optionally keep langchain-chroma only for producing `Document` objects; it is not required.
 
 **Risks:**

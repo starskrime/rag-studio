@@ -10,9 +10,9 @@ Let a user inspect what is really indexed in ChromaDB: browse records of any ind
 - T14 later extends `POST /retrieval/search` with rewrite and evidence resolution; this ticket delivers the `raw` mode and the shared query-embedding and Chroma query code in `backend/app/retrieval/search.py`.
 
 ## Scope
-- `GET /knowledge-bases/{id}/vectors` (variant, pagination, filters) via `collection.get`.
+- `GET /knowledge-bases/{id}/vectors` (variant, pagination, filters) via `Chroma.get` (D22).
 - `GET /knowledge-bases/{id}/vectors/{record_id}` record inspector data including the raw vector.
-- `POST /retrieval/search` with `mode: "raw"` (query embedded with the variant's own model, `collection.query`).
+- `POST /retrieval/search` with `mode: "raw"` (query embedded with the variant's own model, `similarity_search_by_vector_with_relevance_scores` through T11's `chroma_store(variant)`, D22).
 - `GET /knowledge-bases/{id}/vectors/projection` server-side PCA to 2D.
 - Vector Explorer page: variant selector, collection summary, filter/search toolbar, ranked table with distance bars, inspector, scatter, source navigation.
 - Playwright vector-search spec.
@@ -25,7 +25,7 @@ T12 (`/chunks/{id}` route and Chunk Inspector for source navigation, `PdfEvidenc
 
 ## Technical implementation guidance
 ### Libraries & native APIs
-- `chromadb` `collection.get(where, limit, offset, include=["documents","metadatas","embeddings"])`, `collection.query(query_embeddings=[...], n_results, where, include=["documents","metadatas","distances"])`, `collection.count()`, `collection.configuration`. Request `include` explicitly (get excludes embeddings by default).
+- `langchain_chroma.Chroma` via T11's `chroma_store(variant)` (D22): `get(where=..., limit=..., offset=..., include=["embeddings","documents","metadatas"])`, `similarity_search_with_score(query, k, filter=...)`, `similarity_search_by_vector_with_relevance_scores(vector, k, filter=...)`. Scores are Chroma distances, never normalized similarity; label them with the metric. Request `include` explicitly (get excludes embeddings by default). Raw `chromadb` only for the collection `configuration` read and, if `Chroma` exposes no count, the record count (named in Research first).
 - `embedding_model(variant.embedding_model, dimensions=variant.embedding_dimensions).aembed_query` (T11 helper over `OpenAIEmbeddings`, honours `RAG_FAKE_AI`); `tiktoken` for an estimated token count.
 - `numpy.linalg.svd` for PCA (numpy already ships with chromadb); no scikit-learn.
 - Frontend: TanStack Query, shadcn table, Recharts `ScatterChart` (shadcn `chart`, `accessibilityLayer`), Lucide icons.
@@ -56,9 +56,10 @@ Hard ceilings in deployment config (`VECTOR_LIST_MAX_LIMIT`, `SEARCH_TOP_K_MAX`,
 Empty variant or empty filter result (EmptyState with next action); `top_k` above record count (Chroma may reject or clamp, return what exists); purged or `building` variant (show status banner; `building` is browsable but flagged not chat-eligible); metadata keys missing on old records; very long text (collapse); non-finite or zero-norm vector; projection with all-identical vectors (zero variance, return explained ratio 0 and a note); filtered list with large offsets (perf UNVERIFIED); duplicate rapid searches (disable submit while pending).
 
 ### Research first
+- Pinned `Chroma.get(where, limit, offset, include)` and `similarity_search_by_vector_with_relevance_scores` signatures; confirm the returned score is the raw distance (not a transformed relevance); which raw-`chromadb` calls remain (configuration read, count) and why.
 - Order stability of `collection.get(limit, offset)` between calls (UNVERIFIED); if not stable, sort by id client-visible.
 - Performance of large `offset`; whether `where` combined with `limit/offset` on `get` is supported in 1.5.9.
-- Whether `collection.query` clamps `n_results` above the record count; exact `distance` definition for `cosine` (research says `1 - cos`, UNVERIFIED) and for `ip` and `l2`; adapt the `metric.semantics` string per space.
+- Whether the search clamps `k` above the record count; exact `distance` definition for `cosine` (research says `1 - cos`, UNVERIFIED) and for `ip` and `l2`; adapt the `metric.semantics` string per space.
 - Default `include` of `query`; whether `$and` with array/bool filters accepts the flag fields.
 - Recharts scatter with a few thousand points; text-alternative table for the chart.
 

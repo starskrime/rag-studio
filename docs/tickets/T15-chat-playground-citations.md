@@ -91,7 +91,7 @@ Sanitize rendered Markdown, KaTeX and citation card text (treat as untrusted); X
 
 ## Testing requirements
 - Unit: citation parser and validator (valid, unknown, adjacent, malformed markers, guards spec "reject unknown IDs"); idempotency key and request-hash logic; delta coalescing and event sequencing; cost calculation null-without-pricing; reasoning-block filter.
-- Integration (file-backed SQLite, real Chroma, fake provider): full POST flow persists messages, events, retrieval run, citations; duplicate POST replay; resume with `Last-Event-ID`; startup reconciliation of `streaming` messages; cross-KB isolation; conversation delete cascade; busy 409; zero-evidence abstention makes no model call.
+- Integration (file-backed SQLite, real Chroma through `langchain_chroma.Chroma` (D22), fake provider): full POST flow persists messages, events, retrieval run, citations; duplicate POST replay; resume with `Last-Event-ID`; startup reconciliation of `streaming` messages; cross-KB isolation; conversation delete cascade; busy 409; zero-evidence abstention makes no model call.
 - API: status codes and shapes for conversations and messages, 422 on forbidden fields and wrong prompt purpose.
 - Frontend unit (Vitest): sanitize/KaTeX XSS corpus, citation marker plugin, partial-stream rendering of unterminated math.
 - Frontend E2E (Playwright `frontend/e2e/citation-opening.spec.ts`, fake provider): create conversation, ask a question, see streamed answer with chips, click S1 and assert PDF page plus overlay box, click the invalid chip and assert it is inert, abort the stream via `page.route` and assert recovery and no duplicate message via API count, reload and assert state, run at three viewports.

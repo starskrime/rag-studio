@@ -10,7 +10,7 @@ Planned 2026-11-29. No implementation has started.
 | # | Decision | Why |
 |---|---|---|
 | D1 | The authoritative spec is `RAG_STUDIO_SPEC.md` (header "V3"). | The planning request names `RAG_STUDIO_SPEC_V2.md`, but no such file exists. The only spec in the repo is V3, and the request says the spec is authoritative. |
-| D2 | The vector store is **ChromaDB** (self-hosted HTTP server plus `langchain-chroma`), not Qdrant. | Spec §1, §2 and §21 mandate ChromaDB. The planning prompt's Qdrant mentions (tickets 01 and 11) predate V3. |
+| D2 | The vector store is **ChromaDB** (self-hosted HTTP server, used through `langchain-chroma`, see D22), not Qdrant. | Spec §1, §2 and §21 mandate ChromaDB. The planning prompt's Qdrant mentions (tickets 01 and 11) predate V3. |
 | D3 | 20 tickets, following the spec §22 decomposition with adjusted boundaries (below). | Spec §22 and the planning prompt propose the same 20. Merging further would make tickets too large for one review. |
 | D4 | Each ticket adds its own tables through its own Alembic migration. T03 builds the DB layer, the conventions and the knowledge-base table, and documents the full data model. | Creating every table up front is speculative schema with no code using it. Per-ticket migrations keep each ticket reviewable and testable. |
 | D5 | The pipeline runner (T07) is built before the real stages (T08–T11). Each stage ticket registers its stage function, and the product pipeline only contains implemented stages. | No placeholder stages ship. T07 is tested with test-only stage functions. |
@@ -30,6 +30,7 @@ Planned 2026-11-29. No implementation has started.
 | D19 | No `knowledge_bases.config` column (spec §6 lists it). KB-level defaults are the `default` config profile (T06); auto-ingest uses its latest revision and the wizard picks any version explicitly. | Spec §6 says "combine where simpler". A per-KB pointer would be a second source of effective config. |
 | D20 | Routes beyond spec §7/§20 are kept only where a UI requirement needs them. Removed as speculative: `GET /upload-limits` (T04; Settings shows limits via T06), dataset file export (T16; the version GET is the importable JSON), `GET /experiments/{id}/runs` (T17; folded into `GET /experiments/{id}`), and T12's `summarization=` chunk filter (T10's `search-representations` route covers it). | Fewer routes to test and secure; every remaining extra is listed in the contracts table with the screen that uses it. |
 | D21 | Deterministic IDs of run outputs include the run: artifact IDs (T08) and chunk IDs (T09) are `uuid5` over `run_id` plus content identity. | With version-only IDs, two runs of the same document version (T17's prompt × chunk matrix) would collide on primary keys. Retries of the same run still reproduce the same IDs. |
+| D22 | ChromaDB is used through LangChain (`langchain_chroma.Chroma`), over the HTTP server container. Each index variant collection is opened as `Chroma(client=chromadb.HttpClient(...), collection_name=..., embedding_function=OpenAIEmbeddings(model, dimensions))` with cosine set the way the pinned version supports; no `persist_directory`. Indexing uses `add_documents(documents, ids=<deterministic ids>)`; search uses `similarity_search_with_score` / `similarity_search_by_vector_with_relevance_scores` with a KB and variant `filter=` (scores are distances, never normalized similarity); the Vector Explorer uses `Chroma.get(where, limit, offset, include)`; cleanup uses `delete_collection()` / `delete(ids=)`. The embed stage stays separate and computes vectors once through `CacheBackedEmbeddings` (namespaced by model + dimensions) so `add_documents` does not re-embed. The raw `chromadb` client is used only for what `Chroma` does not expose (listing collections, reading collection configuration; each named in T11 Research first). | Owner decision of 2026-11-29 to use Chroma via LangChain. Replaces the earlier direct-client recommendation (research §5). Stack (Compose, Celery + Redis, Chroma HTTP container) is unchanged. |
 
 ## Ordered tickets and dependencies
 
@@ -70,9 +71,9 @@ The dependencies form a DAG, and board order equals a valid topological order. C
 - **T08**: partition stage, raw JSON artifact, extracted images and tables, formula heuristics, PyMuPDF crops with coordinate conversion, element modality and uncertainty flags, `artifacts` table, `GET /artifacts/{id}` and element-list APIs, artifact cleanup on document delete.
 - **T09**: chunk stage (title, count-based element/token, recursive, basic), visual association, section paths, chunks table, classify stage, chunk preview API and UI.
 - **T10**: summarize stage, text-only skip, one structured multimodal call per multimodal chunk, cache, persistence of AI input/output/usage/cost, retry of failed chunks, `app/ai.py` `chat_model` and `RAG_FAKE_AI` (D18), diagnostic branch (D17).
-- **T11**: prepare_documents, embed, index and validate stages, `index_records` per run with stored vectors, index_variants with carry-forward (D15), `embedding_model`, staging-then-publish, reconciliation, protected historical collections, purge, vector cleanup on delete, index-variant APIs, chat-eligible variant selection.
+- **T11**: prepare_documents, embed (vectors computed once via `CacheBackedEmbeddings`, D22), index (`langchain_chroma.Chroma.add_documents`) and validate stages, `index_records` per run with stored vectors, index_variants with carry-forward (D15), `embedding_model`, staging-then-publish, reconciliation, protected historical collections, purge, vector cleanup on delete, index-variant APIs, chat-eligible variant selection.
 - **T12**: Pipeline Explorer (per SVG), Chunk Inspector (8 tabs), Overview (ingestion part).
-- **T13**: vectors API, record inspector, raw similarity search on a variant, PCA projection labelled illustrative.
+- **T13**: vectors API (`Chroma.get`), record inspector, raw similarity search on a variant, PCA projection labelled illustrative.
 - **T14**: retrieval function (rewrite, filtered search, original resolution, dedupe, budgets, source IDs), retrieval_runs, retrieval snapshot.
 - **T15**: conversations and messages, `generate_answer` (also used by T17), streaming generation, citation resolution and validation, idempotency, interruption recovery, Chat Playground UI.
 - **T16**: datasets, immutable versions, chunk-independent evidence anchors, CSV/JSON import (no file export, D20), editor UI, the verified Transformer dataset (≥20 cases).
@@ -104,7 +105,8 @@ Each shared name has exactly one owner. Consumers use the name as written here a
 | `artifacts`, `GET /artifacts/{id}` | T08 | T09, T10, T12, T14, T15, T18 | Derived files only, run-scoped `uuid5` ids (D21), 404 unknown, 410 `artifact_unavailable` when the file is gone. |
 | `chunks` (incl. `source_elements`, `asset_refs`, `bboxes`) | T09 | T10–T18 | Run-scoped `uuid5` id = Chroma record id; `summarization_required` set by `classify`. |
 | `search_representations`, `GET /pipeline-runs/{id}/search-representations` | T10 | T11 (page_content), T12 | `search_text` is the `page_content` for every eligible chunk, text-only included. |
-| `chat_model()`, `embedding_model()` in `app/ai.py` | T10, T11 | T13, T14, T15, T18 | The only construction points for OpenAI clients; honour `RAG_FAKE_AI`. |
+| `chat_model()`, `embedding_model()` in `app/ai.py` | T10, T11 | T13, T14, T15, T18 | The only construction points for OpenAI clients; honour `RAG_FAKE_AI`. `embedding_model()` returns the cache-backed embeddings (D22). |
+| `chroma_store(variant)` (`langchain_chroma.Chroma` over `chromadb.HttpClient`, `embedding_function=embedding_model(...)`, no `persist_directory`) | T11 | T12, T13, T14, T17, T19 | The only way to open a variant collection (D22). Writes `add_documents(ids=)`; reads `similarity_search_with_score` (distance, not similarity) with mandatory KB and variant `filter=`, and `get(where, limit, offset, include)`. Raw `chromadb` only for collection listing and configuration reads. |
 | `index_records(run_id, chunk_id)` | T11 | T12, T13 | Document JSON, metadata, `embedding_input_hash`, float32 `vector` BLOB; retries and carry-forward never re-embed. |
 | `index_variants`, `index_variant_documents(variant_id, document_version_id, run_id)`, `kb_chat_selection`, `variant_references` | T11 | T12–T18 | Carry-forward per D15; `source_manifest_hash` over document checksums; T15 and T17 extend `variant_references`. |
 | `PdfEvidenceViewer`, `GET /chunks/{id}` | T12 | T13, T15, T16 (page preview only), T18 | Page plus page-fraction boxes; URL-addressable selection. |
@@ -196,7 +198,7 @@ Every mandatory requirement in the spec maps to at least one owning ticket. T19 
 | §20 | Final delivery README items | T20 |
 | §21 | Chroma server in Compose, version pins, internal network | T01 |
 | §21 | SQLite authoritative for collection metadata; publish after validation; never mutate published; staging upsert | T11 |
-| §21 | Chroma record content and scalar metadata; explicit embed + native upsert | T11 |
+| §21 | Chroma record content and scalar metadata; explicit embed stage, then `Chroma.add_documents` re-upsert from cached vectors (D22) | T11 |
 | §21 | Vector Explorer contents; distance labelled; PCA illustrative | T13 |
 | §21 | Reconcile staging; purge protection; listed tests | T11, T19 |
 | §22 | ≤20 tickets, native board, traceability, no implementation during planning | this plan |
@@ -215,6 +217,7 @@ Risk details and their sources are in the research files. The ticket owning vali
 | Count-based (element/token) chunking has no single native API; needs a minimal explicit implementation | T01, T09 |
 | Structured output plus image blocks plus token usage in one ChatOpenAI call (include_raw) | T01, T10 |
 | ChromaDB client/server version compatibility; cosine configuration API; metadata type limits | T01, T11 |
+| Chroma via LangChain (D22): `Chroma` cosine setting in the pinned version, `add_documents` with `CacheBackedEmbeddings` must not re-embed (fallback: ~10-line `Embeddings` subclass keyed by text hash), score semantics (distance), `Chroma.get` include/embeddings | T01 (S6), T11, T13 |
 | SQLite write contention between API and Celery worker (WAL, busy_timeout) | T01, T03, T19 |
 | SSE through Next.js rewrites may buffer; POST streaming needs fetch-based SSE | T02, T07, T15 |
 | PyMuPDF AGPL license constrains the project license | T01 (review), T20 (decision) |
