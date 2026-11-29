@@ -1,7 +1,8 @@
 from celery import Celery
-from celery.signals import setup_logging
+from celery.signals import setup_logging, worker_process_init
 
 from app.config import get_settings
+from app.db import dispose_engine
 from app.logging import configure_logging
 
 celery_app = Celery("app", broker=get_settings().redis_url, backend=None)
@@ -20,6 +21,12 @@ celery_app.conf.update(
 @setup_logging.connect
 def _configure_worker_logging(**_):
     configure_logging(get_settings().log_level)
+
+
+# A forked child must not reuse SQLite connections opened by its parent.
+@worker_process_init.connect
+def _drop_inherited_connections(**_):
+    dispose_engine()
 
 
 @celery_app.task(name="app.ping")

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.config import Settings, get_settings
+from app.db import check_sqlite
 from app.worker import celery_app
 
 log = logging.getLogger(__name__)
@@ -56,6 +57,11 @@ def check_storage(root: str) -> Check:
     return Check(ok=True)
 
 
+def check_database(path: str) -> Check:
+    ok, detail = check_sqlite(path)
+    return Check(ok=ok, detail=detail)
+
+
 def check_worker(redis_url: str) -> Check:
     with celery_app.connection_for_read(redis_url, connect_timeout=1) as conn:
         conn.ensure_connection(max_retries=1, timeout=2)
@@ -89,6 +95,7 @@ async def ready(settings: Annotated[Settings, Depends(get_settings)]):
             "chroma", check_chroma, settings.chroma_host, settings.chroma_port
         ),
         "storage": _run("storage", check_storage, settings.storage_root),
+        "sqlite": _run("sqlite", check_database, settings.sqlite_path),
         "worker": _run("worker", check_worker, settings.redis_url),
     }
     results = dict(zip(checks, await asyncio.gather(*checks.values()), strict=True))

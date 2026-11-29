@@ -1,13 +1,14 @@
 import time
 
 
-def test_all_checks_ok_with_real_services(make_client):
-    """AC4: /ready reports ok for redis, chroma, storage and worker."""
+def test_all_checks_ok_with_real_services(make_client, alembic, tmp_path):
+    """AC4: /ready reports ok for redis, chroma, storage, sqlite and worker."""
+    assert alembic(tmp_path / "app.db", "upgrade", "head").returncode == 0
     r = make_client().get("/api/v1/ready")
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["status"] == "ok"
-    assert set(body["checks"]) == {"redis", "chroma", "storage", "worker"}
+    assert set(body["checks"]) == {"redis", "chroma", "storage", "sqlite", "worker"}
     assert all(c["ok"] for c in body["checks"].values())
 
 
@@ -47,3 +48,21 @@ def test_health_needs_no_dependencies(make_client):
     r = client.get("/api/v1/health")
     assert r.status_code == 200
     assert r.json() == {"status": "ok"}
+
+
+def test_ready_reports_sqlite_revision_and_wal(make_client, alembic, tmp_path):
+    """A migrated file reports its revision and WAL mode."""
+    assert alembic(tmp_path / "app.db", "upgrade", "head").returncode == 0
+    checks = make_client().get("/api/v1/ready").json()["checks"]
+    assert checks["sqlite"] == {
+        "ok": True,
+        "detail": "revision 0001_knowledge_bases, wal",
+    }
+
+
+def test_ready_flags_unmigrated_file(make_client, tmp_path):
+    """An empty database file flips /ready to 503 naming the revision mismatch."""
+    (tmp_path / "app.db").touch()
+    r = make_client().get("/api/v1/ready")
+    assert r.status_code == 503
+    assert "!= head" in r.json()["checks"]["sqlite"]["detail"]

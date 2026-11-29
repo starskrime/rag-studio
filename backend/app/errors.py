@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.db import DatabaseBusy
 from app.logging import correlation_id_var
 
 log = logging.getLogger(__name__)
@@ -54,12 +55,13 @@ def _respond(
     code: str,
     message: str,
     details: object | None = None,
+    headers: dict[str, str] | None = None,
 ):
     cid = request.state.correlation_id
     return JSONResponse(
         error_body(code, message, cid, details),
         status_code=status,
-        headers={"X-Correlation-ID": cid},
+        headers={**(headers or {}), "X-Correlation-ID": cid},
     )
 
 
@@ -93,6 +95,16 @@ def install_error_handling(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError):
         return _respond(request, exc.status_code, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(DatabaseBusy)
+    async def _database_busy(request: Request, exc: DatabaseBusy):
+        return _respond(
+            request,
+            503,
+            "database_busy",
+            "The database is busy, retry shortly",
+            headers={"Retry-After": "1"},
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):

@@ -11,6 +11,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
@@ -26,6 +28,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --group pdf
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY tests ./tests
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --group pdf
 CMD ["celery", "-A", "app.worker", "worker", "--loglevel=info"]

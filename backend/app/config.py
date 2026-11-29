@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     chroma_port: int = 8000
     cors_origins: str = "http://localhost:3000"
     log_level: str = "INFO"
+    sqlite_path: str = "/data/app.db"
+    sqlite_busy_timeout_ms: int = 30000
+    db_write_retries: int = 5
     # Test-only switches; refused outside APP_ENV=test.
     rag_fake_ai: bool = False
     rag_test_stages: bool = False

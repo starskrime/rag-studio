@@ -9,6 +9,9 @@ x-app-env: &app-env
   OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-6.2-astra}
   OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
   STORAGE_ROOT: /data/storage
+  SQLITE_PATH: /data/app.db
+  SQLITE_BUSY_TIMEOUT_MS: ${SQLITE_BUSY_TIMEOUT_MS:-30000}
+  DB_WRITE_RETRIES: ${DB_WRITE_RETRIES:-5}
   REDIS_URL: redis://redis:6379/0
   CHROMA_HOST: chroma
   CHROMA_PORT: "8000"
@@ -44,6 +47,17 @@ services:
           head -n1 <&3 | grep -q ' 200 '
       start_period: 10s
 
+  # One-shot: the only place the schema is migrated; api and worker wait for it.
+  migrate:
+    build:
+      context: backend
+      target: api
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment: *app-env
+    volumes:
+      - app_data:/data
+
   api:
     build:
       context: backend
@@ -64,6 +78,7 @@ services:
     depends_on:
       redis: {condition: service_healthy}
       chroma: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
 
   worker:
     build:
@@ -82,6 +97,7 @@ services:
     depends_on:
       redis: {condition: service_healthy}
       chroma: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
 
   frontend:
     build:

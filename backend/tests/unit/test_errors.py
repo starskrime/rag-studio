@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from app.db import DatabaseBusy
 from app.logging import correlation_id_var
 from app.main import api, app
 
@@ -24,6 +25,11 @@ def post_body(body: Body):
 @router.get("/boom")
 def boom():
     raise RuntimeError("secret-sk-abc")
+
+
+@router.get("/busy")
+def busy():
+    raise DatabaseBusy("locked")
 
 
 @router.get("/only-get")
@@ -129,3 +135,12 @@ def test_500_envelope_carries_cors_headers_for_allowed_origin_only():
 
     r = client.get("/api/v1/_t/boom", headers={"Origin": "http://evil.example"})
     assert "Access-Control-Allow-Origin" not in r.headers
+
+
+def test_database_busy_is_503_with_retry_after():
+    """DatabaseBusy maps to the 503 database_busy envelope with Retry-After."""
+    r = client.get("/api/v1/_t/busy")
+    assert r.status_code == 503
+    assert r.json()["error"]["code"] == "database_busy"
+    assert r.headers["Retry-After"] == "1"
+    assert r.headers["X-Correlation-ID"] == r.json()["error"]["correlation_id"]
