@@ -10,10 +10,11 @@ SQLite is the only relational store (WAL, one file on the shared `app_data` volu
 ### Conventions (enforced by `Base.metadata.naming_convention` and review)
 
 - `id TEXT` primary key, uuid4 string, unless a ticket defines a deterministic id (chunks use run-scoped `uuid5`).
-- `created_at` / `updated_at`: `DateTime(timezone=True)`, UTC, set in Python (`datetime.now(UTC)`), serialized ISO-8601 with `Z`.
+- `created_at` / `updated_at`: the `UTCDateTime` type (`models.py`, a `DateTime(timezone=True)` that returns aware UTC), set in Python (`datetime.now(UTC)`), serialized ISO-8601 with `Z`.
 - Enums are `String` plus a named CHECK (`native_enum=False, create_constraint=True, name=...`). JSON columns use `JSON`.
-- Every foreign key has an explicit `ondelete` and an index. Unique constraints, indexes and idempotency keys are named (`uq_`, `ix_`, `fk_`, `ck_`, `pk_`).
+- Every foreign key has an explicit `ondelete` (rule below) and an index. Unique constraints, indexes and idempotency keys are named (`uq_`, `ix_`, `fk_`, `ck_`, `pk_`).
 - Case-insensitive names carry a `name_key` column (`name.strip().casefold()` computed in Python, because SQLite `lower()` is ASCII-only) with the unique constraint on it.
+- **`ondelete` rule.** A knowledge base delete must never be blocked by a row that the same delete removes. SQLite checks RESTRICT at the moment of each row change, not at the end of the statement, so a RESTRICT between two rows of the knowledge base's cascade tree fails or passes depending on the order the cascade visits them. Therefore: an FK to a row inside the tree (reachable from `knowledge_bases.id`) is CASCADE when the child is owned by the parent, or SET NULL when the column is a nullable back-reference or provenance link; never RESTRICT, never the implicit NO ACTION. RESTRICT is only for an FK to a row outside the tree (prompts, config, run snapshots, datasets), where it protects shared history. The one RESTRICT that deliberately blocks a delete is `experiment_variants.index_variant_id` (T17 owns the 409 and the explicit path).
 - `ondelete` actions that a ticket does not pin (marked CASCADE, RESTRICT or SET NULL below) are the proposed defaults; the owner ticket may refine them when it writes the migration, and updates this page.
 - Migrations: one linear chain `NNNN_<table_or_change>.py`; each ticket appends its own. They run only in the compose `migrate` service, never at API or worker start.
 - **No DB transaction across an external call** (OpenAI, Chroma, Redis, file or network I/O). Read, close the transaction, call out, then open a new short write transaction (`write_with_retry`, a fresh transaction per attempt).
@@ -42,7 +43,7 @@ erDiagram
     pipeline_runs ||--o{ index_records : "(T11)"
     knowledge_bases ||--o| kb_chat_selection : "CASCADE (T11)"
     knowledge_bases ||--o{ conversations : "CASCADE (T15)"
-    index_variants ||--o{ conversations : "pinned (T15)"
+    index_variants ||--o{ conversations : "pinned CASCADE (T15)"
     conversations ||--o{ messages : "CASCADE (T15)"
     messages ||--o{ message_events : "CASCADE (T15)"
     messages ||--o{ citations : "CASCADE (T15)"
@@ -90,8 +91,8 @@ Not owned by a knowledge base: prompts are global.
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `config_profiles` | `id`, `name`, `parent_profile_id` NULL, `created_at` | PK; `UNIQUE (name)` |
-| `config_versions` | `id`, `profile_id`, `revision`, `parent_version_id` NULL, `effective` JSON, `hash`, `schema_version`, `note`, `created_at` | PK; `profile_id` FK RESTRICT; `UNIQUE (profile_id, revision)`; append-only triggers |
+| `config_profiles` | `id`, `name`, `parent_profile_id` NULL, `created_at` | PK; `parent_profile_id` FK RESTRICT (shared history, outside the tree), indexed; `UNIQUE (name)` |
+| `config_versions` | `id`, `profile_id`, `revision`, `parent_version_id` NULL, `effective` JSON, `hash`, `schema_version`, `note`, `created_at` | PK; `profile_id` and `parent_version_id` FK RESTRICT, indexed; `UNIQUE (profile_id, revision)`; append-only triggers |
 | `run_snapshots` | `id`, `kind` (CHECK `ingestion\|retrieval\|generation\|judge`), `canonical` JSON, `hash`, `created_at` | PK; `UNIQUE (kind, hash)`; append-only triggers |
 
 Global, not owned by a knowledge base. Secrets are never stored in a snapshot.
@@ -121,15 +122,15 @@ Global, not owned by a knowledge base. Secrets are never stored in a snapshot.
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `search_representations` | `id`, `chunk_id`, `run_id`, `representation_type` (`original_text\|ai_search_text`), `status` (`completed\|skipped\|failed`), `skip_reason`, `search_text`, `formula_transcriptions` JSON, `warnings` JSON, `model`, `provider_model`, `prompt_version_id`, `prompt_hash`, `schema_version`, `ai_input` JSON, `ai_output` JSON, `usage` JSON, `duration_ms`, `cost` NUMERIC NULL, `currency` NULL, `cache_key`, `cache_hit`, `cache_source_id` NULL, `attempt`, `error` JSON, `vector_id` NULL, `created_at`, `updated_at` | PK; `chunk_id` FK CASCADE, `UNIQUE (chunk_id)`; `run_id` FK CASCADE; indexes `(run_id, status)` and `(cache_key)` |
+| `search_representations` | `id`, `chunk_id`, `run_id`, `representation_type` (`original_text\|ai_search_text`), `status` (`completed\|skipped\|failed`), `skip_reason`, `search_text`, `formula_transcriptions` JSON, `warnings` JSON, `model`, `provider_model`, `prompt_version_id`, `prompt_hash`, `schema_version`, `ai_input` JSON, `ai_output` JSON, `usage` JSON, `duration_ms`, `cost` NUMERIC NULL, `currency` NULL, `cache_key`, `cache_hit`, `cache_source_id` NULL, `attempt`, `error` JSON, `vector_id` NULL, `created_at`, `updated_at` | PK; `chunk_id` FK CASCADE, `UNIQUE (chunk_id)`; `run_id` FK CASCADE; `prompt_version_id` FK RESTRICT; `cache_source_id` FK SET NULL; indexes `(run_id, status)` and `(cache_key)` |
 
 ### T11: embeddings and index variants
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `index_variants` | `id`, `knowledge_base_id`, `index_variant_key`, `diagnostic` BOOL, `ingestion_snapshot_id`, `created_by_run_id`, `base_variant_id` NULL, `source_manifest` JSON, `source_manifest_hash`, `collection_name`, `status` (`building\|ready\|failed\|purged`), `embedding_model`, `embedding_dimensions`, `distance_metric`, `embedding_params` JSON, `usage` JSON, `validation_report` JSON, `created_at`, `published_at`, `purged_at` | PK; `knowledge_base_id` FK CASCADE, indexed; `ingestion_snapshot_id` FK RESTRICT; `base_variant_id` FK SET NULL; `UNIQUE (collection_name)`; partial unique `(knowledge_base_id, index_variant_key) WHERE status='building'` |
-| `index_variant_documents` | `variant_id`, `document_version_id`, `run_id`, `removed_at` | PK `(variant_id, document_version_id)`; `variant_id` FK CASCADE; `document_version_id` FK CASCADE |
-| `index_records` | `run_id`, `chunk_id`, `status` (`indexed\|skipped\|failed`), `reason`, `representation_type`, `document_json`, `metadata_json`, `embedding_input_hash`, `token_estimate`, `vector` BLOB float32, `created_at` | PK `(run_id, chunk_id)`; `run_id` FK CASCADE |
+| `index_variants` | `id`, `knowledge_base_id`, `index_variant_key`, `diagnostic` BOOL, `ingestion_snapshot_id`, `created_by_run_id`, `base_variant_id` NULL, `source_manifest` JSON, `source_manifest_hash`, `collection_name`, `status` (`building\|ready\|failed\|purged`), `embedding_model`, `embedding_dimensions`, `distance_metric`, `embedding_params` JSON, `usage` JSON, `validation_report` JSON, `created_at`, `published_at`, `purged_at` | PK; `knowledge_base_id` FK CASCADE, indexed; `ingestion_snapshot_id` FK RESTRICT; `created_by_run_id` FK SET NULL (provenance, kept in `source_manifest`; the column is NULL-able); `base_variant_id` FK SET NULL; `UNIQUE (collection_name)`; partial unique `(knowledge_base_id, index_variant_key) WHERE status='building'` |
+| `index_variant_documents` | `variant_id`, `document_version_id`, `run_id`, `removed_at` | PK `(variant_id, document_version_id)`; `variant_id` FK CASCADE; `document_version_id` FK CASCADE; `run_id` FK CASCADE |
+| `index_records` | `run_id`, `chunk_id`, `status` (`indexed\|skipped\|failed`), `reason`, `representation_type`, `document_json`, `metadata_json`, `embedding_input_hash`, `token_estimate`, `vector` BLOB float32, `created_at` | PK `(run_id, chunk_id)`; `run_id` FK CASCADE; `chunk_id` FK CASCADE |
 | `kb_chat_selection` | `knowledge_base_id`, `index_variant_id`, `selected_by` (`auto\|user`), `updated_at` | PK `knowledge_base_id` (FK CASCADE); `index_variant_id` FK CASCADE |
 | `vector_cleanup_tasks` | `id`, `collection_name`, `where_json`, `status` (`pending\|done\|failed`), `attempts`, `last_error`, `created_at`, `updated_at` | PK; no FK (it must outlive the rows it cleans up) |
 
@@ -139,7 +140,7 @@ Global, not owned by a knowledge base. Secrets are never stored in a snapshot.
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `retrieval_runs` | `id`, `message_id` NULL, `knowledge_base_id`, `index_variant_id`, `query`, `rewritten_query`, `rewrite_status`, `rewrite_prompt_version_id`, `rewrite_usage` JSON, `embedding_model`, `embedding_tokens_estimated`, `metric` JSON, `top_k`, `score_threshold`, `candidates` JSON, `selected_sources` JSON, `budgets` JSON, `metrics` JSON, `config` JSON, `retrieval_snapshot_id`, `status`, `error`, `created_at` | PK; `UNIQUE (message_id)`; `message_id` FK SET NULL; `knowledge_base_id` FK CASCADE; `retrieval_snapshot_id` FK RESTRICT; indexes on `message_id`, `knowledge_base_id`, `created_at` |
+| `retrieval_runs` | `id`, `message_id` NULL, `knowledge_base_id`, `index_variant_id`, `query`, `rewritten_query`, `rewrite_status`, `rewrite_prompt_version_id`, `rewrite_usage` JSON, `embedding_model`, `embedding_tokens_estimated`, `metric` JSON, `top_k`, `score_threshold`, `candidates` JSON, `selected_sources` JSON, `budgets` JSON, `metrics` JSON, `config` JSON, `retrieval_snapshot_id`, `status`, `error`, `created_at` | PK; `UNIQUE (message_id)`; `message_id` FK SET NULL; `knowledge_base_id` FK CASCADE; `index_variant_id` FK CASCADE; `rewrite_prompt_version_id` FK RESTRICT; `retrieval_snapshot_id` FK RESTRICT; indexes on `message_id`, `knowledge_base_id`, `created_at` |
 
 Retrieval traces survive deletion of a source document (evidence reads as unavailable).
 
@@ -147,8 +148,8 @@ Retrieval traces survive deletion of a source document (evidence reads as unavai
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `conversations` | `id`, `knowledge_base_id`, `index_variant_id` (pinned, immutable), `title`, `created_at`, `updated_at` | PK; `knowledge_base_id` FK CASCADE; `index_variant_id` FK RESTRICT; index `(knowledge_base_id, updated_at)` |
-| `messages` | `id`, `conversation_id`, `role` (`user\|assistant`), `content`, `status` (`pending\|streaming\|completed\|failed\|interrupted`), `reply_to_message_id`, `idempotency_key`, `request_hash`, `model`, `usage` JSON, `latency_ms` JSON, `cost` JSON, `error`, `abstained`, `citation_warnings` JSON, `retrieval_run_id`, `generation_snapshot_id`, `created_at`, `completed_at` | PK; `conversation_id` FK CASCADE; `UNIQUE (conversation_id, idempotency_key)` for user messages; index `(conversation_id, created_at)` |
+| `conversations` | `id`, `knowledge_base_id`, `index_variant_id` (pinned, immutable), `title`, `created_at`, `updated_at` | PK; `knowledge_base_id` FK CASCADE; `index_variant_id` FK CASCADE (the pinned variant is deleted with its knowledge base); index `(knowledge_base_id, updated_at)` |
+| `messages` | `id`, `conversation_id`, `role` (`user\|assistant`), `content`, `status` (`pending\|streaming\|completed\|failed\|interrupted`), `reply_to_message_id`, `idempotency_key`, `request_hash`, `model`, `usage` JSON, `latency_ms` JSON, `cost` JSON, `error`, `abstained`, `citation_warnings` JSON, `retrieval_run_id`, `generation_snapshot_id`, `created_at`, `completed_at` | PK; `conversation_id` FK CASCADE; `reply_to_message_id` and `retrieval_run_id` FK SET NULL; `generation_snapshot_id` FK RESTRICT; `UNIQUE (conversation_id, idempotency_key)` for user messages; index `(conversation_id, created_at)` |
 | `message_events` | `message_id`, `sequence`, `event_type`, `payload` JSON, `created_at` | PK `(message_id, sequence)`; `message_id` FK CASCADE |
 | `citations` | `id`, `message_id`, `source_id`, `chunk_id`, `document_id`, `document_version_id`, `filename`, `section_path`, `pages` JSON, `primary_page`, `element_refs` JSON, `bbox_frac` JSON, `marker_spans` JSON, `reference_status`, `support_status`, `created_at` | PK; `message_id` FK CASCADE; `UNIQUE (message_id, source_id)`; chunk and document ids are plain denormalized columns so a citation survives document deletion |
 
@@ -165,19 +166,19 @@ Retrieval traces survive deletion of a source document (evidence reads as unavai
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
 | `experiments` | `id`, `name`, `dataset_version_id`, `manifest` JSON, `manifest_hash`, `source_manifest_hash`, `status` (`draft\|queued\|running\|completed\|completed_with_failures\|cancelled\|budget_stopped\|failed`), `repetitions`, `case_concurrency`, `include_followups`, `cost_ceiling_usd` NULL, `max_llm_calls`, `cancel_requested`, `idempotency_key` NULL, `created_at`, `started_at`, `finished_at`, `error` | PK; `dataset_version_id` FK RESTRICT; `UNIQUE (idempotency_key)` |
-| `experiment_variants` | `id`, `experiment_id`, `label`, `position`, `index_variant_id`, `retrieval_snapshot_id`, `generation_snapshot_id`, `judge_snapshot_id`, `factors` JSON | PK; `experiment_id` FK CASCADE; `index_variant_id` FK RESTRICT; `UNIQUE (experiment_id, label)`; `UNIQUE (experiment_id, index_variant_id, retrieval_snapshot_id, generation_snapshot_id)` |
+| `experiment_variants` | `id`, `experiment_id`, `label`, `position`, `index_variant_id`, `retrieval_snapshot_id`, `generation_snapshot_id`, `judge_snapshot_id`, `factors` JSON | PK; `experiment_id` FK CASCADE; `index_variant_id` FK RESTRICT (the one deliberate block, see the rule); `retrieval_snapshot_id`, `generation_snapshot_id` and `judge_snapshot_id` FK RESTRICT; `UNIQUE (experiment_id, label)`; `UNIQUE (experiment_id, index_variant_id, retrieval_snapshot_id, generation_snapshot_id)` |
 | `evaluation_runs` | `id`, `experiment_id`, `experiment_variant_id`, `repetition`, `status`, `started_at`, `finished_at` | PK; FKs CASCADE; `UNIQUE (experiment_variant_id, repetition)` |
 | `evaluation_results` | `id`, `evaluation_run_id`, `experiment_id`, `experiment_variant_id`, `repetition`, `case_id`, `status` (`pending\|running\|succeeded\|failed\|cancelled`), `attempt`, `attempts` JSON, `question_sent`, `rewritten_query`, `answer`, `candidates` JSON, `selected_sources` JSON, `citations` JSON, `trace_ref` JSON, `usage` JSON, `retrieval_ms`, `generation_ms`, `total_ms`, `cost_usd` NULL, `error_code`, `error_message`, `started_at`, `finished_at` | PK; FKs CASCADE; `UNIQUE (experiment_variant_id, repetition, case_id)` is the idempotency key |
 | `experiment_events` | `experiment_id`, `sequence`, `event_type`, `payload` JSON, `timestamp` | PK `(experiment_id, sequence)`; `experiment_id` FK CASCADE |
 
-An experiment references index variants with RESTRICT, so a knowledge base that backs an experiment cannot be deleted silently; T17 owns the warning and the explicit path.
+An experiment references index variants with RESTRICT, so a knowledge base that backs an experiment cannot be deleted silently. T17 owns the contract: the KB delete handler must turn that `IntegrityError` into a 409 (it would be a 500 today, but no experiment table exists until T17), with the warning and the explicit path.
 
 ### T18: evaluation metrics
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
 | `evaluation_result_metrics` | `result_id`, `metrics_version`, `recall` JSON, `reciprocal_rank`, `citations_total`, `citations_valid`, `citations_on_anchor`, `anchor_hits` JSON, `computed_at` | PK `result_id` (FK CASCADE) |
-| `evaluation_judgments` | `id`, `result_id`, `judge_snapshot_id`, `prompt_version_id`, `model` (requested and returned), `output` JSON, `usage` JSON, `cost_usd` NULL, `latency_ms`, `status`, `error`, `created_at` | PK; `result_id` FK CASCADE; `UNIQUE (result_id, judge_snapshot_id)` |
+| `evaluation_judgments` | `id`, `result_id`, `judge_snapshot_id`, `prompt_version_id`, `model` (requested and returned), `output` JSON, `usage` JSON, `cost_usd` NULL, `latency_ms`, `status`, `error`, `created_at` | PK; `result_id` FK CASCADE; `judge_snapshot_id` and `prompt_version_id` FK RESTRICT; `UNIQUE (result_id, judge_snapshot_id)` |
 | `evaluation_reviews` | `id`, `judgment_id`, `correctness` NULL, `faithfulness` NULL, `note`, `created_at` | PK; `judgment_id` FK CASCADE; append-only |
 
 ### Cascade owner of each table from `knowledge_bases.id`
