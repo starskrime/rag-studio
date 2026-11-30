@@ -13,10 +13,10 @@ feat/t07-async-pipeline-execution-and-observability
 .claude/worktrees/t07-async-pipeline-execution-and-observability
 
 ## Head
-c6741510fbabdcdf6fccc0a3ea0356af425ffce9
+19ef014f7f26ae2985ec8268e2a06cd2990fb3cc
 
 ## Step
-7 Review: final whole-branch review (opus)
+7 QA on rebased tip
 
 ## Steps
 none
@@ -33,7 +33,8 @@ none
 - [x] Task 6 live run view + Documents status/reprocess — e907b5b
 - [x] Task 7 run setup wizard — a0a13f7
 - [x] Task 8 Playwright run-setup/run-view + docs — c674151
-- [ ] Final whole-branch review (opus) + at most one fix round
+- [x] Final whole-branch review (opus): 2 Important, 2 Minor
+- [x] Review fix round — 7415206 (rebased 19ef014)
 - [ ] QA tests on rebased tip (stack: worker integration + run e2e)
 - [ ] Ship
 
@@ -47,20 +48,17 @@ none
 none
 
 ## Next action
-Dispatch final_review agent (opus) on the whole branch.
+Run worktree stack QA (worker integration + stack-runs e2e), then ship.
 
 ## Decisions
 - my call: Size project — why: new tables + migration, Celery worker, outbox/reconciler, SSE, wizard and run view UI.
 - my call: Accept line condensed from ticket AC1-AC14 (see card).
 
 ## Open findings
-- nav.ts: wizard at /pipeline flips the 'Pipeline Explorer' nav item (T12 owns the Explorer) — review whether nav label/route is right.
-- api/runs.py ingest route takes document id as plain str, not DocId, because test fixture ids aren't UUIDs — tests shaping code; review.
-- fake_stages.py <-> pipeline.py import cycle (pipeline imports fake_stages at bottom when RAG_TEST_STAGES on) — review.
-- reconcile lifespan loop has a try/except per pass (agent: supervision) — review whether it is a band-aid.
-- Task 4 left unverified: visibility-timeout redelivery with short timeout; engine disposal in worker_process_init.
+none (I1, I2, M3, M4 fixed in 7415206; lead checked the attempt-ownership guard diff; I1 has a real-process SIGSTOP test)
 
 ## Tests
+QA on 19ef014: unit 174 passed; ruff, lint, typecheck clean.
 T8 on c674151 (worktree stack 8100/3200): stack-runs 12, stack-runs-mobile 12, stack-documents 9+1 skip, mobile 9+1 skip, prompts 11, config 9, settings 5; worker integration 235 passed; unit 173; ruff/lint/typecheck clean. Worker restart recovery 1.3 min (60 s stale + 15 s scan).
 T1 26a3b88: unit 158 passed; migrations+pipeline immutability 26 passed
 
