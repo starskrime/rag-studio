@@ -128,6 +128,11 @@ _TRIGGERS = {
     "prompt_versions_no_delete",
     "prompt_versions_no_replace",
 }
+_CONFIG_TRIGGERS = {
+    f"{table}_no_{event}"
+    for table in ("config_versions", "run_snapshots")
+    for event in ("update", "delete", "replace")
+}
 _TRIGGER_SQL = "SELECT name FROM sqlite_master WHERE type='trigger'"
 _REPLACE = "INSERT OR REPLACE INTO prompt_versions VALUES "
 _VERSION = (
@@ -163,6 +168,35 @@ def test_0003_upgrade_downgrade_roundtrip(alembic, tmp_path):
     assert alembic(db, "upgrade", "head").returncode == 0
 
 
+def test_0004_upgrade_downgrade_roundtrip(alembic, tmp_path):
+    """Migration 0004 applies, reverses to 0003 (tables and triggers gone), reapplies."""
+    db = tmp_path / "app.db"
+    tables = {"config_profiles", "config_versions", "run_snapshots"}
+    assert alembic(db, "upgrade", "head").returncode == 0
+    assert tables <= _tables(db)
+    assert alembic(db, "downgrade", "0003_prompts").returncode == 0
+    assert not tables & _tables(db)
+    with sqlite3.connect(db) as conn:
+        assert not _CONFIG_TRIGGERS & {r[0] for r in conn.execute(_TRIGGER_SQL)}
+    assert alembic(db, "upgrade", "head").returncode == 0
+
+
+def test_alembic_check_clean_after_0004(alembic, tmp_path):
+    """The models match the migrated schema: alembic check finds no drift."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    checked = alembic(db, "check")
+    assert checked.returncode == 0, checked.stderr
+
+
+def test_config_triggers_exist_after_upgrade(alembic, tmp_path):
+    """All six immutability triggers exist at head."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    with sqlite3.connect(db) as conn:
+        assert _CONFIG_TRIGGERS <= {r[0] for r in conn.execute(_TRIGGER_SQL)}
+
+
 def test_triggers_survive_a_later_batch_alter(tmp_path):
     """A later batch_alter_table of another table keeps both triggers (settled call 8)."""
     backend = Path(__file__).resolve().parents[2]
@@ -170,7 +204,7 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
     shutil.copytree(backend / "migrations", scripts)
     (scripts / "versions" / "9999_batch_alter.py").write_text(
         'revision = "9999_batch_alter"\n'
-        'down_revision = "0003_prompts"\n'
+        'down_revision = "0004_config"\n'
         "branch_labels = None\n"
         "depends_on = None\n"
         "import sqlalchemy as sa\n"
@@ -198,7 +232,9 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
     with sqlite3.connect(db) as conn:
         columns = {r[1] for r in conn.execute("PRAGMA table_info(knowledge_bases)")}
         assert "scratch" in columns
-        assert _TRIGGERS <= {r[0] for r in conn.execute(_TRIGGER_SQL)}
+        assert (_TRIGGERS | _CONFIG_TRIGGERS) <= {
+            r[0] for r in conn.execute(_TRIGGER_SQL)
+        }
 
 
 @pytest.mark.parametrize(

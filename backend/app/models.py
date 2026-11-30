@@ -195,6 +195,60 @@ class PromptDefault(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class ConfigProfile(Base):
+    __tablename__ = "config_profiles"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    name: Mapped[str] = mapped_column(String, unique=True)
+    parent_profile_id: Mapped[str | None] = mapped_column(
+        ForeignKey("config_profiles.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ConfigVersion(Base):
+    """Write-once: SQLite triggers (migration 0004) abort every UPDATE, DELETE and replace."""
+
+    __tablename__ = "config_versions"
+    __table_args__ = (
+        UniqueConstraint(
+            "profile_id", "revision", name="uq_config_versions_profile_id_revision"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    profile_id: Mapped[str] = mapped_column(
+        ForeignKey("config_profiles.id", ondelete="RESTRICT"), index=True
+    )
+    revision: Mapped[int]
+    parent_version_id: Mapped[str | None] = mapped_column(
+        ForeignKey("config_versions.id", ondelete="RESTRICT")
+    )
+    effective: Mapped[dict] = mapped_column(JSON)
+    hash: Mapped[str] = mapped_column(String)
+    schema_version: Mapped[int]
+    note: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class RunSnapshot(Base):
+    """Write-once: SQLite triggers (migration 0004) abort every UPDATE, DELETE and replace."""
+
+    __tablename__ = "run_snapshots"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('ingestion', 'retrieval', 'generation', 'judge')", name="kind"
+        ),
+        UniqueConstraint("kind", "hash", name="uq_run_snapshots_kind_hash"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    kind: Mapped[str] = mapped_column(String)
+    canonical: Mapped[dict] = mapped_column(JSON)
+    hash: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 # Loaded with every knowledge base as one correlated count (no N+1 on the list route).
 KnowledgeBase.document_count = column_property(
     select(func.count(Document.id))

@@ -10,4 +10,8 @@ if [ ! -f .env ]; then
   echo "warning: created .env from .env.example; OPENAI_API_KEY is empty, so live AI is disabled (the stack still starts)." >&2
 fi
 
+# Recorded in execution snapshots; stays "unknown" outside a git checkout.
+GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+export GIT_REVISION
+
 exec docker compose up --build "$@"

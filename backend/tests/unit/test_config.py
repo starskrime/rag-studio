@@ -44,3 +44,13 @@ def test_test_switches_refused_outside_test_env(monkeypatch, switch):
         Settings()
     monkeypatch.setenv("APP_ENV", "test")
     assert Settings().app_env == "test"
+
+
+def test_pipeline_settings_defaults(monkeypatch):
+    """Model ids, concurrency and render-dpi caps and the git revision have defaults."""
+    for name in ("OPENAI_CHAT_MODEL", "OPENAI_EMBEDDING_MODEL", "GIT_REVISION"):
+        monkeypatch.delenv(name, raising=False)
+    s = Settings(_env_file=None)
+    assert s.openai_chat_model == "gpt-6.2-astra"
+    assert s.openai_embedding_model == "text-embedding-3-small"
+    assert (s.max_concurrency, s.max_render_dpi, s.git_revision) == (16, 300, "unknown")

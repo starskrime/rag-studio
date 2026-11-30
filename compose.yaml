@@ -51,6 +51,8 @@ services:
       context: backend
       additional_contexts:
         examples: ./examples
+      args:
+        GIT_REVISION: ${GIT_REVISION:-unknown}
       target: api
     command: ["alembic", "upgrade", "head"]
     restart: "no"
@@ -63,6 +65,8 @@ services:
       context: backend
       additional_contexts:
         examples: ./examples
+      args:
+        GIT_REVISION: ${GIT_REVISION:-unknown}
       target: api
     environment: *app-env
     ports:
@@ -87,6 +91,8 @@ services:
       context: backend
       additional_contexts:
         examples: ./examples
+      args:
+        GIT_REVISION: ${GIT_REVISION:-unknown}
       target: worker
     environment:
       <<: *app-env

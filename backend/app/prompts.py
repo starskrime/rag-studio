@@ -1,7 +1,5 @@
 """Prompt registry, validation, hashing and the restricted renderer (pure functions)."""
 
-import hashlib
-import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.canonical import canonical_hash
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.evaluation.prompts import SEED as EVAL_JUDGE_SEED
@@ -197,13 +196,7 @@ class PromptVersionData:
 
 
 def content_hash(template: dict[str, str], variable_schema: list[dict]) -> str:
-    canonical = json.dumps(
-        {"template": template, "variable_schema": variable_schema},
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    return hashlib.sha256(canonical.encode()).hexdigest()
+    return canonical_hash({"template": template, "variable_schema": variable_schema})
 
 
 def variable_schema_for(purpose: str, template: dict[str, str]) -> list[dict]:

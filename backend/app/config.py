@@ -14,6 +14,8 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "test", "production"] = "development"
     openai_api_key: SecretStr = SecretStr("")
+    openai_chat_model: str = "gpt-6.2-astra"
+    openai_embedding_model: str = "text-embedding-3-small"
     storage_root: str = "/data/storage"
     redis_url: str = "redis://redis:6379/0"
     chroma_host: str = "chroma"
@@ -26,6 +28,9 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
     max_pdf_pages: int = 200
     prompt_template_max_chars: int = 20000
+    max_concurrency: int = 16
+    max_render_dpi: int = 300
+    git_revision: str = "unknown"
     # Test-only switches; refused outside APP_ENV=test.
     rag_fake_ai: bool = False
     rag_test_stages: bool = False

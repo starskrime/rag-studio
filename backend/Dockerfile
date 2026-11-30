@@ -18,6 +18,9 @@ COPY migrations ./migrations
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
 # Pre-warm the token-estimate encoding so previews work offline.
 RUN python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
+# Last, so a new commit does not invalidate the layers above.
+ARG GIT_REVISION=unknown
+ENV GIT_REVISION=$GIT_REVISION
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM base AS worker
@@ -39,4 +42,6 @@ COPY tests ./tests
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --group pdf
 # Pre-warm the token-estimate encoding so previews work offline.
 RUN python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
+ARG GIT_REVISION=unknown
+ENV GIT_REVISION=$GIT_REVISION
 CMD ["celery", "-A", "app.worker", "worker", "--loglevel=info"]
