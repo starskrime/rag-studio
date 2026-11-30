@@ -2,7 +2,7 @@
 
 ## Card
 user: "Board: pausing (2026-11-30) — after "T11 LangChain documents, embeddings and versioned vector indexes""
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T11-embeddings-versioned-chroma-indexes.md. Depends on T10 (shipped v0.10.0).
+Asked 2026-11-29. Size: project. Ticket: docs/tickets/T11-embeddings-versioned-chroma-indexes.md. Depends on T10 (shipped v0.10.0).
 
 ## Branch
 none
@@ -14,13 +14,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — (pending commit)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +31,11 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Dispatch research agent (sonnet) to write spec + plan from ticket T11; then drift check.
 
 ## Decisions
-none
+- my call: Size project (ticket has 18 ACs, migration, 4 stages, APIs, UI). Accept = 3 items on the card summarizing ACs 1-18.
+- my call: card says Qdrant; ticket + plan D2/D22 say ChromaDB via langchain_chroma; Chroma wins (user owner decision 2026-11-29 recorded in D22).
 
 ## Open findings
 none
