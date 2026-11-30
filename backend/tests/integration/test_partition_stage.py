@@ -33,7 +33,7 @@ def _canned(crops: Path) -> list[dict]:
     def el(type_, text, box, **meta):
         return {
             "type": type_,
-            "element_id": f"id{len(text)}{type_}",
+            "element_id": f"id{len(text)}{type_}{box[1]}",  # box top keeps the two images apart
             "text": text,
             "metadata": {
                 "page_number": 1,

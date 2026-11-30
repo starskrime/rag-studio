@@ -413,3 +413,46 @@ class Artifact(Base):
     bbox_pts: Mapped[list | None] = mapped_column(JSON)
     provenance: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class Chunk(Base):
+    """One original chunk of a run; `classify` fills the nullable columns, nothing else changes."""
+
+    __tablename__ = "chunks"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('chunked', 'classified', 'skipped')", name="status"
+        ),
+        UniqueConstraint("run_id", "ordinal", name="uq_chunks_run_id_ordinal"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True
+    )
+    document_version_id: Mapped[str] = mapped_column(
+        ForeignKey("document_versions.id", ondelete="CASCADE"), index=True
+    )
+    ordinal: Mapped[int]
+    strategy: Mapped[str] = mapped_column(String)
+    section_title: Mapped[str | None] = mapped_column(String)
+    section_path: Mapped[list] = mapped_column(JSON)
+    original_text: Mapped[str] = mapped_column(String)
+    pages: Mapped[list] = mapped_column(JSON)
+    page_start: Mapped[int | None]
+    page_end: Mapped[int | None]
+    source_elements: Mapped[list] = mapped_column(JSON)
+    asset_refs: Mapped[list] = mapped_column(JSON)
+    table_html: Mapped[str | None] = mapped_column(String)
+    bboxes: Mapped[list] = mapped_column(JSON)
+    association: Mapped[list] = mapped_column(JSON)
+    content_hash: Mapped[str] = mapped_column(String)
+    params: Mapped[dict] = mapped_column(
+        JSON
+    )  # effective chunking parameters and library versions
+    modalities: Mapped[list | None] = mapped_column(JSON)
+    summarization_required: Mapped[bool | None]
+    classification: Mapped[dict | None] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String)
+    skip_reason: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)

@@ -721,6 +721,7 @@ def retry_run(run_id: str) -> PipelineRun:
     return run
 
 
+import app.ingestion.chunk  # registers itself into STAGES
 import app.ingestion.partition  # registers itself into STAGES
 
 if get_settings().rag_test_stages:

@@ -205,7 +205,7 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
     shutil.copytree(backend / "migrations", scripts)
     (scripts / "versions" / "9999_batch_alter.py").write_text(
         'revision = "9999_batch_alter"\n'
-        'down_revision = "0006_artifacts"\n'
+        'down_revision = "0007_chunks"\n'
         "branch_labels = None\n"
         "depends_on = None\n"
         "import sqlalchemy as sa\n"
@@ -354,3 +354,79 @@ def test_artifacts_cannot_be_updated_or_replaced(docs_db, statement):
     with pytest.raises(sqlite3.IntegrityError, match="immutable"):
         conn.execute(statement)
     conn.execute("DELETE FROM artifacts")
+
+
+def test_0007_upgrade_downgrade_roundtrip(alembic, tmp_path):
+    """Migration 0007 applies, reverses to 0006 (table gone), reapplies, and the models match."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    assert "chunks" in _tables(db)
+    assert alembic(db, "downgrade", "0006_artifacts").returncode == 0
+    assert "chunks" not in _tables(db)
+    assert alembic(db, "upgrade", "head").returncode == 0
+    checked = alembic(db, "check")
+    assert checked.returncode == 0, checked.stderr
+
+
+def _chunk(conn, id="c", ordinal=0, status="chunked") -> None:
+    conn.execute(
+        "INSERT INTO chunks (id, run_id, document_version_id, ordinal, strategy, section_path,"
+        " original_text, pages, source_elements, asset_refs, bboxes, association, content_hash,"
+        " params, status, created_at) VALUES (?, 'r', 'v', ?, 'title', '[]', 'text', '[]', '[]',"
+        " '[]', '[]', '[]', 'h', '{}', ?, 'now')",
+        (id, ordinal, status),
+    )
+
+
+@pytest.mark.parametrize("parent", ["pipeline_runs", "document_versions"])
+def test_chunks_cascade_from_run_and_version(docs_db, parent):
+    """Deleting a run or a document version removes its chunk rows."""
+    conn = _artifact_conn(docs_db)
+    _chunk(conn)
+    if parent == "document_versions":
+        conn.execute("DELETE FROM pipeline_runs")
+    conn.execute(f"DELETE FROM {parent}")
+    assert conn.execute("SELECT count(*) FROM chunks").fetchone() == (0,)
+
+
+def test_chunks_reject_a_bad_status_and_a_repeated_ordinal(docs_db):
+    """The CHECK refuses an unknown status and UNIQUE(run_id, ordinal) refuses a second chunk 0."""
+    conn = _artifact_conn(docs_db)
+    with pytest.raises(sqlite3.IntegrityError):
+        _chunk(conn, status="bogus")
+    _chunk(conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        _chunk(conn, id="d")
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE chunks SET original_text = 'edited'",
+        "UPDATE chunks SET source_elements = '[1]'",
+        (
+            "INSERT OR REPLACE INTO chunks (id, run_id, document_version_id, ordinal, strategy,"
+            " section_path, original_text, pages, source_elements, asset_refs, bboxes, association,"
+            " content_hash, params, status, created_at) VALUES ('c', 'r', 'v', 5, 'title', '[]',"
+            " 'x', '[]', '[]', '[]', '[]', '[]', 'h', '{}', 'chunked', 'now')"
+        ),
+    ],
+)
+def test_chunk_originals_cannot_be_updated_or_replaced(docs_db, statement):
+    """The triggers refuse editing an original column and INSERT OR REPLACE; DELETE still works."""
+    conn = _artifact_conn(docs_db)
+    _chunk(conn)
+    with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+        conn.execute(statement)
+    conn.execute("DELETE FROM chunks")
+
+
+def test_classify_columns_of_a_chunk_stay_writable(docs_db):
+    """modalities, summarization_required, classification and status can be filled after the chunk stage."""
+    conn = _artifact_conn(docs_db)
+    _chunk(conn)
+    conn.execute(
+        "UPDATE chunks SET modalities = '[\"text\"]', summarization_required = 0,"
+        " classification = '{}', status = 'classified'"
+    )
+    assert conn.execute("SELECT status FROM chunks").fetchone() == ("classified",)

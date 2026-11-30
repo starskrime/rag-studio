@@ -6,16 +6,26 @@ element ids, pages and boxes; split parts record the slice of the element text t
 """
 
 import hashlib
+import json
 import re
 import uuid
 from collections import Counter
+from datetime import UTC, datetime
+from importlib.metadata import version
 
 import tiktoken
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pydantic import BaseModel
+from sqlalchemy import delete, select
 from unstructured.chunking.basic import chunk_elements
 from unstructured.chunking.title import chunk_by_title
 from unstructured.staging.base import elements_from_dicts
+
+from app.canonical import canonical_hash
+from app.db import session_scope
+from app.ingestion.pipeline import STAGES, StageContext, StageError, StageResult
+from app.models import Artifact, Chunk
+from app.storage import safe_path
 
 
 class SourceRef(BaseModel):
@@ -486,3 +496,92 @@ def coverage(elements: list[dict], drafts: list[ChunkDraft]) -> dict:
         "empty_elements": sum(k == "empty" for k in kinds.values()),
         "dropped_ids": dropped,
     }
+
+
+def chunk_stage(ctx: StageContext) -> StageResult:
+    """Chunk the run's enriched elements and store the chunks in one transaction."""
+    cfg = ctx.snapshot["config"]["effective"]
+    chunking, visual = cfg["chunking"], cfg["visual_association"]
+    with session_scope() as session:
+        artifacts = list(
+            session.scalars(select(Artifact).where(Artifact.run_id == ctx.run_id))
+        )
+    source = next(a for a in artifacts if a.kind == "elements_enriched")
+    elements = json.loads(safe_path(source.relative_path).read_bytes())["elements"]
+    assets = {
+        a.id: {"kind": a.kind, "sha256": a.sha256}
+        for a in artifacts
+        if a.kind in ("image", "table_image", "formula_crop")
+    }
+    drafts = build_chunks(elements, assets, chunking, visual)
+    report = coverage(elements, drafts)
+    if report["dropped_ids"]:
+        raise StageError(
+            f"Chunking left out {len(report['dropped_ids'])} element or asset ids "
+            f"(first: {report['dropped_ids'][:3]}), so no chunks were stored. "
+            "This is a bug in the chunker: report it with the document and the chunking settings."
+        )
+    native = chunking["strategy"] in ("title", "basic")
+    params = {
+        "effective_params": {
+            **chunking,
+            **({"include_orig_elements": True} if native else {}),
+            "visual_association_policy": visual["policy"],
+        },
+        "library_versions": {
+            name: version(name)
+            for name in ("unstructured", "langchain-text-splitters", "tiktoken")
+        },
+    }
+    params_hash = canonical_hash(
+        {"chunking": chunking, "visual_association": visual, "partition": source.sha256}
+    )
+    now = datetime.now(UTC)
+    rows = [
+        Chunk(
+            id=chunk_id(ctx.run_id, params_hash, d.ordinal, d.content_hash),
+            run_id=ctx.run_id,
+            document_version_id=ctx.document_version_id,
+            status="skipped" if d.status == "skipped" else "chunked",
+            params=params,
+            created_at=now,
+            **d.model_dump(exclude={"status", "source_elements"}),
+            source_elements=[r.model_dump() for r in d.source_elements],
+        )
+        for d in drafts
+    ]
+    ctx.check_cancelled()
+
+    def replace_rows(session) -> None:
+        session.execute(delete(Chunk).where(Chunk.run_id == ctx.run_id))
+        session.add_all(rows)
+
+    ctx.write(replace_rows)
+    notes = [n["method"] for d in drafts for n in d.association]
+    return StageResult(
+        counts={
+            "strategy": chunking["strategy"],
+            **params,
+            **(
+                {"tokenizer": chunking["tokenizer"]}
+                if chunking["strategy"] == "count" and chunking["count_unit"] == "token"
+                else {}
+            ),
+            "chunks": len(drafts),
+            "skipped": sum(d.status == "skipped" for d in drafts),
+            **{k: v for k, v in report.items() if k != "dropped_ids"},
+            "association_methods": dict(Counter(notes)),
+        },
+        artifact_refs=[
+            {
+                "kind": source.kind,
+                "path": source.relative_path,
+                "sha256": source.sha256,
+                "bytes": source.bytes,
+                "artifact_id": source.id,
+            }
+        ],
+    )
+
+
+STAGES["chunk"] = chunk_stage
