@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0] - 2026-11-29
+
+### Added
+- PDF partitioning with Unstructured hi_res in the worker: raw and enriched element JSON keep element ids, categories, text, titles, captions, pages, coordinates, parent links and table HTML, and every figure, table and formula gets a crop artifact.
+- Equation detection: native Formula elements plus deterministic heuristics; validated on the Transformer paper (all 7 displayed equations covered, 246 elements, 7 images, 4 tables).
+- PyMuPDF region rendering with correct pixel-to-point conversion on rotated and CropBox pages.
+- DOCX, HTML and TXT go through the same partition stage.
+- Inspect real outputs: GET /artifacts/{id} (safe headers, checksum) and GET /pipeline-runs/{id}/elements with type, category and page filters; the live run view shows element, image, table, formula and uncertain counts.
+- Failures name the cause and the fix (corrupt or encrypted PDF, missing OCR tools, unreachable model hub, out of memory, timeout); reruns are idempotent and deleting a document removes its artifacts.
+
 ## [0.7.0] - 2026-11-29
 
 ### Added
