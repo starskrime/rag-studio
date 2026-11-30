@@ -6,10 +6,9 @@ Board: RUNNING
 
 ## Ready for review
 
-- ~~**T04 Document upload and source management**~~ (asked 2026-11-29) — user: "Implement PDF upload, file validation, checksum calculation, duplicate detection, document metadata, original file storage, and document preview. Support document lifecycle management through the UI. Add the Transformer research paper as a reproducible example document.". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-11-29-t04-document-upload-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t04-document-upload.md`. Branch: feat/t04-document-upload-and-source-management. Scratchpad: `docs/superpowers/scratchpads/t04-document-upload-and-source-management.md`. Ticket: `docs/tickets/T04-document-upload-sources.md`. Depends on: T03.
-
 ## QA
 
+- ~~**T04 Document upload and source management**~~ (asked 2026-11-29) — user: "Implement PDF upload, file validation, checksum calculation, duplicate detection, document metadata, original file storage, and document preview. Support document lifecycle management through the UI. Add the Transformer research paper as a reproducible example document.". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-11-29-t04-document-upload-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t04-document-upload.md`. Branch: feat/t04-document-upload-and-source-management. Scratchpad: `docs/superpowers/scratchpads/t04-document-upload-and-source-management.md`. Ticket: `docs/tickets/T04-document-upload-sources.md`. Depends on: T03.
 
 ## Backlog
 
