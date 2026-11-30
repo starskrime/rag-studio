@@ -1,0 +1,62 @@
+[
+  {
+    "id": "gpt-6.2-astra",
+    "kind": "chat",
+    "vision": true,
+    "structured_output": true,
+    "supports_temperature": true,
+    "supports_dimensions": false,
+    "verified": false,
+    "source_url": "https://developers.openai.com/api/docs/models"
+  },
+  {
+    "id": "gpt-6.2-sol",
+    "kind": "chat",
+    "vision": true,
+    "structured_output": true,
+    "supports_temperature": true,
+    "supports_dimensions": false,
+    "verified": false,
+    "source_url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  {
+    "id": "gpt-6.1-terra",
+    "kind": "chat",
+    "vision": true,
+    "structured_output": true,
+    "supports_temperature": true,
+    "supports_dimensions": false,
+    "verified": false,
+    "source_url": "https://developers.openai.com/api/docs/models"
+  },
+  {
+    "id": "gpt-6-luna",
+    "kind": "chat",
+    "vision": true,
+    "structured_output": true,
+    "supports_temperature": true,
+    "supports_dimensions": false,
+    "verified": false,
+    "source_url": "https://developers.openai.com/api/docs/models/gpt-6-luna"
+  },
+  {
+    "id": "text-embedding-3-small",
+    "kind": "embedding",
+    "vision": false,
+    "structured_output": false,
+    "supports_temperature": false,
+    "supports_dimensions": true,
+    "verified": true,
+    "source_url": "https://developers.openai.com/api/docs/guides/embeddings"
+  },
+  {
+    "id": "text-embedding-3-large",
+    "kind": "embedding",
+    "vision": false,
+    "structured_output": false,
+    "supports_temperature": false,
+    "supports_dimensions": true,
+    "verified": true,
+    "source_url": "https://developers.openai.com/api/docs/guides/embeddings"
+  }
+]
