@@ -84,6 +84,13 @@ LIVE OPENAI: 1 run, 2 embedding requests, text-embedding-3-small, 154 tokens tot
 - [x] second upload or new config adds a carry-forward variant with zero re-embedding, older variants unchanged — test_index_carry_forward (AC16 zero embed and chat calls, A count unchanged, auto selection moves, user stays; AC17 two real threads variant_busy); test_index_stages other dimensions in separate collection leaves first unchanged
 - [x] variant list, detail, chat select and purge in API and UI with estimated tokens; reconciliation and delete cleanup tested — test_index_variants_api (404/409/422/200), Playwright stack-index + mobile (estimated label, select, purge gate, 1440/1024/390), test_vector_lifecycle (orphan reconcile, worker_ready, cleanup with Chroma down then up)
 
+## Retro
+
+- Slowed us: A full worker integration run went red from a shared-Chroma collision: the running API reconcile pass deleted test collections; fixed by a separate Chroma database for tests.
+- Fix waves: 1
+- Open findings at ship: - QA red: full worker integration 414 passed 1 failed: test_same_key_runs_serialize_on_variant_busy... validate NotFoundError collection idx_... does not exist; passes 3/3 alone. Root cause (lead): the running API 15s pass reconcile_collections (main.py:38) sees test collections (test SQLite is a temp file) as orphans and deletes them. Fixed bc4e71b (chroma_database setting, integration_tests db); whole worker integration 415 passed 4 skipped. - all review findings fixed in 0446e0e (I1 I2 M1-M5 d AC6). Remaining known limit: purge racing retry (in limitations.md). AC13 proof by curl restart in QA.
+Lesson candidate: Integration tests sharing a service with the running stack use their own namespace there, so background reconcilers never see test data as orphans.
+
 ## Release
 - LangChain Document per chunk: original text for text-only chunks, AI search text for multimodal chunks, scalar metadata with chunk, document, page and artifact references; deterministic ids (chunk id).
 - Embed stage: batched, bounded-concurrency OpenAI embeddings (fake under RAG_FAKE_AI), vectors stored once in index_records, reuse by input hash, tiktoken token counts labelled estimated.
