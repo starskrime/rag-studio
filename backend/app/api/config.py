@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session, write_with_retry
 from app.errors import ApiError
-from app.models import ConfigProfile, ConfigVersion
+from app.models import ConfigProfile, ConfigVersion, RunSnapshot
 from app.pipeline_config import (
     SCHEMA_VERSION,
     ConfigCheck,
@@ -24,6 +24,7 @@ from app.pipeline_config import (
     reset_profile,
     save_version,
 )
+from app.snapshots import Kind, build_snapshot
 
 router = APIRouter(tags=["configuration"])
 
@@ -309,3 +310,40 @@ def validate(
     body: ValidateIn, session: Annotated[Session, Depends(get_session)]
 ) -> ConfigCheck:
     return check_config(session, overlay(default_config(session), body.effective))
+
+
+class PreviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Kind
+    config_version_id: str
+    prompt_version_ids: dict[str, str] | None = None
+    document_version_id: str | None = None
+
+
+@router.post("/snapshots/preview")
+def preview_snapshot(
+    body: PreviewIn, session: Annotated[Session, Depends(get_session)]
+) -> dict:
+    canonical, digest = build_snapshot(session, **body.model_dump())
+    return {
+        "canonical": canonical,
+        "hash": digest,
+        "index_variant_key": canonical.get("index_variant_key"),
+    }
+
+
+@router.get("/snapshots/{snapshot_id}")
+def read_snapshot(
+    snapshot_id: str, session: Annotated[Session, Depends(get_session)]
+) -> dict:
+    snapshot = session.get(RunSnapshot, snapshot_id)
+    if snapshot is None:
+        raise not_found("The snapshot")
+    return {
+        "id": snapshot.id,
+        "kind": snapshot.kind,
+        "canonical": snapshot.canonical,
+        "hash": snapshot.hash,
+        "created_at": snapshot.created_at,
+    }
