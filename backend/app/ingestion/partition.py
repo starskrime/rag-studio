@@ -25,7 +25,13 @@ from sqlalchemy import delete
 from app.config import get_settings
 from app.db import session_scope
 from app.ingestion.elements import counts, enrich
-from app.ingestion.pipeline import STAGES, StageContext, StageError, StageResult
+from app.ingestion.pipeline import (
+    STAGES,
+    StageContext,
+    StageError,
+    StageResult,
+    TransientStageError,
+)
 from app.ingestion.render import page_infos, render_clip
 from app.models import Artifact, DocumentVersion
 from app.storage import artifact_dir_rel, artifact_id, remove_tree, safe_path
@@ -61,7 +67,9 @@ def partition_child(
     try:
         elements = partitioners[fmt](filename=path, **params)
     except Exception as exc:
-        info["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        info["error"] = type(
+            exc
+        ).__name__  # the message can hold paths; only the class crosses over
         (out / "child.json").write_text(json.dumps(info))
         raise
     (out / "elements_raw_unstructured.json").write_text(
@@ -72,6 +80,12 @@ def partition_child(
 
 def run_child(ctx: StageContext, spec: dict) -> None:
     """Run `partition_child` as a subprocess (multiprocessing cannot spawn from a Celery child, spike S12)."""
+    missing = [b for b in ("pdftoppm", "tesseract") if not shutil.which(b)]
+    if missing and spec["fmt"] == "pdf" and spec["params"]["strategy"] != "fast":
+        raise StageError(
+            f"{' and '.join(missing)} not found in the worker image. "
+            "Rebuild it with `docker compose build worker`."
+        )
     timeout = get_settings().partition_timeout_s
     proc = subprocess.Popen(
         [sys.executable, "-m", "app.ingestion.partition", json.dumps(spec)]
@@ -99,9 +113,16 @@ def run_child(ctx: StageContext, spec: dict) -> None:
             "for lack of memory. Give the worker more memory or upload a smaller document."
         )
     if proc.returncode:
+        record = Path(spec["out_dir"]) / "child.json"
+        error = json.loads(record.read_text()).get("error") if record.exists() else None
+        if error == "LocalEntryNotFoundError":
+            raise TransientStageError(
+                "Could not load the layout model from the Hugging Face hub or the cache. "
+                "Check network access and the HF_HOME cache volume, then retry the run."
+            )
         raise StageError(
-            f"The partition process failed (exit code {proc.returncode}). "
-            "The worker log has the error; retry the run once it is fixed."
+            f"The partition process failed ({error or f'exit code {proc.returncode}'}). "
+            "The worker log has the error; fix it and retry the run."
         )
 
 
@@ -164,6 +185,16 @@ def partition_stage(ctx: StageContext) -> StageResult:
             "The file is stored as 'docx' but is not a DOCX (a zip archive). "
             "Upload a valid .docx file."
         )
+    if fmt == "pdf":
+        try:
+            with pymupdf.open(safe_path(file_path)) as doc:
+                locked = doc.needs_pass
+        except pymupdf.FileDataError:
+            raise StageError("The PDF is corrupt. Upload a valid copy.") from None
+        if locked:
+            raise StageError(
+                "The PDF is password-protected. Remove the password and upload it again."
+            )
     work = ctx.artifact_dir
     crops = work / "unstructured_crops"
     raw_file = work / "elements_raw_unstructured.json"

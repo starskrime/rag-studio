@@ -184,6 +184,6 @@ Done when: every row of the AC map below has its evidence recorded (commands and
 - [ ] Task 4 PDF stage
 - [x] Task 5 other formats
 - [ ] Task 6 APIs
-- [ ] Task 7 failures and recovery
+- [x] Task 7 failures and recovery
 - [ ] Task 8 run view and Playwright
 - [ ] Task 9 paper validation and docs
