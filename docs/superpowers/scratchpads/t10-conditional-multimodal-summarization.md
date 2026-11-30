@@ -12,10 +12,10 @@ feat/t10-conditional-multimodal-summarization
 .claude/worktrees/t10-conditional-multimodal-summarization
 
 ## Head
-a147cfc (feat branch, rebased on main)
+7ff2b54 (feat branch, rebased on main)
 
 ## Step
-6 Build (QA red: fixing 3 worker integration failures)
+7 Review (QA green on 7ff2b54; live run next)
 
 ## Steps
 none
@@ -40,7 +40,7 @@ none
 none
 
 ## Next action
-Debug agent fixes 3 worker-integration failures (log scratchpad qa/integ.log); then rerun worker integration on stack; then live run; ship.
+The ONE live run (3 calls, run once, never repeat), then evidence and ship.
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
@@ -54,6 +54,7 @@ Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <
 - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
 
 ## Tests
+b71d45d (rebased 7ff2b54): root causes: recovery test uses FAKE_STAGES (no summarize) so tuple reverted; settings_status free_bytes 0 = Docker VM disk 100% full (lead ran docker builder prune -f, 10.66GB build cache only, no user data); missing-key test now monkeypatches RAG_FAKE_AI=false. Worker integration then 359 passed, 1 failed (disk). Rerun after prune: worker integration 360 passed, 3 skipped (7ff2b54). QA green.
 QA a147cfc: unit 315, ruff, fe lint/typecheck OK; Playwright stack-runs(+mobile) 24 passed, stack-summarize(+mobile)+stack-partition(+mobile) 10 passed; worker integration 357 passed, 3 FAILED: test_pipeline_recovery::test_double_delivery_runs_each_stage_once (order), test_settings_status::test_shape_and_real_numbers (assert 0 > 0), test_summarize_stage::test_missing_key_without_fake_is_a_stage_error (stack had RAG_FAKE_AI=1).
 ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright stack-summarize(+mobile) and stack-partition pass (worktree stack, fake AI). stack-runs NOT rerun yet.
 114810b: 9 new integration tests pass (host), unit 315; redis-needing tests (pipeline_recovery/sse) not run on host -> QA in compose. Changes beyond plan: image labels use sha256[:12] not artifact id (cache across runs); JSON(none_as_null=True) on ai_input/ai_output/usage/error. Shared Stub/good/api_error in backend/tests/fakes.py.
@@ -61,7 +62,7 @@ ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright 
 9facee9: unit 262 passed; integration new + test_migrations 40 passed (host); ruff clean. Deviations: cost is sa.Double (ORM drift); test_migrations trigger test uses migration_head fixture.
 
 ## External state
-none
+- Docker: lead ran only `docker builder prune -f` (unused build cache, 10.66GB). No images, containers or volumes removed; openrag project and its volumes untouched. Never prune volumes or the openrag project.
 
 ## Notes
 - Research facts (T10): invalid JSON -> ainvoke raises pydantic.ValidationError (no usage); refusal -> parsing_error OpenAIRefusalError; langchain-core fakes lack with_structured_output, so FakeChatModel = BaseChatModel overriding bind_tools; provider model at response_metadata[model_name]; max_completion_tokens sent; RAG_FAKE_AI guard already at backend/app/config.py:58 (test_config.py:38), compose + .env.example already carry it (default false, left as is: my call).
