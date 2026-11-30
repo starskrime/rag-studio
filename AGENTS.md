@@ -97,6 +97,7 @@ All acceptance criteria met without placeholders; relevant tests pass; ruff chec
 - Run `graphify claude install` or `graphify install --project` (they write into the project), or index docs/images/PDFs with graphify without the owner's OK.
 - Promote spike code into `backend/app/`, or claim capabilities that are not implemented.
 - Put API keys in images, logs, responses or snapshots.
+- Pass `-p openrag` or set `COMPOSE_PROJECT_NAME=openrag` in a worktree: compose runs there are isolated by default (project name = directory), and that would hit the owner's volumes.
 
 ## 9. Where things are recorded
 
