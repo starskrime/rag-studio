@@ -512,26 +512,19 @@ def load_enriched(run_id: str) -> tuple[list[Artifact], Artifact, list[dict]]:
     )
 
 
-def chunk_stage(ctx: StageContext) -> StageResult:
-    """Chunk the run's enriched elements and store the chunks in one transaction."""
-    cfg = ctx.snapshot["config"]["effective"]
-    chunking, visual = cfg["chunking"], cfg["visual_association"]
-    artifacts, source, elements = load_enriched(ctx.run_id)
-    assets = {
+def asset_map(artifacts: list[Artifact]) -> dict[str, dict]:
+    """Artifact id to {kind, sha256} for the images, table crops and formula crops of a run."""
+    return {
         a.id: {"kind": a.kind, "sha256": a.sha256}
         for a in artifacts
         if a.kind in ("image", "table_image", "formula_crop")
     }
-    drafts = build_chunks(elements, assets, chunking, visual)
-    report = coverage(elements, drafts)
-    if report["dropped_ids"]:
-        raise StageError(
-            f"Chunking left out {len(report['dropped_ids'])} element or asset ids "
-            f"(first: {report['dropped_ids'][:3]}), so no chunks were stored. "
-            "This is a bug in the chunker: report it with the document and the chunking settings."
-        )
+
+
+def chunk_params(chunking: dict, visual: dict) -> dict:
+    """The parameters and library versions a chunking run records, as the stage and the preview report them."""
     native = chunking["strategy"] in ("title", "basic")
-    params = {
+    return {
         "effective_params": {
             **chunking,
             **({"include_orig_elements": True} if native else {}),
@@ -542,6 +535,22 @@ def chunk_stage(ctx: StageContext) -> StageResult:
             for name in ("unstructured", "langchain-text-splitters", "tiktoken")
         },
     }
+
+
+def chunk_stage(ctx: StageContext) -> StageResult:
+    """Chunk the run's enriched elements and store the chunks in one transaction."""
+    cfg = ctx.snapshot["config"]["effective"]
+    chunking, visual = cfg["chunking"], cfg["visual_association"]
+    artifacts, source, elements = load_enriched(ctx.run_id)
+    drafts = build_chunks(elements, asset_map(artifacts), chunking, visual)
+    report = coverage(elements, drafts)
+    if report["dropped_ids"]:
+        raise StageError(
+            f"Chunking left out {len(report['dropped_ids'])} element or asset ids "
+            f"(first: {report['dropped_ids'][:3]}), so no chunks were stored. "
+            "This is a bug in the chunker: report it with the document and the chunking settings."
+        )
+    params = chunk_params(chunking, visual)
     params_hash = canonical_hash(
         {"chunking": chunking, "visual_association": visual, "partition": source.sha256}
     )

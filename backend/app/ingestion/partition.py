@@ -44,6 +44,22 @@ FORMATS = ("pdf", "docx", "html", "txt")
 CROP_KINDS = {"Image": "image", "Table": "table_image"}
 
 
+def partition_inputs(effective: dict) -> dict:
+    """The config values a partition depends on; equal inputs mean a stored partition can be reused."""
+    visual = effective["visual_association"]
+    return {
+        "partition": effective["partition"],
+        **{
+            k: visual[k]
+            for k in (
+                "crop_padding_pts",
+                "formula_crop_dpi",
+                "formula_heuristics_enabled",
+            )
+        },
+    }
+
+
 def partition_child(
     path: str, fmt: str, params: dict, out_dir: str, render_dpi: int
 ) -> None:
