@@ -355,7 +355,7 @@ def preview(
     )
     supplied = variables or {}
     samples = {
-        v["name"]: SAMPLE_VALUES[purpose][v["name"]]
+        v["name"]: SAMPLE_VALUES[purpose].get(v["name"], f"<sample {v['name']}>")
         for v in schema
         if v["name"] not in supplied
     }
@@ -556,7 +556,8 @@ def save_version(
         raise PromptError(
             "unchanged_template", "The template equals the latest version."
         )
-    if parent_id is not None and session.get(PromptVersion, parent_id) is None:
+    parent = parent_id and session.get(PromptVersion, parent_id)
+    if parent_id is not None and (parent is None or parent.prompt_id != prompt_id):
         raise PromptNotFound(parent_id)
     return _add_version(
         session,

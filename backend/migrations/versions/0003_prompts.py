@@ -86,9 +86,18 @@ def upgrade() -> None:
             "ON prompt_versions BEGIN "
             "SELECT RAISE(ABORT, 'prompt_versions are immutable'); END"
         )
+    # INSERT OR REPLACE deletes the clashing row without firing DELETE triggers, so
+    # an insert that collides on id or (prompt_id, revision) must abort up front.
+    op.execute(
+        "CREATE TRIGGER prompt_versions_no_replace BEFORE INSERT ON prompt_versions "
+        "WHEN EXISTS (SELECT 1 FROM prompt_versions WHERE id = NEW.id "
+        "OR (prompt_id = NEW.prompt_id AND revision = NEW.revision)) BEGIN "
+        "SELECT RAISE(ABORT, 'prompt_versions are immutable'); END"
+    )
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER prompt_versions_no_replace")
     op.execute("DROP TRIGGER prompt_versions_no_delete")
     op.execute("DROP TRIGGER prompt_versions_no_update")
     op.drop_table("prompt_defaults")

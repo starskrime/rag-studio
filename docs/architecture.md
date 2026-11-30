@@ -82,7 +82,7 @@ Length limits live in the Pydantic schemas, not in CHECK constraints.
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
 | `prompts` | `id`, `purpose` (CHECK `search_text\|query_rewrite\|answer\|eval_judge`), `name`, `name_key`, `description` NULL, `seed_key` NULL, `archived_at` NULL, `created_at` | PK; `UNIQUE (purpose, name_key)`; `UNIQUE (seed_key)` |
-| `prompt_versions` | `id`, `prompt_id`, `revision`, `parent_id` NULL, `template` JSON `{system,user}`, `variable_schema` JSON, `content_hash`, `note` NULL, `created_at` | PK; `prompt_id` and `parent_id` FK RESTRICT; `UNIQUE (prompt_id, revision)`; index on `prompt_id`; triggers forbid UPDATE and DELETE |
+| `prompt_versions` | `id`, `prompt_id`, `revision`, `parent_id` NULL, `template` JSON `{system,user}`, `variable_schema` JSON, `content_hash`, `note` NULL, `created_at` | PK; `prompt_id` and `parent_id` FK RESTRICT; `UNIQUE (prompt_id, revision)`; index on `prompt_id`; triggers forbid UPDATE, DELETE and an INSERT that collides on `id` or `(prompt_id, revision)` (which blocks `INSERT OR REPLACE`) |
 | `prompt_defaults` | `purpose` (same CHECK), `prompt_version_id`, `updated_at` | PK `purpose`; `prompt_version_id` FK RESTRICT |
 
 Not owned by a knowledge base: prompts are global.
@@ -91,7 +91,7 @@ Triggers on `prompt_versions` abort every `UPDATE` and `DELETE`; `prompts` (arch
 
 | function | use |
 |---|---|
-| `get_default_version_id(session, purpose) -> str` | T06 profiles and runs resolve the current default once when a run starts and store the id in the snapshot |
+| `get_default_version_id(session, purpose) -> str` | Only T06 profiles read the current default, to prefill selectors when profiles are seeded, created or reset. Runtime code never calls it; it reads its config snapshot |
 | `resolve_prompt_version(session, version_id, *, purpose) -> PromptVersionData` | loads the stored version a snapshot holds (archived or since edited prompts included); `purpose_mismatch` if the id belongs to another purpose |
 | `render(version, variables) -> {"system", "user"}` | fills the stored template using the version's stored `variable_schema`, appends the code-owned security boundary to `system`; pass every variable the template uses (`""` for an absent optional); extra variables are ignored |
 
