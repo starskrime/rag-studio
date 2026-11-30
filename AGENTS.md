@@ -98,6 +98,7 @@ All acceptance criteria met without placeholders; relevant tests pass; ruff chec
 - Promote spike code into `backend/app/`, or claim capabilities that are not implemented.
 - Put API keys in images, logs, responses or snapshots.
 - Pass `-p openrag` or set `COMPOSE_PROJECT_NAME=openrag` in a worktree: compose runs there are isolated by default (project name = directory), and that would hit the owner's volumes.
+- Worktree QA runs next to the owner's stack: `API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait` (and the same env for Playwright; the UI projects serve on :3100, so keep `WEB_PORT` off 3100 when running them).
 
 ## 9. Where things are recorded
 

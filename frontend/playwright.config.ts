@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Host ports of the compose stack; same env and defaults as compose.yaml.
+const apiPort = process.env.API_PORT ?? "8000";
+const webUrl = `http://localhost:${process.env.WEB_PORT ?? "3000"}`;
 const ui = /ui\/.*\.spec\.ts/;
 
 export default defineConfig({
@@ -13,7 +16,7 @@ export default defineConfig({
     url: "http://localhost:3100",
     reuseExistingServer: true,
     timeout: 240_000,
-    env: { API_URL: "http://localhost:8000", ENABLE_DEV_GALLERY: "1" },
+    env: { API_URL: `http://localhost:${apiPort}`, ENABLE_DEV_GALLERY: "1" },
   },
   projects: [
     {
@@ -32,19 +35,19 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
     {
-      // Real compose stack on :3000. It stops containers, so it runs only after the UI projects finish.
+      // Real compose stack on WEB_PORT (default 3000). It stops containers, so it runs only after the UI projects finish.
       name: "stack",
       testMatch: /stack\/.*\.spec\.ts/,
       testIgnore: /stack\/(knowledge-bases|documents)\.spec\.ts/,
       dependencies: ["desktop", "tablet", "mobile"],
-      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000" },
+      use: { ...devices["Desktop Chrome"], baseURL: webUrl },
     },
     {
       // The KB spec stops the api too, so the stack projects run one after another, never in parallel.
       name: "stack-kb",
       testMatch: /stack\/knowledge-bases\.spec\.ts/,
       dependencies: ["stack"],
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: "http://localhost:3000" },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
     },
     {
       name: "stack-mobile",
@@ -55,14 +58,14 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,
-        baseURL: "http://localhost:3000",
+        baseURL: webUrl,
       },
     },
     {
       name: "stack-documents",
       testMatch: /stack\/documents\.spec\.ts/,
       dependencies: ["stack-mobile"],
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: "http://localhost:3000" },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
     },
     {
       name: "stack-documents-mobile",
@@ -73,7 +76,7 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,
-        baseURL: "http://localhost:3000",
+        baseURL: webUrl,
       },
     },
   ],

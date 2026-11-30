@@ -1,4 +1,4 @@
-// Purpose: knowledge base screen and selector against the real compose stack on :3000; no mocks; serial; created KBs are removed through the API.
+// Purpose: knowledge base screen and selector against the real compose stack on WEB_PORT (default 3000); no mocks; serial; created KBs are removed through the API.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { compose } from "./compose";
 

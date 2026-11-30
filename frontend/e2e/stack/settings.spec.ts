@@ -1,4 +1,4 @@
-// Purpose: integration tests against the real compose stack on :3000; no mocks; serial; each test restores any container it stops.
+// Purpose: integration tests against the real compose stack on WEB_PORT (default 3000); no mocks; serial; each test restores any container it stops.
 import { expect, test } from "@playwright/test";
 import { compose } from "./compose";
 

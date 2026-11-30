@@ -13,7 +13,7 @@ x-app-env: &app-env
   REDIS_URL: redis://redis:6379/0
   CHROMA_HOST: chroma
   CHROMA_PORT: "8000"
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${WEB_PORT:-3000}}
 
 x-health: &health
   interval: 5s
@@ -66,7 +66,7 @@ services:
       target: api
     environment: *app-env
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     volumes:
       - app_data:/data
     healthcheck:
@@ -110,7 +110,7 @@ services:
       args:
         API_URL: http://api:8000
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     healthcheck:
       <<: *health
       test:

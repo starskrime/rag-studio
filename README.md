@@ -8,7 +8,7 @@ A local-first RAG studio: upload PDFs, run an inspectable ingestion pipeline (pa
 ./start.sh
 ```
 
-This creates `.env` from `.env.example` on first run (add `OPENAI_API_KEY` to enable live AI), then builds and starts redis, chroma, api, worker and frontend. API: http://localhost:8000/api/v1/ready, UI: http://localhost:3000.
+This creates `.env` from `.env.example` on first run (add `OPENAI_API_KEY` to enable live AI), then builds and starts redis, chroma, api, worker and frontend. API: http://localhost:8000/api/v1/ready, UI: http://localhost:3000 (override with `API_PORT` and `WEB_PORT`, see `.env.example`).
 
 For scripts and CI: `docker compose up -d --build --wait`.
 
