@@ -14,6 +14,7 @@ from app.api.health import router as health_router
 from app.api.knowledge_bases import router as knowledge_bases_router
 from app.api.prompts import router as prompts_router
 from app.api.runs import router as runs_router
+from app.api.search_representations import router as search_representations_router
 from app.api.settings import router as settings_router
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
@@ -61,6 +62,7 @@ api.include_router(runs_router, prefix="/api/v1")
 api.include_router(artifacts_router, prefix="/api/v1")
 api.include_router(chunk_preview_router, prefix="/api/v1")
 api.include_router(elements_router, prefix="/api/v1")
+api.include_router(search_representations_router, prefix="/api/v1")
 api.include_router(settings_router, prefix="/api/v1")
 
 # CORS wraps the whole FastAPI app, outside ServerErrorMiddleware, so 500 responses get
