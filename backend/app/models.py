@@ -494,9 +494,9 @@ class SearchRepresentationRow(Base):
     prompt_version_id: Mapped[str | None] = mapped_column(String)
     prompt_hash: Mapped[str | None] = mapped_column(String)
     schema_version: Mapped[int]
-    ai_input: Mapped[dict | None] = mapped_column(JSON)
-    ai_output: Mapped[dict | None] = mapped_column(JSON)
-    usage: Mapped[dict | None] = mapped_column(JSON)
+    ai_input: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    ai_output: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    usage: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     duration_ms: Mapped[int | None]
     cost: Mapped[float | None]
     currency: Mapped[str | None] = mapped_column(String)
@@ -504,7 +504,7 @@ class SearchRepresentationRow(Base):
     cache_hit: Mapped[bool] = mapped_column(Boolean, server_default="0")
     cache_source_id: Mapped[str | None] = mapped_column(String)  # no FK: see design 4
     attempt: Mapped[int]
-    error: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     vector_id: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)

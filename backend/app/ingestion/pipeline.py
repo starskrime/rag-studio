@@ -725,6 +725,7 @@ def retry_run(run_id: str) -> PipelineRun:
 
 import app.ingestion.chunk  # registers itself into STAGES
 import app.ingestion.partition  # registers itself into STAGES
+import app.ingestion.summarize  # registers itself into STAGES
 
 if get_settings().rag_test_stages:
     import app.ingestion.fake_stages  # noqa: F401  (registers itself into STAGES)

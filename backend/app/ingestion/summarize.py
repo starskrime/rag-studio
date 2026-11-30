@@ -2,15 +2,27 @@ import asyncio
 import base64
 import re
 import time
+from datetime import UTC, datetime
 
 import openai
 from langchain_core.exceptions import ModelRefusalError
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from app.ai import chat_model
 from app.canonical import canonical_hash
 from app.config import get_settings
-from app.ingestion.pipeline import StageError, backoff_delay
+from app.db import session_scope
+from app.ingestion.pipeline import (
+    STAGES,
+    StageContext,
+    StageError,
+    StageResult,
+    backoff_delay,
+)
+from app.models import Artifact, Chunk, SearchRepresentationRow
 from app.pipeline_config import estimate_cost
 from app.prompts import PromptError, render
 from app.storage import safe_path
@@ -21,7 +33,7 @@ SCHEMA_VERSION = 1
 
 class FormulaTranscription(BaseModel):
     source_id: str = Field(
-        description="Artifact id or element id of the formula; empty string when unknown."
+        description="The bracketed id of the image the formula is read from; empty string when unknown."
     )
     latex: str = Field(description="LaTeX of the formula, exactly as readable.")
     confidence_note: str = Field(
@@ -110,7 +122,7 @@ def build_job(chunk, artifacts_by_id: dict, snapshot: dict) -> dict:
     assets = [artifacts_by_id[r["artifact_id"]] for r in refs]
     uncertain = chunk.classification["uncertain"]
     labels = [
-        f"Image {n} [{a.id}]: {a.kind}, page {a.page_number}"
+        f"Image {n} [{a.sha256[:12]}]: {a.kind}, page {a.page_number}"
         + (
             ", flagged uncertain by the formula detector"
             if uncertain and a.kind == "formula_crop"
@@ -295,3 +307,252 @@ async def run_jobs(
     errors = [r for r in results if isinstance(r, BaseException)]
     if errors:  # in-flight chunks are saved first; a cancellation outranks other errors
         raise next((e for e in errors if isinstance(e, InterruptedError)), errors[0])
+
+
+# Every column a row can carry, so one multi-row upsert serves skips, cache copies and calls.
+# cache_key is "" for rows without a call: only completed model rows are looked up by key.
+ROW_DEFAULTS = {
+    "skip_reason": None,
+    "search_text": None,
+    "formula_transcriptions": [],
+    "warnings": [],
+    "model": None,
+    "provider_model": None,
+    "prompt_version_id": None,
+    "prompt_hash": None,
+    "schema_version": SCHEMA_VERSION,
+    "ai_input": None,
+    "ai_output": None,
+    "usage": None,
+    "duration_ms": None,
+    "cost": None,
+    "currency": None,
+    "cache_key": "",
+    "cache_hit": False,
+    "cache_source_id": None,
+    "error": None,
+    "vector_id": None,
+}
+# What a cache hit copies from the row that made the call.
+COPIED = (
+    "representation_type",
+    "search_text",
+    "formula_transcriptions",
+    "warnings",
+    "model",
+    "provider_model",
+    "prompt_version_id",
+    "prompt_hash",
+    "schema_version",
+    "ai_output",
+    "cache_key",
+)
+
+
+def summary(run_id: str) -> dict:
+    """Counts over every row of the run, so a retried run reports totals, not just its last attempt."""
+    row = SearchRepresentationRow
+    with session_scope() as s:
+        groups = s.execute(
+            select(
+                row.status,
+                row.skip_reason,
+                row.cache_hit,
+                func.count().label("n"),
+                func.sum(func.json_extract(row.usage, "$.input_tokens")).label("tin"),
+                func.sum(func.json_extract(row.usage, "$.output_tokens")).label("tout"),
+                func.sum(row.cost).label("cost"),
+                func.sum(row.duration_ms).label("ms"),
+            )
+            .where(row.run_id == run_id)
+            .group_by(row.status, row.skip_reason, row.cache_hit)
+        ).all()
+
+    def count(match) -> int:
+        return sum(g.n for g in groups if match(g))
+
+    costs = [g.cost for g in groups if g.cost is not None]
+    return {
+        "total": count(lambda g: True),
+        "skipped_text_only": count(lambda g: g.skip_reason == "text_only"),
+        "skipped_empty": count(lambda g: g.skip_reason == "empty"),
+        "skipped_diagnostic": count(
+            lambda g: g.skip_reason in ("diagnostic_raw_text", "diagnostic_no_text")
+        ),
+        "ai_completed": count(lambda g: g.status == "completed" and not g.cache_hit),
+        "cache_hits": count(lambda g: g.cache_hit),
+        "failed": count(lambda g: g.status == "failed"),
+        "input_tokens": sum(g.tin or 0 for g in groups),
+        "output_tokens": sum(g.tout or 0 for g in groups),
+        "cost": sum(costs) if costs else None,
+        "duration_ms": sum(g.ms or 0 for g in groups),
+    }
+
+
+def persist(ctx: StageContext, rows: list[dict], attempts: dict[str, int]) -> None:
+    """Upsert rows by chunk_id in one short transaction; `attempts` holds each chunk's earlier tries."""
+    now = datetime.now(UTC)
+    full = [
+        {
+            **ROW_DEFAULTS,
+            **r,
+            "run_id": ctx.run_id,
+            "attempt": attempts.get(r["chunk_id"], 0) + r.get("attempt", 1),
+            "created_at": now,
+            "updated_at": now,
+        }
+        for r in rows
+    ]
+    stmt = sqlite_insert(SearchRepresentationRow).values(full)
+    keep = {"chunk_id", "created_at"}
+    ctx.write(
+        lambda s: s.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["chunk_id"],
+                set_={k: stmt.excluded[k] for k in full[0] if k not in keep},
+            )
+        )
+    )
+
+
+def summarize_stage(ctx: StageContext) -> StageResult:
+    """Skip, copy from cache or call the model for each chunk without a finished row; completed rows stay."""
+    snapshot = ctx.snapshot
+    cfg = snapshot["config"]["effective"]["summarization"]
+    model = snapshot["models"]["summarization"]
+    row = SearchRepresentationRow
+    with session_scope() as s:
+        chunks = list(
+            s.scalars(
+                select(Chunk).where(Chunk.run_id == ctx.run_id).order_by(Chunk.ordinal)
+            )
+        )
+        artifacts = {
+            a.id: a
+            for a in s.scalars(
+                select(Artifact).where(
+                    Artifact.run_id == ctx.run_id,
+                    Artifact.kind.in_(("image", "table_image", "formula_crop")),
+                )
+            )
+        }
+        prior = {
+            r.chunk_id: r
+            for r in s.execute(
+                select(row.chunk_id, row.status, row.attempt).where(
+                    row.run_id == ctx.run_id
+                )
+            )
+        }
+    attempts = {cid: r.attempt for cid, r in prior.items()}
+    finished = {cid for cid, r in prior.items() if r.status != "failed"}
+    rows, jobs = [], []
+    for c in (c for c in chunks if c.id not in finished):
+        if (skipped := skip_values(c, cfg, snapshot["diagnostic"])) is not None:
+            rows.append({"chunk_id": c.id, **skipped})
+            continue
+        try:
+            jobs.append(build_job(c, artifacts, snapshot))
+        except ChunkError as exc:
+            rows.append(
+                {
+                    "chunk_id": c.id,
+                    "representation_type": "ai_search_text",
+                    "status": "failed",
+                    "error": failure_values(exc),
+                }
+            )
+    with session_scope() as s:
+        sources = {
+            r.cache_key: r
+            for r in s.scalars(
+                select(row)
+                .where(
+                    row.status == "completed",
+                    row.cache_key.in_([j["cache_key"] for j in jobs]),
+                )
+                .order_by(row.created_at)
+            )
+        }
+    calls = []
+    for job in jobs:
+        if source := sources.get(job["cache_key"]):
+            rows.append(
+                {
+                    "chunk_id": job["chunk_id"],
+                    "status": "completed",
+                    "cache_hit": True,
+                    "cache_source_id": source.cache_source_id or source.id,
+                    "ai_input": job["ai_input"],
+                    **{k: getattr(source, k) for k in COPIED},
+                }
+            )
+        else:
+            calls.append(job)
+    settings = get_settings()
+    if (
+        calls
+        and not settings.rag_fake_ai
+        and not settings.openai_api_key.get_secret_value()
+    ):
+        raise StageError(
+            "OPENAI_API_KEY is not set, so multimodal chunks cannot be summarized. "
+            "Set it in .env and retry the run."
+        )
+
+    def report() -> None:
+        c = summary(ctx.run_id)
+        ctx.emit(
+            "chunk.progress",
+            {
+                "stage": "summarize",
+                "done": c["total"],
+                "total": len(chunks),
+                "failed": c["failed"],
+                "skipped": c["total"]
+                - c["ai_completed"]
+                - c["cache_hits"]
+                - c["failed"],
+            },
+        )
+
+    async def save(job: dict, values: dict) -> None:
+        await asyncio.to_thread(
+            persist, ctx, [{**values, "chunk_id": job["chunk_id"]}], attempts
+        )
+        await asyncio.to_thread(report)
+
+    if rows:
+        persist(ctx, rows, attempts)
+        report()
+    if calls:
+        llm = chat_model(
+            model["id"],
+            timeout=cfg["timeout_s"],
+            max_retries=0,
+            max_completion_tokens=model["applied_params"]["max_output_tokens"],
+            **(
+                {}
+                if model["applied_params"]["temperature"] is None
+                else {"temperature": model["applied_params"]["temperature"]}
+            ),
+        ).with_structured_output(
+            SearchRepresentation, method="json_schema", include_raw=True, strict=True
+        )
+        asyncio.run(run_jobs(calls, llm, cfg, snapshot, ctx.check_cancelled, save))
+    counts = summary(ctx.run_id)
+    if counts["failed"]:
+        with session_scope() as s:
+            first = s.scalar(
+                select(func.json_extract(row.error, "$.code"))
+                .where(row.run_id == ctx.run_id, row.status == "failed")
+                .limit(1)
+            )
+        raise StageError(
+            f"{counts['failed']} of {counts['total']} chunks failed (first error: {first}). "
+            "Completed chunks are kept; retry the run to call only the failed ones."
+        )
+    return StageResult(counts=counts, artifact_refs=[])
+
+
+STAGES["summarize"] = summarize_stage
