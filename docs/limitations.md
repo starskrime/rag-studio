@@ -54,5 +54,5 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A retrieval snapshot records the `query_rewrite` prompt even when rewrite is off.**
 - **`Document.checksum` is the source hash** in an ingestion snapshot; there is no separate content hash.
 - **`git_revision` is `"unknown"` outside the compose build** (it comes from the `GIT_REVISION` build arg that `start.sh` sets).
-- **No catalog chat model lacks temperature support**, so the disabled-temperature rule is not exercised by any real model and has no UI or integration test.
+- **No catalog chat model lacks temperature support**, so the disabled-temperature rule is covered by tests with a patched catalog (`test_config_api.py`, `test_config_store.py`) but not end to end with real catalog data.
 - **Profiles and versions cannot be deleted or renamed**, and the page lists up to 200 of each.

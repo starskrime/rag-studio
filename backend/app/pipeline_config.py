@@ -367,12 +367,21 @@ def load_catalog() -> dict[str, dict]:
 
 
 @lru_cache
-def field_meta() -> dict[str, dict]:
-    """Dotted path to the UI/compare metadata of every setting; chunking variants are merged."""
+def field_meta(strategy: str | None = None) -> dict[str, dict]:
+    """Dotted path to the UI/compare metadata of every setting.
+
+    Without a strategy the chunking variants are merged (last wins); with one, only that strategy's own fields.
+    """
     out: dict[str, dict] = {}
     for group, f in PipelineConfig.model_fields.items():
         variants = get_args(f.annotation) or (f.annotation,)
         for model in variants:
+            if (
+                strategy
+                and group == "chunking"
+                and model.model_fields["strategy"].default != strategy
+            ):
+                continue
             props = model.model_json_schema()["properties"]
             for name, field in model.model_fields.items():
                 prop = props[name]
@@ -434,7 +443,8 @@ def flatten(node: dict, prefix: str = "") -> dict[str, object]:
 
 
 def compare_configs(a: dict, b: dict) -> dict:
-    meta, fa, fb = field_meta(), flatten(a), flatten(b)
+    meta = field_meta(a["chunking"]["strategy"]) | field_meta(b["chunking"]["strategy"])
+    fa, fb = flatten(a), flatten(b)
     changes = [
         {
             "path": p,
@@ -640,7 +650,7 @@ def default_config(session: Session) -> dict:
     return PipelineConfig.model_validate(data).model_dump(mode="json")
 
 
-def _not_found(what: str) -> ApiError:
+def not_found(what: str) -> ApiError:
     return ApiError("not_found", f"{what} does not exist.", 404)
 
 
@@ -651,7 +661,7 @@ def _latest(session: Session, profile_id: str) -> ConfigVersion:
         .order_by(ConfigVersion.revision.desc())
     )
     if latest is None:
-        raise _not_found("The profile")
+        raise not_found("The profile")
     return latest
 
 
@@ -758,7 +768,7 @@ def clone_profile(
         query = query.where(ConfigVersion.revision == from_revision)
     source = session.scalar(query.order_by(ConfigVersion.revision.desc()))
     if source is None:
-        raise _not_found("The profile revision")
+        raise not_found("The profile revision")
     resolved = _validated(session, source.effective)
     profile = _new_profile(session, name, profile_id)
     return _add_version(

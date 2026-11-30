@@ -131,6 +131,20 @@ def build_snapshot(
             "index_variant_required",
             "Retrieval needs an index_variant_id; other kinds take none.",
         )
+    prompt_version_ids = prompt_version_ids or {}
+    if not set(prompt_version_ids) <= set(KIND_PROMPTS[kind]):
+        raise _invalid(
+            "unknown_purpose", f"A {kind} snapshot pins only its own prompts."
+        )
+    selector_paths = {
+        m["prompt_purpose"]: path
+        for path, m in field_meta().items()
+        if m["prompt_purpose"]
+    }
+    # A pin overrides its selector, so it is checked and hashed like any override.
+    for purpose, version_id in prompt_version_ids.items():
+        group, name = selector_paths[purpose].split(".")
+        overrides = overlay(overrides or {}, {group: {name: version_id}})
     effective = version.effective
     if overrides:
         check = check_config(session, overlay(effective, overrides))
@@ -139,20 +153,10 @@ def build_snapshot(
                 "validation_error", "The overrides are invalid.", 422, check.errors
             )
         effective = check.resolved
-    prompt_version_ids = prompt_version_ids or {}
-    if not set(prompt_version_ids) <= set(KIND_PROMPTS[kind]):
-        raise _invalid(
-            "unknown_purpose", f"A {kind} snapshot pins only its own prompts."
-        )
-    flat, meta = flatten(effective), field_meta()
-    selectors = {
-        m["prompt_purpose"]: flat[path]
-        for path, m in meta.items()
-        if m["prompt_purpose"] and path in flat
-    }
+    flat = flatten(effective)
     prompts = {}
     for purpose in KIND_PROMPTS[kind]:
-        version_id = prompt_version_ids.get(purpose, selectors[purpose])
+        version_id = flat[selector_paths[purpose]]
         try:
             data = resolve_prompt_version(session, version_id, purpose=purpose)
         except (PromptNotFound, PromptError) as exc:

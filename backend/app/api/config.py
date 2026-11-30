@@ -7,7 +7,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session, write_with_retry
-from app.errors import ApiError
 from app.models import ConfigProfile, ConfigVersion, RunSnapshot
 from app.pipeline_config import (
     SCHEMA_VERSION,
@@ -20,6 +19,7 @@ from app.pipeline_config import (
     default_config,
     field_meta,
     load_catalog,
+    not_found,
     overlay,
     reset_profile,
     save_version,
@@ -102,10 +102,6 @@ class CompareOut(BaseModel):
     requires_new_index_variant: bool
 
 
-def not_found(what: str) -> ApiError:
-    return ApiError("not_found", f"{what} does not exist.", 404)
-
-
 def get_profile(session: Session, profile_id: str) -> ConfigProfile:
     profile = session.get(ConfigProfile, profile_id)
     if profile is None:
@@ -156,24 +152,14 @@ def profile_outs(session: Session, profiles: list[ConfigProfile]) -> list[Profil
 def read_schema(session: Annotated[Session, Depends(get_session)]) -> dict:
     meta = field_meta()
     strategies = get_args(PipelineConfig.model_fields["chunking"].annotation)
+    # One entry per (strategy, field): a field's unit and bounds can differ between strategies.
     ui_fields = [
-        {
-            "path": path,
-            **m,
-            # Chunking fields exist only for some strategies; the form shows a field for these.
-            **(
-                {
-                    "variants": [
-                        v.model_fields["strategy"].default
-                        for v in strategies
-                        if m["name"] in v.model_fields
-                    ]
-                }
-                if m["group"] == "chunking"
-                else {}
-            ),
-        }
-        for path, m in meta.items()
+        {"path": path, **m} for path, m in meta.items() if m["group"] != "chunking"
+    ] + [
+        {"path": path, **m, "variants": [name]}
+        for name in (v.model_fields["strategy"].default for v in strategies)
+        for path, m in field_meta(name).items()
+        if m["group"] == "chunking"
     ]
     return {
         "schema_version": SCHEMA_VERSION,
@@ -323,6 +309,7 @@ class PreviewIn(BaseModel):
     config_version_id: str
     prompt_version_ids: dict[str, str] | None = None
     document_version_id: str | None = None
+    index_variant_id: str | None = None
 
 
 @router.post("/snapshots/preview")

@@ -198,3 +198,25 @@ def test_settings_survive_engine_disposal(api, default_profile):
     assert (
         back["effective"]["retrieval"]["top_k"] == 11 and back["hash"] == saved["hash"]
     )
+
+
+def test_schema_has_per_strategy_chunking_units(api):
+    """Each chunking strategy's overlap field carries its own unit, shown only for that strategy."""
+    fields = api.get(f"{URL}/config-schema").json()["ui_fields"]
+    unit = {
+        f["variants"][0]: f["unit"] for f in fields if f["path"] == "chunking.overlap"
+    }
+    assert (unit["count"], unit["basic"]) == ("count", "characters")
+
+
+def test_retrieval_preview_accepts_an_index_variant_id(api, default_profile):
+    """The retrieval preview takes index_variant_id instead of rejecting it as an extra field."""
+    r = api.post(
+        f"{URL}/snapshots/preview",
+        json={
+            "kind": "retrieval",
+            "config_version_id": default_profile["latest_version_id"],
+            "index_variant_id": "iv1",
+        },
+    )
+    assert r.status_code == 200

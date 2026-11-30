@@ -297,3 +297,35 @@ def test_preview_persists_nothing_and_get_404s(env):
     assert client.get(f"{URL}/snapshots/nope").status_code == 404
     got = client.get(f"{URL}/snapshots/{_snap(env).id}").json()
     assert got["hash"] == out["hash"] and got["canonical"] == out["canonical"]
+
+
+def test_pin_sets_the_selector_and_the_key_ignores_the_config_version(env):
+    """A pinned prompt is the effective selector, so equal pins give equal index keys and archived pins are 422."""
+    with session_scope(write=True) as s:
+        ids = []
+        for name in ("Pin", "Alt"):
+            p = create_prompt(
+                s, purpose="search_text", name=name, description=None, template=None
+            )
+            ids.append(
+                (
+                    p.id,
+                    s.scalar(
+                        select(PromptVersion.id).where(PromptVersion.prompt_id == p.id)
+                    ),
+                )
+            )
+    (pin_prompt, mine), (_, alt) = ids
+    other = _new_version(
+        env, lambda e: e["summarization"].update(prompt_version_id=alt)
+    )
+    pin = {"search_text": mine}
+    a = _canonical(_snap(env, prompt_version_ids=pin).id)
+    b = _canonical(_snap(other, prompt_version_ids=pin).id)
+    assert a["config"]["effective"]["summarization"]["prompt_version_id"] == mine
+    assert a["index_variant_key"] == b["index_variant_key"]
+    with session_scope(write=True) as s:
+        archive_prompt(s, pin_prompt)
+    with pytest.raises(ApiError) as e:
+        _snap(env, prompt_version_ids=pin)
+    assert e.value.status_code == 422
