@@ -13,10 +13,10 @@ feat/t09-configurable-chunking-and-multimodal-context-assembly
 .claude/worktrees/t09-configurable-chunking-and-multimodal-context-assembly
 
 ## Head
-a93acd003940b74c7074dda2d4d9d3e8190e0d5f
+33d3af5a1914c8134cec21da5edb1ead1317aea3
 
 ## Step
-7 QA on rebased tip
+8 Ship
 
 ## Steps
 none
@@ -35,6 +35,7 @@ none
 - [x] Task 8 real-paper validation, Playwright, docs — f8c6b0d
 - [x] Final whole-branch review (opus): 1 Important, 4 Minor
 - [x] Review fix round — 835907a (rebased a93acd0)
+- [x] Fix mobile run e2e flakiness — 691d49c (playwright workers: 1)
 - [ ] QA tests on rebased tip (stack: worker integration, slow chunk on the paper, wizard e2e)
 - [ ] Ship
 
@@ -48,7 +49,7 @@ none
 none
 
 ## Next action
-Run worktree stack QA (test stages on: worker integration + stack-runs sequential; off: stack-partition; slow paper chunk), then ship.
+board.py ship, finish release by hand (tag), push, cleanup, then pause (board pausing after T09).
 
 ## Decisions
 - my call: fix round updates the AGENTS.md pdf-group line to match the accepted dependency move — why: keep the binding doc true; tell the user at ship.
@@ -57,9 +58,11 @@ Run worktree stack QA (test stages on: worker integration + stack-runs sequentia
 - my call: Accept line condensed from ticket AC1-AC12 (see card).
 
 ## Open findings
-none (I1, M1-M4, e, d fixed in 835907a; lead checked AGENTS.md line; recovery test 9 passed x3)
+none (mobile flake root cause: playwright fullyParallel with no worker limit ran run-setup and run-view specs at once; both write the shared stage-control file -> workers: 1, 691d49c)
 
 ## Tests
+After 691d49c: stack-runs-mobile 12/12 x3, stack-runs 12/12 x2; frontend lint/typecheck clean.
+QA on a93acd0: worker integration 337 passed 2 skipped; stack-runs 12/12; stack-runs-mobile 1 failed 7 passed (+2 reruns: 1 failed each, different tests); stack-partition 4/4, mobile 4/4; slow chunk paper 1 passed (208 s).
 T8 on f8c6b0d: host unit 255, ruff clean; frontend lint/typecheck/vitest 60/build; worker integration 207 passed 2 skipped (1 stale stage-list fixed); slow paper 1 passed (320 s); stack-partition + mobile 8/8; stack-runs 12/12 (after fix + rerun), stack-runs-mobile 12/12 (2nd attempt).
 T1 7e84a9b: host unit 218 passed, ruff clean
 
@@ -83,8 +86,31 @@ none
 - T08 facts: enriched elements carry ids, category, text, page_number, coordinates {points, system PixelSpace, layout_width/height}, parent_id (category_depth absent), modality and uncertainty flags; artifacts table immutable (no UPDATE/REPLACE, DELETE ok); StageError cause+fix; StageContext.write ownership-guarded; partition child in subprocess. Paper: 246 elements, 7 images, 4 tables, 7 equations in 5 Formula elements; captions: Fig1/Table2/Table4 FigureCaption, Fig2/Table1/Table3 NarrativeText.
 - Lessons proposed (none accepted): INSERT OR REPLACE blocked by immutability triggers; worktree compose own project; concurrency tests use real processes; UI briefs name the exact SVG element; spike numbers written to JSON by the measuring script; snapshot hash fields derive from the stored resolved config.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q; docker compose exec worker uv run pytest tests/integration -m integration; worker -m slow test_chunk_paper; npx playwright test --project=stack-runs; stack-runs-mobile; stack-partition; stack-partition-mobile` -> 257 passed (unit); 337 passed 2 skipped (integration); 1 passed (slow paper); stack-runs 12/12 x2, stack-runs-mobile 12/12 x3 after workers: 1; stack-partition 4/4, mobile 4/4 (on 33d3af5)
+- Diff: 45 files changed, 3116 insertions(+), 120 deletions(-)
+- Commits: 33d3af5 fix(e2e): run Playwright with one worker so stack specs stop sharing control files; 9f5fc33 fix(chunk): section on every chunk, assetless images counted, preview drop count, stage-scoped run metrics; 3d91848 test(t09): paper validation, wizard e2e and docs; 5b947fa feat(t09): wizard chunking step with live preview; 9cb5b01 feat(t09): chunk preview endpoint; 0d45b18 feat(t09): classify stage; 51737d3 feat(t09): chunks table and chunk stage; 7ff29e9 feat(t09): visual association, tables, empty chunks and no-drop coverage; +2 more
+- Open findings: none (mobile flake root cause: playwright fullyParallel with no worker limit ran run-setup and run-view specs at once; both write the shared stage-control file -> workers: 1, 691d49c)
+- Note: branch not rebased on main
+- [x] all five strategies (title, element count, token count, recursive, basic) chunk the paper keeping source element ids, text offsets, pages, coordinates, titles and citation metadata (AC1-AC3, AC12) — tests/integration/test_chunk_paper.py (slow, worker) on the Transformer paper: title 36, basic 17, count/element 35, count/token 24, recursive 16 chunks, measured in t09-paper.json; test_chunk_strategies.py offsets (char_start/char_end, offsets_verified); test_chunk_build.py section on every chunk incl. tables and skipped (fix 835907a) and JSON round trip
+- [x] every image, table, diagram and equation is attached to its text context or kept as its own chunk, none silently dropped, and classify marks formula and visual chunks (AC4-AC7) — paper: dropped 0 for all five strategies, Fig1/Fig2 attached by caption with their own caption text, 4 tables standalone with table_html==text_as_html + table_image; chunk stage raises StageError on any dropped id; assetless images counted as visuals (no_asset); test_classify.py / test_classify_stage.py formula and visual chunks summarization_required, text-only never
+- [x] reruns are idempotent, chunk preview matches the stage, and the wizard shows only the chosen strategy fields with a live preview (AC8-AC11) — test_chunk_stage.py rerun same ids and hashes, no duplicates; test_chunk_preview.py parity for all five strategies, no writes, 409 partition_required, 422 field paths, dropped count; e2e stack-partition chunk-preview.spec.ts strategy switch, histogram text alternative, 0 dropped, no overflow at 1440/390 (4/4 desktop, 4/4 mobile)
+
+## Retro
+
+- Slowed us: Mobile run browser tests flaked across T07-T09 because Playwright ran two spec files in parallel against one shared stage-control file; found by root-cause debugging at QA.
+- Fix waves: 1
+- Open findings at ship: none (mobile flake root cause: playwright fullyParallel with no worker limit ran run-setup and run-view specs at once; both write the shared stage-control file -> workers: 1, 691d49c)
+Lesson candidate: Browser specs that share stack-global test controls (one worker container, one control file) must run in a single Playwright worker.
+
 ## Release
-none
+- Five chunking strategies: by title, by element count, by token count, recursive character and basic character, each with its own settings in the run wizard and a live chunk preview (count, size histogram, content types, dropped elements).
+- Every chunk keeps its source element ids, exact text offsets, pages, coordinates, section title and citation data; reruns give the same chunks.
+- Images, tables, diagrams and equations are attached to their text by caption, position or section, or kept as their own chunk; tables keep their HTML and image; the chunk step fails loudly if anything would be dropped.
+- A classify step flags chunks with images, tables or formulas for AI summarization; text-only chunks never need an AI call.
+- Runs can override chunking settings, and the snapshot records the values used.
+- Fixed: the run browser tests no longer interfere with each other (one test worker), and the run view counts each metric from its own stage.
 
 ## Ledger
 none
