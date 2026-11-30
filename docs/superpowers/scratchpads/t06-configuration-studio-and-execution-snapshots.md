@@ -13,10 +13,10 @@ feat/t06-configuration-studio-and-execution-snapshots
 .claude/worktrees/t06-configuration-studio-and-execution-snapshots
 
 ## Head
-829bf3ec277c56e0b060de2614a493a5c5f06140
+c32be16c9afb9effa75c434ad0e354e0ed64c0df
 
 ## Step
-7 Review: final whole-branch review (opus)
+7 QA on rebased tip
 
 ## Steps
 none
@@ -33,7 +33,8 @@ none
 - [x] Task 6 settings status API + Settings sections — fd820ac
 - [x] Task 7 Configuration screen — cd1fe5d
 - [x] Task 8 Playwright stack spec + docs — 829bf3e
-- [ ] Final whole-branch review (opus) + at most one fix round
+- [x] Final whole-branch review (opus): 2 Important, 3 Minor
+- [x] Review fix round — f5fbdec (rebased c32be16)
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -47,20 +48,17 @@ none
 none
 
 ## Next action
-Dispatch final_review agent (opus) on the whole branch.
+Run stack-config Playwright on rebased tip (schema change in fix round), then ship.
 
 ## Decisions
 - my call: Size project — why: new tables, migration, API, schema, UI screen, snapshot contract for T07+.
 - my call: Accept line from ticket objective (see card).
 
 ## Open findings
-- Archived prompt: validation rejects selecting archived prompt (prompt_archived) but plan text says archived prompts selectable — reviewer to settle against spec.
-- No test for 'model without temperature support disables field' on real data (catalog has none); unit/integration tests monkeypatch.
-- Config screen: merged overlap meta takes unit from count strategy -> title/basic show 'count' not 'characters' (backend ui_fields merge / chunking_defaults).
-- backend/app/snapshots.py: when prompt_version_ids overrides a selector, snapshot prompts holds the pinned version but config.effective keeps the old selector -> inconsistent record; fix in review round (effective must reflect the override).
-- Retrieval preview via route always 422 (no index_variant_id param, per spec) — check with reviewer whether acceptable until T11.
+none (all 6 review findings fixed in f5fbdec; lead checked snapshots.py diff)
 
 ## Tests
+QA on c32be16: backend unit 155 passed; integration (snapshots, config_api, config_store, immutability, migrations, settings_status) 69 passed; ruff clean.
 T8 on 829bf3e: Playwright stack-config 9/9, stack-config-mobile 9/9, settings 5/5, prompts 11/11; worker integration 179 passed; curl secret check clean (preview+status+sqlite). Screenshots in session scratchpad config-{1440,1024,390}.png, overflow 0.
 T1: pytest -q 136 passed; integration migrations+immutability 27 passed (redis/chroma tests fail only: services down) — 40926b9
 
