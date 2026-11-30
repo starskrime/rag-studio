@@ -719,5 +719,7 @@ def retry_run(run_id: str) -> PipelineRun:
     return run
 
 
+import app.ingestion.partition  # registers itself into STAGES
+
 if get_settings().rag_test_stages:
     import app.ingestion.fake_stages  # noqa: F401  (registers itself into STAGES)
