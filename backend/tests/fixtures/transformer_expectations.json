@@ -5,24 +5,134 @@
     "verified_visually": "2026-11-29"
   },
   "pages": 15,
-  "title": {"page": 1, "text": "Attention Is All You Need"},
+  "title": {
+    "page": 1,
+    "text": "Attention Is All You Need"
+  },
   "figures": [
-    {"id": "Figure 1", "page": 3, "caption_starts": "Figure 1: The Transformer - model architecture"},
-    {"id": "Figure 2", "page": 4, "caption_starts": "Figure 2: (left) Scaled Dot-Product Attention"}
+    {
+      "id": "Figure 1",
+      "page": 3,
+      "caption_starts": "Figure 1: The Transformer - model architecture"
+    },
+    {
+      "id": "Figure 2",
+      "page": 4,
+      "caption_starts": "Figure 2: (left) Scaled Dot-Product Attention"
+    }
   ],
   "tables": [
-    {"id": "Table 1", "page": 6, "caption_starts": "Table 1: Maximum path lengths"},
-    {"id": "Table 2", "page": 8, "caption_starts": "Table 2: The Transformer achieves better BLEU scores"},
-    {"id": "Table 3", "page": 9, "caption_starts": "Table 3: Variations on the Transformer architecture"},
-    {"id": "Table 4", "page": 10, "caption_starts": "Table 4: The Transformer generalizes well"}
+    {
+      "id": "Table 1",
+      "page": 6,
+      "caption_starts": "Table 1: Maximum path lengths"
+    },
+    {
+      "id": "Table 2",
+      "page": 8,
+      "caption_starts": "Table 2: The Transformer achieves better BLEU scores"
+    },
+    {
+      "id": "Table 3",
+      "page": 9,
+      "caption_starts": "Table 3: Variations on the Transformer architecture"
+    },
+    {
+      "id": "Table 4",
+      "page": 10,
+      "caption_starts": "Table 4: The Transformer generalizes well"
+    }
   ],
   "equations": [
-    {"id": "attention", "page": 4, "label": "1", "text_hint": "Attention(Q, K, V) = softmax(QK^T / sqrt(d_k))V"},
-    {"id": "multihead", "page": 5, "label": null, "text_hint": "MultiHead(Q, K, V) = Concat(head_1, ..., head_h)W^O"},
-    {"id": "head_i", "page": 5, "label": null, "text_hint": "where head_i = Attention(QW_i^Q, KW_i^K, VW_i^V)"},
-    {"id": "ffn", "page": 5, "label": "2", "text_hint": "FFN(x) = max(0, xW_1 + b_1)W_2 + b_2"},
-    {"id": "pe_sin", "page": 6, "label": null, "text_hint": "PE(pos,2i) = sin(pos / 10000^(2i/d_model))"},
-    {"id": "pe_cos", "page": 6, "label": null, "text_hint": "PE(pos,2i+1) = cos(pos / 10000^(2i/d_model))"},
-    {"id": "learning_rate", "page": 7, "label": "3", "text_hint": "lrate = d_model^-0.5 * min(step_num^-0.5, step_num * warmup_steps^-1.5)"}
-  ]
+    {
+      "id": "attention",
+      "page": 4,
+      "label": "1",
+      "text_hint": "Attention(Q, K, V) = softmax(QK^T / sqrt(d_k))V",
+      "match": "Attention(Q,K,V)="
+    },
+    {
+      "id": "multihead",
+      "page": 5,
+      "label": null,
+      "text_hint": "MultiHead(Q, K, V) = Concat(head_1, ..., head_h)W^O",
+      "match": "MultiHead(Q,K,V)="
+    },
+    {
+      "id": "head_i",
+      "page": 5,
+      "label": null,
+      "text_hint": "where head_i = Attention(QW_i^Q, KW_i^K, VW_i^V)",
+      "match": "headi="
+    },
+    {
+      "id": "ffn",
+      "page": 5,
+      "label": "2",
+      "text_hint": "FFN(x) = max(0, xW_1 + b_1)W_2 + b_2",
+      "match": "FFN(x)="
+    },
+    {
+      "id": "pe_sin",
+      "page": 6,
+      "label": null,
+      "text_hint": "PE(pos,2i) = sin(pos / 10000^(2i/d_model))",
+      "match": "PE(pos,2i)="
+    },
+    {
+      "id": "pe_cos",
+      "page": 6,
+      "label": null,
+      "text_hint": "PE(pos,2i+1) = cos(pos / 10000^(2i/d_model))",
+      "match": "PE(pos,2i+1)="
+    },
+    {
+      "id": "learning_rate",
+      "page": 7,
+      "label": "3",
+      "text_hint": "lrate = d_model^-0.5 * min(step_num^-0.5, step_num * warmup_steps^-1.5)",
+      "match": "lrate="
+    }
+  ],
+  "headings": [
+    {
+      "page": 3,
+      "text": "3.1 Encoder and Decoder Stacks"
+    },
+    {
+      "page": 4,
+      "text": "3.2.1 Scaled Dot-Product Attention"
+    },
+    {
+      "page": 5,
+      "text": "3.3 Position-wise Feed-Forward Networks"
+    },
+    {
+      "page": 6,
+      "text": "3.5 Positional Encoding"
+    },
+    {
+      "page": 7,
+      "text": "5.3 Optimizer"
+    },
+    {
+      "page": 8,
+      "text": "6 Results"
+    },
+    {
+      "page": 10,
+      "text": "7 Conclusion"
+    }
+  ],
+  "observed": {
+    "equations_missed": [],
+    "caption_categories": {
+      "Figure 1": "FigureCaption",
+      "Figure 2": "NarrativeText",
+      "Table 1": "NarrativeText",
+      "Table 2": "FigureCaption",
+      "Table 3": "NarrativeText",
+      "Table 4": "FigureCaption"
+    }
+  }
 }

@@ -132,6 +132,13 @@ Triggers on `config_versions` and `run_snapshots` abort `UPDATE` and `DELETE`. C
 |---|---|---|
 | `artifacts` | `id` (run-scoped uuid5), `run_id`, `document_version_id`, `kind` (`raw_partition_json\|elements_enriched\|image\|table_image\|formula_crop`), `relative_path`, `mime`, `sha256`, `bytes`, `width_px`, `height_px`, `page_number`, `element_id`, `bbox_pts` JSON, `provenance` JSON, `created_at` | PK; `run_id` FK CASCADE; `document_version_id` FK CASCADE; index `(run_id, kind)`, index `(document_version_id)` |
 
+**T08 additions.**
+
+- Seam: `StageContext.write(fn)` is the only stage write path (one SQLite writer), and `StageError` carries a stage-written message; `partition` is registered in `STAGES` and runs hi_res in a child process.
+- Final artifact path: `artifacts/{kb_id}/{document_id}/{document_version_id}/{run_id}/partition/` (`elements_raw.json`, `elements.json`, `el_{order}_{sha8}.{jpg|png}` crops), removed with the document.
+- Routes: `GET /api/v1/artifacts/{id}` (bytes, `nosniff`, SHA-256 ETag), `GET /api/v1/pipeline-runs/{run_id}/elements` (filters, `limit` at most 200) and `GET /api/v1/pipeline-runs/{run_id}/elements/{element_id}`.
+- Stage `counts` keys: `elements`, `by_category`, `pages`, `images`, `tables`, `formula_candidates`, `uncertain`; the run view cards read the same file.
+
 ### T09: chunks
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |

@@ -123,3 +123,15 @@ Consequential decisions made in T01, with why. Evidence is in [`spike.md`](spike
 - **Screens:** `/pipeline` is the run setup wizard, `/runs/[id]` the live run view; Reprocess on Documents opens the wizard with the new version preselected.
 - **SSE through the Next rewrite is not buffered (measured).** With `compress: false`, the first event arrived 0.02 s after the request and `chunk.progress` events arrived every 0.5 s through the rewrite on the web port.
 - **The Playwright worker-restart test** (`run-view.spec.ts`) took 1.3 min to see the run completed after `docker compose restart worker` (stale window 60 s plus a 15 s scan), measured in the QA stack on this Mac.
+
+## T08: partitioning
+
+- **Dispatch by explicit functions, not `auto.partition`.** `partition.py` maps the stored format (`pdf`, `docx`, `html`, `txt`) to `partition_pdf`, `partition_docx`, `partition_html`, `partition_text`; a format that is unknown or does not match the file fails with a non-transient `StageError`. The PDF path never depends on content sniffing.
+- **`unstructured[pdf,docx]`.** DOCX needs the `docx` extra (python-docx); it is installed only in the worker image with the rest of the `pdf` group.
+- **hi_res runs in a child process** (`python -m app.ingestion.partition`), so a model crash, an out-of-memory kill or leaked memory ends one stage attempt, not the Celery worker. Measured on the paper: child peak RSS 2203 MB (`t08-paper.json`).
+- **`StageError` messages are written by this ticket** (cause and fix, no document text, no stack trace); other exceptions keep T07's generic message. `StageContext.write` is the only way a stage writes rows, so the single-writer rule of T07 holds.
+- **Order of operations: swap the directory first, then write rows.** A stale attempt checks it still owns the run before either; a crash between the two leaves files that the next attempt replaces and the orphan sweep can remove, never rows without files.
+- **`order` is part of the artifact id** (run-scoped uuid5), so reruns give stable ids and an element repeated under one Unstructured `element_id` still gets its own artifact.
+- **Crops are stored as returned.** Unstructured's JPEG crops are not re-encoded; formula crops are PNG from PyMuPDF at `formula_crop_dpi`. The SHA-256 in the row is the SHA-256 of the served bytes (it is the ETag).
+- **DOCX and HTML images are not passed through.** Unstructured gives no payload for them (S12), so there is nothing real to store; see limitations.
+- **Formula heuristic left unchanged after the paper run.** All 7 display equations are covered by 5 native `Formula` elements, the heuristic added 0 candidates and 0 false positives, so no constant was tuned against the paper (tuning without a miss would be fitting to n=1).
