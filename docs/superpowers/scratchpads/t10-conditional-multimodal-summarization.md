@@ -15,7 +15,7 @@ feat/t10-conditional-multimodal-summarization
 7ff2b54 (feat branch, rebased on main)
 
 ## Step
-7 Review (QA green on 7ff2b54; live run next)
+8 Ship
 
 ## Steps
 none
@@ -33,14 +33,14 @@ none
 - [x] Task 7 Run view panel and E2E — ab79b26
 - [x] Task 8 Live test, docs, env example — 0e65d38
 - [x] Final whole-branch review + at most one fix round — a147cfc (rebased)
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — 7ff2b54 (+ live run 0a9e735)
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-The ONE live run (3 calls, run once, never repeat), then evidence and ship.
+evidence, retro, commit, board.py ship, then finish release by hand (tag, archive, Shipped line, push, cleanup, notify).
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
@@ -54,6 +54,7 @@ Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <
 - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
 
 ## Tests
+Live run (once, 2026-11-30): 3 calls HTTP 200, all completed attempt 1; JSON write failed (missing folder, fixed in 0a9e735); rows recovered from the run DB in the container, no repeat. Numbers in docs/spike.md.
 b71d45d (rebased 7ff2b54): root causes: recovery test uses FAKE_STAGES (no summarize) so tuple reverted; settings_status free_bytes 0 = Docker VM disk 100% full (lead ran docker builder prune -f, 10.66GB build cache only, no user data); missing-key test now monkeypatches RAG_FAKE_AI=false. Worker integration then 359 passed, 1 failed (disk). Rerun after prune: worker integration 360 passed, 3 skipped (7ff2b54). QA green.
 QA a147cfc: unit 315, ruff, fe lint/typecheck OK; Playwright stack-runs(+mobile) 24 passed, stack-summarize(+mobile)+stack-partition(+mobile) 10 passed; worker integration 357 passed, 3 FAILED: test_pipeline_recovery::test_double_delivery_runs_each_stage_once (order), test_settings_status::test_shape_and_real_numbers (assert 0 > 0), test_summarize_stage::test_missing_key_without_fake_is_a_stage_error (stack had RAG_FAKE_AI=1).
 ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright stack-summarize(+mobile) and stack-partition pass (worktree stack, fake AI). stack-runs NOT rerun yet.
@@ -77,8 +78,32 @@ ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright 
 - T09 facts: chunks table (migration 0007) with classify-writable columns modalities, summarization_required, classification, status, skip_reason; original columns immutable (trigger), no INSERT OR REPLACE; classify flags image/table/formula chunks summarization_required=true, text-only false; StageError cause+fix; StageContext.write ownership-guarded; T05 prompts (search_text purpose seeded verbatim) + resolve_prompt_version; T06 snapshot holds prompt text, model ids, pricing (no seeded prices -> cost unavailable), summarization group (timeout_s 60, max_retries 1, concurrency); AGENTS.md pdf-group line updated in T09.
 - Lessons proposed (none accepted): INSERT OR REPLACE blocked by immutability triggers; worktree compose own project; concurrency tests use real processes (API + worker); UI briefs name the exact SVG element; spike numbers written to JSON by the measuring script; snapshot hash fields derive from the stored resolved config; browser specs sharing stack-global test controls run in one Playwright worker.
 
+## Evidence
+
+- Tests: `worktree stack: docker compose exec -T worker uv run pytest tests/integration -m integration; host unit, ruff, frontend lint/typecheck; Playwright stack-runs, stack-summarize, stack-partition (+mobile)` -> integration 360 passed, 3 skipped; unit 315 passed; Playwright 24 + 10 passed; live 3 of 3 completed (on c16bc47)
+- Diff: 26 files changed, 2352 insertions(+), 8 deletions(-)
+- Commits: c16bc47 docs: T10 image detail wording; 90907fd T10: live run results (3 calls), test creates results folder; ea074d1 T10: fix QA test preconditions (fake-stage list, missing-key test sets its own env); 5ec5b29 T10 review fixes: summarize stage order in tests, attempt, narrower invalid_output, panel refetch, live price; 5f205d6 T10: live summarize test (3 calls), decisions, limitations, spike entry; edee0e7 T10: Summarize panel in the run view, stack-summarize E2E; 280fdab T10: GET /pipeline-runs/{id}/search-representations; 292e315 T10: summarize stage, upsert persistence, cache copies, counts and integration tests; +2 more
+- Open findings: Final review (opus): fix first. Fix round (1 sonnet) on: I1 test_pipeline_recovery.py:256 stage tuple add summarize; I2 e2e/stack/run-view.spec.ts:25,35,37,51 5 -> 6 stages; I3 summarize-panel.tsx:15-18 refetch on stage status change (status in queryKey); m1 summarize.py:209,216 attempt min 1; m2 search-representations.ts:27 show N of total; m3 summarize.py:66 narrow ValueError to ValidationError/OutputParserException; (d) live test sets pricing for gpt-6-luna to documented list price 0.10/0.50 per 1M (docs/research/backend-libraries.md:123) so estimate_cost stores real cost; spike.md notes price entered by hand, not verified against billing. Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <= 3 calls (rerun of file = 3 more: run once), (f) RAG_FAKE_AI compose line, (g) no stage-level retry. - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
+- [x] Text-only chunks make zero model calls and keep their original text — test_text_only_stage_makes_zero_calls, test_text_only_zero_calls_under_two_prompt_versions, test_text_only_row_has_no_call_and_original_text pass
+- [x] each multimodal chunk gets exactly one structured ChatOpenAI call with the selected prompt version — test_every_modality_combination_makes_exactly_one_call; live run 3 chunks, 3 calls, all completed on gpt-6-luna
+- [x] Each search representation persists AI input without base64, structured output, search text, model ids, token usage, latency, cost or null, and status — test_ai_input_has_ids_and_hashes_no_base64, test_completed_row_stores_model_usage_cost_warnings_formulas, test_cost_is_null_without_pricing
+- [x] failures store no fallback text — test_persistent_timeout_fails_with_no_search_text, test_failed_chunks_keep_completed_rows_and_retry_calls_only_failed
+- [x] Bounded concurrency, transient-only retries and stored warnings are tested, and the run view shows summarize counts and failed chunks from the API — test_in_flight_calls_never_exceed_concurrency, test_refusal_auth_bad_request_make_one_attempt, test_transient_then_success_is_attempt_two; Playwright stack-summarize(+mobile) pass
+
+## Retro
+
+- Slowed us: QA found 3 worker-integration reds the host run could not show (redis-only test, ambient RAG_FAKE_AI, Docker disk full); the one live run lost its JSON to a missing folder and was recovered from its DB.
+- Fix waves: 1
+- Open findings at ship: Final review (opus): fix first. Fix round (1 sonnet) on: I1 test_pipeline_recovery.py:256 stage tuple add summarize; I2 e2e/stack/run-view.spec.ts:25,35,37,51 5 -> 6 stages; I3 summarize-panel.tsx:15-18 refetch on stage status change (status in queryKey); m1 summarize.py:209,216 attempt min 1; m2 search-representations.ts:27 show N of total; m3 summarize.py:66 narrow ValueError to ValidationError/OutputParserException; (d) live test sets pricing for gpt-6-luna to documented list price 0.10/0.50 per 1M (docs/research/backend-libraries.md:123) so estimate_cost stores real cost; spike.md notes price entered by hand, not verified against billing. Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <= 3 calls (rerun of file = 3 more: run once), (f) RAG_FAKE_AI compose line, (g) no stage-level retry. - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
+Lesson candidate: A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated.
+Lesson candidate: Tests that depend on an env switch set it themselves (monkeypatch), never inherit the stack env.
+
 ## Release
-none
+- Summarize stage: text-only chunks skip the model and keep their original text as search text; image, table, formula and mixed chunks get one structured ChatOpenAI call with the selected search_text prompt version.
+- New search_representations table stores AI input (artifact ids and hashes, never base64), parsed output, search text, formula transcriptions, warnings, model and provider model, token usage, latency, cost (null without pricing), status and errors; failed chunks keep no fallback text.
+- Bounded concurrency, per-chunk retries for transient errors only, a content cache that skips identical calls, and retry of only failed chunks.
+- GET /pipeline-runs/{id}/search-representations and a run view panel with skipped, AI-processed, failed and cache-hit counts, token totals, cost and the failed-chunk list.
+- One live run on the paper (3 calls, gpt-6-luna): all completed, 0.0014 USD at the documented list price; details in docs/spike.md.
 
 ## Ledger
 none
