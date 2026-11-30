@@ -1887,6 +1887,7 @@ dependencies = [
     { name = "langchain-classic" },
     { name = "langchain-core" },
     { name = "langchain-openai" },
+    { name = "langchain-text-splitters" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pymupdf" },
@@ -1894,6 +1895,7 @@ dependencies = [
     { name = "redis" },
     { name = "sqlalchemy" },
     { name = "tiktoken" },
+    { name = "unstructured" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1904,7 +1906,6 @@ dev = [
     { name = "ruff" },
 ]
 pdf = [
-    { name = "langchain-text-splitters" },
     { name = "unstructured", extra = ["docx", "pdf"] },
 ]
 
@@ -1918,6 +1919,7 @@ requires-dist = [
     { name = "langchain-classic", specifier = "==1.1.0" },
     { name = "langchain-core", specifier = "==1.8.5" },
     { name = "langchain-openai" },
+    { name = "langchain-text-splitters", specifier = "==1.2.0" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pymupdf" },
@@ -1925,6 +1927,7 @@ requires-dist = [
     { name = "redis" },
     { name = "sqlalchemy", specifier = ">=2.1.9" },
     { name = "tiktoken" },
+    { name = "unstructured", specifier = "==0.27.38" },
     { name = "uvicorn", extras = ["standard"] },
 ]
 
@@ -1934,10 +1937,7 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
-pdf = [
-    { name = "langchain-text-splitters" },
-    { name = "unstructured", extras = ["pdf", "docx"], specifier = "==0.27.38" },
-]
+pdf = [{ name = "unstructured", extras = ["pdf", "docx"], specifier = "==0.27.38" }]
 
 [[package]]
 name = "opentelemetry-api"

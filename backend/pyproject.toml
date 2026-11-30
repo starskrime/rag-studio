@@ -19,12 +19,14 @@ dependencies = [
     "sqlalchemy>=2.1.9",
     "alembic>=1.20.1",
     "pymupdf",
+    "unstructured==0.27.38",
+    "langchain-text-splitters==1.2.0",
 ]
 
 [dependency-groups]
-# The api image syncs without `pdf` (it opens PDFs with pymupdf, a main dependency);
-# the worker image syncs with it.
-pdf = ["unstructured[pdf,docx]==0.27.38", "langchain-text-splitters"]
+# The api image syncs without `pdf` (base `unstructured` is a main dependency for chunking);
+# the worker image adds the hi_res partition extras.
+pdf = ["unstructured[pdf,docx]==0.27.38"]
 dev = ["pytest", "ruff", "httpx"]
 
 [tool.uv]

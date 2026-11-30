@@ -135,3 +135,9 @@ Consequential decisions made in T01, with why. Evidence is in [`spike.md`](spike
 - **Crops are stored as returned.** Unstructured's JPEG crops are not re-encoded; formula crops are PNG from PyMuPDF at `formula_crop_dpi`. The SHA-256 in the row is the SHA-256 of the served bytes (it is the ETag).
 - **DOCX and HTML images are not passed through.** Unstructured gives no payload for them (S12), so there is nothing real to store; see limitations.
 - **Formula heuristic left unchanged after the paper run.** All 7 display equations are covered by 5 native `Formula` elements, the heuristic added 0 candidates and 0 false positives, so no constant was tuned against the paper (tuning without a miss would be fitting to n=1).
+
+## T09: chunking dependencies
+
+- **Base `unstructured==0.27.38` and `langchain-text-splitters==1.2.0` are main dependencies.** The api process runs `chunk_by_title`, `chunk_elements` and the preview route, so it must import them; the hi_res extras (`unstructured[pdf,docx]`, models, torch) stay in the worker-only `pdf` group. Only the hi_res models are worker-only, not all of `unstructured`. Cost: api image 901 MB to 1.35 GB (S13).
+- **Count strategy is explicit code, not Unstructured's native `max_tokens` mode.** Spec section 16 defines count-based as an explicit count, and the native mode mixes overlap units (S3).
+- **Tokenizers are pre-warmed.** `cl100k_base` and `o200k_base` are fetched at image build in both targets (`TIKTOKEN_CACHE_DIR` is set), so token windows and previews work offline.
