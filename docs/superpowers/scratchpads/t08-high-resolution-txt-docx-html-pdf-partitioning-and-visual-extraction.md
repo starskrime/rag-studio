@@ -13,10 +13,10 @@ feat/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction
 .claude/worktrees/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction
 
 ## Head
-15f45b931b99bd77beda0c12ff1821c85367e231
+c22f1d048f13cda7769350918b9f1dc9db284e39
 
 ## Step
-7 QA on rebased tip
+8 Ship
 
 ## Steps
 none
@@ -49,7 +49,7 @@ none
 none
 
 ## Next action
-Run worktree stack QA (worker integration+slow, stack-partition, stack-runs sequential), then ship.
+board.py ship, finish release by hand (tag), push, cleanup, then pause (board pausing after T08).
 
 ## Decisions
 - my call (drift check): captions and titles were only in the quote; added explicit caption/title assertions to plan Task 9 — why: user asked to preserve captions and titles.
@@ -60,6 +60,7 @@ Run worktree stack QA (worker integration+slow, stack-partition, stack-runs sequ
 none (I1, I2, M3, M4, b fixed in 4b2541d; lead checked partition.py diff)
 
 ## Tests
+QA on 15f45b9 (worktree stack): worker integration 293 passed, 1 failed (test_forged_relative_path: UPDATE now blocked by new artifacts trigger) -> test fixed c22f1d0 (delete+insert forge), file 8 passed; stack-runs 12, stack-runs-mobile 12; stack-partition 2, mobile 2 (test stages off); slow (paper + real PDFs) 4 passed.
 T9 on 6c4cb50: host unit 218, ruff clean; frontend lint/typecheck; worker -m integration 121 passed (T08, pipeline, documents, runs API); slow 4 passed (paper + real PDF); stack-partition projects pass. Stack on real paper: run view 246 elements, 7 images, 4 tables = stage counts at 1440/390; elements link total 246; ETag=sha256, nosniff, limit=500 422, unknown 404; delete -> artifacts 404, dir gone.
 T1 c75c6f2: host unit 175 passed; worker test_config 11 passed; ruff clean
 
@@ -85,8 +86,31 @@ none
 - Lessons proposed (none accepted): INSERT OR REPLACE blocked by immutability triggers; worktree compose own project; concurrency tests use real processes; UI briefs name the exact SVG element; spike numbers written to JSON by the measuring script; snapshot hash fields derive from the stored resolved config.
 - Worktree QA: API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; `docker compose exec -T worker uv run pytest tests/integration -m integration`; `docker compose down -v`, rm worktree .env after.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q; docker compose exec worker uv run pytest tests/integration -m integration; worker -m slow test_partition_paper + test_partition_pdf_real; npx playwright test --project=stack-runs; stack-runs-mobile; stack-partition; stack-partition-mobile` -> 218 passed (unit); 293 passed + forged-path test fixed in c22f1d0, 8 passed (integration); 4 passed (slow); 12, 12, 2, 2 passed (e2e) (on c22f1d0)
+- Diff: 49 files changed, 2932 insertions(+), 63 deletions(-)
+- Commits: c22f1d0 test(artifacts): forge the traversal row by delete+insert now that artifacts are immutable; 15f45b9 fix(partition): validate stored bytes with validate(), ownership-aware cancel, secret-free process-group child, immutable artifacts; ee1f5e1 test(partition): validate on the Transformer paper; docs; 5d44e48 feat(runs-ui): partition counts and element link in the run view; a115ec4 feat(partition): actionable partition failures and retry recovery; 9e0b0dc feat(api): artifact serving and run element list; db5cf66 feat(partition): DOCX, HTML and TXT through the partition stage; 04ae2a8 feat(partition): hi_res PDF partition stage with artifacts and crops; +3 more
+- Open findings: none (I1, I2, M3, M4, b fixed in 4b2541d; lead checked partition.py diff)
+- Note: branch not rebased on main
+- [x] partition on the Transformer paper stores raw and enriched element JSON preserving ids, categories, text, pages, coordinates and hierarchy, with figure, table and formula artifacts (AC1-AC5) — tests/integration/test_partition_paper.py (slow, worker) against transformer_expectations.json from viewed pages: 246 elements, 7 images, 4 tables, all 7 display equations as Formula elements with crops, captions and Title elements checked; measured in examples/data/spike-results/t08-paper.json; docs/spike.md S12
+- [x] crops render the right region (rotation, CropBox), artifacts are served safely and cleaned up on delete, reruns create no duplicates, and failures name cause and fix (AC6, AC7, AC9, AC10, AC12) — tests/unit/test_render.py (rotation 0/90, CropBox within 1 pt); test_artifacts_api.py (nosniff, sha256 ETag, 404, 410, ../ raw and encoded); test_artifact_cleanup.py + stack delete of the paper (artifacts 404, dir gone); test_partition_stage.py rerun ids unchanged, ownership-aware cancel; test_partition_failures.py corrupt, encrypted, missing binaries, offline hub, SIGKILL child
+- [x] DOCX, HTML and TXT partition through the same stage, the elements API filters by modality, and the run view shows real element, image, table, formula and uncertain counts (AC8, AC11, AC13-AC15) — test_partition_formats.py (docx 3, html 4, txt 3 elements; bytes-vs-format StageError for all four via validate()); test_elements_api.py modality filter, total, limit=500 422; e2e stack-partition 2/2 + mobile 2/2 with real TXT/HTML; stack check of the paper showed 246/7/4 equal to the stage counts
+
+## Retro
+
+- Slowed us: QA caught a test that forged a row by UPDATE after the fix round made artifacts immutable; the per-run review fixes widened what tests could do.
+- Fix waves: 1
+- Open findings at ship: none (I1, I2, M3, M4, b fixed in 4b2541d; lead checked partition.py diff)
+Lesson candidate: Immutability enforced by SQLite triggers must cover INSERT OR REPLACE, which deletes the old row without firing DELETE triggers.
+
 ## Release
-none
+- PDF partitioning with Unstructured hi_res in the worker: raw and enriched element JSON keep element ids, categories, text, titles, captions, pages, coordinates, parent links and table HTML, and every figure, table and formula gets a crop artifact.
+- Equation detection: native Formula elements plus deterministic heuristics; validated on the Transformer paper (all 7 displayed equations covered, 246 elements, 7 images, 4 tables).
+- PyMuPDF region rendering with correct pixel-to-point conversion on rotated and CropBox pages.
+- DOCX, HTML and TXT go through the same partition stage.
+- Inspect real outputs: GET /artifacts/{id} (safe headers, checksum) and GET /pipeline-runs/{id}/elements with type, category and page filters; the live run view shows element, image, table, formula and uncertain counts.
+- Failures name the cause and the fix (corrupt or encrypted PDF, missing OCR tools, unreachable model hub, out of memory, timeout); reruns are idempotent and deleting a document removes its artifacts.
 
 ## Ledger
 none
