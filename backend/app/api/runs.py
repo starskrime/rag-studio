@@ -24,6 +24,7 @@ from app.models import (
     StageExecution,
 )
 from app.pipeline_config import not_found
+from app.snapshots import ChunkingOverrides
 
 router = APIRouter(tags=["pipeline runs"])
 
@@ -34,6 +35,7 @@ class IngestIn(BaseModel):
     document_version_id: str | None = None
     config_version_id: str
     prompt_version_ids: dict[str, str] | None = None
+    overrides: ChunkingOverrides | None = None
 
 
 class RunAccepted(BaseModel):
@@ -137,6 +139,7 @@ def ingest(
         document_version_id=version_id,
         config_version_id=body.config_version_id,
         prompt_version_ids=body.prompt_version_ids,
+        overrides=body.overrides and body.overrides.model_dump(exclude_none=True),
         idempotency_key=idempotency_key,
     )
     if not created:

@@ -181,6 +181,7 @@ def create_run(
     idempotency_key: str,
     prompt_version_ids: dict[str, str] | None = None,
     diagnostic: str | None = None,
+    overrides: dict | None = None,
 ) -> tuple[PipelineRun, bool]:
     """Freeze the snapshot and insert the run, its stage rows, event and outbox row.
 
@@ -193,6 +194,7 @@ def create_run(
         prompt_version_ids=prompt_version_ids,
         document_version_id=document_version_id,
         diagnostic=diagnostic,
+        overrides=overrides,
     )
     existing = session.scalar(
         select(PipelineRun).where(PipelineRun.idempotency_key == idempotency_key)

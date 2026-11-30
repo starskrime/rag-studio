@@ -17,8 +17,10 @@ import type { ApiError } from "@/lib/api";
 import { configKeys, getPath, getSchema, listConfigVersions, listProfiles } from "@/lib/config";
 import { getDocument, listDocuments } from "@/lib/documents";
 import { hrefWithKb } from "@/lib/nav";
-import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Preview } from "@/lib/runs";
+import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Overrides, type Preview } from "@/lib/runs";
 import { PromptVersionSelect } from "../configuration/prompt-version-select";
+import { ChunkingFields } from "./chunking-fields";
+import { ChunkPreview } from "./chunk-preview";
 
 const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50 md:h-8";
 const PURPOSE = "search_text";
@@ -46,6 +48,7 @@ export function RunWizard() {
   const [pickedProfile, setPickedProfile] = useState("");
   const [pickedConfig, setPickedConfig] = useState("");
   const [pickedPrompt, setPickedPrompt] = useState("");
+  const [overrides, setOverrides] = useState<Overrides | undefined>();
   const [announcement, setAnnouncement] = useState("");
   const key = useRef<ReturnType<typeof keyFor> | null>(null);
 
@@ -62,7 +65,7 @@ export function RunWizard() {
   const selector = schema.data?.ui_fields.find((field) => field.prompt_purpose === PURPOSE)?.path;
   const prompt = pickedPrompt || (config && selector ? (getPath(config.effective, selector) as string) : "");
 
-  const input: LaunchInput | null = version && config ? { documentVersionId: version.id, configVersionId: config.id, promptVersionIds: pickedPrompt ? { [PURPOSE]: pickedPrompt } : undefined } : null;
+  const input: LaunchInput | null = version && config ? { documentVersionId: version.id, configVersionId: config.id, promptVersionIds: pickedPrompt ? { [PURPOSE]: pickedPrompt } : undefined, overrides } : null;
   const inputs = JSON.stringify(input);
   const [settled, setSettled] = useState(inputs);
   useEffect(() => {
@@ -132,7 +135,7 @@ export function RunWizard() {
         )}
       </Field>
       <Field id={`${ids}-profile`} label="Configuration profile">
-        <select id={`${ids}-profile`} className={SELECT} value={profile?.id ?? ""} onChange={(event) => { setPickedProfile(event.target.value); setPickedConfig(""); setPickedPrompt(""); }}>
+        <select id={`${ids}-profile`} className={SELECT} value={profile?.id ?? ""} onChange={(event) => { setPickedProfile(event.target.value); setPickedConfig(""); setPickedPrompt(""); setOverrides(undefined); }}>
           {profiles.data?.items.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -144,7 +147,7 @@ export function RunWizard() {
         {configs.isPending ? (
           <Skeleton aria-busy="true" className="h-10" />
         ) : (
-          <select id={`${ids}-config`} className={SELECT} value={config?.id ?? ""} onChange={(event) => { setPickedConfig(event.target.value); setPickedPrompt(""); }}>
+          <select id={`${ids}-config`} className={SELECT} value={config?.id ?? ""} onChange={(event) => { setPickedConfig(event.target.value); setPickedPrompt(""); setOverrides(undefined); }}>
             {configs.data?.items.map((item) => (
               <option key={item.id} value={item.id}>
                 Revision {item.revision} · {item.hash.slice(0, 8)}
@@ -157,6 +160,7 @@ export function RunWizard() {
       <Field id={`${ids}-prompt`} label="Search-text prompt">
         {prompt ? <PromptVersionSelect id={`${ids}-prompt`} purpose={PURPOSE} value={prompt} disabled={start.isPending} onChange={setPickedPrompt} /> : <Skeleton aria-busy="true" className="h-10" />}
       </Field>
+      {config && schema.data && <ChunkingFields schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : []} onChange={setOverrides} />}
       {conflict && (
         <p role="alert" className="text-error">
           This version already has a run in progress.{" "}
@@ -178,6 +182,8 @@ export function RunWizard() {
   );
 
   const resolved = (
+    <div className="flex min-w-0 flex-col gap-4">
+    <ChunkPreview input={input} ready={settled === inputs} />
     <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
       <h2 id={`${ids}-snapshot`} className="font-semibold">
         Resolved snapshot
@@ -197,6 +203,7 @@ export function RunWizard() {
         <Skeleton aria-busy="true" className="h-48" />
       )}
     </section>
+    </div>
   );
 
   return (
@@ -206,7 +213,7 @@ export function RunWizard() {
         title="Run setup"
         subtitle="Choose what to process and how; the resolved snapshot is frozen when you start."
       />
-      <SplitPane left={form} right={resolved} tabLabels={["Setup", "Snapshot preview"]} />
+      <SplitPane left={form} right={resolved} tabLabels={["Setup", "Previews"]} />
       <StatusAnnouncer message={announcement} />
     </div>
   );

@@ -229,3 +229,50 @@ def test_unreachable_broker_still_answers_202_with_pending_outbox(env, point_bro
     with session_scope() as s:
         outbox = s.scalar(select(Outbox))
     assert (outbox.status, outbox.attempts) == ("pending", 1)
+
+
+def test_chunking_overrides_are_stored_resolved_and_change_the_hash(client, env):
+    """A chunking override reaches the snapshot as a resolved value, matches the preview hash and splits the key."""
+    ov = {"chunking": {"strategy": "recursive", "chunk_size": 400, "chunk_overlap": 40}}
+    plain = _ingest(client, env, key="a")
+    over = _ingest(client, env, key="b", overrides=ov)
+    assert (
+        over.status_code == 202
+        and over.json()["snapshot_id"] != plain.json()["snapshot_id"]
+    )
+    with session_scope() as s:
+        snap = s.get(RunSnapshot, over.json()["snapshot_id"])
+        stored = snap.canonical["config"]["effective"]["chunking"]
+        digest = snap.hash
+    assert stored["strategy"] == "recursive" and stored["chunk_size"] == 400
+    preview = client.post(
+        f"{API}/snapshots/preview",
+        json={
+            "kind": "ingestion",
+            "config_version_id": env,
+            "document_version_id": "v0",
+            "overrides": ov,
+        },
+    )
+    assert preview.json()["hash"] == digest
+    assert _ingest(client, env, key="b", overrides=ov).status_code == 200
+    changed = {"chunking": {**ov["chunking"], "chunk_size": 500}}
+    assert _ingest(client, env, key="b", overrides=changed).status_code == 409
+
+
+def test_overrides_outside_chunking_groups_or_invalid_are_422(client, env):
+    """Only chunking and visual_association may be overridden, and values are validated with field paths."""
+    other = _ingest(client, env, overrides={"retrieval": {"top_k": 3}})
+    bad = _ingest(
+        client,
+        env,
+        overrides={
+            "chunking": {
+                "strategy": "recursive",
+                "chunk_size": 100,
+                "chunk_overlap": 500,
+            }
+        },
+    )
+    assert (other.status_code, bad.status_code) == (422, 422)
+    assert bad.json()["error"]["code"] == "validation_error"

@@ -41,7 +41,7 @@ describe("keyFor", () => {
 
   test("issues a new key when any input changes", () => {
     const first = keyFor(null, input);
-    for (const changed of [{ ...input, documentVersionId: "v2" }, { ...input, configVersionId: "c2" }, { ...input, promptVersionIds: undefined }]) {
+    for (const changed of [{ ...input, documentVersionId: "v2" }, { ...input, configVersionId: "c2" }, { ...input, promptVersionIds: undefined }, { ...input, overrides: { chunking: { strategy: "basic" } } }]) {
       expect(keyFor(first, changed).key).not.toBe(first.key);
     }
   });

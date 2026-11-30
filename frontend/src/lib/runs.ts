@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { apiFetch, json } from "@/lib/api";
-import type { Json } from "@/lib/config";
+import type { Effective, Json } from "@/lib/config";
 import type { Status } from "@/components/status-badge";
 
 export type Run = {
@@ -50,18 +50,20 @@ const runPath = (id: string) => `/pipeline-runs/${encodeURIComponent(id)}`;
 export const getRun = (id: string) => apiFetch<Run>(runPath(id));
 export const getRunStages = (id: string) => apiFetch<RunStage[]>(`${runPath(id)}/stages`);
 export const retryRun = (id: string) => apiFetch<Run>(`${runPath(id)}/retry`, { method: "POST" });
-export type LaunchInput = { documentVersionId: string; configVersionId: string; promptVersionIds?: Record<string, string> };
+/** The only groups a run may override on top of its config version. */
+export type Overrides = { chunking?: Effective; visual_association?: Effective };
+export type LaunchInput = { documentVersionId: string; configVersionId: string; promptVersionIds?: Record<string, string>; overrides?: Overrides };
 export type Preview = { canonical: Json; hash: string; index_variant_key: string | null };
 
 export function launchRun(docId: string, input: LaunchInput, idempotencyKey: string) {
-  const request = json("POST", { document_version_id: input.documentVersionId, config_version_id: input.configVersionId, prompt_version_ids: input.promptVersionIds });
+  const request = json("POST", { document_version_id: input.documentVersionId, config_version_id: input.configVersionId, prompt_version_ids: input.promptVersionIds, overrides: input.overrides });
   return apiFetch<{ run_id: string; status: Status; snapshot_id: string }>(`/documents/${encodeURIComponent(docId)}/ingest`, {
     ...request,
     headers: { ...(request.headers as Record<string, string>), "Idempotency-Key": idempotencyKey },
   });
 }
 export const previewSnapshot = (input: LaunchInput) =>
-  apiFetch<Preview>("/snapshots/preview", json("POST", { kind: "ingestion", document_version_id: input.documentVersionId, config_version_id: input.configVersionId, prompt_version_ids: input.promptVersionIds }));
+  apiFetch<Preview>("/snapshots/preview", json("POST", { kind: "ingestion", document_version_id: input.documentVersionId, config_version_id: input.configVersionId, prompt_version_ids: input.promptVersionIds, overrides: input.overrides }));
 
 /** One key per distinct input state: identical inputs keep the previous key, so a resubmit reaches the server as the same request. */
 export function keyFor(previous: { inputs: string; key: string } | null, input: LaunchInput) {

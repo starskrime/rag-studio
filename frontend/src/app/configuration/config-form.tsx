@@ -89,6 +89,53 @@ function Control({ field, value, schema, id, describedBy, onChange }: { field: S
   );
 }
 
+/** One setting: label with unit, its control, the description with range, then errors and warnings; a disabled one explains why on focus. */
+export function FieldRow({ field, draft, schema, errors, warnings, serverReason, onChange }: { field: ShownField; draft: Effective; schema: ConfigSchema; errors?: string[]; warnings?: string[]; serverReason?: string; onChange: (path: string, value: Json) => void }) {
+  const id = `cfg-${field.path}`;
+  const hint = `${id}-hint`;
+  const reason = field.disabledReason ?? serverReason ?? null;
+  const shown = { ...field, disabledReason: reason };
+  const range = [field.minimum !== null && `min ${field.minimum}`, field.maximum !== null && `max ${field.maximum}`].filter(Boolean).join(", ");
+  const row = (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id} className="flex flex-wrap items-center gap-2">
+        {field.title ?? field.name}
+        {field.unit && <span className="text-meta font-normal text-fg-muted">({field.unit})</span>}
+        {field.requires_new_index_variant && <Badge variant="outline">New index variant</Badge>}
+      </Label>
+      <Control field={shown} value={getPath(draft, field.path)} schema={schema} id={id} describedBy={hint} onChange={(value) => onChange(field.path, value)} />
+      <div id={hint} className="flex flex-col text-meta">
+        <span className="text-fg-muted">
+          {field.description}
+          {range && ` (${range})`}
+        </span>
+        {errors?.map((message) => (
+          <span key={message} role="alert" className="text-error">
+            {message}
+          </span>
+        ))}
+        {warnings?.map((message) => (
+          <span key={message} className="text-fg-2">
+            {message}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+  return reason ? (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div role="group" tabIndex={0} aria-label={`${field.title ?? field.name}: disabled. ${reason}`} className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring">
+          {row}
+        </div>
+      </TooltipTrigger>
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
+  ) : (
+    <div>{row}</div>
+  );
+}
+
 /** Every spec 16 group in the server's order, with the effective value, unit, range and description of each setting. */
 export function ConfigForm({
   schema,
@@ -122,51 +169,9 @@ export function ConfigForm({
           return (
             <fieldset key={group.key} className="flex min-w-0 flex-col gap-4 rounded-lg border border-line p-3">
               <legend className="px-1 font-semibold">{group.title}</legend>
-              {fields.map((field) => {
-                const id = `cfg-${field.path}`;
-                const hint = `${id}-hint`;
-                const reason = field.disabledReason ?? disabledByServer.get(field.path) ?? null;
-                const shown = { ...field, disabledReason: reason };
-                const range = [field.minimum !== null && `min ${field.minimum}`, field.maximum !== null && `max ${field.maximum}`].filter(Boolean).join(", ");
-                const row = (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={id} className="flex flex-wrap items-center gap-2">
-                      {field.title ?? field.name}
-                      {field.unit && <span className="text-meta font-normal text-fg-muted">({field.unit})</span>}
-                      {field.requires_new_index_variant && <Badge variant="outline">New index variant</Badge>}
-                    </Label>
-                    <Control field={shown} value={getPath(draft, field.path)} schema={schema} id={id} describedBy={hint} onChange={(value) => onChange(field.path, value)} />
-                    <div id={hint} className="flex flex-col text-meta">
-                      <span className="text-fg-muted">
-                        {field.description}
-                        {range && ` (${range})`}
-                      </span>
-                      {errors[field.path]?.map((message) => (
-                        <span key={message} role="alert" className="text-error">
-                          {message}
-                        </span>
-                      ))}
-                      {warnings[field.path]?.map((message) => (
-                        <span key={message} className="text-fg-2">
-                          {message}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                );
-                return reason ? (
-                  <Tooltip key={field.path}>
-                    <TooltipTrigger asChild>
-                      <div role="group" tabIndex={0} aria-label={`${field.title ?? field.name}: disabled. ${reason}`} className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring">
-                        {row}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>{reason}</TooltipContent>
-                  </Tooltip>
-                ) : (
-                  <div key={field.path}>{row}</div>
-                );
-              })}
+              {fields.map((field) => (
+                <FieldRow key={field.path} field={field} draft={draft} schema={schema} errors={errors[field.path]} warnings={warnings[field.path]} serverReason={disabledByServer.get(field.path)} onChange={onChange} />
+              ))}
             </fieldset>
           );
         })}

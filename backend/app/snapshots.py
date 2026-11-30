@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from importlib import metadata
 from typing import Literal
 
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -98,6 +99,15 @@ def dependency_versions() -> dict[str, str | None]:
         except metadata.PackageNotFoundError:
             versions[name] = None
     return versions
+
+
+class ChunkingOverrides(BaseModel):
+    """The only config groups a run or a preview may override; values are checked by `check_config`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    chunking: dict | None = None
+    visual_association: dict | None = None
 
 
 def _invalid(code: str, message: str) -> ApiError:
