@@ -13,10 +13,10 @@ feat/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction
 .claude/worktrees/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction
 
 ## Head
-6c4cb5054f37c5c760d6c9945ce5fc8c29887f83
+15f45b931b99bd77beda0c12ff1821c85367e231
 
 ## Step
-7 Review: final whole-branch review (opus)
+7 QA on rebased tip
 
 ## Steps
 none
@@ -34,7 +34,8 @@ none
 - [x] Task 7 actionable failures + kill-child-and-retry recovery — 7b25e07
 - [x] Task 8 run-view counts + elements link + Playwright project — db748af
 - [x] Task 9 validate on the Transformer paper + docs — 6c4cb50
-- [ ] Final whole-branch review (opus) + at most one fix round
+- [x] Final whole-branch review (opus): 2 Important, 2 Minor
+- [x] Review fix round — 4b2541d (rebased 15f45b9)
 - [ ] QA tests on rebased tip (stack: worker integration, slow hi_res on the paper, run e2e)
 - [ ] Ship
 
@@ -48,7 +49,7 @@ none
 none
 
 ## Next action
-Dispatch final_review agent (opus) on the whole branch.
+Run worktree stack QA (worker integration+slow, stack-partition, stack-runs sequential), then ship.
 
 ## Decisions
 - my call (drift check): captions and titles were only in the quote; added explicit caption/title assertions to plan Task 9 — why: user asked to preserve captions and titles.
@@ -56,13 +57,7 @@ Dispatch final_review agent (opus) on the whole branch.
 - my call: Accept line condensed from ticket AC1-AC15 (see card).
 
 ## Open findings
-- stack-runs-mobile run-view.spec.ts:15 failed once (events request timeout), passed on rerun — flake to watch at QA.
-- Run-view elements link points at the raw JSON API (/api/v1/pipeline-runs/{id}/elements?limit=50) — review whether AC11 'a link lists the first page of elements' wants a UI list.
-- AC15 bytes-vs-format: only DOCX (zip check) validated; PDF/HTML/TXT accept any bytes — review whether a PDF magic check is needed for AC15.
-- unknown-format test disables SQLite CHECK constraints for one write — review: test hack vs. real path.
-- Stale attempt not yet lost-heartbeat can still swap the artifact dir (rows are guarded) — documented window; review.
-- artifacts table has no immutability triggers (rerun deletes+reinserts the run's rows) — review against invariant 6/14.
-- render.py downscaled crop can exceed max_crop_pixels by a few % (pymupdf rounds up); unit test tolerates 5% — review: compute scale so the ceiling holds instead of loosening the test.
+none (I1, I2, M3, M4, b fixed in 4b2541d; lead checked partition.py diff)
 
 ## Tests
 T9 on 6c4cb50: host unit 218, ruff clean; frontend lint/typecheck; worker -m integration 121 passed (T08, pipeline, documents, runs API); slow 4 passed (paper + real PDF); stack-partition projects pass. Stack on real paper: run view 246 elements, 7 images, 4 tables = stage counts at 1440/390; elements link total 246; ETag=sha256, nosniff, limit=500 422, unknown 404; delete -> artifacts 404, dir gone.
