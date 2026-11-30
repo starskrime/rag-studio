@@ -10,23 +10,31 @@ feat/t05-prompt-studio-and-immutable-prompt-versions
 .claude/worktrees/t05-prompt-studio-and-immutable-prompt-versions
 
 ## Head
-20c519cc42413b72927a944b8bb35fa341e4bea8
+9bd776df42e9d3ca1db51796a19e50529d069d8f
 
 ## Step
-6 Build, task 7 of 7 (Playwright + docs) — BLOCKED on Docker disk
+7 Review (final whole-branch review)
 
 ## Steps
 none
 
 ## Done
-- Plan tasks 1-6 — 52e9e75..9a6a29e — why: T05 plan (see ledger)
-- Task 7 specs + docs written and committed (20c519c) but NOT run
+- [x] Task 1 migration 0003 + triggers — 52e9e75
+- [x] Task 2 renderer + registry — d8010fd
+- [x] Task 3 store + seeding + resolver — 3741f2a
+- [x] Task 4 API + preview — 0145332
+- [x] Task 5 tree/editor/preview — f6ed61d
+- [x] Task 6 history/diff/restore/default — 9a6a29e
+- [x] Task 7 stack specs + docs — 20c519c, 9bd776d
+- [ ] Final whole-branch review
+- [ ] QA tests on rebased tip
+- [ ] Ship
 
 ## In flight
-none (Task 7 implementer stopped BLOCKED; work committed at 20c519c, unverified)
+none
 
 ## Next action
-After the owner frees Docker disk: dispatch an implementer to run Task 7's checks (API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration; playwright all incl stack-prompts/-mobile), fix what they find, then move review and dispatch final_review.
+Dispatch final_review (opus) on the whole branch.
 
 ## Decisions
 - my call: Size project — why: prompt tables + migration 0003, idempotent seeding of 4 purposes, a restricted renderer, preview + token estimate, immutable versions/restore/clone/archive, diff UI, prompt_defaults.
@@ -59,3 +67,5 @@ Task 5: complete f6ed61d (tree/editor/live preview; vitest 46; SplitPane leftSiz
 Task 6: complete 9a6a29e (history/diff/restore/default/archive/responsive; vitest 48; at 390 tree Select disabled while dirty + Discard button)
 Board paused from web (pause, not pause now): finish T05 through ship, then stop.
 Task 7: BLOCKED — specs + docs committed 20c519c but not run; Docker disk full (images 48.5GB, build cache 40.2GB reclaimable). Waits on owner to free Docker disk. Resume: rerun Task 7 checks (start.sh on 8100/3200, integration in worker, playwright all incl stack-prompts), then final review.
+Task 7: complete 9bd776d (all green after Docker freed: unit 133, integration 132, vitest 48, playwright 111/0 failed; tiktoken offline proven; fixes were spec-only)
+ALL TASKS COMPLETE — head 9bd776d. Board paused again from web: finish T05 through ship, then stop.
