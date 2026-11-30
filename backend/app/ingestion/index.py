@@ -627,10 +627,8 @@ def index_stage(ctx: StageContext) -> StageResult:
                 f"the variant needs {variant.embedding_dimensions}; purge it or reprocess."
             )
         size = min(client.get_max_batch_size(), 1000)
-        last, done = (
-            ("", ""),
-            0,
-        )  # keyset paging: a concurrent delete cannot skip a page
+        # keyset paging: a concurrent delete cannot skip a page
+        last, done = ("", ""), 0
         while True:
             ctx.check_cancelled()
             with session_scope() as s:
