@@ -1,0 +1,113 @@
+import json
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.artifacts import artifact_file
+from app.db import session_scope
+from app.errors import ApiError
+from app.ingestion.pipeline import get_run
+from app.models import Artifact
+
+router = APIRouter(tags=["elements"])
+
+TEXT_PREVIEW_CHARS = 500
+
+
+class ElementPage(BaseModel):
+    """Elements of one run. Text and `text_as_html` come from the uploaded document: untrusted data."""
+
+    items: list[dict]
+    total: int
+    limit: int
+    offset: int
+    pages: list[dict]
+
+
+def read_json(session: Session, run_id: str, kind: str) -> dict:
+    """Parse the run's artifact file of this kind; 404 when the stage has not written it."""
+    get_run(session, run_id)
+    row = session.scalar(
+        select(Artifact).where(Artifact.run_id == run_id, Artifact.kind == kind)
+    )
+    if row is None:
+        raise ApiError("partition_not_run", "This run has no partition output.", 404)
+    return json.loads(artifact_file(row).read_bytes())
+
+
+def with_assets(session: Session, elements: list[dict]) -> list[dict]:
+    """Replace each element's `asset_ids` by `assets` with the facts a client needs to load them."""
+    ids = [i for e in elements for i in e["asset_ids"]]
+    rows = {
+        r.id: r for r in session.scalars(select(Artifact).where(Artifact.id.in_(ids)))
+    }
+    return [
+        {
+            **{k: v for k, v in e.items() if k != "asset_ids"},
+            "assets": [
+                {
+                    "artifact_id": i,
+                    "kind": rows[i].kind,
+                    "width_px": rows[i].width_px,
+                    "height_px": rows[i].height_px,
+                    "url": f"/api/v1/artifacts/{i}",
+                }
+                for i in e["asset_ids"]
+                if i in rows
+            ],
+        }
+        for e in elements
+    ]
+
+
+@router.get("/pipeline-runs/{run_id}/elements")
+def list_elements(
+    run_id: str,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    category: str | None = None,
+    modality: Literal["text", "image", "table", "formula"] | None = None,
+    page: int | None = None,
+) -> ElementPage:
+    with session_scope() as session:
+        data = read_json(session, run_id, "elements_enriched")
+        matching = [
+            e
+            for e in data["elements"]
+            if (category is None or e["category"] == category)
+            and (modality is None or e["modality"][modality])
+            and (page is None or e["page_number"] == page)
+        ]
+        shown = matching[offset : offset + limit]
+        items = [
+            {
+                **e,
+                "text": e["text"][:TEXT_PREVIEW_CHARS],
+                "text_truncated": len(e["text"]) > TEXT_PREVIEW_CHARS,
+            }
+            for e in with_assets(session, shown)
+        ]
+    return ElementPage(
+        items=items,
+        total=len(matching),
+        limit=limit,
+        offset=offset,
+        pages=data["pages"],
+    )
+
+
+@router.get("/pipeline-runs/{run_id}/elements/{element_id}")
+def read_element(run_id: str, element_id: str) -> dict:
+    """The enriched element with its full text and the raw Unstructured dict at the same order."""
+    with session_scope() as session:
+        data = read_json(session, run_id, "elements_enriched")
+        element = next(
+            (e for e in data["elements"] if e["element_id"] == element_id), None
+        )
+        if element is None:
+            raise ApiError("element_not_found", "No such element in this run.", 404)
+        raw = read_json(session, run_id, "raw_partition_json")["elements"]
+        return {**with_assets(session, [element])[0], "raw": raw[element["order"]]}
