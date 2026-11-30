@@ -57,7 +57,7 @@ def test_ready_reports_sqlite_revision_and_wal(make_client, alembic, tmp_path):
     checks = make_client().get("/api/v1/ready").json()["checks"]
     assert checks["sqlite"] == {
         "ok": True,
-        "detail": "revision 0002_documents, wal",
+        "detail": "revision 0003_prompts, wal",
     }
 
 

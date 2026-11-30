@@ -58,9 +58,15 @@ def alembic():
 
 
 @pytest.fixture
-def kb_client(sqlite_env, storage_root, alembic):
-    """TestClient over a temp file DB and storage root, migrated to head (no services)."""
+def migrated_db(sqlite_env, alembic):
+    """A temp SQLite file migrated to head, wired to the app engine."""
     assert alembic(sqlite_env, "upgrade", "head").returncode == 0
+    return sqlite_env
+
+
+@pytest.fixture
+def kb_client(migrated_db, storage_root):
+    """TestClient over a temp file DB and storage root, migrated to head (no services)."""
     return TestClient(app)
 
 

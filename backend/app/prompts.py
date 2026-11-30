@@ -4,18 +4,26 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from functools import partial
 from typing import Literal
 
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.db import session_scope, write_with_retry
 from app.evaluation.prompts import SEED as EVAL_JUDGE_SEED
 from app.ingestion.prompts import SEED as SEARCH_TEXT_SEED
+from app.models import Prompt, PromptDefault, PromptVersion, name_key
 from app.retrieval.prompts import ANSWER_SEED, QUERY_REWRITE_SEED
 
 PLACEHOLDER = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 STRAY_BRACES = re.compile(r"\{\{|\}\}")
 FIELDS = ("system", "user")
+NOTE_MAX_CHARS = 500
 
 
 @dataclass(frozen=True)
@@ -164,10 +172,13 @@ class Issue(BaseModel):
 
 
 class PromptError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self, code: str, message: str, details: list[Issue] | None = None
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.details = details
 
 
 class PromptNotFound(Exception):
@@ -298,3 +309,253 @@ def render(
         "system": f"{system}\n\n{SECURITY_BOUNDARIES[version['purpose']]}",
         "user": user,
     }
+
+
+def _new_prompt(
+    session: Session,
+    purpose: str,
+    name: str,
+    description: str | None,
+    seed_key: str | None = None,
+) -> Prompt:
+    """Insert and flush a prompt; a duplicate name or seed_key raises IntegrityError."""
+    prompt = Prompt(
+        purpose=purpose,
+        name=name,
+        name_key=name_key(name),
+        description=description,
+        seed_key=seed_key,
+        created_at=datetime.now(UTC),
+    )
+    session.add(prompt)
+    session.flush()
+    return prompt
+
+
+def _add_version(
+    session: Session,
+    prompt_id: str,
+    purpose: str,
+    template: dict[str, str],
+    *,
+    revision: int,
+    parent_id: str | None,
+    note: str | None,
+) -> PromptVersion:
+    schema = variable_schema_for(purpose, template)
+    version = PromptVersion(
+        prompt_id=prompt_id,
+        revision=revision,
+        parent_id=parent_id,
+        template=template,
+        variable_schema=schema,
+        content_hash=content_hash(template, schema),
+        note=note,
+        created_at=datetime.now(UTC),
+    )
+    session.add(version)
+    session.flush()
+    return version
+
+
+def _latest_version(session: Session, prompt_id: str) -> PromptVersion:
+    return session.scalars(
+        select(PromptVersion)
+        .where(PromptVersion.prompt_id == prompt_id)
+        .order_by(PromptVersion.revision.desc())
+        .limit(1)
+    ).one()
+
+
+def _validated(purpose: str, template: dict[str, str]) -> dict[str, str]:
+    issues = check_template(purpose, template)
+    if issues:
+        raise PromptError("invalid_template", "The template is invalid.", issues)
+    return template
+
+
+def seed_prompts() -> None:
+    """Insert each purpose's default prompt once; existing seed keys are never touched."""
+    with session_scope() as session:
+        present = set(session.scalars(select(Prompt.seed_key)))
+    for purpose, definition in PURPOSES.items():
+        if definition.seed_key not in present:
+            write_with_retry(partial(_seed_one, purpose=purpose))
+
+
+def _seed_one(session: Session, purpose: str) -> None:
+    definition = PURPOSES[purpose]
+    try:
+        prompt = _new_prompt(
+            session, purpose, "Default", definition.description, definition.seed_key
+        )
+    except IntegrityError:
+        session.rollback()  # another process seeded this key first
+        return
+    version = _add_version(
+        session,
+        prompt.id,
+        purpose,
+        definition.seed,
+        revision=1,
+        parent_id=None,
+        note="Seeded default",
+    )
+    if session.get(PromptDefault, purpose) is None:
+        session.add(
+            PromptDefault(
+                purpose=purpose,
+                prompt_version_id=version.id,
+                updated_at=datetime.now(UTC),
+            )
+        )
+
+
+def create_prompt(
+    session: Session,
+    *,
+    purpose: str,
+    name: str,
+    description: str | None,
+    template: dict[str, str] | None,
+    source_version: PromptVersion | None = None,
+) -> Prompt:
+    """A new prompt at revision 1; no template means the purpose seed."""
+    template = _validated(purpose, template or PURPOSES[purpose].seed)
+    try:
+        prompt = _new_prompt(session, purpose, name, description)
+    except IntegrityError:
+        raise PromptError(
+            "prompt_name_taken", f"A {purpose} prompt named {name} exists."
+        ) from None
+    _add_version(
+        session,
+        prompt.id,
+        purpose,
+        template,
+        revision=1,
+        parent_id=source_version.id if source_version else None,
+        note=None,
+    )
+    return prompt
+
+
+def save_version(
+    session: Session,
+    prompt_id: str,
+    *,
+    template: dict[str, str] | None,
+    restore_from_version_id: str | None,
+    parent_id: str | None,
+    note: str | None,
+    expected_latest_id: str | None,
+) -> PromptVersion:
+    """Append the next revision: an edited template, or a restore of an earlier version."""
+    prompt = session.get(Prompt, prompt_id)
+    if prompt is None:
+        raise PromptNotFound(prompt_id)
+    if prompt.archived_at is not None:
+        raise PromptError(
+            "prompt_archived", "An archived prompt takes no new versions."
+        )
+    if (template is None) == (restore_from_version_id is None):
+        raise PromptError(
+            "invalid_request", "Send either a template or restore_from_version_id."
+        )
+    if note is not None and len(note) > NOTE_MAX_CHARS:
+        raise PromptError(
+            "invalid_note", f"The note exceeds {NOTE_MAX_CHARS} characters."
+        )
+    latest = _latest_version(session, prompt_id)
+    if expected_latest_id is not None and expected_latest_id != latest.id:
+        raise PromptError(
+            "revision_conflict", "The prompt changed since the editor loaded it."
+        )
+    if restore_from_version_id is not None:
+        source = session.get(PromptVersion, restore_from_version_id)
+        if source is None or source.prompt_id != prompt_id:
+            raise PromptNotFound(restore_from_version_id)
+        template = source.template
+    template = _validated(prompt.purpose, template)
+    schema = variable_schema_for(prompt.purpose, template)
+    if content_hash(template, schema) == latest.content_hash:
+        raise PromptError(
+            "unchanged_template", "The template equals the latest version."
+        )
+    if parent_id is not None and session.get(PromptVersion, parent_id) is None:
+        raise PromptNotFound(parent_id)
+    return _add_version(
+        session,
+        prompt_id,
+        prompt.purpose,
+        template,
+        revision=latest.revision + 1,
+        parent_id=parent_id or latest.id,
+        note=note,
+    )
+
+
+def archive_prompt(session: Session, prompt_id: str) -> Prompt:
+    """Hide a prompt from pickers; idempotent, refused while it holds a default."""
+    prompt = session.get(Prompt, prompt_id)
+    if prompt is None:
+        raise PromptNotFound(prompt_id)
+    if prompt.archived_at is not None:
+        return prompt
+    holds_default = session.scalar(
+        select(PromptDefault.purpose)
+        .join(PromptVersion, PromptVersion.id == PromptDefault.prompt_version_id)
+        .where(PromptVersion.prompt_id == prompt_id)
+    )
+    if holds_default:
+        raise PromptError("prompt_is_default", "Choose another default first.")
+    prompt.archived_at = datetime.now(UTC)
+    return prompt
+
+
+def set_default(session: Session, purpose: str, version_id: str) -> PromptDefault:
+    version = session.get(PromptVersion, version_id)
+    if version is None:
+        raise PromptNotFound(version_id)
+    prompt = session.get(Prompt, version.prompt_id)
+    if prompt.purpose != purpose:
+        raise PromptError(
+            "purpose_mismatch", f"That version belongs to a {prompt.purpose} prompt."
+        )
+    if prompt.archived_at is not None:
+        raise PromptError(
+            "prompt_archived", "An archived prompt cannot be the default."
+        )
+    default = session.get(PromptDefault, purpose) or PromptDefault(purpose=purpose)
+    default.prompt_version_id = version_id
+    default.updated_at = datetime.now(UTC)
+    session.add(default)
+    return default
+
+
+def resolve_prompt_version(
+    session: Session, version_id: str, *, purpose: str
+) -> PromptVersionData:
+    """The stored version a run holds, whether or not its prompt is archived or edited."""
+    version = session.get(PromptVersion, version_id)
+    if version is None:
+        raise PromptNotFound(version_id)
+    actual = session.get(Prompt, version.prompt_id).purpose
+    if actual != purpose:
+        raise PromptError(
+            "purpose_mismatch", f"Version {version_id} is a {actual} prompt."
+        )
+    return PromptVersionData(
+        id=version.id,
+        purpose=purpose,
+        template=version.template,
+        variable_schema=version.variable_schema,
+        content_hash=version.content_hash,
+    )
+
+
+def get_default_version_id(session: Session, purpose: str) -> str:
+    default = session.get(PromptDefault, purpose)
+    if default is None:
+        raise PromptNotFound(purpose)
+    return default.prompt_version_id
