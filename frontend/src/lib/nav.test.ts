@@ -17,3 +17,10 @@ describe("navItems", () => {
     expect(navItems.find((item) => item.label === "Documents")?.enabled).toBe(true);
   });
 });
+
+describe("Prompt Studio", () => {
+  test("Prompt Studio is enabled at /prompts once T05 delivers it", () => {
+    const item = navItems.find((entry) => entry.label === "Prompt Studio");
+    expect(item).toMatchObject({ href: "/prompts", enabled: true });
+  });
+});

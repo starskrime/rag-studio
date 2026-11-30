@@ -10,12 +10,15 @@ export function SplitPane({
   right,
   tabLabels,
   showRight = false,
+  leftSize = 50,
 }: {
   left: ReactNode;
   right: ReactNode;
   tabLabels: [string, string];
   /** Medium widths open on the right tab when true (for example once an item is selected). */
   showRight?: boolean;
+  /** Percent of the width the left pane opens with when wide. */
+  leftSize?: number;
 }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const medium = useMediaQuery("(min-width:768px)");
@@ -23,11 +26,11 @@ export function SplitPane({
   if (wide) {
     return (
       <ResizablePanelGroup orientation="horizontal" className="min-h-64 rounded-lg border border-line">
-        <ResizablePanel defaultSize="50%" minSize="20%" className="p-4">
+        <ResizablePanel defaultSize={`${leftSize}%`} minSize="20%" className="p-4">
           {left}
         </ResizablePanel>
         <ResizableHandle withHandle />
-        <ResizablePanel defaultSize="50%" minSize="20%" className="p-4">
+        <ResizablePanel defaultSize={`${100 - leftSize}%`} minSize="20%" className="p-4">
           {right}
         </ResizablePanel>
       </ResizablePanelGroup>
