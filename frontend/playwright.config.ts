@@ -8,6 +8,8 @@ const ui = /ui\/.*\.spec\.ts/;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // The stack specs share control files and one worker container, so two spec files must never run at once.
+  workers: 1,
   reporter: "list",
   use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
   webServer: {
