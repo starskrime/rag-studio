@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running
+Board: pausing (2026-11-29) — after "T07 Async pipeline execution and observability"
 
 ## Doing
 
