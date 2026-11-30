@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { formatBytes, invalidateDocuments, listDocuments, loadSample, type DocCreated, type DocPage } from "@/lib/documents";
+import { hrefWithKb } from "@/lib/nav";
 import { isTerminal } from "@/lib/runs";
 import { DocumentDetail } from "./document-detail";
 import { UploadDialog } from "./upload-dialog";
@@ -94,6 +95,9 @@ function Documents() {
       actions={
         status === "found" && (
           <>
+            <Button asChild variant="outline" className="max-md:h-10">
+              <Link href={hrefWithKb("/documents/index-variants", kbId)}>Index variants</Link>
+            </Button>
             {sampleButton}
             {uploadDialog}
           </>

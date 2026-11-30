@@ -174,5 +174,23 @@ export default defineConfig({
         baseURL: webUrl,
       },
     },
+    {
+      // Real embed and index stages with the fake models (APP_ENV=test RAG_FAKE_AI=1, RAG_TEST_STAGES off).
+      name: "stack-index",
+      testMatch: /stack-index\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-index-mobile",
+      testMatch: /stack-index\/.*\.spec\.ts/,
+      dependencies: ["stack-index"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: webUrl,
+      },
+    },
   ],
 });

@@ -19,12 +19,17 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   onConfirm,
+  children,
+  confirmDisabled = false,
 }: {
   trigger: ReactNode;
   title: string;
   description: string;
   confirmLabel: string;
   onConfirm: () => Promise<void>;
+  /** Extra controls under the description, such as a checkbox or a typed confirmation. */
+  children?: ReactNode;
+  confirmDisabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -61,6 +66,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {error && (
           <p role="alert" className="text-meta text-error">
             {error}
@@ -70,7 +76,7 @@ export function ConfirmDialog({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             onClick={(event) => {
               event.preventDefault();
               void confirm();
