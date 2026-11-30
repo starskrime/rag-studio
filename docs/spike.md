@@ -334,4 +334,10 @@ Total: 3033 input, 2191 output tokens, 0.0013988 USD at the hand-entered price. 
 
 - Command: `docker compose exec -T worker uv run pytest tests/integration/test_index_carry_forward.py -k copy_time -m integration -q -s`
 - Result: index stage for 300 carried records plus 1 new, fake embedder, loopback Chroma: 0.48 s (printed by the test in the Task 4 run).
-- Verdict: confirmed (well below the `variant_busy` retry window). The OpenAI live cross-check of the token estimate (`test_embed_live.py`) has not been run yet.
+- Verdict: confirmed (well below the `variant_busy` retry window).
+
+## T11 live embedding run
+
+- Command (run once, 2026-11-30, worker with the repo mounted via `backend/spikes/compose.spikes.yaml`): `cd /repo/backend && /opt/venv/bin/python -m pytest tests/integration/test_embed_live.py -m live -q -s`
+- Result: 1 passed. Five short sentences through prepare, embed, index and validate with `text-embedding-3-small`: variant `ready`, 1536 dimensions, collection count 5. tiktoken estimate 77 tokens; the provider reported 77 prompt tokens for the same five texts. Two embedding requests in total (the stage plus one raw call for provider usage), 154 tokens.
+- Verdict: confirmed (dimensions, collection count, and the cl100k_base estimate matched provider usage exactly on this input). One input only; no claim about other texts.

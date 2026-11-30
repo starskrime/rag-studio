@@ -110,4 +110,4 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Vectors are stored twice.** Once in Chroma and once as float32 BLOBs in `index_records` (about 6 KB per 1536-dim chunk), which is what makes carry-forward and reuse free of API calls.
 - **A `building` variant cannot be purged.** Only `ready` and `failed` variants can; a stuck `building` one becomes `failed` through reconciliation first.
 - **A purge racing a run retry can leave a `building` variant without its collection.** The purge re-checks status in its write and answers 409, but the Chroma delete already ran; the retry then re-creates and refills the collection, or reconciliation marks the variant `failed`.
-- **Live behaviour is unverified until the pending run is recorded:** `backend/tests/integration/test_embed_live.py` has not been run against OpenAI; the 1536-dimension and batch-size claims rest on the model documentation.
+- **The live embedding check is one small run** (`docs/spike.md`, "T11 live embedding run"): five short sentences on `text-embedding-3-small`; the estimate matched provider usage there, other texts and models are unverified.
