@@ -12,10 +12,10 @@ feat/t10-conditional-multimodal-summarization
 .claude/worktrees/t10-conditional-multimodal-summarization
 
 ## Head
-none
+a147cfc (feat branch, rebased on main)
 
 ## Step
-7 Review
+7 Review (QA on rebased tip a147cfc)
 
 ## Steps
 none
@@ -32,7 +32,7 @@ none
 - [x] Task 6 Read API — 3ed0afb
 - [x] Task 7 Run view panel and E2E — ab79b26
 - [x] Task 8 Live test, docs, env example — 0e65d38
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review + at most one fix round — a147cfc (rebased)
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -40,7 +40,7 @@ none
 none
 
 ## Next action
-Final whole-branch review (opus) running; then one fix round; rebase; QA (worker integration, stack-runs + stack-summarize + stack-partition, then the ONE live run).
+QA script running (scratchpad qa.sh: unit, ruff, fe, worker integration, stack-runs, stack-summarize, stack-partition); then the one live run; then ship.
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
@@ -49,9 +49,9 @@ Final whole-branch review (opus) running; then one fix round; rebase; QA (worker
 - my call: OPENAI_API_KEY is present in main .env, so AC14 live test runs for real (small: 3 calls); never simulated.
 
 ## Open findings
-- live run: cost will be null (no pricing in catalog); user wants cost recorded -> my call pending review: JSON also records cost at the documented list price (docs/research/backend-libraries.md, $0.10/$0.50 per 1M for gpt-6-luna), labeled unverified.
+Final review (opus): fix first. Fix round (1 sonnet) on: I1 test_pipeline_recovery.py:256 stage tuple add summarize; I2 e2e/stack/run-view.spec.ts:25,35,37,51 5 -> 6 stages; I3 summarize-panel.tsx:15-18 refetch on stage status change (status in queryKey); m1 summarize.py:209,216 attempt min 1; m2 search-representations.ts:27 show N of total; m3 summarize.py:66 narrow ValueError to ValidationError/OutputParserException; (d) live test sets pricing for gpt-6-luna to documented list price 0.10/0.50 per 1M (docs/research/backend-libraries.md:123) so estimate_cost stores real cost; spike.md notes price entered by hand, not verified against billing.
+Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <= 3 calls (rerun of file = 3 more: run once), (f) RAG_FAKE_AI compose line, (g) no stage-level retry.
 - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
-- (for review verdict) rows without a model call store cache_key empty string; cache hit copies formula_transcriptions source_id (content-hash prefix).
 
 ## Tests
 ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright stack-summarize(+mobile) and stack-partition pass (worktree stack, fake AI). stack-runs NOT rerun yet.
