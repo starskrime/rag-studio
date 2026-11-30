@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-30) — after "T10 Conditional multimodal summarization"
+Board: paused (2026-11-30)
 
 ## Doing
 
