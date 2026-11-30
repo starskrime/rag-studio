@@ -4,7 +4,7 @@ Board: pausing (2026-11-30) — after "T10 Conditional multimodal summarization"
 
 ## Doing
 
-- **T10 Conditional multimodal summarization** (asked 2026-11-29) — user: "Implement search-optimized multimodal representation generation using LangChain and ChatOpenAI. Pure text chunks must bypass AI summarization. Chunks containing images, diagrams, tables, mathematical formulas, or mixed content must use the selected summarization prompt version. Persist original chunks, AI inputs, structured outputs, generated searchable text, model identifiers, token usage, latency, costs, and processing status. Handle unreadable or ambiguous content without inventing information. Use bounded concurrency and appropriate retry behavior.". Size: ?. Phase: intake. Ticket: `docs/tickets/T10-conditional-search-text-generation.md`. Depends on: T09, T05.
+- **T10 Conditional multimodal summarization** (asked 2026-11-29) — user: "Implement search-optimized multimodal representation generation using LangChain and ChatOpenAI. Pure text chunks must bypass AI summarization. Chunks containing images, diagrams, tables, mathematical formulas, or mixed content must use the selected summarization prompt version. Persist original chunks, AI inputs, structured outputs, generated searchable text, model identifiers, token usage, latency, costs, and processing status. Handle unreadable or ambiguous content without inventing information. Use bounded concurrency and appropriate retry behavior.". Size: ?. Phase: size. Scratchpad: `docs/superpowers/scratchpads/t10-conditional-multimodal-summarization.md`. Ticket: `docs/tickets/T10-conditional-search-text-generation.md`. Depends on: T09, T05.
 
 ## Ready for review
 
