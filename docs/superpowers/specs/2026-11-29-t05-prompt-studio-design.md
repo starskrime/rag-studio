@@ -160,3 +160,14 @@ Exact seed wording for the three authored purposes (within the stated duties); t
 | 13 | section 9 `expected_latest_id` |
 | 14-17 | section 11, Playwright |
 | 18 | section 6, `test_no_hardcoded_prompts.py` |
+
+## Builder check: settled calls
+
+1. my call: saving a version (create, restore, clone) runs `check_template` against the **live registry**, so a new revision must satisfy today's rules. `render` validates against the **version's stored `variable_schema`**, so historical versions keep rendering exactly as they did. Why: snapshots stay stable, and new work follows current rules.
+2. my call: the leftover-brace scan runs on the template **after removing valid `{{name}}` placeholders**, so `{{{x}}}` renders as `{` + value + `}` and is allowed. Why: one fixed rule that tests can pin.
+3. my call: variables that aren't untrusted (e.g. `rubric`) may appear in either template. Untrusted variables are only allowed in the user template. `render` requires every **referenced** variable; supplied values that aren't referenced are ignored. Why: matches the ticket's rule, and the purpose-level contract stays simple.
+4. my call: the seed `search_text` user template keeps its labelled lines. Callers pass `""` for absent optional data (`table_html`, `asset_labels`), and an empty labelled line is acceptable. The byte-comparison test uses those exact inputs. Why: one stable template, no conditional template syntax.
+5. my call: the route is `/prompts` (the nav contract). Playwright and verification use `/prompts`, which supersedes the ticket's `/prompt-studio` wording. No redirect is added. Why: the shell contract says to flip `enabled` only.
+6. my call: preview accepts both forms. `{purpose, template, sample}` validates against the live registry; `{prompt_version_id, sample}` renders the stored version against its stored schema. Why: the ticket lists both, and the stored-version form is what later tickets need to inspect history.
+7. my call: `fixed_boundary` is part of `rendered.system`, appended last, and is counted in the token estimate. The editor also shows it separately and read-only. Why: AC8; the estimate must match what is actually sent.
+8. my call: the trigger-survival test points Alembic's `script_location` at a temp copy of `migrations/`, adds a temporary batch-alter revision there, and upgrades a temp DB. Nothing test-only is committed under `backend/migrations`. Why: it proves triggers survive a batch migration without shipping a throwaway revision.
