@@ -133,6 +133,7 @@ _CONFIG_TRIGGERS = {
     for table in ("config_versions", "run_snapshots")
     for event in ("update", "delete", "replace")
 }
+_PIPELINE_TRIGGERS = {"pipeline_events_no_update", "pipeline_events_no_replace"}
 _TRIGGER_SQL = "SELECT name FROM sqlite_master WHERE type='trigger'"
 _REPLACE = "INSERT OR REPLACE INTO prompt_versions VALUES "
 _VERSION = (
@@ -204,7 +205,7 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
     shutil.copytree(backend / "migrations", scripts)
     (scripts / "versions" / "9999_batch_alter.py").write_text(
         'revision = "9999_batch_alter"\n'
-        'down_revision = "0004_config"\n'
+        'down_revision = "0005_pipeline_runs"\n'
         "branch_labels = None\n"
         "depends_on = None\n"
         "import sqlalchemy as sa\n"
@@ -232,9 +233,30 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
     with sqlite3.connect(db) as conn:
         columns = {r[1] for r in conn.execute("PRAGMA table_info(knowledge_bases)")}
         assert "scratch" in columns
-        assert (_TRIGGERS | _CONFIG_TRIGGERS) <= {
+        assert (_TRIGGERS | _CONFIG_TRIGGERS | _PIPELINE_TRIGGERS) <= {
             r[0] for r in conn.execute(_TRIGGER_SQL)
         }
+
+
+def test_0005_upgrade_downgrade_roundtrip(alembic, tmp_path):
+    """Migration 0005 applies, reverses to 0004 (tables and triggers gone), reapplies."""
+    db = tmp_path / "app.db"
+    tables = {"pipeline_runs", "stage_executions", "pipeline_events", "outbox"}
+    assert alembic(db, "upgrade", "head").returncode == 0
+    assert tables <= _tables(db)
+    assert alembic(db, "downgrade", "0004_config").returncode == 0
+    assert not tables & _tables(db)
+    with sqlite3.connect(db) as conn:
+        assert not _PIPELINE_TRIGGERS & {r[0] for r in conn.execute(_TRIGGER_SQL)}
+    assert alembic(db, "upgrade", "head").returncode == 0
+
+
+def test_alembic_check_clean_after_0005(alembic, tmp_path):
+    """The models match the schema after 0005: alembic check finds no drift."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    checked = alembic(db, "check")
+    assert checked.returncode == 0, checked.stderr
 
 
 @pytest.mark.parametrize(

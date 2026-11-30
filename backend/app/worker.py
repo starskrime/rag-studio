@@ -5,15 +5,28 @@ from app.config import get_settings
 from app.db import dispose_engine
 from app.logging import configure_logging
 
-celery_app = Celery("app", broker=get_settings().redis_url, backend=None)
+_settings = get_settings()
+celery_app = Celery("app", broker=_settings.redis_url, backend=None)
 celery_app.conf.update(
     broker_connection_retry_on_startup=True,
     worker_prefetch_multiplier=1,
     # Ack after the task so a crashed worker's job is redelivered.
     task_acks_late=True,
     task_reject_on_worker_lost=True,
-    # Must exceed the longest task, or Redis redelivers it while it still runs (4h).
-    broker_transport_options={"visibility_timeout": 14400},
+    task_time_limit=_settings.pipeline_max_run_s,
+    task_soft_time_limit=_settings.pipeline_max_run_s - 60,
+    # With Redis down a publish fails in a few seconds, so the API can still answer 202.
+    broker_connection_timeout=2,
+    task_publish_retry_policy={
+        "max_retries": 2,
+        "interval_start": 0,
+        "interval_step": 0.5,
+        "interval_max": 1,
+    },
+    broker_transport_options={
+        "visibility_timeout": _settings.celery_visibility_timeout_s,
+        "socket_connect_timeout": 2,
+    },
 )
 
 

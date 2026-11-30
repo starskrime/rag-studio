@@ -30,6 +30,20 @@ class Settings(BaseSettings):
     prompt_template_max_chars: int = 20000
     max_concurrency: int = 16
     max_render_dpi: int = 300
+    pipeline_stage_max_attempts: int = 3
+    pipeline_backoff_base_s: float = 2
+    pipeline_backoff_cap_s: float = 60
+    pipeline_heartbeat_interval_s: float = 10
+    pipeline_stale_run_s: float = 60
+    pipeline_outbox_grace_s: float = 10
+    pipeline_run_max_attempts: int = 3
+    pipeline_max_run_s: int = 14400
+    # Must exceed pipeline_max_run_s, or Redis redelivers a task that is still running.
+    celery_visibility_timeout_s: int = 15000
+    pipeline_reconcile_interval_s: float = 15
+    pipeline_sse_poll_s: float = 0.5
+    worker_concurrency: int = 2
+    worker_max_memory_kb: int = 1500000
     git_revision: str = "unknown"
     # Test-only switches; refused outside APP_ENV=test.
     rag_fake_ai: bool = False
@@ -43,6 +57,18 @@ class Settings(BaseSettings):
     def _test_switches_only_in_test(self):
         if (self.rag_fake_ai or self.rag_test_stages) and self.app_env != "test":
             raise ValueError("RAG_FAKE_AI and RAG_TEST_STAGES require APP_ENV=test")
+        return self
+
+    @model_validator(mode="after")
+    def _stale_window_covers_heartbeats(self):
+        if self.pipeline_stale_run_s < 3 * self.pipeline_heartbeat_interval_s:
+            raise ValueError(
+                "PIPELINE_STALE_RUN_S must be >= 3 x the heartbeat interval"
+            )
+        if self.celery_visibility_timeout_s <= self.pipeline_max_run_s:
+            raise ValueError(
+                "CELERY_VISIBILITY_TIMEOUT_S must exceed PIPELINE_MAX_RUN_S"
+            )
         return self
 
 

@@ -3,10 +3,12 @@ from datetime import UTC, datetime
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     Dialect,
     ForeignKey,
+    Index,
     MetaData,
     String,
     UniqueConstraint,
@@ -247,6 +249,112 @@ class RunSnapshot(Base):
     canonical: Mapped[dict] = mapped_column(JSON)
     hash: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class PipelineRun(Base):
+    """Mutable state: one run of one document version against one frozen snapshot."""
+
+    __tablename__ = "pipeline_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'running', 'completed', 'failed', 'retrying', 'cancelled')",
+            name="status",
+        ),
+        Index("ix_pipeline_runs_status_heartbeat_at", "status", "heartbeat_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    document_version_id: Mapped[str] = mapped_column(
+        ForeignKey("document_versions.id", ondelete="CASCADE"), index=True
+    )
+    snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    status: Mapped[str] = mapped_column(String)
+    idempotency_key: Mapped[str] = mapped_column(String, unique=True)
+    attempt: Mapped[int]
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, server_default="0")
+    celery_task_id: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    error: Mapped[dict | None] = mapped_column(JSON)
+
+
+class StageExecution(Base):
+    """One attempt of one stage; a retry adds a row, so attempts stay inspectable."""
+
+    __tablename__ = "stage_executions"
+    __table_args__ = (
+        CheckConstraint(
+            "stage IN ('upload', 'partition', 'chunk', 'classify', 'summarize', "
+            "'prepare_documents', 'embed', 'index', 'validate')",
+            name="stage",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'running', 'completed', 'skipped', 'failed', "
+            "'retrying', 'cancelled')",
+            name="status",
+        ),
+        UniqueConstraint(
+            "run_id",
+            "stage",
+            "attempt",
+            name="uq_stage_executions_run_id_stage_attempt",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True
+    )
+    stage: Mapped[str] = mapped_column(String)
+    attempt: Mapped[int]
+    status: Mapped[str] = mapped_column(String)
+    counts: Mapped[dict | None] = mapped_column(JSON)
+    artifact_refs: Mapped[list[dict] | None] = mapped_column(JSON)
+    checkpoint: Mapped[dict | None] = mapped_column(JSON)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    duration_ms: Mapped[int | None]
+    error: Mapped[dict | None] = mapped_column(JSON)
+
+
+class PipelineEvent(Base):
+    """Append-only: SQLite triggers (migration 0005) abort every UPDATE and replace."""
+
+    __tablename__ = "pipeline_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "run_id", "sequence", name="uq_pipeline_events_run_id_sequence"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE")
+    )
+    sequence: Mapped[int]
+    event_type: Mapped[str] = mapped_column(String)
+    payload: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class Outbox(Base):
+    """A pending row means the run still needs a queue message (see the reconciler)."""
+
+    __tablename__ = "outbox"
+    __table_args__ = (CheckConstraint("status IN ('pending', 'sent')", name="status"),)
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str] = mapped_column(String)
+    attempts: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 # Loaded with every knowledge base as one correlated count (no N+1 on the list route).

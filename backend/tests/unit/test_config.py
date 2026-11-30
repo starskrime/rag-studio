@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from uvicorn.config import LOGGING_CONFIG
 
 from app.config import Settings, get_settings, log_startup_summary
-from app.worker import celery_app  # noqa: F401  (connects the setup_logging handler)
+from app.worker import celery_app
 
 
 def test_secret_not_in_repr_or_startup_log(monkeypatch, caplog):
@@ -54,3 +54,30 @@ def test_pipeline_settings_defaults(monkeypatch):
     assert s.openai_chat_model == "gpt-6.2-astra"
     assert s.openai_embedding_model == "text-embedding-3-small"
     assert (s.max_concurrency, s.max_render_dpi, s.git_revision) == (16, 300, "unknown")
+
+
+def test_stale_threshold_must_cover_three_heartbeats():
+    """A stale-run window shorter than 3 heartbeats would reap healthy runs."""
+    with pytest.raises(ValidationError):
+        Settings(pipeline_heartbeat_interval_s=10, pipeline_stale_run_s=29)
+    Settings(pipeline_heartbeat_interval_s=10, pipeline_stale_run_s=30)
+
+
+def test_test_stages_switch_only_in_test_env():
+    """RAG_TEST_STAGES is refused outside APP_ENV=test and accepted inside it."""
+    with pytest.raises(ValidationError):
+        Settings(app_env="production", rag_test_stages=True)
+    assert Settings(app_env="test", rag_test_stages=True).rag_test_stages
+
+
+def test_celery_conf_reads_the_pipeline_settings():
+    """Visibility, time limits and publish retries come from settings, not constants."""
+    s, conf = get_settings(), celery_app.conf
+    assert (
+        conf.broker_transport_options["visibility_timeout"]
+        == s.celery_visibility_timeout_s
+    )
+    assert s.celery_visibility_timeout_s > s.pipeline_max_run_s
+    assert conf.task_time_limit == s.pipeline_max_run_s
+    assert conf.task_soft_time_limit == s.pipeline_max_run_s - 60
+    assert conf.task_publish_retry_policy["max_retries"] <= 3

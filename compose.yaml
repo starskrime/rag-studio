@@ -94,6 +94,10 @@ services:
       args:
         GIT_REVISION: ${GIT_REVISION:-unknown}
       target: worker
+    command: >-
+      celery -A app.worker worker --loglevel=info
+      --concurrency=${WORKER_CONCURRENCY:-2}
+      --max-memory-per-child=${WORKER_MAX_MEMORY_KB:-1500000}
     environment:
       <<: *app-env
       HF_HOME: /hf_cache
