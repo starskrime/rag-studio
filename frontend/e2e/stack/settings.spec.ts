@@ -85,7 +85,8 @@ test("stopping api shows ErrorState with a correlation id and Retry recovers aft
   stopped = null;
   await expect(async () => {
     await alert.getByRole("button", { name: "Retry" }).click();
-    await expect(alert).toHaveCount(0, { timeout: 2_000 });
+    // the alert also vanishes while a retry is pending, so recovery is the list rendering
+    await expect(page.getByRole("list", { name: "Readiness checks" })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 90_000 });
-  await expect(page.getByRole("list", { name: "Readiness checks" })).toBeVisible();
+  await expect(alert).toHaveCount(0);
 });
