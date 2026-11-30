@@ -303,6 +303,7 @@ def test_cancel_between_chunks_then_resume_calls_only_missing(env, llm):
 def test_missing_key_without_fake_is_a_stage_error(env, monkeypatch):
     """Without OPENAI_API_KEY and without the fake the stage names the key instead of storing N auth failures."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("RAG_FAKE_AI", "false")
     get_settings.cache_clear()
     run_id = seed_run(env, MIXED[:1])
     status, error = run_state(run_id)
