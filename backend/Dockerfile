@@ -3,7 +3,8 @@
 FROM python:3.12-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv \
-    PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1
+    PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken
 WORKDIR /app
 
 FROM base AS api
@@ -15,6 +16,8 @@ COPY --from=examples . ./examples
 COPY alembic.ini ./
 COPY migrations ./migrations
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
+# Pre-warm the token-estimate encoding so previews work offline.
+RUN python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM base AS worker
@@ -34,4 +37,6 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 COPY tests ./tests
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --group pdf
+# Pre-warm the token-estimate encoding so previews work offline.
+RUN python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
 CMD ["celery", "-A", "app.worker", "worker", "--loglevel=info"]

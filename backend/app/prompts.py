@@ -5,9 +5,10 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from functools import partial
+from functools import lru_cache, partial
 from typing import Literal
 
+import tiktoken
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -24,6 +25,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 STRAY_BRACES = re.compile(r"\{\{|\}\}")
 FIELDS = ("system", "user")
 NOTE_MAX_CHARS = 500
+ENCODING_NAME = "o200k_base"
 
 
 @dataclass(frozen=True)
@@ -311,6 +313,78 @@ def render(
     }
 
 
+@lru_cache
+def encoding_for(name: str) -> tiktoken.Encoding:
+    return tiktoken.get_encoding(name)
+
+
+def estimate_tokens(system: str, user: str) -> dict | None:
+    """Approximate, text-only token counts; None when the encoding cannot be loaded."""
+    try:
+        encoding = encoding_for(ENCODING_NAME)
+    except (OSError, ValueError):  # offline without a cached encoding
+        return None
+    counts = {
+        "system": len(encoding.encode(system)),
+        "user": len(encoding.encode(user)),
+    }
+    return {
+        **counts,
+        "total": counts["system"] + counts["user"],
+        "encoding": ENCODING_NAME,
+        "approximate": True,
+    }
+
+
+def preview(
+    purpose: str,
+    template: dict[str, str],
+    variables: dict[str, str] | None,
+    variable_schema: list[dict] | None = None,
+) -> dict:
+    """Render a template with sample values for the variables not supplied.
+
+    A stored version passes its own schema and is rendered as saved; a draft is
+    checked against the live registry.
+    """
+    issues = [] if variable_schema is not None else check_template(purpose, template)
+    schema = (
+        variable_schema
+        if variable_schema is not None
+        else variable_schema_for(purpose, template)
+    )
+    supplied = variables or {}
+    samples = {
+        v["name"]: SAMPLE_VALUES[purpose][v["name"]]
+        for v in schema
+        if v["name"] not in supplied
+    }
+    rendered = (
+        None
+        if issues
+        else render(
+            {"purpose": purpose, "template": template, "variable_schema": schema},
+            {**samples, **supplied},
+        )
+    )
+    estimate = rendered and estimate_tokens(rendered["system"], rendered["user"])
+    reason = None
+    if rendered is None:
+        reason = "The template is invalid."
+    elif estimate is None:
+        reason = f"The {ENCODING_NAME} encoding could not be loaded."
+    return {
+        "valid": not issues,
+        "errors": issues,
+        "rendered": rendered,
+        "fixed_boundary": SECURITY_BOUNDARIES[purpose],
+        "variables": schema,
+        "sample_values_used": list(samples),
+        "token_estimate": estimate,
+        "token_estimate_unavailable_reason": reason,
+    }
+
+
 def _new_prompt(
     session: Session,
     purpose: str,
@@ -358,7 +432,7 @@ def _add_version(
     return version
 
 
-def _latest_version(session: Session, prompt_id: str) -> PromptVersion:
+def latest_version(session: Session, prompt_id: str) -> PromptVersion:
     return session.scalars(
         select(PromptVersion)
         .where(PromptVersion.prompt_id == prompt_id)
@@ -466,7 +540,7 @@ def save_version(
         raise PromptError(
             "invalid_note", f"The note exceeds {NOTE_MAX_CHARS} characters."
         )
-    latest = _latest_version(session, prompt_id)
+    latest = latest_version(session, prompt_id)
     if expected_latest_id is not None and expected_latest_id != latest.id:
         raise PromptError(
             "revision_conflict", "The prompt changed since the editor loaded it."
