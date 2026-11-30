@@ -1,9 +1,12 @@
+import logging
+
 from celery import Celery
-from celery.signals import setup_logging, worker_process_init
+from celery.signals import setup_logging, worker_process_init, worker_ready
 
 from app.config import get_settings
 from app.db import dispose_engine
 from app.logging import configure_logging
+from app.vector_store import reconcile_collections
 
 _settings = get_settings()
 celery_app = Celery("app", broker=_settings.redis_url, backend=None)
@@ -40,6 +43,15 @@ def _configure_worker_logging(**_):
 @worker_process_init.connect
 def _drop_inherited_connections(**_):
     dispose_engine()
+
+
+# Collections left by a crash or a deleted knowledge base are cleaned when a worker starts.
+@worker_ready.connect
+def _reconcile_collections(**_):
+    try:
+        reconcile_collections()
+    except Exception:  # a failed pass (Chroma not up yet) must not stop the worker
+        logging.getLogger(__name__).exception("collection reconcile failed")
 
 
 @celery_app.task(name="app.ping")

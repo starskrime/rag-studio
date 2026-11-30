@@ -32,6 +32,7 @@ from app.storage import (
     temp_part,
 )
 from app.validation import FORMATS, resolve_format, validate
+from app.vector_store import queue_document_cleanup
 from examples import download_transformer_paper as sample
 
 log = logging.getLogger(__name__)
@@ -372,6 +373,7 @@ def delete_document(doc_id: DocId) -> Response:
         kb_id, file_path = doc.knowledge_base_id, doc.file_path
 
     def remove(session: Session) -> None:
+        queue_document_cleanup(session, doc_id)
         session.delete(get_document_or_404(session, doc_id))
 
     remove_documents(kb_id, [file_path], lambda: write_with_retry(remove))

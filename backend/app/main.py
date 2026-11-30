@@ -23,6 +23,7 @@ from app.logging import configure_logging
 from app.pipeline_config import seed_default_profile
 from app.prompts import seed_prompts
 from app.storage import sweep
+from app.vector_store import drain_cleanup, reconcile_collections
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -33,6 +34,8 @@ async def reconcile_forever() -> None:
     while True:
         try:
             await asyncio.to_thread(reconcile)
+            await asyncio.to_thread(reconcile_collections)
+            await asyncio.to_thread(drain_cleanup)
         except Exception:  # a failed pass (database busy) must not end the loop
             logging.getLogger(__name__).exception("reconcile pass failed")
         await asyncio.sleep(settings.pipeline_reconcile_interval_s)
