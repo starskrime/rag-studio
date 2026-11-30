@@ -310,3 +310,14 @@ Written by `backend/tests/integration/test_chunk_paper.py` (marker `slow`, worke
 - Changed: Unstructured hi_res coordinates are `PixelSpace`, and rotated pages need the unrotated-size scale plus `rotation_matrix` (S4); `tailwindcss` resolved to 4.3.3, not 4.3.5 (S10); `CacheBackedEmbeddings` is in `langchain-classic` (S6).
 - Blocked: whether `gpt-6.2-astra` accepts `temperature`, and the strict-schema, usage and refusal behaviour of a real call (S5, no key).
 - Not measured here: the `fast` strategy coordinate system, memory per Celery prefork process, whether `query` returns `distances` by default, token counts of the embedding models, and the `TableChunk` cause in S3.
+
+
+## T10 live run (AC14, S5 for the stage)
+
+**Pending: the lead runs it once; no number is recorded here until then.**
+
+- Test: `backend/tests/integration/test_summarize_live.py` (markers `live` and `slow`; skipped without `OPENAI_API_KEY`). Real partition, chunk, classify on the Transformer paper, then the real `summarize_stage` on three chunks only: Figure 1, one table, the softmax formula. Model `gpt-6-luna` (cheapest vision and structured-output chat model in the T06 catalog), `max_retries` 0, `concurrency` 1: three calls, each once, a failure is recorded and not retried.
+- Prerequisite: `python3 examples/download_transformer_paper.py`, the key in `.env`.
+- Command: `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker`, then `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec -T worker sh -c 'cd /repo/backend && python -m pytest -m "live and slow" tests/integration/test_summarize_live.py -q -s'`.
+- Output: `examples/data/spike-results/t10-live.json` (git-ignored): per chunk model, provider model, input, output and total tokens, duration, cost (null: no pricing), status.
+- Verdict: pending (`confirmed`, `changed` or `blocked` after the run).

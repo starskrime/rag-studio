@@ -87,3 +87,14 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Formula and OCR text are as good as the partition.** A formula chunk holds the text Unstructured read (`QK^T` may be garbled); the crop in `elements.json` and the artifact is the original. The attached visual's own text lives in `elements.json`, not in the chunk text.
 - **Form validation shows group-level errors under the fieldset.** A rule across two fields (for example `new_after_n_chars` above `max_characters`) is returned with a group path such as `chunking.basic` and shown under the Chunking fieldset, not next to one input.
 - **`doc_char_*` offsets depend on T08's `char_offset`.** A chunk reference carries document-level character offsets only when the element has a `char_offset`; when an element's text cannot be matched to its slice, `offsets_verified` is false and no offsets are stored for that reference.
+
+
+## T10: summarize
+
+- **Image token cost is not estimated before a call.** Image input is billed by the provider's own tile rules and no pinned library exposes them; the stage records tokens and cost only after the call, from `usage`. `cost` is null when the snapshot has no price for the model.
+- **Hosted models are not deterministic.** The same chunk can yield different search text on a rerun; only a cache hit (same key) repeats an earlier result exactly. Temperature null uses the model default.
+- **Invalid-JSON replies carry no usage.** The SDK raises before returning the message, so such a call was billed but shows no tokens. A reply cut by `max_output_tokens` ends the same way.
+- **`ai_input` is stored.** Each completed row keeps the rendered prompts and the image labels (document text, table HTML, section path) in the local SQLite database until the run is deleted; retention is the owner's. The same content, plus the chunk images, is sent to OpenAI on every uncached call.
+- **The fake model proves the stage, not the wire format.** It answers through a tool call; only the live test exercises strict `json_schema` with images.
+- **`duration_ms` is the last attempt's latency**, not the sum over retries.
+- **Live behaviour is unverified until the pending run is recorded** (`docs/spike.md`, "T10 live run"): three calls on one model, so no claim is made about other models or other documents.
