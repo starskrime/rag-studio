@@ -4,7 +4,7 @@ Board: pausing (2026-11-30) — after "T11 LangChain documents, embeddings and v
 
 ## Doing
 
-- **T11 LangChain documents, embeddings and versioned vector indexes** (asked 2026-11-29) — user: "Implement LangChain Document creation and OpenAI embedding generation. Use original text for text-only chunks and search-optimized representations for multimodal chunks. Always preserve references to original chunks. Implement Qdrant indexing, stable identifiers, metadata filters, index isolation, index versioning, and index lifecycle management. Ensure reprocessing a knowledge base with a new configuration does not overwrite indexes required by previous experiments.". Size: ?. Phase: intake. Ticket: `docs/tickets/T11-embeddings-versioned-chroma-indexes.md`. Depends on: T10. Vector store: ChromaDB per spec §21 (plan D2), not Qdrant.
+- **T11 LangChain documents, embeddings and versioned vector indexes** (asked 2026-11-29) — user: "Implement LangChain Document creation and OpenAI embedding generation. Use original text for text-only chunks and search-optimized representations for multimodal chunks. Always preserve references to original chunks. Implement Qdrant indexing, stable identifiers, metadata filters, index isolation, index versioning, and index lifecycle management. Ensure reprocessing a knowledge base with a new configuration does not overwrite indexes required by previous experiments.". Size: ?. Phase: size. Scratchpad: `docs/superpowers/scratchpads/t11-langchain-documents-embeddings-and-versioned-vector-indexes.md`. Ticket: `docs/tickets/T11-embeddings-versioned-chroma-indexes.md`. Depends on: T10. Vector store: ChromaDB per spec §21 (plan D2), not Qdrant.
 
 ## Ready for review
 
