@@ -456,3 +456,55 @@ class Chunk(Base):
     status: Mapped[str] = mapped_column(String)
     skip_reason: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class SearchRepresentationRow(Base):
+    """The searchable text of one chunk and, for a model call, everything that produced it."""
+
+    __tablename__ = "search_representations"
+    __table_args__ = (
+        CheckConstraint(
+            "representation_type IN ('original_text', 'ai_search_text')",
+            name="representation_type",
+        ),
+        CheckConstraint("status IN ('completed', 'skipped', 'failed')", name="status"),
+        CheckConstraint(
+            "skip_reason IS NULL OR skip_reason IN "
+            "('text_only', 'empty', 'diagnostic_raw_text', 'diagnostic_no_text')",
+            name="skip_reason",
+        ),
+        Index("ix_search_representations_run_id_status", "run_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    chunk_id: Mapped[str] = mapped_column(
+        ForeignKey("chunks.id", ondelete="CASCADE"), unique=True
+    )
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE")
+    )
+    representation_type: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    skip_reason: Mapped[str | None] = mapped_column(String)
+    search_text: Mapped[str | None] = mapped_column(String)
+    formula_transcriptions: Mapped[list] = mapped_column(JSON)
+    warnings: Mapped[list] = mapped_column(JSON)
+    model: Mapped[str | None] = mapped_column(String)
+    provider_model: Mapped[str | None] = mapped_column(String)
+    prompt_version_id: Mapped[str | None] = mapped_column(String)
+    prompt_hash: Mapped[str | None] = mapped_column(String)
+    schema_version: Mapped[int]
+    ai_input: Mapped[dict | None] = mapped_column(JSON)
+    ai_output: Mapped[dict | None] = mapped_column(JSON)
+    usage: Mapped[dict | None] = mapped_column(JSON)
+    duration_ms: Mapped[int | None]
+    cost: Mapped[float | None]
+    currency: Mapped[str | None] = mapped_column(String)
+    cache_key: Mapped[str] = mapped_column(String, index=True)
+    cache_hit: Mapped[bool] = mapped_column(Boolean, server_default="0")
+    cache_source_id: Mapped[str | None] = mapped_column(String)  # no FK: see design 4
+    attempt: Mapped[int]
+    error: Mapped[dict | None] = mapped_column(JSON)
+    vector_id: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)

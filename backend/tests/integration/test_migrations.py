@@ -198,14 +198,14 @@ def test_config_triggers_exist_after_upgrade(alembic, tmp_path):
         assert _CONFIG_TRIGGERS <= {r[0] for r in conn.execute(_TRIGGER_SQL)}
 
 
-def test_triggers_survive_a_later_batch_alter(tmp_path):
+def test_triggers_survive_a_later_batch_alter(tmp_path, migration_head):
     """A later batch_alter_table of another table keeps both triggers (settled call 8)."""
     backend = Path(__file__).resolve().parents[2]
     scripts = tmp_path / "migrations"
     shutil.copytree(backend / "migrations", scripts)
     (scripts / "versions" / "9999_batch_alter.py").write_text(
         'revision = "9999_batch_alter"\n'
-        'down_revision = "0007_chunks"\n'
+        f'down_revision = "{migration_head}"\n'
         "branch_labels = None\n"
         "depends_on = None\n"
         "import sqlalchemy as sa\n"
