@@ -94,7 +94,7 @@ export function ChunkPreview({ input, ready }: { input: LaunchInput | null; read
   });
   const first = query.data?.pages[0];
   const unit = first?.distribution.unit ?? "characters";
-  const dropped = first?.visual_elements.dropped ?? 0;
+  const dropped = first?.dropped ?? 0;
   const error = query.error;
 
   let body;

@@ -41,7 +41,7 @@ docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker
 - Clean-code showcase (binding): no method sprawl (a helper used once stays inline); no duplication (grep `def ` before writing a helper and reuse it); no patching (fix root causes, no try/except band-aids, flags, sleeps or special cases to make something pass); delete what is unused.
 - CPU-heavy work (partitioning) runs in the Celery worker, never on the API event loop. Handle sync/async boundaries explicitly (`asyncio.to_thread` for blocking calls).
 - SQLite writes open with `BEGIN IMMEDIATE`; no DB transaction is held across a model or network call. No lists in Chroma metadata.
-- The `pdf` dependency group (unstructured, hi_res models) is container-only: only the worker image installs it. Host commands need the default groups only.
+- The `pdf` dependency group (the `unstructured[pdf,docx]` extras, unstructured-inference, hi_res models) is container-only: only the worker image installs it. Base `unstructured` and `langchain-text-splitters` are main dependencies (chunk preview parity, `docs/decisions.md`). Host commands need the default groups only.
 - Secrets stay server-side, are never logged, and are excluded from configuration snapshots.
 - Verify every library API against the pinned version before use. Do not invent APIs.
 

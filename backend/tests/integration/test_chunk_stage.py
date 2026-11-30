@@ -193,14 +193,15 @@ def test_rows_read_back_equal_the_drafts(env, monkeypatch):
         )
 
 
-def test_an_empty_element_is_stored_skipped_and_counted(env):
-    """AC7: the canned crop-less image becomes a skipped chunk with reason empty, counted in the stage result."""
+def test_an_assetless_image_is_stored_skipped_and_counted_as_visual(env):
+    """AC7: the canned crop-less image becomes a skipped no_asset chunk, counted as a visual in the stage result."""
     run_id = run_chunk(env)
     skipped = [c for c in rows(run_id) if c.status == "skipped"]
-    assert [c.skip_reason for c in skipped] == ["empty"]
+    assert [c.skip_reason for c in skipped] == ["no_asset"]
     assert (skipped[0].modalities, skipped[0].summarization_required) == (None, None)
     counts = stage_counts(run_id)
-    assert counts["skipped"] == 1 and counts["empty_elements"] == 1
+    assert counts["skipped"] == 1 and counts["empty_elements"] == 0
+    assert counts["visual_elements"]["standalone"] >= 1
     assert {c.status for c in rows(run_id)} == {"chunked", "skipped"}
 
 

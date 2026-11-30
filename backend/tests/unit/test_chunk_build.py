@@ -109,6 +109,9 @@ def test_every_strategy_keeps_all_text_and_visual_assets(strategy, byte_encoding
         assert all(d.pages) and d.page_start == (d.pages[0] if d.pages else None)
     assert [d.ordinal for d in drafts] == list(range(len(drafts)))
     assert any(d.section_title == "Intro" for d in drafts)
+    first = {d.source_elements[0].element_id: d for d in drafts if d.source_elements}
+    assert first["e9"].section_path == first["e10"].section_path == ["Intro"]
+    assert first["e9"].section_title == "Intro"
     assert all(len(d.asset_refs) < 4 for d in drafts)
 
 
@@ -236,6 +239,26 @@ def test_coverage_reports_a_dropped_visual():
     cov = coverage(ELEMENTS, drafts)
     assert set(cov["dropped_ids"]) == {"e5", "a_fig2"}
     assert cov["visual_elements"]["dropped"] == 1
+
+
+def test_coverage_counts_a_dropped_text_element_that_visuals_miss():
+    """A dropped text element is in dropped_ids although no visual is dropped (the preview reports it)."""
+    drafts = [
+        d for d in build() if "e11" not in [r.element_id for r in d.source_elements]
+    ]
+    cov = coverage(ELEMENTS, drafts)
+    assert cov["dropped_ids"] == ["e11"] and cov["visual_elements"]["dropped"] == 0
+
+
+def test_image_without_asset_or_text_is_a_counted_skipped_visual():
+    """An image-flagged element with no asset and no text is a visual skipped as no_asset, never lost."""
+    els = [*ELEMENTS, el(12, "", "Image")]
+    drafts = build(els)
+    (d,) = [d for d in drafts if d.source_elements[0].element_id == "e12"]
+    assert (d.status, d.skip_reason) == ("skipped", "no_asset")
+    cov = coverage(els, drafts)
+    assert cov["dropped_ids"] == [] and cov["empty_elements"] == 1
+    assert cov["visual_elements"]["total"] == 4
 
 
 def test_chunk_ids_and_content_hash_are_deterministic():

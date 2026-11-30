@@ -261,11 +261,15 @@ _CAPTION = re.compile(r"(Figure|Fig\.|Table)\s*\d+")
 
 
 def _kind(e: dict) -> str:
-    """Role of an element: table, visual (image, or no text but assets), flow text, or empty."""
+    """Role of an element: table, visual (image-flagged, or no text but assets), flow text, or empty."""
     text = e["text"].strip()
     if e["modality"]["table"]:
         return "table"
     if e["asset_ids"] and (e["modality"]["image"] or not text):
+        return "visual"
+    if (
+        e["modality"]["image"] and not text
+    ):  # image-flagged without an asset: still visual (spec 3.2)
         return "visual"
     return "flow" if text else "empty"
 
@@ -392,10 +396,9 @@ def build_chunks(
             d.status, d.skip_reason = "skipped", "empty"
             chunks.append((order[eid], d))
     chunks.sort(key=lambda c: c[0])  # stable: ties keep creation order
-    for d in flow:
-        first = d.source_elements[0].element_id if d.source_elements else None
-        d.section_path = paths.get(first, [])
-        d.section_title = d.section_path[-1] if d.section_path else None
+    section = lambda d: (
+        paths[d.source_elements[0].element_id] if d.source_elements else []
+    )
     text_chunks = [d for d in flow if d.status == "ok"]
     chunk_of = {}
     for d in text_chunks:
@@ -407,9 +410,9 @@ def build_chunks(
         if kinds[eid] != "visual":
             continue
         target, method, anchor, reason = None, "standalone", [], "policy none"
-        if policy == "section_proximity":
+        if policy == "section_proximity" and e["asset_ids"]:
             cap = _nearest_caption(e, captions, order)
-            same = [d for d in text_chunks if d.section_path == paths[eid]]
+            same = [d for d in text_chunks if section(d) == paths[eid]]
             refs = [
                 (i, r.element_id)
                 for i, d in enumerate(same)
@@ -448,8 +451,8 @@ def build_chunks(
         if target is None:
             d = atomic(e)
             d.asset_refs, d.association = _assets(e, assets, "own"), [note]
-            d.section_path = paths[eid]
-            d.section_title = d.section_path[-1] if d.section_path else None
+            if not e["asset_ids"]:
+                d.status, d.skip_reason = "skipped", "no_asset"
             chunks.append((order[eid], d))
             continue
         target.source_elements.append(SourceRef(element_id=eid))
@@ -465,6 +468,8 @@ def build_chunks(
     chunks.sort(key=lambda c: c[0])
     drafts = [d for _, d in chunks]
     for i, d in enumerate(drafts):
+        d.section_path = section(d)
+        d.section_title = d.section_path[-1] if d.section_path else None
         d.ordinal, d.strategy, d.content_hash = i, chunking["strategy"], content_hash(d)
     return drafts
 
@@ -510,6 +515,17 @@ def load_enriched(run_id: str) -> tuple[list[Artifact], Artifact, list[dict]]:
         source,
         json.loads(safe_path(source.relative_path).read_bytes())["elements"],
     )
+
+
+def source_ref(source: Artifact) -> dict:
+    """The stage-result reference to the run's `elements_enriched` artifact."""
+    return {
+        "kind": source.kind,
+        "path": source.relative_path,
+        "sha256": source.sha256,
+        "bytes": source.bytes,
+        "artifact_id": source.id,
+    }
 
 
 def asset_map(artifacts: list[Artifact]) -> dict[str, dict]:
@@ -590,15 +606,7 @@ def chunk_stage(ctx: StageContext) -> StageResult:
             **{k: v for k, v in report.items() if k != "dropped_ids"},
             "association_methods": dict(Counter(notes)),
         },
-        artifact_refs=[
-            {
-                "kind": source.kind,
-                "path": source.relative_path,
-                "sha256": source.sha256,
-                "bytes": source.bytes,
-                "artifact_id": source.id,
-            }
-        ],
+        artifact_refs=[source_ref(source)],
     )
 
 
@@ -678,15 +686,7 @@ def classify_stage(ctx: StageContext) -> StageResult:
             "by_modality": dict(Counter(m for r in live for m in r[0])),
             "uncertain": sum(r[2]["uncertain"] for r in live),
         },
-        artifact_refs=[
-            {
-                "kind": source.kind,
-                "path": source.relative_path,
-                "sha256": source.sha256,
-                "bytes": source.bytes,
-                "artifact_id": source.id,
-            }
-        ],
+        artifact_refs=[source_ref(source)],
     )
 
 

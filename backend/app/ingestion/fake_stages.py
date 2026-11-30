@@ -2,6 +2,7 @@
 
 Behaviour is steered by `<storage_root>/test-stages/<stage>.json` so a worker in another
 process can be controlled: `transient_failures`, `fail`, `items` + `sleep_s`.
+While it sleeps, the stage leaves `<stage>.sleeping.<pid>`: a lock-free point where a test may freeze it.
 """
 
 import hashlib
@@ -31,6 +32,7 @@ def _fake_stage(name: str):
         start = (ctx.checkpoint or {}).get("done", 0)
         for i in range(start, control.get("items", 0)):
             ctx.check_cancelled()
+            (control_file.parent / f"{name}.sleeping.{os.getpid()}").touch()
             time.sleep(control.get("sleep_s", 0))
             ctx.save_checkpoint({"done": i + 1})
             ctx.emit(

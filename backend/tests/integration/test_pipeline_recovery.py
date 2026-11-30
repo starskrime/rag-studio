@@ -293,22 +293,18 @@ def test_worker_process_reads_the_snapshot_not_the_edited_prompt(
 
 
 def test_a_frozen_worker_that_wakes_after_a_takeover_changes_nothing(
-    env, start_worker, slow_embed, tmp_path
+    env, start_worker, slow_embed, storage_root, tmp_path
 ):
-    """SIGSTOP a real worker child mid-embed: the reconciler requeues, the other child finishes the run, and the woken child writes nothing."""
-    slow_embed(30, 0.2)
+    """SIGSTOP a real worker child asleep inside embed (no DB lock held): the reconciler requeues, the other child finishes the run, and the woken child writes nothing."""
+    slow_embed(3, 1.5)
     run_id = _launch(env)
     start_worker()
-    frozen = _wait(
-        lambda: next(
-            (
-                e.payload["pid"]
-                for e in _events(run_id)
-                if e.event_type == "chunk.progress"
-            ),
-            None,
-        ),
-        "the first embed progress",
+    marker_dir = storage_root / "test-stages"
+    frozen = int(
+        _wait(
+            lambda: next(marker_dir.glob("embed.sleeping.*"), None),
+            "an embed sleep marker",
+        ).suffix[1:]
     )
     os.kill(frozen, signal.SIGSTOP)
     _wait(lambda: reconcile()["requeued"], "the stale threshold")

@@ -35,10 +35,10 @@ export type RunStage = {
 export type RunEvent = { sequence: number; type: string; payload: Record<string, unknown>; created_at: string };
 export type StreamState = { last: number; progress: Record<string, number> };
 
-/** Sum of a numeric count across stages; "-" when no stage reported it (object-valued counts are not summable). */
-export function total(stages: RunStage[], key: string) {
-  const values = stages.map((row) => row.counts?.[key]).filter((value) => typeof value === "number");
-  return values.length ? values.reduce((sum, value) => sum + value, 0) : "-";
+/** One numeric count of one stage ("-" when that stage did not report it), so a key shared by two stages cannot mix. */
+export function stageCount(stages: RunStage[], stage: string, key: string) {
+  const value = stages.find((row) => row.stage === stage)?.counts?.[key];
+  return typeof value === "number" ? value : "-";
 }
 
 const TERMINAL: Status[] = ["completed", "failed", "cancelled"];

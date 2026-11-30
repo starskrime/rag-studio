@@ -82,7 +82,7 @@ def test_preview_count_equals_the_stage_count_and_writes_nothing(env, name):
     before = row_count()
     body = preview(env, chunking=VARIANTS[name].model_dump()).json()
     assert body["chunk_count"] == len(rows(run_id)) == stage_counts(run_id)["chunks"]
-    assert body["visual_elements"]["dropped"] == 0
+    assert body["dropped"] == body["visual_elements"]["dropped"] == 0
     assert body["effective_params"] == stage_counts(run_id)["effective_params"]
     assert row_count() == before
 

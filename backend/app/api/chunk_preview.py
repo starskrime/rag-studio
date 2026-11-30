@@ -71,6 +71,7 @@ class PreviewOut(BaseModel):
     distribution: dict
     modality_counts: dict
     visual_elements: dict
+    dropped: int
     chunks: list[ChunkOut]
     total: int
     limit: int
@@ -203,6 +204,7 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
         },
         modality_counts=dict(Counter(m for c in live for m in c.modalities)),
         visual_elements=report["visual_elements"],
+        dropped=len(report["dropped_ids"]),
         chunks=chunks[body.offset : body.offset + body.limit],
         total=len(chunks),
         limit=body.limit,

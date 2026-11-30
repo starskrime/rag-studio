@@ -1,6 +1,6 @@
 // Purpose: protects the live-run folding rules (replay safety, latest progress, attempt choice) without a browser.
 import { describe, expect, test } from "vitest";
-import { applyEvents, keyFor, latestPerStage, total, type RunEvent, type RunStage } from "@/lib/runs";
+import { applyEvents, keyFor, latestPerStage, stageCount, type RunEvent, type RunStage } from "@/lib/runs";
 
 const event = (sequence: number, type: string, payload: RunEvent["payload"] = {}): RunEvent => ({ sequence, type, payload, created_at: "" });
 const row = (stage: string, attempt: number): RunStage => ({ id: `${stage}-${attempt}`, stage, attempt, status: "completed", counts: null, artifact_refs: null, started_at: null, finished_at: null, duration_ms: null, error: null });
@@ -47,13 +47,20 @@ describe("keyFor", () => {
   });
 });
 
-describe("total", () => {
-  const withCounts = (counts: RunStage["counts"]) => ({ ...row("partition", 1), counts });
+describe("stageCount", () => {
+  const withCounts = (stage: string, counts: RunStage["counts"]) => ({ ...row(stage, 1), counts });
 
-  test("sums numeric counts across stages, skips object-valued ones and shows - when unreported", () => {
-    const rows = [withCounts({ elements: 3, by_category: { Title: 1 } }), withCounts({ elements: 4 }), row("chunk", 1)];
-    expect(total(rows, "elements")).toBe(7);
-    expect(total(rows, "by_category")).toBe("-");
-    expect(total(rows, "images")).toBe("-");
+  test("reads the key of the named stage only, so a key two stages report cannot mix", () => {
+    const rows = [withCounts("partition", { elements: 3, by_category: { Title: 1 } }), withCounts("chunk", { elements: 9, chunks: 4 })];
+    expect(stageCount(rows, "partition", "elements")).toBe(3);
+    expect(stageCount(rows, "chunk", "chunks")).toBe(4);
+  });
+
+  test("shows - for object-valued, missing or unreported counts", () => {
+    const rows = [withCounts("partition", { by_category: { Title: 1 } }), row("chunk", 1)];
+    expect(stageCount(rows, "partition", "by_category")).toBe("-");
+    expect(stageCount(rows, "partition", "images")).toBe("-");
+    expect(stageCount(rows, "chunk", "chunks")).toBe("-");
+    expect(stageCount(rows, "embed", "chunks")).toBe("-");
   });
 });

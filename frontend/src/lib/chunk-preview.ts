@@ -24,6 +24,8 @@ export type ChunkPreviewResult = {
   distribution: { unit: string; bins: { start: number; end: number; count: number }[] };
   modality_counts: Record<string, number>;
   visual_elements: { total: number; associated: number; standalone: number; dropped: number };
+  /** Element and asset ids of any kind that no chunk carries (the stage fails on any). */
+  dropped: number;
   chunks: ChunkRow[];
   total: number;
   limit: number;

@@ -14,15 +14,15 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
-import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, total, useRunStream, type Run, type RunStage } from "@/lib/runs";
+import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { ErrorLine, StageDetail, stageLabel } from "./stage-detail";
 
-// The mockup's four metric cards; each shows the summed real `counts` key, "-" when no stage reported it.
+// The mockup's four metric cards; each shows one real `counts` key of the stage that reports it, "-" when absent.
 const METRICS = [
-  ["Elements", "elements"],
-  ["Chunks", "chunks"],
-  ["Images", "images"],
-  ["Tables", "tables"],
+  ["Elements", "partition", "elements"],
+  ["Chunks", "chunk", "chunks"],
+  ["Images", "partition", "images"],
+  ["Tables", "partition", "tables"],
 ] as const;
 const POLL_MS = 2000;
 
@@ -109,8 +109,8 @@ export function RunView({ id }: { id: string }) {
       {retry.error && <ErrorState error={retry.error} onRetry={() => retry.mutate()} />}
       {current.error && !rows.some((row) => row.error) && <ErrorLine error={current.error} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {METRICS.map(([label, key]) => (
-          <MetricCard key={key} label={label} value={total(rows, key)} />
+        {METRICS.map(([label, stage, key]) => (
+          <MetricCard key={label} label={label} value={stageCount(rows, stage, key)} />
         ))}
       </div>
       <section aria-labelledby="timeline-heading" className="flex flex-col gap-2">
