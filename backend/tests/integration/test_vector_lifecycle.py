@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app import vector_store, worker
 from app.config import get_settings
 from app.db import session_scope
 from app.errors import ApiError
@@ -238,3 +239,33 @@ def test_cleanup_for_a_collection_that_no_longer_exists_is_done(env):
     drain_cleanup()
     with session_scope() as s:
         assert s.scalar(select(VectorCleanupTask.status)) == "done"
+
+
+def test_worker_ready_handler_runs_reconciliation(env):
+    """M1: the worker_ready handler deletes an orphan idx_ collection."""
+    orphan = f"idx_{uuid.uuid4()}"
+    chroma_client().create_collection(orphan)
+    worker._reconcile_collections()
+    assert orphan not in names()
+
+
+def test_purge_rechecks_status_inside_its_write(env, embedder, monkeypatch):
+    """I2: a variant that turns building after the first check is not marked purged; the purge answers 409."""
+    publish(env, monkeypatch, 0)
+    (a,) = variants()
+    real = chroma_client()
+
+    class RacingClient:
+        def delete_collection(self, name):
+            with session_scope(write=True) as s:
+                s.execute(
+                    update(IndexVariant)
+                    .where(IndexVariant.id == a.id)
+                    .values(status="building")
+                )
+            real.delete_collection(name)
+
+    monkeypatch.setattr(vector_store, "chroma_client", RacingClient)
+    with pytest.raises(ApiError) as exc:
+        purge_variant(a.id, True, a.collection_name)
+    assert exc.value.status_code == 409 and row(a.id).status == "building"

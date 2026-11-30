@@ -10,7 +10,6 @@ from langchain_core.embeddings import Embeddings
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from app.ai import embedding_model
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
@@ -38,23 +37,18 @@ def chroma_client() -> chromadb.ClientAPI:
         raise httpx.ConnectError(str(exc)) from exc
 
 
-def chroma_store(variant: IndexVariant, embedding: Embeddings | None = None) -> Chroma:
-    """The variant's collection (created on first use, cosine or as configured). Queries embed with the
-    variant's own model; the index stage passes StoredVectors so it never calls the provider."""
-    params = variant.embedding_params
+def chroma_store(variant: IndexVariant, embedding: Embeddings) -> Chroma:
+    """The variant's collection (created on first use, cosine or as configured). The index stage passes
+    StoredVectors so it never calls the provider."""
     return Chroma(
         client=chroma_client(),
         collection_name=variant.collection_name,
-        embedding_function=embedding
-        or embedding_model(
-            variant.embedding_model,
-            params["dimensions"],
-            batch_size=params["batch_size"],
-            timeout_s=params["timeout_s"],
-            max_retries=params["max_retries"],
-        ),
+        embedding_function=embedding,
         collection_configuration={
-            "hnsw": {"space": variant.distance_metric, **params["hnsw"]}
+            "hnsw": {
+                "space": variant.distance_metric,
+                **variant.embedding_params["hnsw"],
+            }
         },
     )
 
@@ -78,6 +72,15 @@ def variant_references(variant_id: str) -> dict:
         }
 
 
+def _require_purgeable(variant: IndexVariant) -> None:
+    if variant.status not in ("ready", "failed"):
+        raise ApiError(
+            "variant_not_purgeable",
+            f"A {variant.status} variant cannot be purged.",
+            409,
+        )
+
+
 def purge_variant(variant_id: str, ack: bool, name: str) -> None:
     """Drop the variant's collection, keep its rows and lineage. Deleting the collection first makes a crash
     before the SQLite write repairable by purging again."""
@@ -85,12 +88,7 @@ def purge_variant(variant_id: str, ack: bool, name: str) -> None:
         variant = s.get(IndexVariant, variant_id)
         if variant is None:
             raise ApiError("variant_not_found", "No such index variant.", 404)
-        if variant.status not in ("ready", "failed"):
-            raise ApiError(
-                "variant_not_purgeable",
-                f"A {variant.status} variant cannot be purged.",
-                409,
-            )
+        _require_purgeable(variant)
         if ack is not True:
             raise ApiError(
                 "acknowledgement_required", "Purging must be acknowledged.", 422
@@ -104,6 +102,8 @@ def purge_variant(variant_id: str, ack: bool, name: str) -> None:
         pass
 
     def mark(s: Session) -> None:
+        # The status may have changed since the first check (a retry revived the variant).
+        _require_purgeable(s.get(IndexVariant, variant_id))
         # Vectors stay for runs another live variant still uses (carry-forward shares them).
         mine = select(IndexVariantDocument.run_id).where(
             IndexVariantDocument.variant_id == variant_id

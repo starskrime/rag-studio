@@ -20,7 +20,7 @@ from app.models import (
     KbChatSelection,
     StageExecution,
 )
-from app.vector_store import chroma_client
+from app.vector_store import chroma_client, purge_variant
 from tests.integration import test_prepare_embed_stages as prepared
 from tests.integration.test_index_stages import FOUR, count, drop_collections, variants  # noqa: F401
 from tests.integration.test_prepare_embed_stages import (
@@ -276,3 +276,18 @@ def test_carry_forward_records_copy_time(env, embedder, monkeypatch):
     b = variants()[-1]
     print(f"carry-forward of 300 records plus 1 new: index stage {took[0]:.2f}s")
     assert count(b) == 301
+
+
+def test_purged_variant_is_not_revived_by_retry(env, embedder, monkeypatch):
+    """A purged variant stays purged when its run is retried: the index stage fails and no collection is re-created."""
+    run_id = fail_in_index(env, monkeypatch)
+    (before,) = variants()
+    purge_variant(before.id, True, before.collection_name)
+    pipeline.retry_run(run_id)
+    pipeline.run_pipeline_task(run_id)
+    (after,) = variants()
+    assert after.status == "purged"
+    assert "purged" in stage_of(run_id, "index").error["message"]
+    assert before.collection_name not in {
+        c.name for c in chroma_client().list_collections()
+    }

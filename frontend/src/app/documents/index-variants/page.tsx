@@ -137,7 +137,7 @@ function IndexVariants() {
                 <td className="px-3 py-2.5 text-fg-2">{v.embedding_dimensions}</td>
                 <td className="px-3 py-2.5 text-fg-2">{v.distance_metric}</td>
                 <td className="px-3 py-2.5 text-fg-2">{v.record_count}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap text-fg-2">{(v.usage?.tokens_estimated ?? 0).toLocaleString()} (estimated)</td>
+                <td className="px-3 py-2.5 whitespace-nowrap text-fg-2">{(v.usage?.tokens_estimated ?? 0).toLocaleString()} (estimated), {(v.usage?.reused_count ?? 0).toLocaleString()} reused</td>
                 <td className="px-3 py-2.5 whitespace-nowrap text-fg-2">{v.published_at ? <time dateTime={v.published_at}>{new Date(v.published_at).toLocaleString()}</time> : "–"}</td>
                 <td className="px-3 py-2.5">{v.is_chat_selected && <Badge>Chat</Badge>}</td>
               </tr>

@@ -7,7 +7,7 @@ import chromadb
 import httpx
 import pytest
 from chromadb.errors import NotFoundError
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import get_settings
 from app.db import session_scope
@@ -145,6 +145,26 @@ def test_validate_fails_on_dropped_record_and_foreign_kb(env, embedder, monkeypa
     assert tamper[0] in text and tamper[1] in text
     with session_scope() as s:
         assert s.get(KbChatSelection, "kb") is None
+
+
+def test_validate_fails_on_wrong_dimension_vector(env, embedder, monkeypatch):
+    """AC6: vectors whose dimension differs from the variant's (Chroma itself refuses to mix them) fail validate by name."""
+
+    def index_then_change_dimension(ctx):
+        result = index.index_stage(ctx)
+        with session_scope(write=True) as s:
+            s.execute(update(IndexVariant).values(embedding_dimensions=16))
+        return result
+
+    seed_run(
+        env,
+        chunks(),
+        monkeypatch,
+        stages={**FOUR, "index": index_then_change_dimension},
+    )
+    (variant,) = variants()
+    assert variant.status == "failed"
+    assert "wrong vector dimension" in " ".join(variant.validation_report["problems"])
 
 
 def test_building_variant_is_never_chat_eligible(env, embedder, monkeypatch):

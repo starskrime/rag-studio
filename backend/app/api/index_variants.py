@@ -37,6 +37,7 @@ class VariantItem(BaseModel):
 
 
 class VariantDetail(VariantItem):
+    knowledge_base_id: str
     collection_name: str
     source_manifest: list
     source_manifest_hash: str

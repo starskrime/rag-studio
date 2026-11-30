@@ -11,13 +11,14 @@ export type Variant = {
   embedding_dimensions: number;
   distance_metric: string;
   record_count: number;
-  usage: { tokens_estimated?: number } | null;
+  usage: { tokens_estimated?: number; reused_count?: number } | null;
   created_at: string;
   published_at: string | null;
   is_chat_selected: boolean;
 };
 export type VariantPage = { items: Variant[]; total: number; limit: number; offset: number };
 export type VariantDetail = Variant & {
+  knowledge_base_id: string;
   collection_name: string;
   source_manifest: { document_id: string; filename: string; checksum: string }[];
   validation_report: Record<string, unknown> | null;

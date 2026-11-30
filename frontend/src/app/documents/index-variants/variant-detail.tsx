@@ -41,6 +41,7 @@ export function VariantDetail({ kb, id, onClose, onAnnounce }: { kb: string; id:
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!v) return <Skeleton aria-busy="true" className="h-40" />;
+  if (v.knowledge_base_id !== kb) return <p role="alert" className="text-fg-2">This index version is not in this knowledge base.</p>;
 
   const purge = async () => {
     await purgeVariant(id, typedName);
@@ -54,7 +55,7 @@ export function VariantDetail({ kb, id, onClose, onAnnounce }: { kb: string; id:
     ["Chroma count", v.chroma_count ?? "unavailable"],
     ["Model", `${v.embedding_model}, ${v.embedding_dimensions} dimensions`],
     ["Metric", v.configuration?.space ? `${v.distance_metric} (Chroma space ${v.configuration.space})` : v.distance_metric],
-    ["Tokens", `${(v.usage?.tokens_estimated ?? 0).toLocaleString()} (estimated)`],
+    ["Tokens", `${(v.usage?.tokens_estimated ?? 0).toLocaleString()} (estimated), ${(v.usage?.reused_count ?? 0).toLocaleString()} reused`],
     ["Usage note", "Estimated with tiktoken, not provider usage"],
     ["Published", v.published_at ? new Date(v.published_at).toLocaleString() : "–"],
   ];

@@ -8,7 +8,7 @@ import numpy as np
 import tiktoken
 from langchain_core.documents import Document as LCDocument
 from langchain_core.embeddings import Embeddings
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.ai import FAKE_EMBEDDING_MODEL, embedding_model
@@ -455,6 +455,8 @@ def index_stage(ctx: StageContext) -> StageResult:
         if busy:
             return "", busy
         if variant:
+            if variant.status == "purged":
+                raise StageError("variant purged; reprocess the document")
             if variant.status == "failed":
                 variant.status = "building"
             return variant.id, None
@@ -625,16 +627,31 @@ def index_stage(ctx: StageContext) -> StageResult:
                 f"the variant needs {variant.embedding_dimensions}; purge it or reprocess."
             )
         size = min(client.get_max_batch_size(), 1000)
-        for offset in range(0, total, size):
+        last, done = (
+            ("", ""),
+            0,
+        )  # keyset paging: a concurrent delete cannot skip a page
+        while True:
             ctx.check_cancelled()
             with session_scope() as s:
-                rows = s.execute(
-                    select(IndexRecord.document_json, IndexRecord.vector)
-                    .where(*indexed)
+                keyed = s.execute(
+                    select(
+                        IndexRecord.run_id,
+                        IndexRecord.chunk_id,
+                        IndexRecord.document_json,
+                        IndexRecord.vector,
+                    )
+                    .where(
+                        *indexed,
+                        tuple_(IndexRecord.run_id, IndexRecord.chunk_id) > last,
+                    )
                     .order_by(IndexRecord.run_id, IndexRecord.chunk_id)
                     .limit(size)
-                    .offset(offset)
                 ).all()
+            if not keyed:
+                break
+            last, done = (keyed[-1].run_id, keyed[-1].chunk_id), done + len(keyed)
+            rows = [(r.document_json, r.vector) for r in keyed]
             docs = [
                 LCDocument(
                     page_content=d["page_content"],
@@ -657,7 +674,7 @@ def index_stage(ctx: StageContext) -> StageResult:
                 "chunk.progress",
                 {
                     "stage": "index",
-                    "done": min(offset + size, total),
+                    "done": done,
                     "total": total,
                 },
             )
@@ -692,12 +709,11 @@ def validate_stage(ctx: StageContext) -> StageResult:
             )
         }
     try:
-        store = chroma_store(variant, StoredVectors({}))
         collection = chroma_client().get_collection(variant.collection_name)
         count = collection.count()
         items = {}
         for offset in range(0, count, 1000):
-            page = store.get(
+            page = collection.get(
                 limit=1000, offset=offset, include=["embeddings", "metadatas"]
             )
             items.update(
@@ -718,6 +734,10 @@ def validate_stage(ctx: StageContext) -> StageResult:
     def publish(s) -> None:
         now = datetime.now(UTC)
         row = s.get(IndexVariant, variant.id)
+        if row.status != "building":
+            raise StageError(
+                f"variant is {row.status}, not building; nothing published"
+            )
         row.status, row.published_at, row.validation_report = "ready", now, report
         selection = s.get(KbChatSelection, row.knowledge_base_id)
         if row.diagnostic:
@@ -741,7 +761,7 @@ def validate_stage(ctx: StageContext) -> StageResult:
         ctx.write(
             lambda s: s.execute(
                 update(IndexVariant)
-                .where(IndexVariant.id == variant.id)
+                .where(IndexVariant.id == variant.id, IndexVariant.status == "building")
                 .values(status="failed", validation_report=report)
             )
         )

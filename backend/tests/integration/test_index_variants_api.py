@@ -67,7 +67,9 @@ def test_detail_shape_and_live_chroma_count(api, env, embedder, monkeypatch):
     publish(env, monkeypatch, 1)
     a, b = variants()
     d = api.get(f"{URL}/index-variants/{b.id}").json()
-    assert d["chroma_count"] == d["record_count"] == 6
+    assert (
+        d["chroma_count"] == d["record_count"] == 6 and d["knowledge_base_id"] == "kb"
+    )
     assert d["configuration"]["hnsw"]["space"] == "cosine"
     assert d["references"] == {"chat_selection": True, "derived_variants": 0}
     assert [m["document_version_id"] for m in d["source_manifest"]] == ["v0", "v1"]
