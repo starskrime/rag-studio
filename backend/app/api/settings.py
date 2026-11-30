@@ -1,0 +1,51 @@
+import os
+import shutil
+from pathlib import Path
+
+from fastapi import APIRouter
+
+from app.config import get_settings
+from app.pipeline_config import load_catalog
+
+router = APIRouter(tags=["settings"])
+
+CAPABILITIES = (
+    "vision",
+    "structured_output",
+    "supports_temperature",
+    "supports_dimensions",
+)
+
+
+@router.get("/settings/status")
+def settings_status() -> dict:
+    """Deployment facts for the Settings screen; no provider call, no key characters, no paths."""
+    s = get_settings()
+    configured = bool(s.openai_api_key.get_secret_value())
+    return {
+        "credentials": {"openai_api_key": {"configured": configured}},
+        # Catalog membership is all we know; probing the provider needs a billable call.
+        "models": [
+            {
+                "id": m["id"],
+                "kind": m["kind"],
+                "available": True if configured else None,
+                "capabilities": [c for c in CAPABILITIES if m.get(c)],
+                "verified": m["verified"],
+            }
+            for m in load_catalog().values()
+        ],
+        "limits": {
+            "max_upload_mb": s.max_upload_mb,
+            "max_pdf_pages": s.max_pdf_pages,
+            "max_concurrency": s.max_concurrency,
+            "max_render_dpi": s.max_render_dpi,
+        },
+        "storage": {
+            "db_bytes": os.stat(s.sqlite_path).st_size,
+            "artifacts_bytes": sum(
+                f.stat().st_size for f in Path(s.storage_root).rglob("*") if f.is_file()
+            ),
+            "free_bytes": shutil.disk_usage(Path(s.sqlite_path).parent).free,
+        },
+    }

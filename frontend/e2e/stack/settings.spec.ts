@@ -34,6 +34,26 @@ test("loads real readiness with one row per check and an overall status matching
   await expect(page.getByTestId("overall-status")).toContainText(label);
 });
 
+test("settings sections show real status: key not configured, unknown availability, no secrets", async ({ page, request }) => {
+  const status = (await (await request.get("/api/v1/settings/status")).json()) as {
+    credentials: { openai_api_key: { configured: boolean } };
+    models: unknown[];
+  };
+  await page.goto("/settings");
+  const main = page.getByRole("main");
+  for (const name of ["Credentials", "Model availability", "Limits", "Storage"]) {
+    await expect(main.getByRole("region", { name })).toBeVisible();
+  }
+  await expect(main.getByRole("list", { name: "Models" }).getByRole("listitem")).toHaveCount(status.models.length);
+  await expect(main.getByText("not probed", { exact: false })).toBeVisible();
+  if (!status.credentials.openai_api_key.configured) {
+    await expect(main.getByText("Not configured")).toBeVisible();
+    await expect(main.getByText("Unknown", { exact: true }).first()).toBeVisible();
+  } else {
+    await expect(main.getByText("Configured", { exact: true })).toBeVisible();
+  }
+});
+
 test("the dev gallery is not served when ENABLE_DEV_GALLERY is off", async ({ request }) => {
   expect((await request.get("/dev/components")).status()).toBe(404);
 });

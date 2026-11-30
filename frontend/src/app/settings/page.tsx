@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { StatusSections } from "@/app/settings/status-sections";
 import { getReady, type ApiError, type Ready } from "@/lib/api";
 
 export default function SettingsPage() {
@@ -77,6 +78,7 @@ export default function SettingsPage() {
               </li>
             ))}
           </ul>
+          <StatusSections />
         </>
       )}
     </div>
