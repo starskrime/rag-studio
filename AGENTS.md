@@ -86,6 +86,8 @@ docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker
 - Frontend: Playwright specs in `frontend/e2e/` (from T02); Vitest only for non-trivial client logic.
 - Results of spikes and live runs come from actual runs. Without a key, the live part is reported Blocked, never simulated.
 
+- Worktree QA runs next to the owner's stack: `API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait` (and the same env for Playwright; the UI projects serve on :3100, so keep `WEB_PORT` off 3100 when running them).
+
 ## 7. Definition of done
 
 All acceptance criteria met without placeholders; relevant tests pass; ruff check and format pass; frontend lint and typecheck pass; errors and validation handled; data persisted; UI uses real backend data; no secrets committed; docs updated (section 9); existing behaviour still works; code reviewed; verification evidence recorded; remaining limitations written down.
@@ -98,7 +100,6 @@ All acceptance criteria met without placeholders; relevant tests pass; ruff chec
 - Promote spike code into `backend/app/`, or claim capabilities that are not implemented.
 - Put API keys in images, logs, responses or snapshots.
 - Pass `-p openrag` or set `COMPOSE_PROJECT_NAME=openrag` in a worktree: compose runs there are isolated by default (project name = directory), and that would hit the owner's volumes.
-- Worktree QA runs next to the owner's stack: `API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait` (and the same env for Playwright; the UI projects serve on :3100, so keep `WEB_PORT` off 3100 when running them).
 
 ## 9. Where things are recorded
 

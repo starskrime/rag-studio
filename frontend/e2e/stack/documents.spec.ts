@@ -1,4 +1,4 @@
-// Purpose: the Documents screen against the real compose stack on WEB_PORT (default 3000) (desktop and mobile); no mocks; fixtures are generated here; each test's KB is removed through the API.
+// Purpose: the Documents screen against the real compose stack on WEB_PORT (default 3000), desktop and mobile; no mocks; fixtures are generated here; each test's KB is removed through the API.
 import { writeFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
