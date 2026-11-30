@@ -192,7 +192,7 @@ function Documents() {
 
   const detail =
     kbId && docId ? (
-      <DocumentDetail kb={kbId} id={docId} onClose={() => openDoc(null)} onAnnounce={setAnnouncement} />
+      <DocumentDetail key={docId} kb={kbId} id={docId} onClose={() => openDoc(null)} onAnnounce={setAnnouncement} />
     ) : (
       <p className="text-fg-muted">Select a document to see its details.</p>
     );

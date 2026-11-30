@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { ApiError, apiFetch, toApiError, toQuery } from "@/lib/api";
+import { ApiError, apiFetch, parseJson, toApiError, toQuery } from "@/lib/api";
 
 export type DocStatus = "uploaded" | "processing" | "ready" | "failed";
 export type DocVersion = { id: string; version_number: number; status: DocStatus };
@@ -46,23 +46,14 @@ export const SAMPLE_PAPER = {
   source: "https://arxiv.org/abs/1706.03762v7",
 };
 
-// Mirrors the server defaults (MAX_UPLOAD_MB=50 and the validated formats); the server stays authoritative.
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const FORMATS: Record<string, { label: string; mime: string }> = {
-  ".pdf": { label: "PDF", mime: "application/pdf" },
-  ".docx": { label: "DOCX", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
-  ".html": { label: "HTML", mime: "text/html" },
-  ".htm": { label: "HTML", mime: "text/html" },
-  ".txt": { label: "TXT", mime: "text/plain" },
-};
-export const ACCEPT = [...Object.keys(FORMATS), ...new Set(Object.values(FORMATS).map((f) => f.mime))].join(",");
+// The supported formats; the server stays authoritative (type, content and size limit).
+const FORMATS: Record<string, string> = { ".pdf": "PDF", ".docx": "DOCX", ".html": "HTML", ".htm": "HTML", ".txt": "TXT" };
+export const ACCEPT = Object.keys(FORMATS).join(",");
 
 /** Cheap pre-flight for the picker: the detected format, or the message to show inline. */
 export function checkFile(file: File): { format: string } | { error: string } {
   const format = FORMATS[file.name.slice(file.name.lastIndexOf(".")).toLowerCase()];
-  if (!format) return { error: "Unsupported file type. Choose a PDF, DOCX, HTML or TXT file." };
-  if (file.size > MAX_UPLOAD_BYTES) return { error: `File is larger than ${formatBytes(MAX_UPLOAD_BYTES)}.` };
-  return { format: format.label };
+  return format ? { format } : { error: "Unsupported file type. Choose a PDF, DOCX, HTML or TXT file." };
 }
 
 export function formatBytes(bytes: number) {
@@ -92,12 +83,7 @@ export function uploadDocument(
     xhr.upload.onprogress = (event) => on.progress(event.loaded, event.total);
     xhr.upload.onload = on.sent;
     xhr.onload = () => {
-      let body: unknown;
-      try {
-        body = JSON.parse(xhr.responseText);
-      } catch {
-        body = undefined;
-      }
+      const body = parseJson(xhr.responseText);
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as DocCreated);
       else reject(toApiError(xhr.status, body, { get: (name) => xhr.getResponseHeader(name) }, clientId));
     };

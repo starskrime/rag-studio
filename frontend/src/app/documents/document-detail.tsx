@@ -95,7 +95,7 @@ export function DocumentDetail({
         </a>
       </Button>
 
-      <DocumentPreview doc={doc} />
+      <DocumentPreview key={doc.id} doc={doc} />
 
       <section aria-labelledby="versions-heading" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">

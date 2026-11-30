@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Compression buffers chunks; off so SSE (T07) reaches the browser incrementally.
   compress: false,
-  // Next buffers proxied request bodies and truncates them at 10MB, which hangs an upload; 64mb covers the 50 MB upload cap plus multipart overhead.
+  // Next buffers proxied request bodies and truncates them at 10MB, which hangs an upload; keep it above MAX_UPLOAD_MB plus multipart overhead (the API refuses larger bodies with a 413).
   experimental: { proxyClientMaxBodySize: "64mb" },
   // Evaluated at build time (docs/decisions.md, Containers): API_URL is a build arg.
   async rewrites() {

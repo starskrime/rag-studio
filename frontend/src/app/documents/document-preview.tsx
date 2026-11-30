@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ErrorState } from "@/components/error-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError, toApiError } from "@/lib/api";
+import { ApiError, parseJson, toApiError } from "@/lib/api";
 import { documentFileUrl, formatBytes, type Doc } from "@/lib/documents";
 import { previewSrcDoc, sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -19,13 +19,7 @@ async function fetchText(doc: Doc): Promise<string> {
   const response = await fetch(documentFileUrl(doc.id));
   const text = await response.text();
   if (response.ok) return text;
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    body = undefined;
-  }
-  throw toApiError(response.status, body, response.headers, crypto.randomUUID());
+  throw toApiError(response.status, parseJson(text), response.headers, crypto.randomUUID());
 }
 
 /** The original file shown by format: PDF canvas, sandboxed HTML, plain text, or a DOCX placeholder (T08 owns DOCX text). */

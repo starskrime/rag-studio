@@ -18,6 +18,15 @@ function isEnvelope(body: unknown): body is Envelope {
   return typeof error?.code === "string" && typeof error.message === "string";
 }
 
+/** JSON from a response body, or undefined when it is not JSON. */
+export function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The one place an HTTP failure becomes an ApiError; `body` is undefined when the response was not JSON. */
 export function toApiError(
   status: number,
@@ -53,12 +62,8 @@ export async function apiFetch<T>(
 
   if (response.status === 204) return undefined as T;
 
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    throw toApiError(response.status, undefined, response.headers, clientId);
-  }
+  const body = parseJson(await response.text());
+  if (body === undefined) throw toApiError(response.status, undefined, response.headers, clientId);
 
   if (response.ok || opts?.acceptStatus?.includes(response.status)) return body as T;
   throw toApiError(response.status, body, response.headers, clientId);

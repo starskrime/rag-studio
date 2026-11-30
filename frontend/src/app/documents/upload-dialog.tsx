@@ -18,7 +18,6 @@ import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   ACCEPT,
-  MAX_UPLOAD_BYTES,
   checkFile,
   createVersion,
   formatBytes, invalidateDocuments, uploadDocument, type DocCreated, type DocVersion } from "@/lib/documents";
@@ -148,7 +147,7 @@ export function UploadDialog({
               <FileUp aria-hidden="true" className="size-6 text-fg-muted" />
               <span>Drag a file here, or</span>
               <span className={cn(buttonVariants({ variant: "outline" }), "max-md:h-10")}>Choose file</span>
-              <span className="text-meta text-fg-muted">PDF, DOCX, HTML or TXT, up to {formatBytes(MAX_UPLOAD_BYTES)}</span>
+              <span className="text-meta text-fg-muted">PDF, DOCX, HTML or TXT</span>
             </label>
           ) : (
             <div className="flex flex-col gap-2">

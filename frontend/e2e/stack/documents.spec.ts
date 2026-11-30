@@ -1,4 +1,5 @@
 // Purpose: the Documents screen against the real compose stack on :3000 (desktop and mobile); no mocks; fixtures are generated here; each test's KB is removed through the API.
+import { writeFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
@@ -106,6 +107,18 @@ test("uploads a file larger than the proxy default", async ({ page }) => {
   await dialog.getByLabel("Choose file").setInputFiles({ name: "big.pdf", mimeType: pdfType, buffer: Buffer.concat([pdf(1), Buffer.alloc(12 * 1024 * 1024)]) });
   await dialog.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(page.getByRole("heading", { name: "big.pdf" })).toBeVisible();
+});
+
+// Purpose: a 70 MB upload (past both the API cap and the proxy's 64 MB buffer) ends in the server's own 413 message, not a hang.
+test("an oversize upload shows the server's size limit", async ({ page }, testInfo) => {
+  const huge = testInfo.outputPath("huge.pdf"); // Playwright refuses in-memory buffers over 50 MB
+  writeFileSync(huge, Buffer.concat([pdf(1), Buffer.alloc(70 * 1024 * 1024)]));
+  await page.goto(`/documents?kb=${kb.id}`);
+  await page.getByRole("button", { name: "Upload" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Choose file").setInputFiles(huge);
+  await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("exceeds the 50 MB limit");
 });
 
 // Purpose: uploading identical bytes offers "Create new version", which adds Version 2 to the same document.

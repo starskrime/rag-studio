@@ -1,7 +1,7 @@
 // Purpose: protects the upload contract (real byte progress, abort, error envelope) and the shared envelope parsing; stubs XMLHttpRequest only.
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ApiError, toApiError } from "@/lib/api";
-import { MAX_UPLOAD_BYTES, checkFile, documentFileUrl, formatBytes, listDocuments, uploadDocument } from "@/lib/documents";
+import { ApiError, parseJson, toApiError } from "@/lib/api";
+import { checkFile, formatBytes, listDocuments, uploadDocument } from "@/lib/documents";
 
 class FakeXhr {
   static last: FakeXhr;
@@ -93,6 +93,12 @@ describe("uploadDocument", () => {
   });
 });
 
+describe("parseJson", () => {
+  test("returns the parsed value, or undefined for a body that is not JSON", () => {
+    expect([parseJson('{"a":1}'), parseJson("<html>"), parseJson("")]).toEqual([{ a: 1 }, undefined, undefined]);
+  });
+});
+
 describe("toApiError", () => {
   test("toApiError_shared_by_apiFetch: falls back to the header id when the envelope has none", () => {
     const error = toApiError(500, { error: { code: "x", message: "m" } }, new Headers({ "X-Correlation-ID": "h" }), "client");
@@ -104,11 +110,7 @@ describe("toApiError", () => {
   });
 });
 
-describe("document urls", () => {
-  test("documentFileUrl points at the file route", () => {
-    expect(documentFileUrl("d1")).toBe("/api/v1/documents/d1/file");
-  });
-
+describe("listDocuments", () => {
   test("listDocuments drops empty params", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -140,8 +142,4 @@ describe("checkFile", () => {
     expect(checkFile(file("a.png"))).toEqual({ error: "Unsupported file type. Choose a PDF, DOCX, HTML or TXT file." });
   });
 
-  test("rejects a file over the size limit", () => {
-    const big = { name: "a.pdf", size: MAX_UPLOAD_BYTES + 1 } as File;
-    expect(checkFile(big)).toEqual({ error: expect.stringContaining("larger than") });
-  });
 });

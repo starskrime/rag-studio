@@ -16,7 +16,7 @@ export default function PdfViewer({ url }: { url: string }) {
   const [pages, setPages] = useState(0);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(2);
-  const go = (to: number) => setPage(Math.min(Math.max(1, to), pages));
+  const go = (to: number) => setPage(Math.max(1, Math.min(to, pages)));
   const zoomBy = (step: number) => setZoom((z) => Math.min(Math.max(0, z + step), ZOOMS.length - 1));
 
   return (
