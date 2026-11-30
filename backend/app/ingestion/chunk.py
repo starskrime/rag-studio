@@ -5,6 +5,9 @@ element ids, pages and boxes; split parts record the slice of the element text t
 `element_text[char_start:char_end]` equals the chunk text, or `offsets_verified` is false.
 """
 
+import hashlib
+import re
+import uuid
 from collections import Counter
 
 import tiktoken
@@ -41,6 +44,7 @@ class ChunkDraft(BaseModel):
     association: list[dict] = []
     status: str = "ok"
     skip_reason: str | None = None
+    content_hash: str = ""
 
 
 def section_paths(elements: list[dict]) -> dict[str, list[str]]:
@@ -241,3 +245,244 @@ STRATEGIES = {
     "count": by_count,
     "recursive": by_recursive,
 }
+
+
+_CAPTION = re.compile(r"(Figure|Fig\.|Table)\s*\d+")
+
+
+def _kind(e: dict) -> str:
+    """Role of an element: table, visual (image, or no text but assets), flow text, or empty."""
+    text = e["text"].strip()
+    if e["modality"]["table"]:
+        return "table"
+    if e["asset_ids"] and (e["modality"]["image"] or not text):
+        return "visual"
+    return "flow" if text else "empty"
+
+
+def _assets(e: dict, assets: dict, role: str) -> list[dict]:
+    return [
+        {
+            "artifact_id": i,
+            "kind": assets[i]["kind"],
+            "sha256": assets[i]["sha256"],
+            "element_id": e["element_id"],
+            "role": role,
+        }
+        for i in e["asset_ids"]
+    ]
+
+
+def _note(element_id: str, method: str, policy: str, anchors: list[str], reason: str):
+    return {
+        "element_id": element_id,
+        "method": method,
+        "policy": policy,
+        "anchor_element_ids": anchors,
+        "reason": reason,
+    }
+
+
+def _gap(a: dict, b: dict) -> float | None:
+    """Vertical distance in points between two boxes on one page (0 when they overlap)."""
+    if a["page_number"] != b["page_number"] or not a["bbox_pts"] or not b["bbox_pts"]:
+        return None
+    return max(
+        0, a["bbox_pts"][1] - b["bbox_pts"][3], b["bbox_pts"][1] - a["bbox_pts"][3]
+    )
+
+
+def _nearest_caption(
+    e: dict, captions: list[dict], order: dict[str, int]
+) -> dict | None:
+    same_page = [c for c in captions if c["page_number"] == e["page_number"]]
+    return min(
+        same_page,
+        key=lambda c: abs(order[c["element_id"]] - order[e["element_id"]]),
+        default=None,
+    )
+
+
+def content_hash(d: ChunkDraft) -> str:
+    shas = ",".join(sorted(a["sha256"] for a in d.asset_refs))
+    text = f"{d.original_text}\x1f{d.table_html or ''}\x1f{shas}"
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def chunk_id(run_id: str, params_hash: str, ordinal: int, content_hash: str) -> str:
+    """Run-scoped and deterministic, like storage.artifact_id."""
+    key = f"{run_id}|{params_hash}|{ordinal}|{content_hash}"
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
+
+
+def build_chunks(
+    elements: list[dict], assets: dict[str, dict], chunking: dict, visual: dict
+) -> list[ChunkDraft]:
+    """Chunks for one document version. `assets` maps artifact id to {kind, sha256}.
+
+    Tables end a text segment and are chunks of their own; visuals are attached to a text chunk
+    or stand alone; empty elements become skipped chunks. Every element lands in some chunk.
+    """
+    order = {e["element_id"]: i for i, e in enumerate(elements)}
+    by_id = {e["element_id"]: e for e in elements}
+    kinds = {i: _kind(e) for i, e in by_id.items()}
+    paths = section_paths(elements)
+    policy = visual["policy"]
+    atomic = lambda e: _draft(e["text"], [SourceRef(element_id=e["element_id"])], by_id)
+    captions = [
+        e
+        for e in elements
+        if kinds[e["element_id"]] == "flow"
+        and (
+            e["category"] in {"Caption", "FigureCaption"}
+            or _CAPTION.match(e["text"].strip())
+        )
+    ]
+
+    segments = [[]]
+    for e in elements:
+        if kinds[e["element_id"]] == "flow":
+            segments[-1].append(e)
+        elif kinds[e["element_id"]] == "table":
+            segments.append([])
+    flow, chunks = [], []  # chunks: (element order, draft)
+    for seg in segments:
+        key = 0
+        for d in STRATEGIES[chunking["strategy"]](seg, chunking) if seg else []:
+            if d.source_elements:  # a token window inside a blank-line gap has none
+                key = order[d.source_elements[0].element_id]
+            flow.append(d)
+            chunks.append((key, d))
+    placed = set()
+    for d in flow:
+        for r in d.source_elements:
+            if r.element_id not in placed:
+                placed.add(r.element_id)
+                d.asset_refs += _assets(by_id[r.element_id], assets, "own")
+        if not d.original_text.strip() and not d.asset_refs:
+            d.status, d.skip_reason = "skipped", "empty"
+    for e in elements:
+        eid = e["element_id"]
+        if kinds[eid] == "table":
+            d = atomic(e)
+            d.table_html, d.asset_refs = e["text_as_html"], _assets(e, assets, "own")
+            cap = _nearest_caption(e, captions, order) if policy != "none" else None
+            d.association = [
+                _note(
+                    eid,
+                    "table_standalone",
+                    policy,
+                    [cap["element_id"]] if cap else [],
+                    "table kept whole",
+                )
+            ]
+            chunks.append((order[eid], d))
+        elif kinds[eid] == "empty":
+            d = atomic(e)
+            d.status, d.skip_reason = "skipped", "empty"
+            chunks.append((order[eid], d))
+    chunks.sort(key=lambda c: c[0])  # stable: ties keep creation order
+    for d in flow:
+        first = d.source_elements[0].element_id if d.source_elements else None
+        d.section_path = paths.get(first, [])
+        d.section_title = d.section_path[-1] if d.section_path else None
+    text_chunks = [d for d in flow if d.status == "ok"]
+    chunk_of = {}
+    for d in text_chunks:
+        for r in d.source_elements:
+            chunk_of.setdefault(r.element_id, d)
+
+    for e in elements:
+        eid = e["element_id"]
+        if kinds[eid] != "visual":
+            continue
+        target, method, anchor, reason = None, "standalone", [], "policy none"
+        if policy == "section_proximity":
+            cap = _nearest_caption(e, captions, order)
+            same = [d for d in text_chunks if d.section_path == paths[eid]]
+            refs = [
+                (i, r.element_id)
+                for i, d in enumerate(same)
+                for r in d.source_elements
+                if kinds[r.element_id] == "flow"
+            ]
+            on_page = [
+                (g, i, o) for i, o in refs if (g := _gap(e, by_id[o])) is not None
+            ]
+            by_distance = [(abs(order[o] - order[eid]), i, o) for i, o in refs]
+            reason = "no text chunk in the section"
+            if cap:
+                target, method, anchor, reason = (
+                    chunk_of[cap["element_id"]],
+                    "caption",
+                    [cap["element_id"]],
+                    "nearest caption",
+                )
+            elif on_page:
+                _, i, o = min(on_page)
+                target, method, anchor, reason = (
+                    same[i],
+                    "nearest_same_page",
+                    [o],
+                    "smallest gap on the page",
+                )
+            elif by_distance:
+                _, i, o = min(by_distance)
+                target, method, anchor, reason = (
+                    same[i],
+                    "nearest_in_section",
+                    [o],
+                    "nearest in the section",
+                )
+        note = _note(eid, method, policy, anchor, reason)
+        if target is None:
+            d = atomic(e)
+            d.asset_refs, d.association = _assets(e, assets, "own"), [note]
+            d.section_path = paths[eid]
+            d.section_title = d.section_path[-1] if d.section_path else None
+            chunks.append((order[eid], d))
+            continue
+        target.source_elements.append(SourceRef(element_id=eid))
+        target.asset_refs += _assets(e, assets, "attached")
+        target.association.append(note)
+        fresh = _draft(target.original_text, target.source_elements, by_id)
+        target.pages, target.page_start, target.page_end, target.bboxes = (
+            fresh.pages,
+            fresh.page_start,
+            fresh.page_end,
+            fresh.bboxes,
+        )
+    chunks.sort(key=lambda c: c[0])
+    drafts = [d for _, d in chunks]
+    for i, d in enumerate(drafts):
+        d.ordinal, d.strategy, d.content_hash = i, chunking["strategy"], content_hash(d)
+    return drafts
+
+
+def coverage(elements: list[dict], drafts: list[ChunkDraft]) -> dict:
+    """Input versus output: ids of elements and assets that no chunk carries (must be empty)."""
+    in_chunks = {r.element_id for d in drafts for r in d.source_elements}
+    assets_in = {a["artifact_id"] for d in drafts for a in d.asset_refs}
+    kinds = {e["element_id"]: _kind(e) for e in elements}
+    dropped, visual_dropped = [], 0
+    for e in elements:
+        missing = [e["element_id"]] * (
+            kinds[e["element_id"]] != "empty" and e["element_id"] not in in_chunks
+        ) + [a for a in e["asset_ids"] if a not in assets_in]
+        dropped += missing
+        visual_dropped += bool(missing) and kinds[e["element_id"]] == "visual"
+    notes = [
+        n for d in drafts for n in d.association if n["method"] != "table_standalone"
+    ]
+    standalone = sum(n["method"] == "standalone" for n in notes)
+    return {
+        "visual_elements": {
+            "total": sum(k == "visual" for k in kinds.values()),
+            "associated": len(notes) - standalone,
+            "standalone": standalone,
+            "dropped": visual_dropped,
+        },
+        "tables": sum(k == "table" for k in kinds.values()),
+        "empty_elements": sum(k == "empty" for k in kinds.values()),
+        "dropped_ids": dropped,
+    }
