@@ -4,7 +4,8 @@ Board: running
 
 ## Doing
 
-- **T07 Async pipeline execution and observability** (asked 2026-11-29) — user: "Implement background pipeline execution using the selected architecture. Support stage orchestration, progress reporting, SSE updates, execution history, timestamps, cancellation, bounded retries, checkpointing, failure recovery, and artifact persistence. Implement idempotent execution and stable execution identifiers. Every pipeline run must reference its immutable configuration snapshot.". Size: ?. Phase: intake. Ticket: `docs/tickets/T07-async-pipeline-observability.md`. Depends on: T04, T06.
+- **T07 Async pipeline execution and observability** (asked 2026-11-29) — user: "Implement background pipeline execution using the selected architecture. Support stage orchestration, progress reporting, SSE updates, execution history, timestamps, cancellation, bounded retries, checkpointing, failure recovery, and artifact persistence. Implement idempotent execution and stable execution identifiers. Every pipeline run must reference its immutable configuration snapshot.". Size: project. Phase: spec. Scratchpad: `docs/superpowers/scratchpads/t07-async-pipeline-execution-and-observability.md`. Ticket: `docs/tickets/T07-async-pipeline-observability.md`. Depends on: T04, T06.
+  Accept: an ingest request (idempotent by key) creates one run that references its immutable snapshot, runs in the Celery worker through a common stage runner with persisted stage rows, gap-free events, bounded retries, checkpoints, cancel and reconciler recovery (ticket AC1-AC10, AC14); the SSE stream replays from Last-Event-ID with no gaps or duplicates; the wizard and live run view show real stage progress with retry and cancel, and upload auto-starts a run (202 with run_id)
 
 ## Ready for review
 
