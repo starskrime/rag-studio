@@ -1,27 +1,23 @@
 # Scratchpad: T08 High-resolution TXT, DOCX, HTML, PDF partitioning and visual extraction
 
+## Card line
+
+- ~~**T08 High-resolution TXT, DOCX, HTML, PDF  partitioning and visual extraction**~~ (asked 2026-11-29) — user: "Implement Unstructured-based PDF partitioning. Preserve element categories, original text, titles, page numbers, coordinates, hierarchy, images, table HTML, captions, and original metadata. Implement mathematical equation detection and PDF region rendering where native extraction is insufficient. Expose actual partitioning outputs and artifacts for inspection. Validate the implementation against the Transformer paper.". Size: project. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction.md`. Spec: `docs/superpowers/specs/2026-11-29-t08-partitioning-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t08-partitioning.md`. Branch: `feat/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction`. Ticket: `docs/tickets/T08-pdf-partitioning-visual-extraction.md`. Depends on: T07.
+  Accept: partition on the Transformer paper stores raw and enriched element JSON preserving ids, categories, text, pages, coordinates and hierarchy, with figure, table and formula artifacts (AC1-AC5); crops render the right region (rotation, CropBox), artifacts are served safely and cleaned up on delete, reruns create no duplicates, and failures name cause and fix (AC6, AC7, AC9, AC10, AC12); DOCX, HTML and TXT partition through the same stage, the elements API filters by modality, and the run view shows real element, image, table, formula and uncertain counts (AC8, AC11, AC13-AC15)
+
 ## Card
+
 user: "Implement Unstructured-based PDF partitioning. Preserve element categories, original text, titles, page numbers, coordinates, hierarchy, images, table HTML, captions, and original metadata. Implement mathematical equation detection and PDF region rendering where native extraction is insufficient. Expose actual partitioning outputs and artifacts for inspection. Validate the implementation against the Transformer paper."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T08-pdf-partitioning-visual-extraction.md (AC1..AC15). Depends on T07 (shipped v0.7.0).
 Spec: docs/superpowers/specs/2026-11-29-t08-partitioning-design.md
 Plan: docs/superpowers/plans/2026-11-29-t08-partitioning.md
 
-## Branch
-feat/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction
-
-## Worktree
-.claude/worktrees/t08-high-resolution-txt-docx-html-pdf-partitioning-and-visual-extraction
-
-## Head
-c22f1d048f13cda7769350918b9f1dc9db284e39
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size: project
 - [x] Spec + plan — 79bb4b4; lead drift check added caption/title checks to Task 9
 - [x] Isolate worktree
@@ -39,35 +35,28 @@ none
 - [ ] QA tests on rebased tip (stack: worker integration, slow hi_res on the paper, run e2e)
 - [ ] Ship
 
-## Plan
-- Spec+plan: 1 research agent (sonnet): 116-line ticket, unstructured/pymupdf APIs to verify inside the worker image (pdf group is container-only), 15 ACs.
-- Build: subagent-driven, 1 implement agent (sonnet) per plan task, no per-task review.
-- Review: 1 final_review agent (opus), whole branch: risk triggers = file serving (path traversal, nosniff, 410), user file deletion (AC12), migration, change well over 300 lines.
-- Lead: drift check, diff checks, QA on the worktree stack, ship (release finished by hand: tag).
-
-## In flight
-none
-
-## Next action
-board.py ship, finish release by hand (tag), push, cleanup, then pause (board pausing after T08).
-
 ## Decisions
+
 - my call (drift check): captions and titles were only in the quote; added explicit caption/title assertions to plan Task 9 — why: user asked to preserve captions and titles.
 - my call: Size project — why: new stage, artifacts table + migration, file-serving API, coordinate math, four formats, UI counts.
 - my call: Accept line condensed from ticket AC1-AC15 (see card).
 
 ## Open findings
+
 none (I1, I2, M3, M4, b fixed in 4b2541d; lead checked partition.py diff)
 
 ## Tests
+
 QA on 15f45b9 (worktree stack): worker integration 293 passed, 1 failed (test_forged_relative_path: UPDATE now blocked by new artifacts trigger) -> test fixed c22f1d0 (delete+insert forge), file 8 passed; stack-runs 12, stack-runs-mobile 12; stack-partition 2, mobile 2 (test stages off); slow (paper + real PDFs) 4 passed.
 T9 on 6c4cb50: host unit 218, ruff clean; frontend lint/typecheck; worker -m integration 121 passed (T08, pipeline, documents, runs API); slow 4 passed (paper + real PDF); stack-partition projects pass. Stack on real paper: run view 246 elements, 7 images, 4 tables = stage counts at 1440/390; elements link total 246; ETag=sha256, nosniff, limit=500 422, unknown 404; delete -> artifacts 404, dir gone.
 T1 c75c6f2: host unit 175 passed; worker test_config 11 passed; ruff clean
 
 ## External state
+
 none
 
 ## Notes
+
 - T9 (6c4cb50): all 7 equations covered by 5 native Formula elements (Unstructured merges MultiHead+head_i and the two PE lines); heuristic adds 0, 0 false positives; constants unchanged (unevidenced on paper, limitations.md). Captions: Fig1, Table2, Table4 FigureCaption; Fig2, Table1, Table3 NarrativeText (text+page kept; limitations.md). Title + 7 sample headings are Title; category_depth absent. Paper (t08-paper.json): 246 elements, 7 images, 4 tables, 0 uncertain; 40,701 ms (earlier 30,705); child peak RSS 2,203 MB. Committed e2e covers TXT+HTML only (paper e2e was throwaway).
 - T8 (db748af): lib/runs.ts total() + counts type; stage-detail.tsx by_category rendered as text, Formulas/Uncertain cards, 'View elements (JSON)' link; Playwright stack-partition + stack-partition-mobile (TXT + HTML real upload, test stages off) 4/4. Real tiny.html run shown: 4 elements, 0 images, 1 table, 0 formulas, 0 uncertain. PDF/paper UI check left for Task 9.
 - T7 (7b25e07): child writes only exception class name to child.json; stored errors are fixed cause+fix texts (corrupt, encrypted, missing pdftoppm/tesseract -> rebuild worker, hub unreachable -> transient then retries_exhausted, SIGKILL -> memory hint, timeout -> PARTITION_TIMEOUT_S, other -> class name). Worker log traceback may still hold paths (limitations.md). Real SIGKILL child + retry test; post-partitioned failure retries without spawning child. Worker 24 passed, host 218.
@@ -105,12 +94,10 @@ none
 Lesson candidate: Immutability enforced by SQLite triggers must cover INSERT OR REPLACE, which deletes the old row without firing DELETE triggers.
 
 ## Release
+
 - PDF partitioning with Unstructured hi_res in the worker: raw and enriched element JSON keep element ids, categories, text, titles, captions, pages, coordinates, parent links and table HTML, and every figure, table and formula gets a crop artifact.
 - Equation detection: native Formula elements plus deterministic heuristics; validated on the Transformer paper (all 7 displayed equations covered, 246 elements, 7 images, 4 tables).
 - PyMuPDF region rendering with correct pixel-to-point conversion on rotated and CropBox pages.
 - DOCX, HTML and TXT go through the same partition stage.
 - Inspect real outputs: GET /artifacts/{id} (safe headers, checksum) and GET /pipeline-runs/{id}/elements with type, category and page filters; the live run view shows element, image, table, formula and uncertain counts.
 - Failures name the cause and the fix (corrupt or encrypted PDF, missing OCR tools, unreachable model hub, out of memory, timeout); reruns are idempotent and deleting a document removes its artifacts.
-
-## Ledger
-none
