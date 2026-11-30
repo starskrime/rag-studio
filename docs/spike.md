@@ -329,3 +329,9 @@ Total: 3033 input, 2191 output tokens, 0.0013988 USD at the hand-entered price. 
 - Command: `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker`, then `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec -T worker sh -c 'cd /repo/backend && python -m pytest -m "live and slow" tests/integration/test_summarize_live.py -q -s'`.
 - Output: `examples/data/spike-results/t10-live.json` (git-ignored): per chunk model, provider model, input, output and total tokens, duration, cost, status. The `gpt-6-luna` price (input 0.10, output 0.50 per 1M tokens) was entered by hand from docs/research/backend-libraries.md and is not verified against billing.
 - Verdict: confirmed. Strict `json_schema` structured output with an image block, `include_raw` usage and `max_completion_tokens` work together on `gpt-6-luna`.
+
+## T11 carry-forward copy time
+
+- Command: `docker compose exec -T worker uv run pytest tests/integration/test_index_carry_forward.py -k copy_time -m integration -q -s`
+- Result: index stage for 300 carried records plus 1 new, fake embedder, loopback Chroma: 0.48 s (printed by the test in the Task 4 run).
+- Verdict: confirmed (well below the `variant_busy` retry window). The OpenAI live cross-check of the token estimate (`test_embed_live.py`) has not been run yet.

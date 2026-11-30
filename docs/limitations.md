@@ -98,3 +98,15 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The fake model proves the stage, not the wire format.** It answers through a tool call; only the live test exercises strict `json_schema` with images.
 - **`duration_ms` is the last attempt's latency**, not the sum over retries.
 - **Live behaviour is unverified until the pending run is recorded** (`docs/spike.md`, "T10 live run"): three calls on one model, so no claim is made about other models or other documents.
+
+## T11: embeddings and index variants
+
+- **Token counts and cost are tiktoken estimates, not provider usage.** The embeddings API usage is not exposed through the LangChain call; `usage.estimated` is always true. The estimate's error is measured once by the opt-in live test, and a variant built entirely from reused vectors shows 0 tokens.
+- **A `ready` variant can be empty.** Deleting the last document of a variant leaves it `ready` with zero records.
+- **A `validate` failure needs reprocessing.** The variant stays failed; there is no re-validate action.
+- **`variant_busy` is bounded.** Two runs building the same index collide for about 6 s (stage retries); large knowledge bases may need a higher `PIPELINE_STAGE_MAX_ATTEMPTS`.
+- **Cleanup cadence.** Vector removal after a document delete retries every 15 s; during a long Chroma outage deleted documents' vectors remain searchable-by-id in older variants until it recovers.
+- **Configuration read-back is Chroma's shape** and may gain keys in other versions; validation compares only the keys it set.
+- **Vectors are stored twice.** Once in Chroma and once as float32 BLOBs in `index_records` (about 6 KB per 1536-dim chunk), which is what makes carry-forward and reuse free of API calls.
+- **A `building` variant cannot be purged.** Only `ready` and `failed` variants can; a stuck `building` one becomes `failed` through reconciliation first.
+- **Live behaviour is unverified until the pending run is recorded:** `backend/tests/integration/test_embed_live.py` has not been run against OpenAI; the 1536-dimension and batch-size claims rest on the model documentation.

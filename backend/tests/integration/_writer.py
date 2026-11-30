@@ -33,10 +33,12 @@ def main(mode: str, prefix: str = "w", count: int = 0) -> None:
             print("ready", flush=True)
             sys.stdin.readline()  # blocks until the test kills this process
         return
-    print("ready", flush=True)
-    sys.stdin.readline()
     importlib.import_module("app.worker")  # registers the worker_process_init handler
     worker_process_init.send(sender=None)
+    print(
+        "ready", flush=True
+    )  # imports are slow; only the writes belong to the timed window
+    sys.stdin.readline()
     start = time.time()
     for i in range(count):
         write_with_retry(lambda s, i=i: s.add(_kb(f"{prefix}-{i}")))

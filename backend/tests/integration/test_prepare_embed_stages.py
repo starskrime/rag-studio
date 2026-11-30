@@ -281,6 +281,7 @@ def test_embed_over_context_chunk_fails_without_truncation(env, embedder, monkey
 def test_embed_without_key_fails_openai_not_configured(env, monkeypatch):
     """AC15: no key and no fake mode fails with openai_not_configured before any call."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("RAG_FAKE_AI", "false")
     get_settings.cache_clear()
     stub = Counting()
     monkeypatch.setattr(index, "embedding_model", lambda *a, **k: stub)
