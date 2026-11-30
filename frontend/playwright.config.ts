@@ -156,5 +156,23 @@ export default defineConfig({
         baseURL: webUrl,
       },
     },
+    {
+      // Real summarize stage with the fake model (APP_ENV=test RAG_FAKE_AI=1, RAG_TEST_STAGES off).
+      name: "stack-summarize",
+      testMatch: /stack-summarize\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-summarize-mobile",
+      testMatch: /stack-summarize\/.*\.spec\.ts/,
+      dependencies: ["stack-summarize"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: webUrl,
+      },
+    },
   ],
 });

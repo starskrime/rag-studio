@@ -1,6 +1,7 @@
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import type { RunStage } from "@/lib/runs";
+import { SummarizePanel } from "./summarize-panel";
 
 const COUNT_LABELS: Record<string, string> = { formula_candidates: "Formulas", by_category: "By category" };
 const countLabel = (key: string) => COUNT_LABELS[key] ?? stageLabel(key);
@@ -52,11 +53,12 @@ export function StageDetail({
           {Object.entries(latest.counts).map(([key, value]) => (
             <div key={key} className="contents">
               <dt className="text-fg-muted">{countLabel(key)}</dt>
-              <dd>{typeof value === "number" ? value : Object.entries(value).map(([name, n]) => `${name} ${n}`).join(", ")}</dd>
+              <dd>{value === null ? "unavailable" : typeof value === "number" ? value : Object.entries(value).map(([name, n]) => `${name} ${n}`).join(", ")}</dd>
             </div>
           ))}
         </dl>
       )}
+      {latest.stage === "summarize" && ["running", "completed", "failed", "retrying"].includes(latest.status) && <SummarizePanel runId={runId} running={latest.status === "running"} />}
       {latest.stage === "partition" && latest.status === "completed" && (
         <a className="w-fit text-fg-2 underline" href={`/api/v1/pipeline-runs/${encodeURIComponent(runId)}/elements?limit=50`}>
           View elements (JSON)

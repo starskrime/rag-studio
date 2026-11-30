@@ -25,7 +25,7 @@ export type RunStage = {
   stage: string;
   attempt: number;
   status: Status;
-  counts: Record<string, number | Record<string, number>> | null;
+  counts: Record<string, number | null | Record<string, number>> | null;
   artifact_refs: { kind: string; path: string; sha256: string; bytes: number }[] | null;
   started_at: string | null;
   finished_at: string | null;
