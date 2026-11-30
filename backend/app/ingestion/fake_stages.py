@@ -70,6 +70,15 @@ def _fake_stage(name: str):
 
 
 FAKE_STAGES = {
-    name: _fake_stage(name) for name in ("partition", "chunk", "classify", "embed")
+    name: _fake_stage(name)
+    for name in (
+        "partition",
+        "chunk",
+        "classify",
+        "prepare_documents",
+        "embed",
+        "index",
+        "validate",
+    )
 }
 STAGES.update(FAKE_STAGES)

@@ -12,6 +12,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from app.config import get_settings
 
 FAKE_MODEL = "fake-chat"
+FAKE_EMBEDDING_MODEL = "fake-embedding"
 FAKE_USAGE = {"input_tokens": 11, "output_tokens": 7, "total_tokens": 18}
 FAIL_MARKER = "[fake-fail]"
 
@@ -68,7 +69,7 @@ def chat_model(model: str, **params) -> BaseChatModel:
 class FakeEmbeddings(DeterministicFakeEmbedding):
     """Hash-seeded vectors, stable across runs; `model` mirrors the fake- id convention."""
 
-    model: str = "fake-embedding"
+    model: str = FAKE_EMBEDDING_MODEL
 
 
 def embedding_model(

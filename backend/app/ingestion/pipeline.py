@@ -727,5 +727,7 @@ import app.ingestion.chunk  # registers itself into STAGES
 import app.ingestion.partition  # registers itself into STAGES
 import app.ingestion.summarize  # registers itself into STAGES
 
+import app.ingestion.index  # registers itself into STAGES  # isort: skip
+
 if get_settings().rag_test_stages:
     import app.ingestion.fake_stages  # noqa: F401  (registers itself into STAGES)
