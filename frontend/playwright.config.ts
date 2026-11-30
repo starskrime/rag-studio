@@ -136,5 +136,23 @@ export default defineConfig({
         baseURL: webUrl,
       },
     },
+    {
+      // Real partition stage: needs a stack with RAG_TEST_STAGES off, so it never shares a stack session with the projects above.
+      name: "stack-partition",
+      testMatch: /stack-partition\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-partition-mobile",
+      testMatch: /stack-partition\/.*\.spec\.ts/,
+      dependencies: ["stack-partition"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: webUrl,
+      },
+    },
   ],
 });

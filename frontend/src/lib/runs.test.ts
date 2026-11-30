@@ -1,6 +1,6 @@
 // Purpose: protects the live-run folding rules (replay safety, latest progress, attempt choice) without a browser.
 import { describe, expect, test } from "vitest";
-import { applyEvents, keyFor, latestPerStage, type RunEvent, type RunStage } from "@/lib/runs";
+import { applyEvents, keyFor, latestPerStage, total, type RunEvent, type RunStage } from "@/lib/runs";
 
 const event = (sequence: number, type: string, payload: RunEvent["payload"] = {}): RunEvent => ({ sequence, type, payload, created_at: "" });
 const row = (stage: string, attempt: number): RunStage => ({ id: `${stage}-${attempt}`, stage, attempt, status: "completed", counts: null, artifact_refs: null, started_at: null, finished_at: null, duration_ms: null, error: null });
@@ -44,5 +44,16 @@ describe("keyFor", () => {
     for (const changed of [{ ...input, documentVersionId: "v2" }, { ...input, configVersionId: "c2" }, { ...input, promptVersionIds: undefined }]) {
       expect(keyFor(first, changed).key).not.toBe(first.key);
     }
+  });
+});
+
+describe("total", () => {
+  const withCounts = (counts: RunStage["counts"]) => ({ ...row("partition", 1), counts });
+
+  test("sums numeric counts across stages, skips object-valued ones and shows - when unreported", () => {
+    const rows = [withCounts({ elements: 3, by_category: { Title: 1 } }), withCounts({ elements: 4 }), row("chunk", 1)];
+    expect(total(rows, "elements")).toBe(7);
+    expect(total(rows, "by_category")).toBe("-");
+    expect(total(rows, "images")).toBe("-");
   });
 });

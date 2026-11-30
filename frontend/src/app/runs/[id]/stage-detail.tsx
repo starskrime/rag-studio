@@ -2,6 +2,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import type { RunStage } from "@/lib/runs";
 
+const COUNT_LABELS: Record<string, string> = { formula_candidates: "Formulas", by_category: "By category" };
+const countLabel = (key: string) => COUNT_LABELS[key] ?? stageLabel(key);
+
 export const stageLabel = (stage: string) => (stage.charAt(0).toUpperCase() + stage.slice(1)).replaceAll("_", " ");
 const seconds = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);
 
@@ -18,11 +21,13 @@ export function ErrorLine({ error }: { error: NonNullable<RunStage["error"]> }) 
 
 /** The selected stage: attempts, real counts, duration, artifacts and error. Replaces the mockup's "Partition output" panel. */
 export function StageDetail({
+  runId,
   attempts,
   progress,
   onRetry,
   retrying,
 }: {
+  runId: string;
   attempts: RunStage[];
   progress?: number;
   onRetry: () => void;
@@ -46,11 +51,16 @@ export function StageDetail({
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-fg-2">
           {Object.entries(latest.counts).map(([key, value]) => (
             <div key={key} className="contents">
-              <dt className="text-fg-muted">{key}</dt>
-              <dd>{value}</dd>
+              <dt className="text-fg-muted">{countLabel(key)}</dt>
+              <dd>{typeof value === "number" ? value : Object.entries(value).map(([name, n]) => `${name} ${n}`).join(", ")}</dd>
             </div>
           ))}
         </dl>
+      )}
+      {latest.stage === "partition" && latest.status === "completed" && (
+        <a className="w-fit text-fg-2 underline" href={`/api/v1/pipeline-runs/${encodeURIComponent(runId)}/elements?limit=50`}>
+          View elements (JSON)
+        </a>
       )}
       {latest.artifact_refs?.map((ref) => (
         <p key={ref.sha256} className="text-meta break-all text-fg-2">

@@ -25,7 +25,7 @@ export type RunStage = {
   stage: string;
   attempt: number;
   status: Status;
-  counts: Record<string, number> | null;
+  counts: Record<string, number | Record<string, number>> | null;
   artifact_refs: { kind: string; path: string; sha256: string; bytes: number }[] | null;
   started_at: string | null;
   finished_at: string | null;
@@ -34,6 +34,12 @@ export type RunStage = {
 };
 export type RunEvent = { sequence: number; type: string; payload: Record<string, unknown>; created_at: string };
 export type StreamState = { last: number; progress: Record<string, number> };
+
+/** Sum of a numeric count across stages; "-" when no stage reported it (object-valued counts are not summable). */
+export function total(stages: RunStage[], key: string) {
+  const values = stages.map((row) => row.counts?.[key]).filter((value) => typeof value === "number");
+  return values.length ? values.reduce((sum, value) => sum + value, 0) : "-";
+}
 
 const TERMINAL: Status[] = ["completed", "failed", "cancelled"];
 export const isTerminal = (status: Status) => TERMINAL.includes(status);

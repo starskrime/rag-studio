@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
-import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, useRunStream, type Run, type RunStage } from "@/lib/runs";
+import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, total, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { ErrorLine, StageDetail, stageLabel } from "./stage-detail";
 
 // The mockup's four metric cards; each shows the summed real `counts` key, "-" when no stage reported it.
@@ -25,11 +25,6 @@ const METRICS = [
   ["Tables", "tables"],
 ] as const;
 const POLL_MS = 2000;
-
-const total = (stages: RunStage[], key: string) => {
-  const reported = stages.filter((row) => row.counts?.[key] !== undefined);
-  return reported.length ? reported.reduce((sum, row) => sum + (row.counts?.[key] ?? 0), 0) : "-";
-};
 
 /** The live run: header with status and actions, metrics, stage timeline and the selected stage's detail. */
 export function RunView({ id }: { id: string }) {
@@ -129,6 +124,7 @@ export function RunView({ id }: { id: string }) {
         />
       </section>
       <StageDetail
+        runId={id}
         attempts={stages.data.filter((row) => row.stage === selected.stage)}
         progress={progress[selected.stage]}
         onRetry={() => retry.mutate()}
