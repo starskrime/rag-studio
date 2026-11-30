@@ -27,7 +27,7 @@ none
 - [x] Task 6 history/diff/restore/default — 9a6a29e
 - [x] Task 7 stack specs + docs — 20c519c, 9bd776d
 - [x] Final whole-branch review + fix round — 7589bff..2402d06
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — cf27b8a
 - [ ] Ship
 
 ## In flight
@@ -43,7 +43,7 @@ Rebase, run targeted tests on the rebased tip, ship.
 - Skipped minors 2,3,4,6,8,9,10 (final-fix-report).
 
 ## Tests
-none
+Lead on cf27b8a (worktree stack, ports 8100/3200): unit 132, integration 128, vitest 48, build ok, playwright 111 passed/0 failed.
 
 ## External state
 origin/main = 6871e62. Board paused by the owner from the web board.
@@ -54,8 +54,26 @@ origin/main = 6871e62. Board paused by the owner from the web board.
 - Host shell under Rosetta: backend uv via `arch -arm64 ~/.local/bin/uv`; integration tests inside the compose worker.
 - Seed prompt text for search_text is verbatim in RAG_STUDIO_SPEC.md §3.
 
+## Evidence
+
+- Tests: `ruff+pytest; worker pytest -m integration; npm lint/typecheck/test/build; API_PORT=8100 WEB_PORT=3200 ./start.sh + playwright all projects` -> unit 132; integration 128; vitest 48; build ok; playwright 111 passed, 54 skipped, 0 failed on cf27b8a (on cf27b8a)
+- Diff: 46 files changed, 4103 insertions(+), 15 deletions(-)
+- Commits: cf27b8a test(prompts): cover REPLACE bypass, drop duplicate store/API/migration/config tests; 70a7fe8 refactor(prompts): guard wide New variant, share save/restore handler and URL logic; 556822e fix(prompts): block INSERT OR REPLACE on prompt_versions, correct docs, harden preview and parent checks; 05c5315 test(prompts): fix stale nav spec and stack spec locators found on first run; 79adfb7 test(prompts): stack specs and docs (not yet run: Docker disk full); 7ab963a feat(prompts): history, diff, restore, default, archive, responsive layout; 2ce8459 feat(prompts): Prompt Studio tree, editor and live preview; 2a89720 feat(prompts): prompt, version, preview and default API; +3 more
+- Open findings: - Skipped minors 2,3,4,6,8,9,10 (final-fix-report).
+- [x] editing saves a new immutable version, old versions never change — triggers reject UPDATE/DELETE and INSERT OR REPLACE (prompt_versions_no_replace), tested
+- [x] Prompt Studio at /prompts: create, edit, preview, diff, restore, set default — e2e/stack/prompt-studio.spec.ts green at 1440 and 390
+- [x] 4 seeded purposes render with validated variables — seed byte-comparison test for search_text; renderer/registry unit tests
+
+## Retro
+
+- Slowed us: Docker ran out of disk mid-card (per-worktree 8GB worker images and build cache); the card waited Blocked until the owner freed space. The review found INSERT OR REPLACE bypassed the immutability triggers.
+- Fix waves: 1
+- Open findings at ship: - Skipped minors 2,3,4,6,8,9,10 (final-fix-report).
+- Blocked waits: 1
+Lesson candidate: Immutability enforced by SQLite triggers must cover INSERT OR REPLACE, which deletes the old row without firing DELETE triggers.
+
 ## Release
-none
+Prompt Studio: manage every LLM prompt in the UI at /prompts — create, edit, live preview with token estimate, version history, side-by-side diff, restore, clone, archive and per-purpose defaults. Every edit saves a new immutable version (enforced by database triggers). Four purposes are seeded once: multimodal search text (verbatim from the spec), query rewrite, answer and evaluation judge.
 
 ## Ledger
 # SDD ledger — plan: /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t05-prompt-studio-and-immutable-prompt-versions/docs/superpowers/plans/2026-11-29-t05-prompt-studio.md
