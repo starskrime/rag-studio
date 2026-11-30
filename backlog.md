@@ -8,7 +8,6 @@ Board: RUNNING
 
 ## QA
 
-- ~~**got erro on using start.sh : migrate-1 |**~~ (asked 2026-11-29) — user: "got erro on using start.sh : migrate-1 | {"time": "2026-11-29 23:29:45,187", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Context impl SQLiteImpl.", "correlation_id": "-"} migrate-1 | {"time": "2026-11-29 23:29:45,187", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Will assume transactional DDL.", "correlation_id": "-"} migrate-1 | {"time": "2026-11-29 23:29:45,188", "level": "ERROR", "logger": "alembic.util.messaging", "message": "Can't locate revision identified by '0002_documents'", "correlation_id": "-"} migrate-1 | FAILED: Can't locate revision identified by '0002_documents' migrate-1 exited with code 255 Container openrag-migrate-1 Error service "migrate" didn't complete successfully: exit 255 Container openrag-api-1 not started: condition "service_completed_successfully" of service "migrate" not met Container openrag-frontend-1 not started: condition "service_completed_successfully" of service "migrate" not met Container openrag-worker-1 not started: condition "service_completed_successfully" of service "migrate" not met service "migrate" didn't complete successfully: exit 255 What's next: Debug this Compose error with Gordon → docker ai "help me fix this compose error"". Size: small. Kind: bug. Phase: qa. Branch: fix/got-erro-on-using-start-sh-migrate-1. Scratchpad: `docs/superpowers/scratchpads/got-erro-on-using-start-sh-migrate-1.md`.
 
 ## Backlog
 
@@ -32,6 +31,8 @@ Board: RUNNING
 ## Blocked
 
 ## Shipped
+
+- **Fix: start.sh migrate error (got erro on using start.sh : migrate-1 |)** — v0.4.1 (2026-11-29): agents' worktree test runs no longer share your Docker volumes (compose project name now follows the directory), and host ports are configurable (API_PORT, WEB_PORT) so test stacks run beside yours. Story: `docs/superpowers/cards/got-erro-on-using-start-sh-migrate-1.md`.
 
 - **T04 Document upload and source management** — v0.4.0 (2026-11-29): upload PDF, DOCX, HTML and TXT with a file-select block, real progress, per-format validation, checksum dedupe and versions, safe storage and delete, previews, and the Transformer paper as a one-click sample. Story: `docs/superpowers/cards/t04-document-upload-and-source-management.md`.
 
