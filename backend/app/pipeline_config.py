@@ -665,6 +665,14 @@ def _latest(session: Session, profile_id: str) -> ConfigVersion:
     return latest
 
 
+def latest_default_version(session: Session) -> ConfigVersion:
+    """The newest version of the `default` profile (what an upload runs with)."""
+    return _latest(
+        session,
+        session.scalar(select(ConfigProfile.id).where(ConfigProfile.name == "default")),
+    )
+
+
 def _version_hash(effective: dict) -> str:
     return canonical_hash({"schema_version": SCHEMA_VERSION, "effective": effective})
 
