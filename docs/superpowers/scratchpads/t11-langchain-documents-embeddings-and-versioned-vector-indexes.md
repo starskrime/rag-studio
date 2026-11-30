@@ -14,7 +14,7 @@ feat/t11-langchain-documents-embeddings-and-versioned-vector-indexes
 279de5ff9d9d19bd67a679c9d5c0a136812f2644
 
 ## Step
-7 QA
+6 Build (QA red: fix test isolation)
 
 ## Steps
 none
@@ -37,7 +37,7 @@ none
 - [ ] Ship
 
 ## In flight
-none
+sonnet implementer: isolate integration tests in own Chroma database
 
 ## Next action
 QA on rebased tip: rebuild worktree stack (APP_ENV=test RAG_FAKE_AI=1), whole worker integration, Playwright stack-index(+mobile) + ui nav, AC13 chroma restart curl, then live run ONCE. Host tests: arch -arm64 ~/.local/bin/uv run pytest (baseline 315 unit passed).
@@ -51,6 +51,7 @@ QA on rebased tip: rebuild worktree stack (APP_ENV=test RAG_FAKE_AI=1), whole wo
 - my call: card says Qdrant; ticket + plan D2/D22 say ChromaDB via langchain_chroma; Chroma wins (user owner decision 2026-11-29 recorded in D22).
 
 ## Open findings
+- QA red: full worker integration 414 passed 1 failed: test_same_key_runs_serialize_on_variant_busy... validate NotFoundError collection idx_... does not exist; passes 3/3 alone. Root cause (lead): the running API 15s pass reconcile_collections (main.py:38) sees test collections (test SQLite is a temp file) as orphans and deletes them. Fix: settings chroma_database, integration conftest uses its own Chroma database.
 - all review findings fixed in 0446e0e (I1 I2 M1-M5 d AC6). Remaining known limit: purge racing retry (in limitations.md). AC13 proof by curl restart in QA.
 ## Tests
 7817257: host unit 330, ruff clean, frontend lint/typecheck/build clean; worker integration 409 passed 4 skipped 2 failed before fixes, fixed files 23 passed (full rerun pending QA); stack-index 2/2; navigation 35 passed.
