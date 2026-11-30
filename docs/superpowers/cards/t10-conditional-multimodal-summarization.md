@@ -1,26 +1,22 @@
 # Scratchpad: T10 Conditional multimodal summarization
 
+## Card line
+
+- ~~**T10 Conditional multimodal summarization**~~ (asked 2026-11-29) — user: "Implement search-optimized multimodal representation generation using LangChain and ChatOpenAI. Pure text chunks must bypass AI summarization. Chunks containing images, diagrams, tables, mathematical formulas, or mixed content must use the selected summarization prompt version. Persist original chunks, AI inputs, structured outputs, generated searchable text, model identifiers, token usage, latency, costs, and processing status. Handle unreadable or ambiguous content without inventing information. Use bounded concurrency and appropriate retry behavior.". Size: project. Phase: qa. Branch: `feat/t10-conditional-multimodal-summarization`. Scratchpad: `docs/superpowers/scratchpads/t10-conditional-multimodal-summarization.md`. Spec: `docs/superpowers/specs/2026-11-30-t10-summarize-design.md`. Plan: `docs/superpowers/plans/2026-11-30-t10-summarize.md`. Ticket: `docs/tickets/T10-conditional-search-text-generation.md`. Depends on: T09, T05.
+  Accept: Text-only chunks make zero model calls and keep their original text; each multimodal chunk gets exactly one structured ChatOpenAI call with the selected prompt version; Each search representation persists AI input without base64, structured output, search text, model ids, token usage, latency, cost or null, and status; failures store no fallback text; Bounded concurrency, transient-only retries and stored warnings are tested, and the run view shows summarize counts and failed chunks from the API
+
 ## Card
+
 user: "Implement search-optimized multimodal representation generation using LangChain and ChatOpenAI. Pure text chunks must bypass AI summarization. Chunks containing images, diagrams, tables, mathematical formulas, or mixed content must use the selected summarization prompt version. Persist original chunks, AI inputs, structured outputs, generated searchable text, model identifiers, token usage, latency, costs, and processing status. Handle unreadable or ambiguous content without inventing information. Use bounded concurrency and appropriate retry behavior."
 Asked 2026-11-29. Size: project (new table + migration, stage, ai.py, API, UI, E2E, live test). Ticket: docs/tickets/T10-conditional-search-text-generation.md. Spec: docs/superpowers/specs/2026-11-30-t10-summarize-design.md. Plan: docs/superpowers/plans/2026-11-30-t10-summarize.md.
 Accept (my call): see backlog card Accept line (3 items: zero calls for text-only / one call per multimodal; persistence without base64 and no fallback; concurrency+retry+warnings tested and run view shows counts).
 
-## Branch
-feat/t10-conditional-multimodal-summarization
-
-## Worktree
-.claude/worktrees/t10-conditional-multimodal-summarization
-
-## Head
-7ff2b54 (feat branch, rebased on main)
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — (uncommitted, card)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree — a04e15f
@@ -36,24 +32,21 @@ none
 - [x] QA tests on rebased tip — 7ff2b54 (+ live run 0a9e735)
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-evidence, retro, commit, board.py ship, then finish release by hand (tag, archive, Shipped line, push, cleanup, notify).
-
 ## Decisions
+
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
 - USER CONSTRAINT (binding, overrides the previous line): user pays for OpenAI. All dev/unit/integration/e2e use mocked AI. Live = ONE final verification run, <= 3 summarization calls (1 image, 1 table, 1 formula chunk of the paper), cheapest model config allows, run once, never repeated on retries/QA reruns; a failure is recorded, not retried. Every subagent brief says: no live OpenAI calls. Record real usage, latency, cost in JSON + docs.
 - (superseded) User (via coordinator, 2026-11-30): run live tests and a real summarization of the paper multimodal chunks; never print/log/commit the key; copy .env into worktree only for the run, delete after; bounded calls; numbers into a JSON written by the measuring test before docs.
 - my call: OPENAI_API_KEY is present in main .env, so AC14 live test runs for real (small: 3 calls); never simulated.
 
 ## Open findings
+
 Final review (opus): fix first. Fix round (1 sonnet) on: I1 test_pipeline_recovery.py:256 stage tuple add summarize; I2 e2e/stack/run-view.spec.ts:25,35,37,51 5 -> 6 stages; I3 summarize-panel.tsx:15-18 refetch on stage status change (status in queryKey); m1 summarize.py:209,216 attempt min 1; m2 search-representations.ts:27 show N of total; m3 summarize.py:66 narrow ValueError to ValidationError/OutputParserException; (d) live test sets pricing for gpt-6-luna to documented list price 0.10/0.50 per 1M (docs/research/backend-libraries.md:123) so estimate_cost stores real cost; spike.md notes price entered by hand, not verified against billing.
 Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <= 3 calls (rerun of file = 3 more: run once), (f) RAG_FAKE_AI compose line, (g) no stage-level retry.
 - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
 
 ## Tests
+
 Live run (once, 2026-11-30): 3 calls HTTP 200, all completed attempt 1; JSON write failed (missing folder, fixed in 0a9e735); rows recovered from the run DB in the container, no repeat. Numbers in docs/spike.md.
 b71d45d (rebased 7ff2b54): root causes: recovery test uses FAKE_STAGES (no summarize) so tuple reverted; settings_status free_bytes 0 = Docker VM disk 100% full (lead ran docker builder prune -f, 10.66GB build cache only, no user data); missing-key test now monkeypatches RAG_FAKE_AI=false. Worker integration then 359 passed, 1 failed (disk). Rerun after prune: worker integration 360 passed, 3 skipped (7ff2b54). QA green.
 QA a147cfc: unit 315, ruff, fe lint/typecheck OK; Playwright stack-runs(+mobile) 24 passed, stack-summarize(+mobile)+stack-partition(+mobile) 10 passed; worker integration 357 passed, 3 FAILED: test_pipeline_recovery::test_double_delivery_runs_each_stage_once (order), test_settings_status::test_shape_and_real_numbers (assert 0 > 0), test_summarize_stage::test_missing_key_without_fake_is_a_stage_error (stack had RAG_FAKE_AI=1).
@@ -63,9 +56,11 @@ ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright 
 9facee9: unit 262 passed; integration new + test_migrations 40 passed (host); ruff clean. Deviations: cost is sa.Double (ORM drift); test_migrations trigger test uses migration_head fixture.
 
 ## External state
+
 - Docker: lead ran only `docker builder prune -f` (unused build cache, 10.66GB). No images, containers or volumes removed; openrag project and its volumes untouched. Never prune volumes or the openrag project.
 
 ## Notes
+
 - Research facts (T10): invalid JSON -> ainvoke raises pydantic.ValidationError (no usage); refusal -> parsing_error OpenAIRefusalError; langchain-core fakes lack with_structured_output, so FakeChatModel = BaseChatModel overriding bind_tools; provider model at response_metadata[model_name]; max_completion_tokens sent; RAG_FAKE_AI guard already at backend/app/config.py:58 (test_config.py:38), compose + .env.example already carry it (default false, left as is: my call).
 - Research could not uv sync backend/.venv on host (Rosetta uv, onnxruntime); verified against scratch venv at lock pins. Implementers: use arm64 uv or run in worker container.
 - Open risks from research: E2E needs HTML table -> Table element from T08 (else .docx fixture); failed stage stores no counts on stage row (API returns counts); stage-detail.tsx generic counts crash on null cost (Task 7 fixes).
@@ -99,11 +94,9 @@ Lesson candidate: A one-shot paid live test must create its output folder and wr
 Lesson candidate: Tests that depend on an env switch set it themselves (monkeypatch), never inherit the stack env.
 
 ## Release
+
 - Summarize stage: text-only chunks skip the model and keep their original text as search text; image, table, formula and mixed chunks get one structured ChatOpenAI call with the selected search_text prompt version.
 - New search_representations table stores AI input (artifact ids and hashes, never base64), parsed output, search text, formula transcriptions, warnings, model and provider model, token usage, latency, cost (null without pricing), status and errors; failed chunks keep no fallback text.
 - Bounded concurrency, per-chunk retries for transient errors only, a content cache that skips identical calls, and retry of only failed chunks.
 - GET /pipeline-runs/{id}/search-representations and a run view panel with skipped, AI-processed, failed and cache-hit counts, token totals, cost and the failed-chunk list.
 - One live run on the paper (3 calls, gpt-6-luna): all completed, 0.0014 USD at the documented list price; details in docs/spike.md.
-
-## Ledger
-none
