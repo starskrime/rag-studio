@@ -109,7 +109,7 @@ export function PromptTree({
             purpose={purpose.purpose}
             onSaved={onCreated}
             trigger={
-              <Button variant="outline" size="sm" className="max-md:h-10">
+              <Button variant="outline" size="sm" className="max-md:h-10" disabled={locked} title={locked ? "Save or discard changes first" : undefined}>
                 <Plus aria-hidden="true" />
                 New variant
               </Button>

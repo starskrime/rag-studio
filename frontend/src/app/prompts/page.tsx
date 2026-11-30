@@ -55,19 +55,19 @@ function PromptStudio() {
   const medium = useMediaQuery("(min-width: 768px)");
   const comparing = searchParams.get("compare")?.split(",");
 
-  function select(params: { prompt?: string; version?: string }) {
+  /** Sets the given URL params (a missing value clears the key) and keeps the rest. */
+  function setParams(patch: Record<string, string | undefined>) {
     const next = new URLSearchParams(searchParams);
-    for (const key of ["prompt", "version", "compare"]) next.delete(key);
-    for (const [key, value] of Object.entries(params)) if (value) next.set(key, value);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
     router.replace(`${pathname}?${next}`);
-    setNote("");
   }
 
-  function compare(pair: [string, string] | null) {
-    const next = new URLSearchParams(searchParams);
-    if (pair) next.set("compare", pair.join(","));
-    else next.delete("compare");
-    router.replace(`${pathname}?${next}`);
+  function select(params: { prompt?: string; version?: string }) {
+    setParams({ prompt: params.prompt, version: params.version, compare: undefined });
+    setNote("");
   }
 
   const purposes = useQuery<Purpose[], ApiError>({ queryKey: promptKeys.purposes, queryFn: listPurposes });
@@ -110,6 +110,15 @@ function PromptStudio() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  /** Save and restore both end here: refresh, drop the draft, open the new revision. */
+  function onVersionCreated(created: PromptVersion, verb: string) {
+    void queryClient.invalidateQueries({ queryKey: promptKeys.list });
+    void queryClient.invalidateQueries({ queryKey: promptKeys.versions(created.prompt_id) });
+    setEdit(null);
+    select({ prompt: created.prompt_id, version: created.id });
+    setAnnouncement(`${verb} revision ${created.revision}`);
+  }
+
   const save = useMutation<PromptVersion, ApiError, void>({
     mutationFn: () =>
       saveVersion(promptId as string, {
@@ -118,13 +127,7 @@ function PromptStudio() {
         note: note.trim() || null,
         expected_latest_id: latest?.id as string,
       }),
-    onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: promptKeys.list });
-      void queryClient.invalidateQueries({ queryKey: promptKeys.versions(saved.prompt_id) });
-      setEdit(null);
-      select({ prompt: saved.prompt_id, version: saved.id });
-      setAnnouncement(`Saved revision ${saved.revision}`);
-    },
+    onSuccess: (saved) => onVersionCreated(saved, "Saved"),
     onError: (error) => {
       if (error.code === "revision_conflict") {
         void queryClient.invalidateQueries({ queryKey: promptKeys.versions(promptId as string) });
@@ -143,13 +146,7 @@ function PromptStudio() {
   const restore = useMutation<PromptVersion, ApiError, PromptVersion>({
     mutationFn: (from) =>
       saveVersion(promptId as string, { restore_from_version_id: from.id, expected_latest_id: latest?.id as string }),
-    onSuccess: (restored) => {
-      void queryClient.invalidateQueries({ queryKey: promptKeys.list });
-      void queryClient.invalidateQueries({ queryKey: promptKeys.versions(restored.prompt_id) });
-      setEdit(null);
-      select({ prompt: restored.prompt_id, version: restored.id });
-      setAnnouncement(`Restored as revision ${restored.revision}`);
-    },
+    onSuccess: (restored) => onVersionCreated(restored, "Restored as"),
   });
 
   const makeDefault = useMutation<unknown, ApiError, PromptVersion>({
@@ -264,7 +261,8 @@ function PromptStudio() {
     </div>
   );
 
-  const pair = comparing?.length === 2 ? versions.data?.items.filter((item) => comparing.includes(item.id)) : undefined;
+  const compared = comparing?.length === 2 ? ([comparing[0], comparing[1]] as [string, string]) : null;
+  const pair = compared ? versions.data?.items.filter((item) => compared.includes(item.id)) : undefined;
   const history =
     prompt && version && versions.data ? (
       <div className="flex flex-col gap-4">
@@ -272,8 +270,8 @@ function PromptStudio() {
           key={`${prompt.id}-${latest?.id}`}
           versions={versions.data.items}
           currentId={version.id}
-          compare={comparing?.length === 2 ? [comparing[0], comparing[1]] : null}
-          onCompare={compare}
+          compare={compared}
+          onCompare={(ids) => setParams({ compare: ids?.join(",") })}
           onRestore={async (from) => {
             await restore.mutateAsync(from);
           }}

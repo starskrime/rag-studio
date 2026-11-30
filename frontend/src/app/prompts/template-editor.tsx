@@ -2,13 +2,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { issuesByField, type Issue, type Template } from "@/lib/prompts";
+import { issuesByField, TEMPLATE_FIELDS, type Issue, type Template } from "@/lib/prompts";
 
 const NOTE_MAX = 500;
-const FIELDS = [
-  { field: "system", label: "System prompt" },
-  { field: "user", label: "User prompt" },
-] as const;
 
 /** The two template textareas, the read-only boundary the server appends, a note and Save. */
 export function TemplateEditor({
@@ -43,7 +39,7 @@ export function TemplateEditor({
         onSave();
       }}
     >
-      {FIELDS.map(({ field, label }) => (
+      {TEMPLATE_FIELDS.map(({ field, label }) => (
         <div key={field} className="flex flex-col gap-1.5">
           <Label htmlFor={`template-${field}`}>{label}</Label>
           <Textarea

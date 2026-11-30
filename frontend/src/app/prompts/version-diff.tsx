@@ -2,13 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { diffRows, toUnifiedText, type DiffRow, type PromptVersion } from "@/lib/prompts";
+import { diffRows, TEMPLATE_FIELDS, toUnifiedText, type DiffRow, type PromptVersion } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
-
-const FIELDS = [
-  { field: "system", label: "System prompt" },
-  { field: "user", label: "User prompt" },
-] as const;
 
 const LABELS = { added: "added", removed: "removed" } as const;
 
@@ -72,7 +67,7 @@ export function VersionDiff({ left, right }: { left: PromptVersion; right: Promp
         </Button>
       </div>
       <p className="text-meta text-fg-muted">+ added lines, - removed lines; changed words are bold and underlined.</p>
-      {FIELDS.map(({ field, label }) => {
+      {TEMPLATE_FIELDS.map(({ field, label }) => {
         const rows = diffRows(left.template[field], right.template[field]);
         return (
           <div key={field} className="flex flex-col gap-1">

@@ -37,6 +37,10 @@ export type PreviewResult = {
   token_estimate: { system: number; user: number; total: number; encoding: string; approximate: boolean } | null;
   token_estimate_unavailable_reason: string | null;
 };
+export const TEMPLATE_FIELDS = [
+  { field: "system", label: "System prompt" },
+  { field: "user", label: "User prompt" },
+] as const;
 export type Page<T> = { items: T[]; total: number; limit: number; offset: number };
 export type PreviewBody = { purpose: string; template: Template } | { prompt_version_id: string };
 
