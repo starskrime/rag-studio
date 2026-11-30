@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
 import type { Page, PromptSummary, Purpose } from "@/lib/prompts";
@@ -19,6 +20,8 @@ export function PromptTree({
   guard,
   onSelect,
   onCreated,
+  compact = false,
+  locked = false,
 }: {
   purposes: { data?: Purpose[]; error: ApiError | null; refetch: () => void };
   prompts: { data?: Page<PromptSummary>; error: ApiError | null; refetch: () => void };
@@ -26,6 +29,9 @@ export function PromptTree({
   guard: (render: (onClick?: () => void) => ReactElement, go: () => void) => ReactNode;
   onSelect: (id: string) => void;
   onCreated: (prompt: PromptSummary) => void;
+  /** Phone width: a select instead of the tree. A dirty draft locks it; the editor offers Discard. */
+  compact?: boolean;
+  locked?: boolean;
 }) {
   const failed = purposes.error ?? prompts.error;
   if (failed) {
@@ -45,6 +51,51 @@ export function PromptTree({
         {[0, 1, 2, 3].map((row) => (
           <Skeleton key={row} className="h-9" />
         ))}
+      </div>
+    );
+  }
+
+  if (compact) {
+    const selected = prompts.data.items.find((prompt) => prompt.id === selectedId);
+    const forPurpose = selected?.purpose ?? purposes.data[0]?.purpose;
+    return (
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="prompt-select">Prompt</Label>
+        <select
+          id="prompt-select"
+          value={selectedId ?? ""}
+          disabled={locked}
+          title={locked ? "Save or discard changes first" : undefined}
+          onChange={(event) => onSelect(event.target.value)}
+          className="h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50"
+        >
+          <option value="" disabled>
+            Select a prompt
+          </option>
+          {purposes.data.map((purpose) => (
+            <optgroup key={purpose.purpose} label={purpose.label}>
+              {prompts.data?.items
+                .filter((prompt) => prompt.purpose === purpose.purpose)
+                .map((prompt) => (
+                  <option key={prompt.id} value={prompt.id}>
+                    {prompt.name}
+                    {prompt.default_version_id ? " (default)" : ""}
+                    {prompt.archived_at ? " (archived)" : ""}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+        <NewPromptDialog
+          purpose={forPurpose}
+          onSaved={onCreated}
+          trigger={
+            <Button variant="outline" size="sm" className="max-md:h-10" disabled={locked}>
+              <Plus aria-hidden="true" />
+              New variant
+            </Button>
+          }
+        />
       </div>
     );
   }

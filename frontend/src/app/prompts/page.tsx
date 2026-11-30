@@ -12,6 +12,8 @@ import { SplitPane } from "@/components/split-pane";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMediaQuery, WIDE_QUERY } from "@/hooks/use-media-query";
 import type { ApiError } from "@/lib/api";
 import {
   archivePrompt,
@@ -21,6 +23,7 @@ import {
   previewTemplate,
   promptKeys,
   saveVersion,
+  setDefault,
   type Page,
   type PreviewResult,
   type PromptSummary,
@@ -32,6 +35,8 @@ import { NewPromptDialog } from "./new-prompt-dialog";
 import { PreviewPanel } from "./preview-panel";
 import { PromptTree } from "./prompt-tree";
 import { TemplateEditor } from "./template-editor";
+import { VersionDiff } from "./version-diff";
+import { VersionHistory } from "./version-history";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
@@ -46,6 +51,9 @@ function PromptStudio() {
   const [edit, setEdit] = useState<{ base: string; template: Template } | null>(null);
   const [note, setNote] = useState("");
   const [announcement, setAnnouncement] = useState("");
+  const wide = useMediaQuery(WIDE_QUERY);
+  const medium = useMediaQuery("(min-width: 768px)");
+  const comparing = searchParams.get("compare")?.split(",");
 
   function select(params: { prompt?: string; version?: string }) {
     const next = new URLSearchParams(searchParams);
@@ -53,6 +61,13 @@ function PromptStudio() {
     for (const [key, value] of Object.entries(params)) if (value) next.set(key, value);
     router.replace(`${pathname}?${next}`);
     setNote("");
+  }
+
+  function compare(pair: [string, string] | null) {
+    const next = new URLSearchParams(searchParams);
+    if (pair) next.set("compare", pair.join(","));
+    else next.delete("compare");
+    router.replace(`${pathname}?${next}`);
   }
 
   const purposes = useQuery<Purpose[], ApiError>({ queryKey: promptKeys.purposes, queryFn: listPurposes });
@@ -125,6 +140,26 @@ function PromptStudio() {
     },
   });
 
+  const restore = useMutation<PromptVersion, ApiError, PromptVersion>({
+    mutationFn: (from) =>
+      saveVersion(promptId as string, { restore_from_version_id: from.id, expected_latest_id: latest?.id as string }),
+    onSuccess: (restored) => {
+      void queryClient.invalidateQueries({ queryKey: promptKeys.list });
+      void queryClient.invalidateQueries({ queryKey: promptKeys.versions(restored.prompt_id) });
+      setEdit(null);
+      select({ prompt: restored.prompt_id, version: restored.id });
+      setAnnouncement(`Restored as revision ${restored.revision}`);
+    },
+  });
+
+  const makeDefault = useMutation<unknown, ApiError, PromptVersion>({
+    mutationFn: (target) => setDefault(prompt?.purpose as string, target.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: promptKeys.list });
+      setAnnouncement("Default updated");
+    },
+  });
+
   /** Wraps any control that switches the selection: asks first only while the draft is dirty. */
   const guard = (render: (onClick?: () => void) => ReactElement, go: () => void) =>
     dirty ? (
@@ -156,6 +191,8 @@ function PromptStudio() {
       prompts={prompts}
       selectedId={promptId}
       guard={guard}
+      compact={!medium}
+      locked={dirty}
       onSelect={(id) => select({ prompt: id })}
       onCreated={(created) => {
         setEdit(null);
@@ -179,6 +216,11 @@ function PromptStudio() {
           {version.id !== latest?.id && " (older)"}
         </h2>
         <div className="flex gap-2">
+          {dirty && (
+            <Button variant="outline" size="sm" className="max-md:h-10" onClick={() => setEdit(null)}>
+              Discard changes
+            </Button>
+          )}
           <NewPromptDialog
             cloneOf={prompt}
             disabled={dirty}
@@ -222,6 +264,30 @@ function PromptStudio() {
     </div>
   );
 
+  const pair = comparing?.length === 2 ? versions.data?.items.filter((item) => comparing.includes(item.id)) : undefined;
+  const history =
+    prompt && version && versions.data ? (
+      <div className="flex flex-col gap-4">
+        <VersionHistory
+          key={`${prompt.id}-${latest?.id}`}
+          versions={versions.data.items}
+          currentId={version.id}
+          compare={comparing?.length === 2 ? [comparing[0], comparing[1]] : null}
+          onCompare={compare}
+          onRestore={async (from) => {
+            await restore.mutateAsync(from);
+          }}
+          onSetDefault={async (target) => {
+            await makeDefault.mutateAsync(target);
+          }}
+          defaultVersionId={prompt.default_version_id}
+        />
+        {pair?.length === 2 && <VersionDiff left={pair[1]} right={pair[0]} />}
+      </div>
+    ) : (
+      <EmptyState title="No history" description="Select a prompt to see its revisions." />
+    );
+
   const right = !purpose ? (
     <EmptyState title="No preview" description="Select a prompt to see its variables and rendered messages." />
   ) : (
@@ -233,12 +299,40 @@ function PromptStudio() {
       <PageHeader trail={[{ label: "Prompt Studio" }]} title="Prompt Studio" subtitle="Edit prompts as immutable, versioned templates" />
       <StatusAnnouncer message={announcement} />
       <StatusAnnouncer message={issues.length ? `${issues.length} template ${issues.length === 1 ? "issue" : "issues"}: ${issues[0].message}` : ""} />
-      <SplitPane
-        leftSize={22}
-        tabLabels={["Prompts", "Editor"]}
-        left={tree}
-        right={<SplitPane leftSize={60} tabLabels={["Editor", "Preview"]} left={center} right={right} />}
-      />
+      {wide ? (
+        <SplitPane
+          leftSize={22}
+          tabLabels={["Prompts", "Editor"]}
+          left={tree}
+          right={
+            <SplitPane
+              leftSize={60}
+              tabLabels={["Editor", "Preview"]}
+              left={
+                <div className="flex flex-col gap-6">
+                  {center}
+                  {history}
+                </div>
+              }
+              right={right}
+            />
+          }
+        />
+      ) : (
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
+          {tree}
+          <Tabs defaultValue="editor" className="min-w-0">
+            <TabsList>
+              <TabsTrigger value="editor">Editor</TabsTrigger>
+              <TabsTrigger value="preview">Preview</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+            </TabsList>
+            <TabsContent value="editor">{center}</TabsContent>
+            <TabsContent value="preview">{right}</TabsContent>
+            <TabsContent value="history">{history}</TabsContent>
+          </Tabs>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // Purpose: protects the pure helpers Prompt Studio relies on: issue-to-field grouping and the line/word diff rows.
 import { describe, expect, test } from "vitest";
-import { diffRows, issuesByField, type Issue } from "@/lib/prompts";
+import { diffRows, issuesByField, toUnifiedText, type Issue } from "@/lib/prompts";
 
 const issue = (field: Issue["field"], code: string): Issue => ({ code, message: code, field, position: null });
 
@@ -34,5 +34,15 @@ describe("diffRows", () => {
 
   test("diffRows of identical text is all same", () => {
     expect(diffRows("a\nb", "a\nb").every((r) => r.kind === "same")).toBe(true);
+  });
+});
+
+describe("toUnifiedText", () => {
+  test("toUnifiedText prefixes + and - and a space", () => {
+    expect(toUnifiedText(diffRows("one\ntwo", "one\nthree"))).toBe(" one\n-two\n+three");
+  });
+
+  test("toUnifiedText of identical text has no markers", () => {
+    expect(toUnifiedText(diffRows("a\nb", "a\nb"))).toBe(" a\n b");
   });
 });

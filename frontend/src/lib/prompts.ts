@@ -127,3 +127,8 @@ export function diffRows(a: string, b: string): DiffRow[] {
   }
   return rows;
 }
+
+const MARKERS = { same: " ", added: "+", removed: "-" } as const;
+
+/** The diff as plain unified text: one marker character per line, for copying and screen readers. */
+export const toUnifiedText = (rows: DiffRow[]): string => rows.map((row) => MARKERS[row.kind] + row.text).join("\n");
