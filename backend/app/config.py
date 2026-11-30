@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379/0"
     chroma_host: str = "chroma"
     chroma_port: int = 8000
+    chroma_database: str = "default_database"  # chromadb's default
     cors_origins: str = "http://localhost:3000"
     log_level: str = "INFO"
     sqlite_path: str = "/data/app.db"

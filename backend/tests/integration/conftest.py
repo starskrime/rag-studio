@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import chromadb
 import httpx
 import pytest
 import redis
@@ -43,6 +44,24 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if str(item.path).startswith(here):
             item.add_marker(pytest.mark.integration)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def chroma_test_database():
+    """Run every integration test in its own Chroma database, so the running API's reconcile pass never sees (and deletes) test collections."""
+    name = "integration_tests"
+    admin = chromadb.AdminClient(
+        chromadb.Settings(
+            chroma_api_impl="chromadb.api.fastapi.FastAPI",
+            chroma_server_host=os.environ.get("CHROMA_HOST", "localhost"),
+            chroma_server_http_port=int(os.environ.get("CHROMA_PORT", "8001")),
+        )
+    )
+    if name not in {d["name"] for d in admin.list_databases()}:
+        admin.create_database(name)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("CHROMA_DATABASE", name)
+        yield name
 
 
 @pytest.fixture

@@ -32,7 +32,11 @@ def chroma_client() -> chromadb.ClientAPI:
     httpx.ConnectError; converting here gives every caller one transport error type."""
     settings = get_settings()
     try:
-        return chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
+        return chromadb.HttpClient(
+            host=settings.chroma_host,
+            port=settings.chroma_port,
+            database=settings.chroma_database,
+        )
     except ValueError as exc:
         raise httpx.ConnectError(str(exc)) from exc
 

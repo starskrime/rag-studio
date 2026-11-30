@@ -251,7 +251,11 @@ def test_chroma_count_matches_record_count_with_a_fresh_client(
     seed_run(env, chunks(7), monkeypatch, stages=FOUR)
     (variant,) = variants()
     settings = get_settings()
-    fresh = chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
+    fresh = chromadb.HttpClient(
+        host=settings.chroma_host,
+        port=settings.chroma_port,
+        database=settings.chroma_database,
+    )
     with session_scope() as s:
         indexed = len(
             list(s.scalars(select(IndexRecord).where(IndexRecord.status == "indexed")))
