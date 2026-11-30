@@ -82,7 +82,7 @@ test("an invalid template shows inline errors and disables Save", async ({ page,
   const prompt = await makePrompt(request, "invalid");
   await open(page, prompt);
   await typeIntoUser(page, " {{bogus}}");
-  await expect(page.getByText("Unknown variable bogus.")).toBeVisible();
+  await expect(page.getByText("Unknown variable bogus.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save revision" })).toBeDisabled();
 });
 
@@ -152,7 +152,7 @@ test("restore creates a new revision equal to the old one", async ({ page, reque
   await show(page, "History");
   await page.getByRole("listitem").filter({ hasText: "Revision 1" }).getByRole("button", { name: "Restore" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByRole("heading", { name: /revision 3/ })).toBeVisible();
+  await expect(page.getByText("Restored as revision 3")).toBeVisible();
   const [restored, , original] = await versionsOf(request, prompt.id);
   expect(restored.revision).toBe(3);
   expect(restored.content_hash).toBe(original.content_hash);
@@ -168,13 +168,13 @@ test("set default, clone, new variant and archive work, 409 shown inline", async
     await page.getByRole("button", { name: "Set revision 1 as default" }).click();
     await expect(page.getByRole("button", { name: "Revision 1 is the default" })).toBeVisible();
 
+    await show(page, "Editor");
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
     await expect(page.getByRole("alertdialog").getByRole("alert")).toHaveText("Choose another default first.");
     await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
 
-    await show(page, "Editor");
-    await page.getByRole("button", { name: "Clone" }).click();
+    await page.getByRole("button", { name: "Clone", exact: true }).click();
     await page.getByLabel("Name").fill(nameOf("lifecycle-clone"));
     await page.getByRole("dialog").getByRole("button", { name: "Clone" }).click();
     await expect(page.getByRole("heading", { name: new RegExp(`${nameOf("lifecycle-clone")} · revision 1`) })).toBeVisible();

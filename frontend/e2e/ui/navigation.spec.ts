@@ -6,7 +6,7 @@ const items = [
   ["Knowledge Bases", undefined],
   ["Documents", null],
   ["Pipeline Explorer", "T07"],
-  ["Prompt Studio", "T05"],
+  ["Prompt Studio", null],
   ["Configuration", "T06"],
   ["Vector Explorer", "T13"],
   ["Chat Playground", "T15"],
