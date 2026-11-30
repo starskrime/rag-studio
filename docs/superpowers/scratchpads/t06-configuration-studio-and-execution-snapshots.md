@@ -3,30 +3,36 @@
 ## Card
 user: "Implement comprehensive UI-driven configuration management. Support partitioning, chunking, model selection, multimodal summarization, embedding, retrieval, generation, and evaluation settings. Allow users to select specific prompt versions for applicable stages. Persist immutable configuration versions and execution snapshots. Store resolved settings rather than references to mutable defaults. Record selected prompts, model identifiers, processing parameters, document versions, and other information necessary to reproduce and inspect an execution."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T06-configuration-studio-snapshots.md. Depends on T05 (shipped v0.5.0).
-Spec: docs/superpowers/specs/2026-11-29-t06-configuration-studio-design.md (to write)
-Plan: docs/superpowers/plans/2026-11-29-t06-configuration-studio.md (to write)
+Spec: docs/superpowers/specs/2026-11-29-t06-configuration-studio-design.md
+Plan: docs/superpowers/plans/2026-11-29-t06-configuration-studio.md
 
 ## Branch
-none (feat/t06-configuration-studio-and-execution-snapshots at step 5)
+feat/t06-configuration-studio-and-execution-snapshots
 
 ## Worktree
-none
+.claude/worktrees/t06-configuration-studio-and-execution-snapshots
 
 ## Head
 none
 
 ## Step
-3 Size -> 4 Spec and plan
+6 Build, task 1 of 8
 
 ## Steps
 none
 
 ## Done
 - [x] Size: project
-- [ ] Spec (research agent, sonnet) — from ticket + spec §16/§17/§19/§20 + T05 code
-- [ ] Plan (same agent) + lead drift check
-- [ ] Isolate worktree
-- [ ] Build plan tasks (1 sonnet implementer per task)
+- [x] Spec + plan + drift check — a8edece
+- [x] Isolate worktree
+- [ ] Task 1 migration 0004, models, canonical hasher, settings
+- [ ] Task 2 schema, catalog, field meta, pure helpers
+- [ ] Task 3 validation, profiles, versions store
+- [ ] Task 4 configuration API
+- [ ] Task 5 snapshots
+- [ ] Task 6 settings status API + Settings sections
+- [ ] Task 7 Configuration screen
+- [ ] Task 8 Playwright stack spec + docs
 - [ ] Final whole-branch review (opus) + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -41,7 +47,7 @@ none
 none
 
 ## Next action
-Dispatch research agent to write spec + plan.
+Dispatch implementer for plan Task 1.
 
 ## Decisions
 - my call: Size project — why: new tables, migration, API, schema, UI screen, snapshot contract for T07+.
@@ -57,6 +63,7 @@ none yet
 none
 
 ## Notes
+- Spec agent my-calls: parent_revision 409 revision_conflict instead of retry-on-UNIQUE; one requires_new_index_variant flag per field; snapshots keep only groups relevant to kind; index_variant_id not FK until T11; archived prompt rejected on select but allowed in create_snapshot for stored versions; /settings/status availability null w/o key; default model ids from env settings; UI renders from flat ui_fields. hnsw opts deferred unless verified on chromadb 1.5.9. No seeded prices.
 - T05 pattern to mirror: migration 0003 + immutability triggers, store, API, /prompts UI (see docs/superpowers/cards/t05-*.md and its spec/plan).
 - No accepted lessons file in this project.
 
