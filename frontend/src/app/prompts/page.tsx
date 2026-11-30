@@ -5,6 +5,7 @@ import { Copy } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactElement } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DiscardGuard } from "@/components/discard-guard";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { PageHeader } from "@/components/page-header";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMediaQuery, WIDE_QUERY } from "@/hooks/use-media-query";
+import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 import type { ApiError } from "@/lib/api";
 import {
   archivePrompt,
@@ -103,12 +105,7 @@ function PromptStudio() {
   const current = settled && draft && settled.system === draft.system && settled.user === draft.user && !preview.isPlaceholderData;
   const issues = (current && preview.data?.errors) || [];
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   /** Save and restore both end here: refresh, drop the draft, open the new revision. */
   function onVersionCreated(created: PromptVersion, verb: string) {
@@ -157,22 +154,9 @@ function PromptStudio() {
     },
   });
 
-  /** Wraps any control that switches the selection: asks first only while the draft is dirty. */
-  const guard = (render: (onClick?: () => void) => ReactElement, go: () => void) =>
-    dirty ? (
-      <ConfirmDialog
-        trigger={render()}
-        title="Discard unsaved changes?"
-        description="Switching away discards the edits to this template."
-        confirmLabel="Discard changes"
-        onConfirm={async () => {
-          setEdit(null);
-          go();
-        }}
-      />
-    ) : (
-      render(go)
-    );
+  const guard = (render: (onClick?: () => void) => ReactElement, go: () => void) => (
+    <DiscardGuard dirty={dirty} description="Switching away discards the edits to this template." onDiscard={() => setEdit(null)} render={render} go={go} />
+  );
 
   const canSave = !!prompt && !prompt.archived_at && dirty && !!current && !!preview.data?.valid;
   const conflict = save.error?.code === "revision_conflict";

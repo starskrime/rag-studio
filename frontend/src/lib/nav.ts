@@ -28,7 +28,7 @@ export const navItems: readonly NavItem[] = [
   { label: "Documents", href: "/documents", icon: FileText, ticket: "T04", enabled: true },
   { label: "Pipeline Explorer", href: "/pipeline", icon: Workflow, ticket: "T07", enabled: false },
   { label: "Prompt Studio", href: "/prompts", icon: MessageSquareText, ticket: "T05", enabled: true },
-  { label: "Configuration", href: "/configuration", icon: SlidersHorizontal, ticket: "T06", enabled: false },
+  { label: "Configuration", href: "/configuration", icon: SlidersHorizontal, ticket: "T06", enabled: true },
   { label: "Vector Explorer", href: "/vectors", icon: ChartScatter, ticket: "T13", enabled: false },
   { label: "Chat Playground", href: "/chat", icon: MessagesSquare, ticket: "T15", enabled: false },
   { label: "Evaluations", href: "/evaluations", icon: FlaskConical, ticket: "T16", enabled: false },

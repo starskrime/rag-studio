@@ -184,6 +184,10 @@ def read_schema(session: Annotated[Session, Depends(get_session)]) -> dict:
         ],
         "ui_fields": ui_fields,
         "defaults": default_config(session),
+        # A strategy switch starts from that strategy's own defaults (overlap, for one, differs).
+        "chunking_defaults": {
+            v.model_fields["strategy"].default: v().model_dump() for v in strategies
+        },
         "index_affecting_paths": [
             p for p, m in meta.items() if m["requires_new_index_variant"]
         ],
