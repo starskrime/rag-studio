@@ -15,7 +15,7 @@ feat/t10-conditional-multimodal-summarization
 a147cfc (feat branch, rebased on main)
 
 ## Step
-7 Review (QA on rebased tip a147cfc)
+6 Build (QA red: fixing 3 worker integration failures)
 
 ## Steps
 none
@@ -40,7 +40,7 @@ none
 none
 
 ## Next action
-QA script running (scratchpad qa.sh: unit, ruff, fe, worker integration, stack-runs, stack-summarize, stack-partition); then the one live run; then ship.
+Debug agent fixes 3 worker-integration failures (log scratchpad qa/integ.log); then rerun worker integration on stack; then live run; ship.
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
@@ -54,6 +54,7 @@ Verdicts OK: (a) empty cache_key, (b) source_id copy, (c) sha labels, (e) live <
 - Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
 
 ## Tests
+QA a147cfc: unit 315, ruff, fe lint/typecheck OK; Playwright stack-runs(+mobile) 24 passed, stack-summarize(+mobile)+stack-partition(+mobile) 10 passed; worker integration 357 passed, 3 FAILED: test_pipeline_recovery::test_double_delivery_runs_each_stage_once (order), test_settings_status::test_shape_and_real_numbers (assert 0 > 0), test_summarize_stage::test_missing_key_without_fake_is_a_stage_error (stack had RAG_FAKE_AI=1).
 ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright stack-summarize(+mobile) and stack-partition pass (worktree stack, fake AI). stack-runs NOT rerun yet.
 114810b: 9 new integration tests pass (host), unit 315; redis-needing tests (pipeline_recovery/sse) not run on host -> QA in compose. Changes beyond plan: image labels use sha256[:12] not artifact id (cache across runs); JSON(none_as_null=True) on ai_input/ai_output/usage/error. Shared Stub/good/api_error in backend/tests/fakes.py.
 8283884: unit 315 passed, ruff clean. Job shape {chunk_id, system, user, files, ai_input, cache_key}; run_jobs(save(job, values)); extra code quota (insufficient_quota, not retried); failed rows have no usage/cost/duration; pre-call failure attempt=0. Task 4 tests use a Stub runnable (refusal/parsing_error).
