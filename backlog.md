@@ -8,8 +8,6 @@ Board: running
 
 ## QA
 
-- ~~**T06 Configuration Studio and execution snapshots**~~ (asked 2026-11-29) — user: "Implement comprehensive UI-driven configuration management. Support partitioning, chunking, model selection, multimodal summarization, embedding, retrieval, generation, and evaluation settings. Allow users to select specific prompt versions for applicable stages. Persist immutable configuration versions and execution snapshots. Store resolved settings rather than references to mutable defaults. Record selected prompts, model identifiers, processing parameters, document versions, and other information necessary to reproduce and inspect an execution.". Size: project. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/t06-configuration-studio-and-execution-snapshots.md`. Spec: `docs/superpowers/specs/2026-11-29-t06-configuration-studio-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t06-configuration-studio.md`. Branch: `feat/t06-configuration-studio-and-execution-snapshots`. Ticket: `docs/tickets/T06-configuration-studio-snapshots.md`. Depends on: T05.
-  Accept: saving a config profile creates a new immutable, hashed, schema-validated version and old versions never change; the Configuration screen edits every spec §16 group with effective values, prompt-version selectors per purpose, compare, clone and reset; create_snapshot stores resolved settings, exact prompt text, model ids, document versions and code/dependency versions with no secrets, readable via GET /snapshots/{id}
 
 ## Backlog
 
@@ -33,6 +31,7 @@ Board: running
 
 ## Shipped
 
+- **T06 Configuration Studio and execution snapshots** — v0.6.0 (2026-11-29): a Configuration screen to edit every pipeline setting with prompt-version selectors, immutable hashed config versions with history, compare, clone and reset, secret-free execution snapshots (GET /snapshots/{id}), and a Settings status page. Story: `docs/superpowers/cards/t06-configuration-studio-and-execution-snapshots.md`.
 - **T05 Prompt Studio and immutable prompt versions** — v0.5.0 (2026-11-29): manage every LLM prompt at /prompts — edit, preview with token estimate, history, diff, restore, clone, archive, defaults; every edit is an immutable version enforced by the database; four purposes seeded. Story: `docs/superpowers/cards/t05-prompt-studio-and-immutable-prompt-versions.md`.
 
 - **Fix: start.sh migrate error (got erro on using start.sh : migrate-1 |)** — v0.4.1 (2026-11-29): agents' worktree test runs no longer share your Docker volumes (compose project name now follows the directory), and host ports are configurable (API_PORT, WEB_PORT) so test stacks run beside yours. Story: `docs/superpowers/cards/got-erro-on-using-start-sh-migrate-1.md`.

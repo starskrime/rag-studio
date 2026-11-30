@@ -1,27 +1,23 @@
 # Scratchpad: T06 Configuration Studio and execution snapshots
 
+## Card line
+
+- ~~**T06 Configuration Studio and execution snapshots**~~ (asked 2026-11-29) — user: "Implement comprehensive UI-driven configuration management. Support partitioning, chunking, model selection, multimodal summarization, embedding, retrieval, generation, and evaluation settings. Allow users to select specific prompt versions for applicable stages. Persist immutable configuration versions and execution snapshots. Store resolved settings rather than references to mutable defaults. Record selected prompts, model identifiers, processing parameters, document versions, and other information necessary to reproduce and inspect an execution.". Size: project. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/t06-configuration-studio-and-execution-snapshots.md`. Spec: `docs/superpowers/specs/2026-11-29-t06-configuration-studio-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t06-configuration-studio.md`. Branch: `feat/t06-configuration-studio-and-execution-snapshots`. Ticket: `docs/tickets/T06-configuration-studio-snapshots.md`. Depends on: T05.
+  Accept: saving a config profile creates a new immutable, hashed, schema-validated version and old versions never change; the Configuration screen edits every spec §16 group with effective values, prompt-version selectors per purpose, compare, clone and reset; create_snapshot stores resolved settings, exact prompt text, model ids, document versions and code/dependency versions with no secrets, readable via GET /snapshots/{id}
+
 ## Card
+
 user: "Implement comprehensive UI-driven configuration management. Support partitioning, chunking, model selection, multimodal summarization, embedding, retrieval, generation, and evaluation settings. Allow users to select specific prompt versions for applicable stages. Persist immutable configuration versions and execution snapshots. Store resolved settings rather than references to mutable defaults. Record selected prompts, model identifiers, processing parameters, document versions, and other information necessary to reproduce and inspect an execution."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T06-configuration-studio-snapshots.md. Depends on T05 (shipped v0.5.0).
 Spec: docs/superpowers/specs/2026-11-29-t06-configuration-studio-design.md
 Plan: docs/superpowers/plans/2026-11-29-t06-configuration-studio.md
 
-## Branch
-feat/t06-configuration-studio-and-execution-snapshots
-
-## Worktree
-.claude/worktrees/t06-configuration-studio-and-execution-snapshots
-
-## Head
-c32be16c9afb9effa75c434ad0e354e0ed64c0df
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size: project
 - [x] Spec + plan + drift check — a8edece
 - [x] Isolate worktree
@@ -38,35 +34,28 @@ none
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
-## Plan
-- Spec+plan: 1 research agent (sonnet): the ticket is 121 lines and spans backend, migration, API and UI; drafting both docs is reading-heavy, keep it out of lead context.
-- Build: subagent-driven, 1 implement agent (sonnet) per plan task, no per-task review.
-- Review: 1 final_review agent (opus), whole branch: risk triggers = migration/immutability triggers, secrets excluded from snapshots, change well over 300 lines.
-- Lead: drift check, diff checks, QA tests, ship.
-
-## In flight
-none
-
-## Next action
-board.py ship, push, cleanup.
-
 ## Decisions
+
 - my call: Size project — why: new tables, migration, API, schema, UI screen, snapshot contract for T07+.
 - my call: Accept line from ticket objective (see card).
 
 ## Open findings
+
 none (all 6 review findings fixed in f5fbdec; lead checked snapshots.py diff)
 
 ## Tests
+
 Stack on c32be16: stack-config + mobile 18 passed; worker integration 182 passed.
 QA on c32be16: backend unit 155 passed; integration (snapshots, config_api, config_store, immutability, migrations, settings_status) 69 passed; ruff clean.
 T8 on 829bf3e: Playwright stack-config 9/9, stack-config-mobile 9/9, settings 5/5, prompts 11/11; worker integration 179 passed; curl secret check clean (preview+status+sqlite). Screenshots in session scratchpad config-{1440,1024,390}.png, overflow 0.
 T1: pytest -q 136 passed; integration migrations+immutability 27 passed (redis/chroma tests fail only: services down) — 40926b9
 
 ## External state
+
 none
 
 ## Notes
+
 - T7 (cd1fe5d): frontend/src/app/configuration/* , lib/config.ts(+test), shared components/discard-guard.tsx + hooks/use-unsaved-warning.ts (prompts page now uses them), nav enabled; /config-schema adds chunking_defaults. Lists/objects edited as JSON text. Not run on stack, no screenshots.
 - T6 (fd820ac): GET /api/v1/settings/status (app/api/settings.py); frontend lib/settings.ts + app/settings/status-sections.tsx; e2e/stack/settings.spec.ts extended (not run). StatusSections render only after readiness ok; no 2nd StatusAnnouncer. vitest 48 passed, build ok.
 - T5 (7ca9252): app/snapshots.py build_snapshot/create_snapshot/dependency_versions; POST /snapshots/preview, GET /snapshots/{id}. Keys: schema_version, kind, config{profile_id,version_id,revision,hash,effective}, overrides, prompts, models, pricing, source, index_variant_id, diagnostic, code, dependencies, schema_versions (+index_variant_key for ingestion). Secret test with sk-test-SECRET passes; compose curl check not run. unstructured-inference null on host.
@@ -96,11 +85,9 @@ none
 Lesson candidate: A snapshot field that feeds a hash or key must be derived from the same resolved config the snapshot stores, never patched in beside it.
 
 ## Release
-Version: set by board.py ship (feature). Date: 2026-11-29. Commits d65c8f3..c32be16.
+
+Version: v0.6.0. Date: 2026-11-29. Commits d65c8f3..c32be16.
 - Configuration Studio at /configuration: profiles, every pipeline setting group (partitioning, chunking, models, summarization, embedding, vector index, retrieval, generation, evaluation) with effective values, prompt-version selectors per purpose, version history, compare, clone and reset.
 - Immutable, hashed, schema-validated config versions (SQLite triggers block UPDATE, DELETE and INSERT OR REPLACE); concurrent saves get a 409 revision_conflict.
 - Execution snapshots: create_snapshot, POST /snapshots/preview and GET /snapshots/{id} record resolved settings, exact prompt text, model ids, document version, git revision and dependency versions, with no secrets.
 - Settings page: credentials (configured or not, never the value), model availability, limits and storage via GET /settings/status.
-
-## Ledger
-none
