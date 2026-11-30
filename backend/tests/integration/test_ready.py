@@ -51,13 +51,15 @@ def test_health_needs_no_dependencies(make_client):
     assert r.json() == {"status": "ok"}
 
 
-def test_ready_reports_sqlite_revision_and_wal(make_client, alembic, tmp_path):
+def test_ready_reports_sqlite_revision_and_wal(
+    make_client, alembic, tmp_path, migration_head
+):
     """A migrated file reports its revision and WAL mode."""
     assert alembic(tmp_path / "app.db", "upgrade", "head").returncode == 0
     checks = make_client().get("/api/v1/ready").json()["checks"]
     assert checks["sqlite"] == {
         "ok": True,
-        "detail": "revision 0004_config, wal",
+        "detail": f"revision {migration_head}, wal",
     }
 
 

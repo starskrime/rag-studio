@@ -18,7 +18,6 @@ from app.models import (
     RunSnapshot,
     StageExecution,
 )
-from app.worker import celery_app
 
 
 def _count(model) -> int:
@@ -96,10 +95,9 @@ def test_planned_stage_rows_exist_from_launch(env, sent):
     assert rows == [("upload", "completed", 1)]
 
 
-def test_dead_broker_leaves_a_pending_outbox_row_within_the_bound(env, monkeypatch):
+def test_dead_broker_leaves_a_pending_outbox_row_within_the_bound(env, point_broker):
     """AC2 (state): with Redis unreachable launch_run returns fast, the outbox stays pending and the run pending."""
-    monkeypatch.setattr(celery_app.conf, "broker_url", "redis://127.0.0.1:1/0")
-    monkeypatch.setattr(celery_app, "_pool", None)
+    point_broker("redis://127.0.0.1:1/0")
     started = time.monotonic()
     _, created = pipeline.launch_run(
         document_version_id="v0", config_version_id=env, idempotency_key="k"

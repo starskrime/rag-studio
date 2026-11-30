@@ -1,10 +1,18 @@
 import os
+import signal
+import socket
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
+import httpx
 import pytest
+import redis
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
@@ -18,6 +26,8 @@ from app.pipeline_config import (
 )
 from app.prompts import seed_prompts
 from app.worker import celery_app
+
+BACKEND = Path(__file__).resolve().parents[2]
 
 
 def pytest_collection_modifyitems(items):
@@ -147,3 +157,119 @@ def other_config():
         return write_with_retry(save)
 
     return make
+
+
+@pytest.fixture
+def migration_head() -> str:
+    """The real alembic head, so tests do not hard-code a revision later tickets bump."""
+    config = Config(str(BACKEND / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND / "migrations"))
+    return ScriptDirectory.from_config(config).get_current_head()
+
+
+@pytest.fixture
+def point_broker(monkeypatch):
+    """Repoint this process's Celery publisher at another broker URL."""
+
+    def point(url: str) -> None:
+        monkeypatch.setattr(celery_app.conf, "broker_url", url)
+        # The connection and producer pools are cached per app; a new one is built lazily.
+        monkeypatch.setattr(celery_app, "_pool", None)
+        monkeypatch.setattr(celery_app.amqp, "_producer_pool", None)
+
+    return point
+
+
+@pytest.fixture
+def real_redis(monkeypatch, point_broker):
+    """Redis DB index 9 flushed per test; the test process and subprocesses use it."""
+    base = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    url = urlsplit(base)._replace(path="/9").geturl()
+    monkeypatch.setenv("REDIS_URL", url)
+    client = redis.Redis.from_url(url)
+    client.flushdb()
+    point_broker(url)
+    yield client
+    client.flushdb()
+
+
+@pytest.fixture
+def spawn(tmp_path, monkeypatch):
+    """Start a real subprocess in its own process group, logging to tmp_path; killed at
+    teardown. One group means a kill takes a Celery pool's children too."""
+    started: list[subprocess.Popen] = []
+    # The lifespan sweep imports `examples`, which lives at the repo root.
+    monkeypatch.setenv("PYTHONPATH", str(BACKEND.parent))
+
+    def start(*cmd: str, log: str) -> subprocess.Popen:
+        proc = subprocess.Popen(
+            [sys.executable, "-m", *cmd],
+            cwd=BACKEND,
+            stdout=(tmp_path / log).open("ab"),
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        started.append(proc)
+        return proc
+
+    yield start
+    for proc in started:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+
+
+@pytest.fixture
+def start_api(spawn, sqlite_env, storage_root, alembic):
+    """Migrate the test database, then start a real uvicorn process; returns its base URL."""
+
+    def start() -> str:
+        assert alembic(sqlite_env, "upgrade", "head").returncode == 0
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        spawn("uvicorn", "app.main:app", "--port", str(port), log="api.log")
+        base = f"http://127.0.0.1:{port}/api/v1"
+        for _ in range(100):
+            try:
+                if httpx.get(f"{base}/health").status_code == 200:
+                    return base
+            except httpx.TransportError:
+                time.sleep(0.1)
+        raise AssertionError("API did not start")
+
+    return start
+
+
+@pytest.fixture
+def pipeline_env(monkeypatch, real_redis):
+    """Short pipeline timings and test stages for the test process and its subprocesses."""
+    for key, value in {
+        "APP_ENV": "test",
+        "RAG_TEST_STAGES": "1",
+        "PIPELINE_STALE_RUN_S": "3",
+        "PIPELINE_HEARTBEAT_INTERVAL_S": "1",
+        "PIPELINE_OUTBOX_GRACE_S": "1",
+        "PIPELINE_RECONCILE_INTERVAL_S": "1",
+    }.items():
+        monkeypatch.setenv(key, value)
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def start_worker(spawn, tmp_path, pipeline_env):
+    """Start a real `celery worker` (prefork, 2 processes); returns once it is ready."""
+
+    def start() -> subprocess.Popen:
+        log = f"worker-{len(list(tmp_path.glob('worker-*.log')))}.log"
+        proc = spawn(
+            "celery", "-A", "app.worker", "worker", "--pool=prefork", "--concurrency=2",
+            log=log,
+        )  # fmt: skip
+        for _ in range(200):
+            if b" ready." in (tmp_path / log).read_bytes():
+                return proc
+            time.sleep(0.1)
+        raise AssertionError("worker did not start")
+
+    return start

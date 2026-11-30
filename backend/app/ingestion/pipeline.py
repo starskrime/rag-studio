@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from kombu.exceptions import OperationalError
@@ -298,6 +298,71 @@ def claim_run(run_id: str) -> bool:
     )
 
 
+def reconcile() -> dict[str, int]:
+    """One recovery pass, safe to run concurrently: outbox rows and stale running runs."""
+    settings = get_settings()
+    now = datetime.now(UTC)
+    with session_scope() as session:
+        pending = session.scalars(
+            select(Outbox.id).where(
+                Outbox.status == "pending",
+                Outbox.created_at
+                < now - timedelta(seconds=settings.pipeline_outbox_grace_s),
+            )
+        ).all()
+    counts = {"enqueued": sum(dispatch(outbox_id) for outbox_id in pending)}
+
+    def recover(session: Session) -> tuple[int, list[str]]:
+        # The write lock is held, so a heartbeat that landed first is seen here.
+        stale = session.scalars(
+            select(PipelineRun).where(
+                PipelineRun.status == "running",
+                PipelineRun.heartbeat_at
+                < now - timedelta(seconds=settings.pipeline_stale_run_s),
+            )
+        ).all()
+        failed, outbox_ids = 0, []
+        for run in stale:
+            lost = _error("worker_lost", "The worker stopped before the run finished.")
+            if run.cancel_requested:
+                to, row_status, fields = "cancelled", "cancelled", {}
+            elif run.attempt >= settings.pipeline_run_max_attempts:
+                to, row_status, fields = "failed", "failed", {"error": lost}
+                failed += 1
+            else:
+                to, row_status = "retrying", "failed"
+                fields = {"attempt": PipelineRun.attempt + 1}
+            for row in session.scalars(
+                select(StageExecution).where(
+                    StageExecution.run_id == run.id, StageExecution.status == "running"
+                )
+            ):
+                _apply_stage(
+                    session,
+                    row,
+                    status=row_status,
+                    error=None if to == "cancelled" else lost,
+                    finished_at=now,
+                )
+            transition(
+                session, run.id, ("running",), to, reason="worker_lost", **fields
+            )
+            if to == "retrying":
+                outbox = Outbox(
+                    run_id=run.id, status="pending", attempts=0, created_at=now
+                )
+                session.add(outbox)
+                session.flush()
+                outbox_ids.append(outbox.id)
+        return failed, outbox_ids
+
+    counts["failed"], outbox_ids = write_with_retry(recover)
+    counts["requeued"] = len(outbox_ids)
+    for outbox_id in outbox_ids:
+        dispatch(outbox_id)
+    return counts
+
+
 def backoff_delay(n: int, base: float, cap: float) -> float:
     """Exponential delay with equal jitter: in [d/2, d], d capped."""
     d = min(cap, base * 2 ** (n - 1))
@@ -311,26 +376,26 @@ def get_run(session: Session, run_id: str) -> PipelineRun:
     return run
 
 
+def _apply_stage(session: Session, row: StageExecution, **fields) -> None:
+    """Update a stage row and announce it in the caller's transaction."""
+    session.execute(
+        update(StageExecution).where(StageExecution.id == row.id).values(**fields)
+    )
+    append_event(
+        session,
+        row.run_id,
+        "stage.updated",
+        {
+            "stage": row.stage,
+            "attempt": row.attempt,
+            "status": fields["status"],
+            "counts": fields.get("counts"),
+        },
+    )
+
+
 def _set_stage(row: StageExecution, **fields) -> None:
-    """Update a stage row and announce it, in one transaction."""
-
-    def write(session: Session) -> None:
-        session.execute(
-            update(StageExecution).where(StageExecution.id == row.id).values(**fields)
-        )
-        append_event(
-            session,
-            row.run_id,
-            "stage.updated",
-            {
-                "stage": row.stage,
-                "attempt": row.attempt,
-                "status": fields["status"],
-                "counts": fields.get("counts"),
-            },
-        )
-
-    write_with_retry(write)
+    write_with_retry(lambda s: _apply_stage(s, row, **fields))
 
 
 def _next_row(run_id: str, stage: str) -> StageExecution:

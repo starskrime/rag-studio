@@ -1,4 +1,6 @@
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +13,7 @@ from app.api.prompts import router as prompts_router
 from app.api.settings import router as settings_router
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
+from app.ingestion.pipeline import reconcile
 from app.logging import configure_logging
 from app.pipeline_config import seed_default_profile
 from app.prompts import seed_prompts
@@ -20,13 +23,27 @@ settings = get_settings()
 configure_logging(settings.log_level)
 
 
+async def reconcile_forever() -> None:
+    """Recover lost runs and unsent outbox rows; the blocking pass runs in a thread."""
+    while True:
+        try:
+            await asyncio.to_thread(reconcile)
+        except Exception:  # a failed pass (database busy) must not end the loop
+            logging.getLogger(__name__).exception("reconcile pass failed")
+        await asyncio.sleep(settings.pipeline_reconcile_interval_s)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log_startup_summary(settings)
     sweep()
     seed_prompts()
     seed_default_profile()
+    reconciler = asyncio.create_task(reconcile_forever())
     yield
+    reconciler.cancel()
+    with suppress(asyncio.CancelledError):
+        await reconciler
 
 
 api = FastAPI(title="openRag", lifespan=lifespan)

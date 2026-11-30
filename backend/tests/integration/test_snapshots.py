@@ -106,7 +106,7 @@ def _new_version(version_id, mutate) -> str:
     return write_with_retry(save)
 
 
-def test_ingestion_snapshot_holds_resolved_content(env):
+def test_ingestion_snapshot_holds_resolved_content(env, migration_head):
     """AC10: keys, full prompt text, models, source, code and dependencies are stored and hashed."""
     snap = _snap(env)
     c = _canonical(snap.id)
@@ -129,7 +129,7 @@ def test_ingestion_snapshot_holds_resolved_content(env):
     }  # fmt: skip
     assert c["code"] == {"git_revision": get_settings().git_revision}
     assert c["dependencies"]["pydantic"]
-    assert c["schema_versions"]["db_migration_head"] == "0004_config"
+    assert c["schema_versions"]["db_migration_head"] == migration_head
     assert set(c["config"]["effective"]) == set(KIND_GROUPS["ingestion"])
 
 
