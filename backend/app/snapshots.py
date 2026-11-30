@@ -13,6 +13,7 @@ from app.models import (
     ConfigVersion,
     Document,
     DocumentVersion,
+    IndexVariant,
     PromptVersion,
     RunSnapshot,
 )
@@ -140,6 +141,10 @@ def build_snapshot(
         raise _invalid(
             "index_variant_required",
             "Retrieval needs an index_variant_id; other kinds take none.",
+        )
+    if index_variant_id and session.get(IndexVariant, index_variant_id) is None:
+        raise ApiError(
+            "index_variant_not_found", "The index variant does not exist.", 404
         )
     prompt_version_ids = prompt_version_ids or {}
     if not set(prompt_version_ids) <= set(KIND_PROMPTS[kind]):

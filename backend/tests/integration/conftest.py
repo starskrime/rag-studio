@@ -19,7 +19,14 @@ from fastapi.testclient import TestClient
 from app.config import Settings, get_settings
 from app.db import session_scope, write_with_retry
 from app.main import api, app
-from app.models import ConfigVersion, Document, DocumentVersion, KnowledgeBase
+from app.models import (
+    ConfigVersion,
+    Document,
+    DocumentVersion,
+    IndexVariant,
+    KnowledgeBase,
+    RunSnapshot,
+)
 from app.pipeline_config import (
     latest_default_version,
     save_version,
@@ -276,3 +283,40 @@ def start_worker(spawn, tmp_path, pipeline_env):
         raise AssertionError("worker did not start")
 
     return start
+
+
+@pytest.fixture
+def add_variant(migrated_db):
+    """Insert an index variant row (and its KB and snapshot when missing); returns the variant id."""
+
+    def add(variant_id: str = "iv1", kb_id: str = "kb", **fields) -> str:
+        now = datetime.now(UTC)
+
+        def insert(s):
+            if s.get(KnowledgeBase, kb_id) is None:
+                s.add(
+                    KnowledgeBase(
+                        id=kb_id,
+                        name=kb_id,
+                        name_key=kb_id,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+            snapshot = RunSnapshot(
+                kind="ingestion", canonical={}, hash=variant_id, created_at=now
+            )
+            s.add(snapshot)
+            s.flush()
+            s.add(IndexVariant(**{
+                "id": variant_id, "knowledge_base_id": kb_id, "index_variant_key": variant_id,
+                "revision": 1, "ingestion_snapshot_id": snapshot.id, "source_manifest": [],
+                "source_manifest_hash": "h", "collection_name": f"idx_{variant_id}", "status": "ready",
+                "embedding_model": "m", "embedding_dimensions": 8, "distance_metric": "cosine",
+                "embedding_params": {}, "created_at": now, **fields,
+            }))  # fmt: skip
+            return variant_id
+
+        return write_with_retry(insert)
+
+    return add

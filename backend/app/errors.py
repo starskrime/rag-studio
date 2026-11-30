@@ -2,6 +2,7 @@ import logging
 import re
 import uuid
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -115,6 +116,17 @@ def install_error_handling(app: FastAPI) -> None:
             503,
             "database_busy",
             "The database is busy, retry shortly",
+            headers={"Retry-After": "1"},
+        )
+
+    @app.exception_handler(httpx.TransportError)
+    async def _vector_store_unavailable(request: Request, exc: httpx.TransportError):
+        log.warning("vector store unreachable: %s", exc)
+        return _respond(
+            request,
+            503,
+            "vector_store_unavailable",
+            "The vector store is unreachable, retry shortly",
             headers={"Retry-After": "1"},
         )
 

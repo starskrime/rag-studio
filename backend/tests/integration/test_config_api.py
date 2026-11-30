@@ -209,8 +209,11 @@ def test_schema_has_per_strategy_chunking_units(api):
     assert (unit["count"], unit["basic"]) == ("count", "characters")
 
 
-def test_retrieval_preview_accepts_an_index_variant_id(api, default_profile):
+def test_retrieval_preview_accepts_an_index_variant_id(
+    api, default_profile, add_variant
+):
     """The retrieval preview takes index_variant_id instead of rejecting it as an extra field."""
+    add_variant("iv1")
     r = api.post(
         f"{URL}/snapshots/preview",
         json={

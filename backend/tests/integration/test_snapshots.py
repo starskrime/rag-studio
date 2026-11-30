@@ -158,7 +158,7 @@ def test_index_variant_key_follows_index_affecting_inputs(env):
     assert diag["index_variant_key"] != base and diag["diagnostic"] == "raw_text_only"
 
 
-def test_kind_rules(env):
+def test_kind_rules(env, add_variant):
     """Required and rejected inputs per kind are 422; an unknown diagnostic raises."""
     with pytest.raises(ApiError) as e:
         _snap(env, document_version_id=None)
@@ -168,14 +168,16 @@ def test_kind_rules(env):
     assert e.value.status_code == 422
     with pytest.raises(ValueError):
         _snap(env, diagnostic="x")
+    add_variant("iv1")
     r = _canonical(_snap(env, kind="retrieval", index_variant_id="iv1").id)
     assert r["index_variant_id"] == "iv1" and "index_variant_key" not in r
     assert set(r["config"]["effective"]) == set(KIND_GROUPS["retrieval"])
     assert set(r["prompts"]) == {"query_rewrite"} and r["source"] is None
 
 
-def test_overrides_and_prompt_ids(env):
+def test_overrides_and_prompt_ids(env, add_variant):
     """Overrides are applied, recorded and re-validated; prompt ids win and are purpose-checked."""
+    add_variant("iv")
     c = _canonical(
         _snap(
             env,
