@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-29) — after "T08 High-resolution TXT, DOCX, HTML, PDF  partitioning and visual extraction"
+Board: paused (2026-11-29)
 
 ## Doing
 
