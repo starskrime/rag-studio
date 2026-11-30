@@ -11,11 +11,9 @@ feat/t11-langchain-documents-embeddings-and-versioned-vector-indexes
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t11-langchain-documents-embeddings-and-versioned-vector-indexes
 
 ## Head
-279de5ff9d9d19bd67a679c9d5c0a136812f2644
-
+26b183a6bc18497c9770efcc6fa19f47799b4356
 ## Step
-6 Build (QA red: fix test isolation)
-
+8 Ship
 ## Steps
 none
 
@@ -33,15 +31,14 @@ none
 - [x] Task 8 Docs, live test, whole-suite verification — 7817257
 - [x] Final whole-branch review (opus: fix first, I1 I2 + minors)
 - [x] Fix round — 0446e0e + lead cleanup (keyset line, limitations purge race); rebased on main
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — 26b183a (integration 415 passed; Playwright stack-index 1, stack-index-mobile 2, stack 59, stack-summarize 1, desktop 27, tablet 14, mobile 13; AC13 chroma restart 2==2; live run once)
 - [ ] Ship
 
 ## In flight
-sonnet implementer: isolate integration tests in own Chroma database
+none
 
 ## Next action
-QA on rebased tip: rebuild worktree stack (APP_ENV=test RAG_FAKE_AI=1), whole worker integration, Playwright stack-index(+mobile) + ui nav, AC13 chroma restart curl, then live run ONCE. Host tests: arch -arm64 ~/.local/bin/uv run pytest (baseline 315 unit passed).
-
+Ship: evidence, retro, commit main, board ship, finish by hand (tag, archive, Shipped line, push, cleanup, notify).
 ## Decisions
 - drift check (lead): plan covers card words (Documents, embeddings, original vs search text, chunk refs, stable ids, where filters, isolation, versioning, lifecycle, no overwrite); nothing extra beyond ticket.
 - my call (spec): CacheBackedEmbeddings dropped for ticket fallback StoredVectors embedder serving vectors from index_records (no second vector copy); embedding_model() returns plain embedder; contract row amended.
@@ -51,14 +48,12 @@ QA on rebased tip: rebuild worktree stack (APP_ENV=test RAG_FAKE_AI=1), whole wo
 - my call: card says Qdrant; ticket + plan D2/D22 say ChromaDB via langchain_chroma; Chroma wins (user owner decision 2026-11-29 recorded in D22).
 
 ## Open findings
-- QA red: full worker integration 414 passed 1 failed: test_same_key_runs_serialize_on_variant_busy... validate NotFoundError collection idx_... does not exist; passes 3/3 alone. Root cause (lead): the running API 15s pass reconcile_collections (main.py:38) sees test collections (test SQLite is a temp file) as orphans and deletes them. Fix: settings chroma_database, integration conftest uses its own Chroma database.
+- QA red: full worker integration 414 passed 1 failed: test_same_key_runs_serialize_on_variant_busy... validate NotFoundError collection idx_... does not exist; passes 3/3 alone. Root cause (lead): the running API 15s pass reconcile_collections (main.py:38) sees test collections (test SQLite is a temp file) as orphans and deletes them. Fixed bc4e71b (chroma_database setting, integration_tests db); whole worker integration 415 passed 4 skipped.
 - all review findings fixed in 0446e0e (I1 I2 M1-M5 d AC6). Remaining known limit: purge racing retry (in limitations.md). AC13 proof by curl restart in QA.
 ## Tests
-7817257: host unit 330, ruff clean, frontend lint/typecheck/build clean; worker integration 409 passed 4 skipped 2 failed before fixes, fixed files 23 passed (full rerun pending QA); stack-index 2/2; navigation 35 passed.
-
+26b183a: host unit 330 passed, ruff clean, eslint+typecheck clean; worker integration (bc4e71b, code same) 415 passed 4 skipped; Playwright as in Done; stack settings spec fixed (alert vanishes while retry pending) 59/59 x2.
 ## External state
-none
-
+LIVE OPENAI: 1 run, 2 embedding requests, text-embedding-3-small, 154 tokens total (77 estimated = 77 provider), cost about 0.000003 USD at 0.02 USD/1M. Result examples/data/spike-results/t11-live.json in worktree (git-ignored). Worktree .env restored (no key); worker recreated without key. QA KB qa-t11-ac13 in worktree stack.
 ## Notes
 - Live command (lead runs ONCE at QA, after copying .env into worktree and recreating worker with key): docker compose exec -T -e RAG_FAKE_AI=false worker uv run pytest tests/integration/test_embed_live.py -m live -q -s ; writes examples/data/spike-results/t11-live.json (folder made before call).
 - Task 7 (51798cf): frontend/src/lib/index-variants.ts, src/app/documents/index-variants/page.tsx + variant-detail.tsx, confirm-dialog children/confirmDisabled, documents page link, Playwright projects stack-index + stack-index-mobile (2/2 pass, needs APP_ENV=test RAG_FAKE_AI=1, RAG_TEST_STAGES off). Stack left running with that env.
@@ -78,8 +73,26 @@ none
 - Prior facts: T09 chunks table (0007; classify-writable columns); T10 summarization stores search text per chunk (text-only chunks keep original text, multimodal get AI search text), RAG_FAKE_AI fake AI (refused unless APP_ENV=test); T06 snapshot holds embedding model ids, vector_index group incl. hnsw space/ef_construction/max_neighbors/ef_search (verified chromadb 1.5.9), index_variant_key (requires_new_index_variant per field), index_variant_id recorded but not FK until T11; snapshots preview for retrieval accepts index_variant_id. Chroma via langchain_chroma (project rule); no lists in Chroma metadata.
 - Lessons proposed (none accepted): INSERT OR REPLACE blocked by immutability triggers; worktree compose own project; concurrency tests use real processes; UI briefs name the exact SVG element; spike numbers written to JSON by the measuring script; snapshot hash fields derive from the stored resolved config; browser specs sharing stack-global test controls run in one Playwright worker; create the output folder before a paid one-shot test; tests set the env switches they depend on.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q (unit) + docker compose exec -T worker uv run pytest tests/integration -m integration + Playwright stack-index, stack-index-mobile, stack, desktop, tablet, mobile` -> unit 330 passed; integration 415 passed, 4 skipped; Playwright all passed (on 26b183a)
+- Diff: 41 files changed, 3948 insertions(+), 20 deletions(-)
+- Commits: 26b183a docs(t11): record the one live embedding run; 288a806 test(e2e): settings api-restart spec waits for the readiness list, not a vanished alert; 504f905 fix(test): isolate integration tests in their own Chroma database; 7336f59 refactor(index): one-line keyset start; document purge/retry race; a91d5d3 fix(index): refuse to revive purged variants, recheck purge status in its write, keyset paging, UI reused count and KB mismatch; e44dc87 docs(t11): decisions, limitations, spike; live embed test; fix stale nav spec and two test timing/env assumptions; 9e806cf feat(ui): index variants screen with chat selection and guarded purge; cd34bc9 feat(api): index variant routes, vector store outage handler, retrieval snapshot check; +5 more
+- Open findings: - QA red: full worker integration 414 passed 1 failed: test_same_key_runs_serialize_on_variant_busy... validate NotFoundError collection idx_... does not exist; passes 3/3 alone. Root cause (lead): the running API 15s pass reconcile_collections (main.py:38) sees test collections (test SQLite is a temp file) as orphans and deletes them. Fixed bc4e71b (chroma_database setting, integration_tests db); whole worker integration 415 passed 4 skipped. - all review findings fixed in 0446e0e (I1 I2 M1-M5 d AC6). Remaining known limit: purge racing retry (in limitations.md). AC13 proof by curl restart in QA.
+- Note: branch not rebased on main
+- [x] uploaded PDF with fake AI ends in a validated ready Chroma variant — QA upload of the Transformer paper PDF with fake AI -> ready variant in 40 s, 36 records, chroma_count 36, cosine, 1536 dims, validation report all ok, tokens_estimated 6086 estimated true; tiny.html variant chroma_count == record_count after chroma restart; test_index_stages ids == str(chunk_id); test_index_documents scalar metadata and page_content rule
+- [x] second upload or new config adds a carry-forward variant with zero re-embedding, older variants unchanged — test_index_carry_forward (AC16 zero embed and chat calls, A count unchanged, auto selection moves, user stays; AC17 two real threads variant_busy); test_index_stages other dimensions in separate collection leaves first unchanged
+- [x] variant list, detail, chat select and purge in API and UI with estimated tokens; reconciliation and delete cleanup tested — test_index_variants_api (404/409/422/200), Playwright stack-index + mobile (estimated label, select, purge gate, 1440/1024/390), test_vector_lifecycle (orphan reconcile, worker_ready, cleanup with Chroma down then up)
+
 ## Release
-none
+- LangChain Document per chunk: original text for text-only chunks, AI search text for multimodal chunks, scalar metadata with chunk, document, page and artifact references; deterministic ids (chunk id).
+- Embed stage: batched, bounded-concurrency OpenAI embeddings (fake under RAG_FAKE_AI), vectors stored once in index_records, reuse by input hash, tiktoken token counts labelled estimated.
+- Index and validate stages: one Chroma collection per immutable index variant (cosine read back), validation of counts, dimensions, ids, parents and KB metadata before atomic publish; a published collection is never mutated.
+- Index versioning: carry-forward of earlier documents with zero re-embedding, variant_busy serialization per KB and key, auto chat selection that never moves a user choice, diagnostic variants never selectable.
+- Lifecycle: purge with acknowledgement and typed collection name, orphan reconciliation on worker start and the API pass, vector cleanup tasks on document delete that survive a Chroma outage.
+- API and UI: list and detail of index variants, chat-variant selection, purge, 503 vector_store_unavailable; Index variants page under Documents.
+- Integration tests use their own Chroma database (CHROMA_DATABASE) so the API reconcile pass never deletes their collections.
+- Commits 8e63058..26b183a.
 
 ## Ledger
 none
