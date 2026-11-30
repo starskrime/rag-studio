@@ -432,7 +432,6 @@ def index_stage(ctx: StageContext) -> StageResult:
     """Upsert the run's stored documents and vectors into the variant's own Chroma collection."""
     snapshot = ctx.snapshot
     cfg = snapshot["config"]["effective"]
-    members = [(ctx.document_version_id, ctx.run_id)]  # (document version, run)
 
     def open_variant(s) -> tuple[str, str | None]:
         """The variant row of this run (created or revived) and, when another run is building the same index, its id."""
@@ -460,6 +459,38 @@ def index_stage(ctx: StageContext) -> StageResult:
                 variant.status = "building"
             return variant.id, None
         model, dimensions = embedding_spec(snapshot)
+        # The newest ready variant of the same index is carried forward, minus other versions of this document.
+        base = s.scalar(
+            select(IndexVariant)
+            .where(
+                IndexVariant.knowledge_base_id == kb_id,
+                IndexVariant.index_variant_key == key,
+                IndexVariant.status == "ready",
+            )
+            .order_by(IndexVariant.published_at.desc())
+        )
+        document_id = s.scalar(
+            select(DocumentVersion.document_id).where(
+                DocumentVersion.id == ctx.document_version_id
+            )
+        )
+        members = [(ctx.document_version_id, ctx.run_id)]  # (document version, run)
+        if base:
+            members += s.execute(
+                select(
+                    IndexVariantDocument.document_version_id,
+                    IndexVariantDocument.run_id,
+                )
+                .join(
+                    DocumentVersion,
+                    DocumentVersion.id == IndexVariantDocument.document_version_id,
+                )
+                .where(
+                    IndexVariantDocument.variant_id == base.id,
+                    IndexVariantDocument.removed_at.is_(None),
+                    DocumentVersion.document_id != document_id,
+                )
+            ).all()
         run_of = dict(members)
         manifest = sorted(
             (
@@ -509,6 +540,7 @@ def index_stage(ctx: StageContext) -> StageResult:
             diagnostic=bool(snapshot["diagnostic"]),
             ingestion_snapshot_id=s.get(PipelineRun, ctx.run_id).snapshot_id,
             created_by_run_id=ctx.run_id,
+            base_variant_id=base.id if base else None,
             source_manifest=manifest,
             source_manifest_hash=canonical_hash(
                 sorted(m["checksum"] for m in manifest)
@@ -576,13 +608,21 @@ def index_stage(ctx: StageContext) -> StageResult:
     try:
         client = chroma_client()
         chroma_store(variant, StoredVectors({}))  # creates the collection when missing
-        space = client.get_collection(variant.collection_name).configuration["hnsw"][
-            "space"
-        ]
+        existing = client.get_collection(variant.collection_name)
+        space = existing.configuration["hnsw"]["space"]
         if space != variant.distance_metric:
             raise StageError(
                 f"collection {variant.collection_name} already exists with space {space}, "
                 f"the variant needs {variant.distance_metric}; purge it or reprocess."
+            )
+        if (
+            existing.count()
+            and (dimension := len(existing.peek(1)["embeddings"][0]))
+            != variant.embedding_dimensions
+        ):
+            raise StageError(
+                f"collection {variant.collection_name} already holds {dimension}-dimensional vectors, "
+                f"the variant needs {variant.embedding_dimensions}; purge it or reprocess."
             )
         size = min(client.get_max_batch_size(), 1000)
         for offset in range(0, total, size):

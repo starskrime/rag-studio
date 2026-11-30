@@ -210,6 +210,20 @@ def test_existing_collection_with_other_space_fails(env, embedder, monkeypatch):
     assert collection.count() == 0
 
 
+def test_existing_collection_with_other_dimension_fails(env, embedder, monkeypatch):
+    """A leftover collection holding vectors of another dimension fails the stage and receives nothing."""
+    fixed = uuid.uuid4()
+    monkeypatch.setattr(index, "uuid4", lambda: fixed)
+    collection = chroma_client().create_collection(
+        f"idx_{fixed}", configuration={"hnsw": {"space": "cosine"}}
+    )
+    collection.add(ids=["old"], embeddings=[[1.0, 2.0, 3.0]])
+    run_id = seed_run(env, chunks(), monkeypatch, stages=FOUR)
+    stage = stage_of(run_id, "index")
+    assert stage.status == "failed" and "3-dimensional" in stage.error["message"]
+    assert collection.count() == 1
+
+
 def test_chroma_count_matches_record_count_with_a_fresh_client(
     env, embedder, monkeypatch
 ):
