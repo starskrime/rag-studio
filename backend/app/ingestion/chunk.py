@@ -16,7 +16,7 @@ from importlib.metadata import version
 import tiktoken
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pydantic import BaseModel
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from unstructured.chunking.basic import chunk_elements
 from unstructured.chunking.title import chunk_by_title
 from unstructured.staging.base import elements_from_dicts
@@ -498,16 +498,25 @@ def coverage(elements: list[dict], drafts: list[ChunkDraft]) -> dict:
     }
 
 
+def load_enriched(run_id: str) -> tuple[list[Artifact], Artifact, list[dict]]:
+    """The run's artifacts, its `elements_enriched` artifact and that file's elements."""
+    with session_scope() as session:
+        artifacts = list(
+            session.scalars(select(Artifact).where(Artifact.run_id == run_id))
+        )
+    source = next(a for a in artifacts if a.kind == "elements_enriched")
+    return (
+        artifacts,
+        source,
+        json.loads(safe_path(source.relative_path).read_bytes())["elements"],
+    )
+
+
 def chunk_stage(ctx: StageContext) -> StageResult:
     """Chunk the run's enriched elements and store the chunks in one transaction."""
     cfg = ctx.snapshot["config"]["effective"]
     chunking, visual = cfg["chunking"], cfg["visual_association"]
-    with session_scope() as session:
-        artifacts = list(
-            session.scalars(select(Artifact).where(Artifact.run_id == ctx.run_id))
-        )
-    source = next(a for a in artifacts if a.kind == "elements_enriched")
-    elements = json.loads(safe_path(source.relative_path).read_bytes())["elements"]
+    artifacts, source, elements = load_enriched(ctx.run_id)
     assets = {
         a.id: {"kind": a.kind, "sha256": a.sha256}
         for a in artifacts
@@ -584,4 +593,93 @@ def chunk_stage(ctx: StageContext) -> StageResult:
     )
 
 
+STAGE_MODALITY = {"image": "image", "table_image": "table", "formula_crop": "formula"}
+MODALITY_ORDER = ("text", "image", "table", "formula")
+
+
+def classify_chunk(
+    source_element_ids: list[str],
+    asset_refs: list[dict],
+    skipped: bool,
+    elements_by_id: dict[str, dict],
+) -> tuple[list[str], bool, dict]:
+    """Modalities of a chunk from its source elements and assets (flags only, no model, no text matching)."""
+    if skipped:
+        return [], False, {"modalities": [], "triggers": [], "uncertain": False}
+    els = [elements_by_id[i] for i in source_element_ids]
+    triggers = [
+        {"element_id": e["element_id"], "modality": m}
+        for e in els
+        for m in ("image", "table", "formula")
+        if e["modality"][m]
+    ] + [
+        {"artifact_id": a["artifact_id"], "modality": STAGE_MODALITY[a["kind"]]}
+        for a in asset_refs
+    ]
+    found = {t["modality"] for t in triggers} | {
+        "text" for e in els if e["modality"]["text"]
+    }
+    modalities = [m for m in MODALITY_ORDER if m in found]
+    uncertain = any(e["uncertain"] for e in els) or any(
+        e["modality"]["image"] and not e["asset_ids"] for e in els
+    )
+    info = {"modalities": modalities, "triggers": triggers, "uncertain": uncertain}
+    return modalities, bool(found - {"text"}), info
+
+
+def classify_stage(ctx: StageContext) -> StageResult:
+    """Fill modalities, the summarization flag and the classification of the run's chunks."""
+    _, source, elements = load_enriched(ctx.run_id)
+    by_id = {e["element_id"]: e for e in elements}
+    with session_scope() as session:
+        chunks = list(session.scalars(select(Chunk).where(Chunk.run_id == ctx.run_id)))
+    results = {
+        c.id: classify_chunk(
+            [r["element_id"] for r in c.source_elements],
+            c.asset_refs,
+            c.status == "skipped",
+            by_id,
+        )
+        for c in chunks
+    }
+    ctx.check_cancelled()
+
+    def save(session) -> None:
+        for c in chunks:
+            modalities, required, info = results[c.id]
+            session.execute(
+                update(Chunk)
+                .where(Chunk.id == c.id)
+                .values(
+                    modalities=modalities,
+                    summarization_required=required,
+                    classification=info,
+                    status="skipped" if c.status == "skipped" else "classified",
+                )
+            )
+
+    ctx.write(save)
+    live = [r for c in chunks if c.status != "skipped" for r in [results[c.id]]]
+    return StageResult(
+        counts={
+            "classified": len(live),
+            "skipped": len(chunks) - len(live),
+            "summarization_required": sum(r[1] for r in live),
+            "text_only": sum(not r[1] for r in live),
+            "by_modality": dict(Counter(m for r in live for m in r[0])),
+            "uncertain": sum(r[2]["uncertain"] for r in live),
+        },
+        artifact_refs=[
+            {
+                "kind": source.kind,
+                "path": source.relative_path,
+                "sha256": source.sha256,
+                "bytes": source.bytes,
+                "artifact_id": source.id,
+            }
+        ],
+    )
+
+
 STAGES["chunk"] = chunk_stage
+STAGES["classify"] = classify_stage

@@ -67,5 +67,7 @@ def _fake_stage(name: str):
     return stage
 
 
-FAKE_STAGES = {name: _fake_stage(name) for name in ("partition", "chunk", "embed")}
+FAKE_STAGES = {
+    name: _fake_stage(name) for name in ("partition", "chunk", "classify", "embed")
+}
 STAGES.update(FAKE_STAGES)
