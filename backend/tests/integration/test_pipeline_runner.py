@@ -48,12 +48,6 @@ def _launch(env, stages: dict, key="k", version="v0") -> str:
     )[0].id
 
 
-@pytest.fixture(autouse=True)
-def _registry(monkeypatch):
-    """Give every test its own empty stage registry."""
-    monkeypatch.setattr(pipeline, "STAGES", {})
-
-
 def _rows(run_id) -> list[tuple[str, int, str]]:
     with session_scope() as s:
         return [

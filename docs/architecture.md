@@ -118,6 +118,14 @@ Triggers on `config_versions` and `run_snapshots` abort `UPDATE` and `DELETE`. C
 | `pipeline_events` | `id`, `run_id`, `sequence`, `event_type`, `payload` JSON, `created_at` | PK; `run_id` FK CASCADE; `UNIQUE (run_id, sequence)` (the sequence is allocated inside the writing transaction) |
 | `outbox` | `id`, `run_id`, `status` (`pending\|sent`), `attempts`, `created_at`, `sent_at` | PK; `run_id` FK CASCADE, indexed |
 
+**Stage registry contract (T08 to T11).** A stage is a function `(StageContext) -> StageResult` added to `STAGES` in `app/ingestion/pipeline.py` under its name from `PIPELINE_ORDER`; `plan()` runs `upload` plus every registered stage, so a stage needs no change to the runner.
+
+- `StageContext` (frozen): `run_id`, `document_version_id`, `attempt`, `snapshot` (the stored snapshot dict, the only configuration a stage may read), `checkpoint` (from the previous attempt, or `None`), `artifact_dir` (`<storage_root>/runs/<run_id>/<stage>`), `emit(event_type, payload)`, `check_cancelled()` (raises `InterruptedError` once cancel was requested; call it between work items), `save_checkpoint(dict)`.
+- `StageResult` (frozen): `counts`, `artifact_refs` (each `kind`, `path` relative to `storage_root`, `sha256`, `bytes`), optional `checkpoint`.
+- Write each artifact to a temporary file in `artifact_dir`, then `os.replace` it onto the final name, so a crash never leaves a half file under a final name.
+- Errors: raise `TransientStageError` for a failure worth retrying (bounded, with backoff); any other exception fails the stage. Stored errors are `{code, message, correlation_id}` (`stage_transient`, `stage_failed`, `retries_exhausted`, `worker_lost`), never a stack trace.
+- Events (`pipeline_events`, per-run gap-free `sequence`): `run.created`, `run.<status>`, `run.retrying`, `stage.updated`, plus stage-defined ones such as `chunk.progress` through `emit`.
+
 ### T08: artifacts
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |

@@ -56,3 +56,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **`git_revision` is `"unknown"` outside the compose build** (it comes from the `GIT_REVISION` build arg that `start.sh` sets).
 - **No catalog chat model lacks temperature support**, so the disabled-temperature rule is covered by tests with a patched catalog (`test_config_api.py`, `test_config_store.py`) but not end to end with real catalog data.
 - **Profiles and versions cannot be deleted or renamed**, and the page lists up to 200 of each.
+- **T07, unverified:** redelivery by Redis `visibility_timeout` with a short timeout (the default is 15000 s); engine disposal in `worker_process_init` with the prefork pool; the enqueue time when Redis is black-holed rather than refusing connections.
+- **The wizard exposes only the `search_text` prompt.** Other purposes use the configuration's selection.
+- **Run view metric cards show "-"** until a stage reports `elements`, `chunks`, `images` or `tables` in its `counts` (T08 to T11); nothing is estimated.
+- **Stage logic is test stages only until T08 to T11.** Outside `APP_ENV=test` a run executes the `upload` stage only; test stages write a `result.json` per stage and do no document work.

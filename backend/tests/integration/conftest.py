@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
 from app.db import session_scope, write_with_retry
+from app.ingestion import pipeline
 from app.main import api, app
 from app.models import ConfigVersion, Document, DocumentVersion, KnowledgeBase
 from app.pipeline_config import (
@@ -28,6 +29,12 @@ from app.prompts import seed_prompts
 from app.worker import celery_app
 
 BACKEND = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _registry(monkeypatch):
+    """Give every test its own empty stage registry, also where RAG_TEST_STAGES registered the fake ones at import."""
+    monkeypatch.setattr(pipeline, "STAGES", {})
 
 
 def pytest_collection_modifyitems(items):

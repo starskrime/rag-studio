@@ -38,7 +38,7 @@ export default defineConfig({
       // Real compose stack on WEB_PORT (default 3000). It stops containers, so it runs only after the UI projects finish.
       name: "stack",
       testMatch: /stack\/.*\.spec\.ts/,
-      testIgnore: /stack\/(knowledge-bases|documents|prompt-studio|configuration)\.spec\.ts/,
+      testIgnore: /stack\/(knowledge-bases|documents|prompt-studio|configuration|run-setup|run-view)\.spec\.ts/,
       dependencies: ["desktop", "tablet", "mobile"],
       use: { ...devices["Desktop Chrome"], baseURL: webUrl },
     },
@@ -109,6 +109,25 @@ export default defineConfig({
       name: "stack-config-mobile",
       testMatch: /stack\/configuration\.spec\.ts/,
       dependencies: ["stack-config"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: webUrl,
+      },
+    },
+    {
+      // Needs the worker's test stages (APP_ENV=test RAG_TEST_STAGES=true) and restarts the worker, so it runs last.
+      name: "stack-runs",
+      testMatch: /stack\/run-(setup|view)\.spec\.ts/,
+      dependencies: ["stack-config-mobile"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-runs-mobile",
+      testMatch: /stack\/run-(setup|view)\.spec\.ts/,
+      dependencies: ["stack-runs"],
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 390, height: 844 },
