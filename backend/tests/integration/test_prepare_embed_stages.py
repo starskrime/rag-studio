@@ -80,8 +80,10 @@ def with_embedding(env: str, **fields) -> str:
     return write_with_retry(save)
 
 
-def seed_run(env, specs, monkeypatch, key="k", version="v0", **launch) -> str:
-    """Run a pipeline of stub `partition` (chunks plus representations) then the real prepare and embed stages."""
+def seed_run(
+    env, specs, monkeypatch, key="k", version="v0", stages=None, **launch
+) -> str:
+    """Run a pipeline of stub `partition` (chunks plus representations) then `stages` (default: the real prepare and embed)."""
 
     def partition(ctx):
         now = datetime.now(UTC)
@@ -121,8 +123,13 @@ def seed_run(env, specs, monkeypatch, key="k", version="v0", **launch) -> str:
         "STAGES",
         {
             "partition": partition,
-            "prepare_documents": index.prepare_documents_stage,
-            "embed": index.embed_stage,
+            **(
+                stages
+                or {
+                    "prepare_documents": index.prepare_documents_stage,
+                    "embed": index.embed_stage,
+                }
+            ),
         },
     )
     run_id = pipeline.launch_run(

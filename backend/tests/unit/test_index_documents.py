@@ -1,8 +1,11 @@
 """`build_document`: the Document a chunk becomes, with scalar metadata and stable ids."""
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
-from app.ingestion.index import build_document
+import pytest
+
+from app.ingestion.index import StoredVectors, build_document, validation_report
 from app.models import Chunk, SearchRepresentationRow
 
 IDS = ("doc-1", "kb-1", 2)
@@ -87,3 +90,61 @@ def test_pageless_chunk_omits_page_keys_and_empty_section():
         None,
     )["metadata"]
     assert not {"pages", "page_start", "page_end", "section"} & set(meta)
+
+
+def test_stored_vectors_returns_by_text_and_raises_on_unknown():
+    """The index stage can never trigger an embedding call: unknown text is a KeyError, queries are refused."""
+    store = StoredVectors({"a": [1.0, 2.0]})
+    assert store.embed_documents(["a", "a"]) == [[1.0, 2.0], [1.0, 2.0]]
+    with pytest.raises(KeyError):
+        store.embed_documents(["b"])
+    with pytest.raises(NotImplementedError):
+        store.embed_query("a")
+
+
+VARIANT = SimpleNamespace(
+    id="var", knowledge_base_id="kb", embedding_dimensions=2, distance_metric="cosine"
+)
+
+
+def found(**over) -> dict:
+    values = {
+        "count": 2,
+        "space": "cosine",
+        "items": {
+            "c1": (2, {"knowledge_base_id": "kb", "index_variant_id": "var"}),
+            "c2": (2, {"knowledge_base_id": "kb", "index_variant_id": "var"}),
+        },
+    }
+    return {**values, **over}
+
+
+def test_validation_report_all_good():
+    """A complete, consistent collection passes every check with no problems."""
+    report = validation_report(VARIANT, {"c1": True, "c2": True}, found())
+    assert report["problems"] == []
+    assert all(
+        report[k]
+        for k in ("dimension_ok", "ids_ok", "parents_ok", "kb_ok", "config_ok")
+    )
+    assert (report["expected"], report["found"]) == (2, 2)
+
+
+@pytest.mark.parametrize(
+    ("expected", "got", "flag", "culprit"),
+    [
+        ({"c1": True, "c2": True, "c3": True}, found(), "ids_ok", "c3"),
+        ({"c1": True, "c2": True}, found(items={"c1": found()["items"]["c1"], "c9": found()["items"]["c2"]}), "ids_ok", "c9"),
+        ({"c1": True, "c2": True}, found(items={**found()["items"], "c2": (3, found()["items"]["c2"][1])}), "dimension_ok", "c2"),
+        ({"c1": True, "c2": False}, found(), "parents_ok", "c2"),
+        ({"c1": True, "c2": True}, found(items={**found()["items"], "c1": (2, {"knowledge_base_id": "other", "index_variant_id": "var"})}), "kb_ok", "c1"),
+        ({"c1": True, "c2": True}, found(space="l2"), "config_ok", "l2"),
+    ],
+)  # fmt: skip
+def test_validation_report_flags_missing_id_dimension_dangling_parent(
+    expected, got, flag, culprit
+):
+    """AC6: each defect flips its own flag and the problem text names the culprit."""
+    report = validation_report(VARIANT, expected, got)
+    assert report[flag] is False
+    assert any(culprit in p for p in report["problems"])
