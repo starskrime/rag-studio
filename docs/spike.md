@@ -314,10 +314,18 @@ Written by `backend/tests/integration/test_chunk_paper.py` (marker `slow`, worke
 
 ## T10 live run (AC14, S5 for the stage)
 
-**Pending: the lead runs it once; no number is recorded here until then.**
+Run once on 2026-11-30 (worker image, spikes compose). Three calls, all HTTP 200, each chunk `completed` on attempt 1, provider model `gpt-6-luna`:
+
+| Chunk modalities | Input tokens | Output tokens | Total | Duration ms | Cost USD | search_text chars | Warnings |
+|---|---|---|---|---|---|---|---|
+| text + image (Figure 1) | 1232 | 570 | 1802 | 6373 | 0.0004082 | 1528 | 0 |
+| text + formula (softmax) | 798 | 699 | 1497 | 6038 | 0.0004293 | 1155 | 1 |
+| table | 1003 | 922 | 1925 | 6553 | 0.0005613 | 574 | 0 |
+
+Total: 3033 input, 2191 output tokens, 0.0013988 USD at the hand-entered price. The JSON write failed on that run (the `spike-results/` folder did not exist; the test now creates it), so the rows were read from the run's own SQLite file left in the container (`/tmp/pytest-of-root/pytest-0/.../app.db`) and written to the JSON; the run was not repeated, to keep spend minimal.
 
 - Test: `backend/tests/integration/test_summarize_live.py` (markers `live` and `slow`; skipped without `OPENAI_API_KEY`). Real partition, chunk, classify on the Transformer paper, then the real `summarize_stage` on three chunks only: Figure 1, one table, the softmax formula. Model `gpt-6-luna` (cheapest vision and structured-output chat model in the T06 catalog), `max_retries` 0, `concurrency` 1: three calls, each once, a failure is recorded and not retried.
 - Prerequisite: `python3 examples/download_transformer_paper.py`, the key in `.env`.
 - Command: `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker`, then `docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec -T worker sh -c 'cd /repo/backend && python -m pytest -m "live and slow" tests/integration/test_summarize_live.py -q -s'`.
 - Output: `examples/data/spike-results/t10-live.json` (git-ignored): per chunk model, provider model, input, output and total tokens, duration, cost, status. The `gpt-6-luna` price (input 0.10, output 0.50 per 1M tokens) was entered by hand from docs/research/backend-libraries.md and is not verified against billing.
-- Verdict: pending (`confirmed`, `changed` or `blocked` after the run).
+- Verdict: confirmed. Strict `json_schema` structured output with an image block, `include_raw` usage and `max_completion_tokens` work together on `gpt-6-luna`.

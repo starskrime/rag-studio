@@ -110,6 +110,7 @@ def test_three_real_chunks_are_summarized_and_measured(env):
         }
         for r in rows_of(run_id)
     ]
+    RESULTS.parent.mkdir(exist_ok=True)
     RESULTS.write_text(
         json.dumps({"run_status": run_state(run_id)[0], "chunks": measured}, indent=2)
     )
