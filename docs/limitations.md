@@ -32,3 +32,13 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The sample PDF is not committed.** `examples/download_transformer_paper.py` downloads it from arXiv and checks the committed SHA-256; the sample button therefore needs network, and the Playwright test for it runs only with `E2E_NETWORK=1`.
 - **DOCX bomb guard trusts the headers.** It sums the declared `file_size` of members and never extracts, which is enough for T04; T08 must cap the bytes it actually decompresses.
 - **Previews load the whole text file.** HTML and TXT are fetched in full by the browser (TXT shows the first 20,000 characters with "Show more"); at the upload cap that is a heavy fetch.
+
+## Prompt Studio (T05)
+
+- **Token counts are approximate and text-only.** `o200k_base` over the rendered system and user text; it ignores image parts, message framing and the chosen model's own tokenizer, so a real call can differ.
+- **No unarchive, no delete, no import or export.** Prompts and versions are permanent by design (history must stay replayable). A wrongly named variant can only be archived. There is no way to move prompts between installs.
+- **Below 768 px the prompt select is locked while the draft is dirty.** The tree's confirm-on-switch is not offered on a native select, so the select is disabled and the editor's "Discard changes" is the way out. Clone is disabled while dirty on every width.
+- **Archived variants stay in the tree and select**, marked "Archived"; there is no filter to hide them.
+- **One editor, last save loses to a conflict.** Two people editing one prompt get a 409 on the second save and must re-apply their edit by hand; there is no merge.
+- **Seeded defaults cannot be reset from the UI.** Once a seed is edited or re-defaulted, restoring the original means restoring revision 1 and setting it as default yourself.
+- **The page lists up to 200 prompts and 200 versions per prompt** (fixed `limit`); there is no paging in the tree or History.

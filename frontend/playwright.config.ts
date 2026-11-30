@@ -38,7 +38,7 @@ export default defineConfig({
       // Real compose stack on WEB_PORT (default 3000). It stops containers, so it runs only after the UI projects finish.
       name: "stack",
       testMatch: /stack\/.*\.spec\.ts/,
-      testIgnore: /stack\/(knowledge-bases|documents)\.spec\.ts/,
+      testIgnore: /stack\/(knowledge-bases|documents|prompt-studio)\.spec\.ts/,
       dependencies: ["desktop", "tablet", "mobile"],
       use: { ...devices["Desktop Chrome"], baseURL: webUrl },
     },
@@ -71,6 +71,25 @@ export default defineConfig({
       name: "stack-documents-mobile",
       testMatch: /stack\/documents\.spec\.ts/,
       dependencies: ["stack-documents"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: webUrl,
+      },
+    },
+    {
+      // The prompts spec restarts the api, so it too runs after the other stack projects.
+      name: "stack-prompts",
+      testMatch: /stack\/prompt-studio\.spec\.ts/,
+      dependencies: ["stack-documents-mobile"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-prompts-mobile",
+      testMatch: /stack\/prompt-studio\.spec\.ts/,
+      dependencies: ["stack-prompts"],
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 390, height: 844 },

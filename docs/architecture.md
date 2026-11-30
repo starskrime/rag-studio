@@ -87,6 +87,16 @@ Length limits live in the Pydantic schemas, not in CHECK constraints.
 
 Not owned by a knowledge base: prompts are global.
 
+Triggers on `prompt_versions` abort every `UPDATE` and `DELETE`; `prompts` (archive) and `prompt_defaults` (pointer) stay updatable. Later tickets hold `prompt_version_id` FK RESTRICT columns (listed in their own tables) and call three functions of `app/prompts.py`; they never read templates directly or keep prompt text of their own:
+
+| function | use |
+|---|---|
+| `get_default_version_id(session, purpose) -> str` | T06 profiles and runs resolve the current default once when a run starts and store the id in the snapshot |
+| `resolve_prompt_version(session, version_id, *, purpose) -> PromptVersionData` | loads the stored version a snapshot holds (archived or since edited prompts included); `purpose_mismatch` if the id belongs to another purpose |
+| `render(version, variables) -> {"system", "user"}` | fills the stored template using the version's stored `variable_schema`, appends the code-owned security boundary to `system`; pass every variable the template uses (`""` for an absent optional); extra variables are ignored |
+
+T10 (`search_text`), T14 (`query_rewrite`), T15 (`answer`) and T18 (`eval_judge`) record `prompt_version_id` and `content_hash` of what they rendered.
+
 ### T06: configuration and snapshots
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |

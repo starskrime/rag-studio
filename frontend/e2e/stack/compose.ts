@@ -3,5 +3,5 @@ import { resolve } from "node:path";
 
 const repoRoot = resolve(__dirname, "../../..");
 
-export const compose = (action: "stop" | "start", service: string) =>
+export const compose = (action: "stop" | "start" | "restart", service: string) =>
   execFileSync("docker", ["compose", action, service], { cwd: repoRoot, stdio: "inherit" });
