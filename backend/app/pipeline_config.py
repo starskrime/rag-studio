@@ -1,15 +1,28 @@
-"""The pipeline configuration schema and the pure helpers over it (no DB, no network)."""
+"""The pipeline configuration schema, its validator and the profile/version store."""
 
 import json
+from datetime import UTC, datetime
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.canonical import canonical_hash
 from app.config import get_settings
+from app.db import write_with_retry
+from app.errors import ApiError
+from app.models import ConfigProfile, ConfigVersion, Prompt, PromptVersion
+from app.prompts import (
+    NOTE_MAX_CHARS,
+    PromptError,
+    PromptNotFound,
+    get_default_version_id,
+    resolve_prompt_version,
+)
 
 SCHEMA_VERSION = 1
 _META_KEYS = (
@@ -481,3 +494,296 @@ def estimate_cost(
     return (
         Decimal(str(price["input_per_1m"])) * input_tokens + out * output_tokens
     ) / 1_000_000
+
+
+class ConfigCheck(BaseModel):
+    valid: bool
+    errors: list[dict[str, str]]
+    warnings: list[dict[str, str]]
+    resolved: dict | None
+    disabled_fields: list[dict[str, str]]
+
+
+def check_config(session: Session, data: dict) -> ConfigCheck:
+    """The one validator: schema, catalog, capabilities, ceilings, prompt selectors."""
+    try:
+        resolved = PipelineConfig.model_validate(data).model_dump(mode="json")
+    except ValidationError as exc:
+        errors = [
+            {
+                "path": ".".join(map(str, e["loc"])),
+                "message": e["msg"][:200],
+                "code": e["type"],
+            }
+            for e in exc.errors()
+        ]
+        return ConfigCheck(
+            valid=False, errors=errors, warnings=[], resolved=None, disabled_fields=[]
+        )
+    settings, catalog, flat = get_settings(), load_catalog(), flatten(resolved)
+    errors, warnings, disabled = [], [], []
+
+    def error(path: str, code: str, message: str) -> None:
+        errors.append({"path": path, "code": code, "message": message[:200]})
+
+    for path, m in field_meta().items():
+        if path not in flat:
+            continue
+        value = flat[path]
+        if m["model_kind"]:
+            entry = catalog.get(value)
+            if entry is None or entry["kind"] != m["model_kind"]:
+                error(
+                    path,
+                    "unknown_model",
+                    f"{value} is not a {m['model_kind']} model in the model catalog.",
+                )
+                continue
+            for need in m["requires"] or []:
+                if not entry[need]:
+                    error(
+                        path,
+                        "missing_capability",
+                        f"{value} lacks {need} support in the model catalog.",
+                    )
+            if not entry["verified"]:
+                warnings.append(
+                    {
+                        "path": path,
+                        "message": f"{value} is not verified in the model catalog.",
+                    }
+                )
+            if value not in resolved["pricing"]["models"]:
+                warnings.append(
+                    {
+                        "path": path,
+                        "message": f"No price for {value}: cost unavailable.",
+                    }
+                )
+        if m["model_field"]:
+            entry = catalog.get(flat[m["model_field"]])
+            if entry and not entry["supports_temperature"]:
+                disabled.append(
+                    {
+                        "path": path,
+                        "reason": f"{flat[m['model_field']]} takes no temperature.",
+                    }
+                )
+                if value is not None:
+                    error(
+                        path,
+                        "temperature_unsupported",
+                        f"{flat[m['model_field']]} takes no temperature; use null.",
+                    )
+        if path.endswith("concurrency") and value > settings.max_concurrency:
+            error(
+                path,
+                "above_ceiling",
+                f"Above the deployment ceiling MAX_CONCURRENCY={settings.max_concurrency}.",
+            )
+        if path.endswith("dpi") and value > settings.max_render_dpi:
+            error(
+                path,
+                "above_ceiling",
+                f"Above the deployment ceiling MAX_RENDER_DPI={settings.max_render_dpi}.",
+            )
+        if m["prompt_purpose"]:
+            try:
+                resolve_prompt_version(session, value, purpose=m["prompt_purpose"])
+            except PromptNotFound:
+                error(
+                    path,
+                    "unknown_prompt_version",
+                    f"Prompt version {value[:80]} does not exist.",
+                )
+            except PromptError:
+                error(
+                    path,
+                    "purpose_mismatch",
+                    f"Expected a {m['prompt_purpose']} prompt version.",
+                )
+            else:
+                prompt = session.get(
+                    Prompt, session.get(PromptVersion, value).prompt_id
+                )
+                if prompt.archived_at is not None:
+                    error(path, "prompt_archived", f"Prompt {prompt.name} is archived.")
+    dims = catalog.get(resolved["embedding"]["model"])
+    if (
+        resolved["embedding"]["dimensions"] is not None
+        and dims
+        and not dims["supports_dimensions"]
+    ):
+        error(
+            "embedding.dimensions",
+            "dimensions_unsupported",
+            f"{resolved['embedding']['model']} takes no dimensions setting.",
+        )
+    return ConfigCheck(
+        valid=not errors,
+        errors=errors,
+        warnings=warnings,
+        resolved=resolved,
+        disabled_fields=disabled,
+    )
+
+
+def default_config(session: Session) -> dict:
+    """Schema defaults with env model ids and each selector set to its purpose default."""
+    data: dict[str, dict] = {}
+    for path, m in field_meta().items():
+        if m["prompt_purpose"]:
+            group, name = path.split(".")
+            data.setdefault(group, {})[name] = get_default_version_id(
+                session, m["prompt_purpose"]
+            )
+    return PipelineConfig.model_validate(data).model_dump(mode="json")
+
+
+def _not_found(what: str) -> ApiError:
+    return ApiError("not_found", f"{what} does not exist.", 404)
+
+
+def _latest(session: Session, profile_id: str) -> ConfigVersion:
+    latest = session.scalar(
+        select(ConfigVersion)
+        .where(ConfigVersion.profile_id == profile_id)
+        .order_by(ConfigVersion.revision.desc())
+    )
+    if latest is None:
+        raise _not_found("The profile")
+    return latest
+
+
+def _version_hash(effective: dict) -> str:
+    return canonical_hash({"schema_version": SCHEMA_VERSION, "effective": effective})
+
+
+def _validated(session: Session, data: dict) -> dict:
+    check = check_config(session, data)
+    if not check.valid:
+        raise ApiError(
+            "validation_error", "The configuration is invalid.", 422, check.errors
+        )
+    return check.resolved
+
+
+def _add_version(
+    session: Session,
+    profile_id: str,
+    effective: dict,
+    *,
+    revision: int,
+    parent_id: str | None,
+    note: str | None,
+) -> ConfigVersion:
+    version = ConfigVersion(
+        profile_id=profile_id,
+        revision=revision,
+        parent_version_id=parent_id,
+        effective=effective,
+        hash=_version_hash(effective),
+        schema_version=SCHEMA_VERSION,
+        note=note,
+        created_at=datetime.now(UTC),
+    )
+    session.add(version)
+    session.flush()
+    return version
+
+
+def _new_profile(session: Session, name: str, parent_id: str | None) -> ConfigProfile:
+    if session.scalar(select(ConfigProfile.id).where(ConfigProfile.name == name)):
+        raise ApiError("profile_name_taken", f"A profile named {name} exists.", 409)
+    profile = ConfigProfile(
+        name=name, parent_profile_id=parent_id, created_at=datetime.now(UTC)
+    )
+    session.add(profile)
+    session.flush()
+    return profile
+
+
+def create_profile(
+    session: Session, name: str, effective: dict | None = None
+) -> ConfigVersion:
+    """A profile whose revision 1 is the request overlaid on the defaults."""
+    resolved = _validated(session, overlay(default_config(session), effective or {}))
+    profile = _new_profile(session, name, None)
+    return _add_version(
+        session, profile.id, resolved, revision=1, parent_id=None, note=None
+    )
+
+
+def save_version(
+    session: Session,
+    profile_id: str,
+    *,
+    effective: dict,
+    note: str | None,
+    parent_revision: int,
+) -> tuple[ConfigVersion, bool]:
+    """Append the next revision; identical content returns the latest row (created=False)."""
+    latest = _latest(session, profile_id)
+    if parent_revision != latest.revision:
+        raise ApiError(
+            "revision_conflict", "The profile changed since the editor loaded it.", 409
+        )
+    if note is not None and len(note) > NOTE_MAX_CHARS:
+        raise ApiError(
+            "validation_error",
+            f"The note exceeds {NOTE_MAX_CHARS} characters.",
+            422,
+            [{"path": "note", "code": "too_long", "message": "Note is too long."}],
+        )
+    resolved = _validated(session, effective)
+    if _version_hash(resolved) == latest.hash:
+        return latest, False
+    version = _add_version(
+        session,
+        profile_id,
+        resolved,
+        revision=latest.revision + 1,
+        parent_id=latest.id,
+        note=note,
+    )
+    return version, True
+
+
+def clone_profile(
+    session: Session, profile_id: str, name: str, from_revision: int | None = None
+) -> ConfigVersion:
+    """A new profile starting from a revision, revalidated so a stale selector fails loudly."""
+    query = select(ConfigVersion).where(ConfigVersion.profile_id == profile_id)
+    if from_revision is not None:
+        query = query.where(ConfigVersion.revision == from_revision)
+    source = session.scalar(query.order_by(ConfigVersion.revision.desc()))
+    if source is None:
+        raise _not_found("The profile revision")
+    resolved = _validated(session, source.effective)
+    profile = _new_profile(session, name, profile_id)
+    return _add_version(
+        session, profile.id, resolved, revision=1, parent_id=source.id, note=None
+    )
+
+
+def reset_profile(session: Session, profile_id: str) -> tuple[ConfigVersion, bool]:
+    """Append a revision equal to the defaults; history stays."""
+    return save_version(
+        session,
+        profile_id,
+        effective=default_config(session),
+        note="Reset to defaults",
+        parent_revision=_latest(session, profile_id).revision,
+    )
+
+
+def seed_default_profile() -> None:
+    """Create the `default` profile once, in one write transaction; an existing one is untouched."""
+
+    def seed(session: Session) -> None:
+        if not session.scalar(
+            select(ConfigProfile.id).where(ConfigProfile.name == "default")
+        ):
+            create_profile(session, "default")
+
+    write_with_retry(seed)

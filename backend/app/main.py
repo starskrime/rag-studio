@@ -10,6 +10,7 @@ from app.api.prompts import router as prompts_router
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
 from app.logging import configure_logging
+from app.pipeline_config import seed_default_profile
 from app.prompts import seed_prompts
 from app.storage import sweep
 
@@ -22,6 +23,7 @@ async def lifespan(app: FastAPI):
     log_startup_summary(settings)
     sweep()
     seed_prompts()
+    seed_default_profile()
     yield
 
 
