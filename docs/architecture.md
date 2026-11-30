@@ -143,7 +143,14 @@ Triggers on `config_versions` and `run_snapshots` abort `UPDATE` and `DELETE`. C
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |
 |---|---|---|
-| `chunks` | `id` (run-scoped uuid5, equals the Chroma record id), `run_id`, `document_version_id`, `ordinal`, `strategy`, `section_title`, `section_path` JSON, `original_text`, `pages` JSON, `page_start`, `page_end`, `source_elements` JSON, `asset_refs` JSON, `table_html`, `bboxes` JSON, `association` JSON, `content_hash`, `modalities` JSON NULL, `summarization_required` BOOL NULL, `classification` JSON NULL, `status`, `skip_reason`, `created_at` | PK; `run_id` FK CASCADE; `document_version_id` FK CASCADE; `UNIQUE (run_id, ordinal)`; indexes on `(run_id)` and `(document_version_id)` |
+| `chunks` | `id` (run-scoped uuid5, equals the Chroma record id), `run_id`, `document_version_id`, `ordinal`, `strategy`, `section_title`, `section_path` JSON, `original_text`, `pages` JSON, `page_start`, `page_end`, `source_elements` JSON, `asset_refs` JSON, `table_html`, `bboxes` JSON, `association` JSON, `content_hash`, `params` JSON, `modalities` JSON NULL, `summarization_required` BOOL NULL, `classification` JSON NULL, `status`, `skip_reason`, `created_at` | PK; `run_id` FK CASCADE; `document_version_id` FK CASCADE; `UNIQUE (run_id, ordinal)`; indexes on `(run_id)` and `(document_version_id)` |
+
+**T09 additions.**
+
+- Module `app/ingestion/chunk.py`: `build_chunks` (pure, all five strategies in a dict of functions), `coverage`, `chunk_stage`, `classify_chunk`, `classify_stage`; routes `POST /api/v1/chunk-preview` (`app/api/chunk_preview.py`, no writes) and `overrides` on `POST /api/v1/documents/{id}/ingest`.
+- Status flow of a chunk row: `chunked` (after the chunk stage), `classified` (after classify), `skipped` (empty element, `skip_reason` `empty`).
+- Stage `counts` keys: chunk: `strategy`, `effective_params`, `library_versions`, `tokenizer` (count/token only), `chunks`, `skipped`, `visual_elements` {`total`, `associated`, `standalone`, `dropped`}, `table_chunks` (not `tables`: the run view sums that key over stages and would double the partition's count), `empty_elements`, `association_methods`; classify: `classified`, `skipped`, `summarization_required`, `text_only`, `by_modality`, `uncertain`.
+- Immutability: trigger `chunks_original_immutable` aborts an UPDATE of the original columns, `chunks_no_replace` aborts an INSERT of an existing id; DELETE stays allowed for reruns and cascades.
 
 ### T10: search representations
 

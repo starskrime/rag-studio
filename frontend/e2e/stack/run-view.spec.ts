@@ -22,7 +22,7 @@ test("upload auto-starts a run and the timeline updates from the stream", async 
   await expect(page.locator('[data-slot="stage-timeline"] [data-status="running"]')).toHaveCount(1);
   await expect(page.locator('[data-status="completed"]').first()).toBeVisible({ timeout: 30_000 });
   await waitForRun(request, up.run_id, "completed");
-  await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]')).toHaveCount(4);
+  await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]')).toHaveCount(5);
 });
 
 // Purpose: a reload replays the stored events and shows the same finished state.
@@ -32,9 +32,9 @@ test("reload shows the same state", async ({ page, request }) => {
   await waitForRun(request, up.run_id, "completed");
   await page.goto(`/runs/${up.run_id}`);
   const timeline = page.locator('[data-slot="stage-timeline"] [data-status="completed"]');
-  await expect(timeline).toHaveCount(4);
+  await expect(timeline).toHaveCount(5);
   await page.reload();
-  await expect(timeline).toHaveCount(4);
+  await expect(timeline).toHaveCount(5);
   await expect(page.getByText("Attempt 1")).toBeVisible();
 });
 
@@ -48,7 +48,7 @@ test("a failing stage shows its error, correlation id and Retry, and Retry compl
   setStage("chunk", null);
   await page.getByRole("button", { name: "Retry" }).first().click();
   await waitForRun(request, up.run_id, "completed");
-  await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]')).toHaveCount(4);
+  await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]')).toHaveCount(5);
   await page.getByRole("button", { name: /Chunk/ }).click();
   await expect(page.getByText("Attempt 2")).toBeVisible();
 });

@@ -492,7 +492,7 @@ def coverage(elements: list[dict], drafts: list[ChunkDraft]) -> dict:
             "standalone": standalone,
             "dropped": visual_dropped,
         },
-        "tables": sum(k == "table" for k in kinds.values()),
+        "table_chunks": sum(k == "table" for k in kinds.values()),
         "empty_elements": sum(k == "empty" for k in kinds.values()),
         "dropped_ids": dropped,
     }

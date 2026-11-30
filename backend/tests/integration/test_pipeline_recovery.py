@@ -252,7 +252,8 @@ def test_double_delivery_runs_each_stage_once(env, start_worker, slow_embed, tmp
             ).where(StageExecution.run_id == run_id)
         ).all()
     assert sorted(tuple(r) for r in rows) == sorted(
-        (stage, 1, "completed") for stage in ("upload", "partition", "chunk", "embed")
+        (stage, 1, "completed")
+        for stage in ("upload", "partition", "chunk", "classify", "embed")
     )
     sequences = [e.sequence for e in _events(run_id)]
     assert sequences == list(range(1, len(sequences) + 1))
