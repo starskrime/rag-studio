@@ -15,7 +15,7 @@ feat/t10-conditional-multimodal-summarization
 none
 
 ## Step
-6 Build, task 1 of 8
+6 Build, task 6 of 8
 
 ## Steps
 none
@@ -24,11 +24,11 @@ none
 - [x] Size + Accept — (uncommitted, card)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree — a04e15f
-- [ ] Task 1 Migration and ORM model
-- [ ] Task 2 ai.py and structured-output schema
-- [ ] Task 3 Pure job building (skip rules, messages, cache key)
-- [ ] Task 4 Calling, retry, concurrency, usage and cost
-- [ ] Task 5 Stage, persistence, cache and counts
+- [x] Task 1 Migration and ORM model — 9facee9
+- [x] Task 2 ai.py and structured-output schema — 9facee9
+- [x] Task 3 Pure job building (skip rules, messages, cache key) — 8283884
+- [x] Task 4 Calling, retry, concurrency, usage and cost — 8283884
+- [x] Task 5 Stage, persistence, cache and counts — 114810b
 - [ ] Task 6 Read API
 - [ ] Task 7 Run view panel and E2E
 - [ ] Task 8 Live test, docs, env example
@@ -40,18 +40,21 @@ none
 none
 
 ## Next action
-Tasks 1-2 implementer running (sonnet); then Tasks 3-4.
+Tasks 6-7 implementer running (sonnet, long: E2E on worktree stack); then Task 8 docs (live run deferred to final verification).
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
-- User (via coordinator, 2026-11-30): run live tests and a real summarization of the paper multimodal chunks; never print/log/commit the key; copy .env into worktree only for the run, delete after; bounded calls; numbers into a JSON written by the measuring test before docs.
+- USER CONSTRAINT (binding, overrides the previous line): user pays for OpenAI. All dev/unit/integration/e2e use mocked AI. Live = ONE final verification run, <= 3 summarization calls (1 image, 1 table, 1 formula chunk of the paper), cheapest model config allows, run once, never repeated on retries/QA reruns; a failure is recorded, not retried. Every subagent brief says: no live OpenAI calls. Record real usage, latency, cost in JSON + docs.
+- (superseded) User (via coordinator, 2026-11-30): run live tests and a real summarization of the paper multimodal chunks; never print/log/commit the key; copy .env into worktree only for the run, delete after; bounded calls; numbers into a JSON written by the measuring test before docs.
 - my call: OPENAI_API_KEY is present in main .env, so AC14 live test runs for real (small: 3 calls); never simulated.
 
 ## Open findings
-none
+- (for review verdict) rows without a model call store cache_key empty string; cache hit copies formula_transcriptions source_id (content-hash prefix).
 
 ## Tests
-none yet
+114810b: 9 new integration tests pass (host), unit 315; redis-needing tests (pipeline_recovery/sse) not run on host -> QA in compose. Changes beyond plan: image labels use sha256[:12] not artifact id (cache across runs); JSON(none_as_null=True) on ai_input/ai_output/usage/error. Shared Stub/good/api_error in backend/tests/fakes.py.
+8283884: unit 315 passed, ruff clean. Job shape {chunk_id, system, user, files, ai_input, cache_key}; run_jobs(save(job, values)); extra code quota (insufficient_quota, not retried); failed rows have no usage/cost/duration; pre-call failure attempt=0. Task 4 tests use a Stub runnable (refusal/parsing_error).
+9facee9: unit 262 passed; integration new + test_migrations 40 passed (host); ruff clean. Deviations: cost is sa.Double (ORM drift); test_migrations trigger test uses migration_head fixture.
 
 ## External state
 none
