@@ -1,27 +1,23 @@
 # Scratchpad: T09 Configurable chunking and multimodal context assembly
 
+## Card line
+
+- ~~**T09 Configurable chunking and multimodal context assembly**~~ (asked 2026-11-29) — user: "Implement all chunking strategies required by the specification: Title-based chunking; Element-count-based chunking; Token-count-based chunking; Recursive character chunking; Basic character chunking. Expose strategy selection and strategy-specific parameters through the UI. Preserve source element relationships, original content, page numbers, coordinates, titles, and citation metadata across all strategies. Associate relevant images, tables, diagrams, and equations with their logical text context. Ensure no visual or mathematical content is silently discarded during chunking.". Size: project. Phase: build. Scratchpad: `docs/superpowers/scratchpads/t09-configurable-chunking-and-multimodal-context-assembly.md`. Spec: `docs/superpowers/specs/2026-11-30-t09-chunking-design.md`. Plan: `docs/superpowers/plans/2026-11-30-t09-chunking.md`. Branch: `feat/t09-configurable-chunking-and-multimodal-context-assembly`. Ticket: `docs/tickets/T09-chunking-context-assembly.md`. Depends on: T08.
+  Accept: all five strategies (title, element count, token count, recursive, basic) chunk the paper keeping source element ids, text offsets, pages, coordinates, titles and citation metadata (AC1-AC3, AC12); every image, table, diagram and equation is attached to its text context or kept as its own chunk, none silently dropped, and classify marks formula and visual chunks (AC4-AC7); reruns are idempotent, chunk preview matches the stage, and the wizard shows only the chosen strategy fields with a live preview (AC8-AC11)
+
 ## Card
+
 user: "Implement all chunking strategies required by the specification: Title-based chunking; Element-count-based chunking; Token-count-based chunking; Recursive character chunking; Basic character chunking. Expose strategy selection and strategy-specific parameters through the UI. Preserve source element relationships, original content, page numbers, coordinates, titles, and citation metadata across all strategies. Associate relevant images, tables, diagrams, and equations with their logical text context. Ensure no visual or mathematical content is silently discarded during chunking."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T09-chunking-context-assembly.md (AC1..AC12). Depends on T08 (shipped v0.8.0).
 Spec: docs/superpowers/specs/2026-11-30-t09-chunking-design.md
 Plan: docs/superpowers/plans/2026-11-30-t09-chunking.md
 
-## Branch
-feat/t09-configurable-chunking-and-multimodal-context-assembly
-
-## Worktree
-.claude/worktrees/t09-configurable-chunking-and-multimodal-context-assembly
-
-## Head
-33d3af5a1914c8134cec21da5edb1ead1317aea3
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size: project
 - [x] Spec + plan + drift check — eaf6363
 - [x] Isolate worktree
@@ -39,37 +35,30 @@ none
 - [ ] QA tests on rebased tip (stack: worker integration, slow chunk on the paper, wizard e2e)
 - [ ] Ship
 
-## Plan
-- Spec+plan: 1 research agent (sonnet): 110-line ticket, 5 strategies (unstructured chunk_by_title/basic, element/token count, recursive), visual association, preview API, wizard UI; APIs to verify against pinned versions.
-- Build: subagent-driven, 1 implement agent (sonnet) per plan task, no per-task review.
-- Review: 1 final_review agent (opus), whole branch: risk triggers = data-loss invariant (no visual/math content silently dropped), migration, change well over 300 lines.
-- Lead: drift check, diff checks, QA on the worktree stack, ship (release finished by hand: tag).
-
-## In flight
-none
-
-## Next action
-board.py ship, finish release by hand (tag), push, cleanup, then pause (board pausing after T09).
-
 ## Decisions
+
 - my call: fix round updates the AGENTS.md pdf-group line to match the accepted dependency move — why: keep the binding doc true; tell the user at ship.
 - my call (accepting spec): base `unstructured==0.27.38` (no extras) + langchain-text-splitters move to main deps so /chunk-preview calls the same function as the stage (no Celery result backend); hi_res extras stay in the worker-only pdf group — why: preview parity (AC9) without adding a result backend; tension with AGENTS.md pdf-group line -> tell the user at ship, do not edit AGENTS.md.
 - my call: Size project — why: new chunk + classify stages, chunks table, preview API, five strategies, wizard UI.
 - my call: Accept line condensed from ticket AC1-AC12 (see card).
 
 ## Open findings
+
 none (mobile flake root cause: playwright fullyParallel with no worker limit ran run-setup and run-view specs at once; both write the shared stage-control file -> workers: 1, 691d49c)
 
 ## Tests
+
 After 691d49c: stack-runs-mobile 12/12 x3, stack-runs 12/12 x2; frontend lint/typecheck clean.
 QA on a93acd0: worker integration 337 passed 2 skipped; stack-runs 12/12; stack-runs-mobile 1 failed 7 passed (+2 reruns: 1 failed each, different tests); stack-partition 4/4, mobile 4/4; slow chunk paper 1 passed (208 s).
 T8 on f8c6b0d: host unit 255, ruff clean; frontend lint/typecheck/vitest 60/build; worker integration 207 passed 2 skipped (1 stale stage-list fixed); slow paper 1 passed (320 s); stack-partition + mobile 8/8; stack-runs 12/12 (after fix + rerun), stack-runs-mobile 12/12 (2nd attempt).
 T1 7e84a9b: host unit 218 passed, ruff clean
 
 ## External state
+
 none
 
 ## Notes
+
 - T8 (f8c6b0d, measured t09-paper.json): paper 246 elements at render_dpi 200 (264 in S1/S13 spikes = 350 dpi). Chunks: title 36, basic 17, count/element 35, count/token(500/50) 24, recursive 16; dropped 0 all. Fig1/Fig2 attached by caption with own caption text in all 5; 4 tables standalone with table_html==text_as_html + table_image; formula chunks summarization_required true. Fixed: chunk stage count 'tables' -> 'table_chunks' (run-view Tables metric summed across stages); stale 4-stage expectations -> 5 (classify).
 - T7 (0f8bb3a): snapshots.ChunkingOverrides (chunking, visual_association only) on IngestIn + /snapshots/preview, forwarded via create_run to build_snapshot; same key + changed overrides -> 409. Frontend chunking-fields.tsx, chunk-preview.tsx, lib/chunk-preview.ts; FieldRow extracted from config-form.tsx; 'Previews' tab; histogram with table alternative. Live: TXT upload, strategy switch, 0 dropped, 390 no overflow. Unexercised live: 409 empty state, table iframe, Show more paging, stage-detail nested counts. Group-level errors show under fieldset.
 - T6 (7b7ad31): api/chunk_preview.py sync def route POST /api/v1/chunk-preview {document_version_id, config_version_id?, chunking?, visual_association?, limit 1..100 (20), offset}; response {strategy, effective_params, tokenizer, library_versions, chunk_count, skipped, distribution{unit,bins[10]}, modality_counts, visual_elements, chunks[ordinal,status,chars,tokens,preview 300,modalities,source_elements,asset_refs(url),table_html,association], total, limit, offset}; 404, 409 partition_required {document_version_id, partition_config_hash}, 422 field paths. partition.partition_inputs(effective); chunk.asset_map, chunk_params shared with stage. Parity tested all 5 strategies. Enriched artifact picked newest by created_at. limitations.md preview-timeout entry in Task 8.
@@ -105,12 +94,10 @@ none
 Lesson candidate: Browser specs that share stack-global test controls (one worker container, one control file) must run in a single Playwright worker.
 
 ## Release
+
 - Five chunking strategies: by title, by element count, by token count, recursive character and basic character, each with its own settings in the run wizard and a live chunk preview (count, size histogram, content types, dropped elements).
 - Every chunk keeps its source element ids, exact text offsets, pages, coordinates, section title and citation data; reruns give the same chunks.
 - Images, tables, diagrams and equations are attached to their text by caption, position or section, or kept as their own chunk; tables keep their HTML and image; the chunk step fails loudly if anything would be dropped.
 - A classify step flags chunks with images, tables or formulas for AI summarization; text-only chunks never need an AI call.
 - Runs can override chunking settings, and the snapshot records the values used.
 - Fixed: the run browser tests no longer interfere with each other (one test worker), and the run view counts each metric from its own stage.
-
-## Ledger
-none
