@@ -79,10 +79,15 @@ def test_forged_relative_path_is_410_and_not_served(served):
     client, rows = served
     root = Path(get_settings().storage_root)
     (root.parent / "secret.png").write_bytes(b"secret")
-    write_with_retry(
-        lambda s: setattr(
-            s.get(Artifact, rows["image"].id), "relative_path", "../secret.png"
-        )
-    )
+
+    def forge(s):
+        # Artifacts are immutable (no UPDATE), so swap in a forged copy of the row.
+        row = s.get(Artifact, rows["image"].id)
+        cols = {c.key: getattr(row, c.key) for c in Artifact.__table__.columns}
+        s.delete(row)
+        s.flush()
+        s.add(Artifact(**{**cols, "relative_path": "../secret.png"}))
+
+    write_with_retry(forge)
     res = client.get(f"{API}/artifacts/{rows['image'].id}")
     assert res.status_code == 410 and b"secret" not in res.content
