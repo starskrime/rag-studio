@@ -1,8 +1,9 @@
 # Scratchpad: T10 Conditional multimodal summarization
 
 ## Card
-user: "Board: pausing (2026-11-30) — after "T10 Conditional multimodal summarization""
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T10-conditional-search-text-generation.md. Depends on T09 (shipped v0.9.0).
+user: "Implement search-optimized multimodal representation generation using LangChain and ChatOpenAI. Pure text chunks must bypass AI summarization. Chunks containing images, diagrams, tables, mathematical formulas, or mixed content must use the selected summarization prompt version. Persist original chunks, AI inputs, structured outputs, generated searchable text, model identifiers, token usage, latency, costs, and processing status. Handle unreadable or ambiguous content without inventing information. Use bounded concurrency and appropriate retry behavior."
+Asked 2026-11-29. Size: project (new table + migration, stage, ai.py, API, UI, E2E, live test). Ticket: docs/tickets/T10-conditional-search-text-generation.md. Spec: docs/superpowers/specs/2026-11-30-t10-summarize-design.md. Plan: docs/superpowers/plans/2026-11-30-t10-summarize.md.
+Accept (my call): see backlog card Accept line (3 items: zero calls for text-only / one call per multimodal; persistence without base64 and no fallback; concurrency+retry+warnings tested and run view shows counts).
 
 ## Branch
 none
@@ -14,13 +15,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — (uncommitted, card)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +32,11 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Research agent writes spec + plan; lead drift-checks, links, commits, approval spec.
 
 ## Decisions
-none
+- my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
+- my call: OPENAI_API_KEY is present in main .env, so AC14 live test runs for real (small: 3 calls); never simulated.
 
 ## Open findings
 none
