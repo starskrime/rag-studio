@@ -1,0 +1,213 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { JsonViewer } from "@/components/json-viewer";
+import { PageHeader } from "@/components/page-header";
+import { SplitPane } from "@/components/split-pane";
+import { StatusAnnouncer } from "@/components/status-announcer";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSelectedKb } from "@/hooks/use-selected-kb";
+import type { ApiError } from "@/lib/api";
+import { configKeys, getPath, getSchema, listConfigVersions, listProfiles } from "@/lib/config";
+import { getDocument, listDocuments } from "@/lib/documents";
+import { hrefWithKb } from "@/lib/nav";
+import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Preview } from "@/lib/runs";
+import { PromptVersionSelect } from "../configuration/prompt-version-select";
+
+const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50 md:h-8";
+const PURPOSE = "search_text";
+const DEBOUNCE_MS = 400;
+
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="font-medium">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+/** Run setup: pick the document version, configuration version and prompt, preview the resolved snapshot, start the run. */
+export function RunWizard() {
+  const router = useRouter();
+  const ids = useId();
+  const params = useSearchParams();
+  const { kbId, kb, status } = useSelectedKb();
+  const [doc, setDoc] = useState(params.get("document") ?? "");
+  const [pickedVersion, setPickedVersion] = useState(params.get("version") ?? "");
+  const [pickedProfile, setPickedProfile] = useState("");
+  const [pickedConfig, setPickedConfig] = useState("");
+  const [pickedPrompt, setPickedPrompt] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const key = useRef<ReturnType<typeof keyFor> | null>(null);
+
+  const documents = useQuery({ queryKey: ["documents", kbId, "wizard"], queryFn: () => listDocuments(kbId as string, { limit: 200 }), enabled: status === "found" });
+  const detail = useQuery({ queryKey: ["document", doc], queryFn: () => getDocument(doc), enabled: !!doc });
+  const profiles = useQuery({ queryKey: configKeys.profiles, queryFn: listProfiles });
+  const schema = useQuery({ queryKey: configKeys.schema, queryFn: getSchema });
+
+  const profile = profiles.data?.items.find((item) => item.id === pickedProfile) ?? profiles.data?.items[0];
+  const configs = useQuery({ queryKey: configKeys.versions(profile?.id ?? ""), queryFn: () => listConfigVersions(profile?.id as string), enabled: !!profile });
+  const config = configs.data?.items.find((item) => item.id === pickedConfig) ?? configs.data?.items.find((item) => item.id === profile?.latest_version_id);
+  const versions = detail.data?.versions ?? [];
+  const version = versions.find((item) => item.id === pickedVersion) ?? versions.reduce<(typeof versions)[number] | undefined>((a, b) => (!a || b.version_number > a.version_number ? b : a), undefined);
+  const selector = schema.data?.ui_fields.find((field) => field.prompt_purpose === PURPOSE)?.path;
+  const prompt = pickedPrompt || (config && selector ? (getPath(config.effective, selector) as string) : "");
+
+  const input: LaunchInput | null = version && config ? { documentVersionId: version.id, configVersionId: config.id, promptVersionIds: pickedPrompt ? { [PURPOSE]: pickedPrompt } : undefined } : null;
+  const inputs = JSON.stringify(input);
+  const [settled, setSettled] = useState(inputs);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(inputs), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [inputs]);
+  const preview = useQuery<Preview, ApiError>({ queryKey: ["snapshot-preview", settled], queryFn: () => previewSnapshot(JSON.parse(settled) as LaunchInput), enabled: !!input && settled === inputs, retry: false });
+  const previewPending = !!input && (settled !== inputs || preview.isFetching);
+
+  const start = useMutation<{ run_id: string }, ApiError, LaunchInput>({
+    mutationFn: (value) => {
+      key.current = keyFor(key.current, value);
+      return launchRun(doc, value, key.current.key);
+    },
+    onSuccess: ({ run_id }) => {
+      setAnnouncement("Run started");
+      router.push(`/runs/${run_id}`);
+    },
+  });
+
+  if (status === "none" || status === "missing") {
+    return <EmptyState title="Select a knowledge base" description="Pick a knowledge base to choose a document to process." action={<Button asChild size="sm" className="max-md:h-10"><Link href="/knowledge-bases">Open Knowledge Bases</Link></Button>} />;
+  }
+  const failed = [documents, detail, profiles, configs, schema].find((query) => query.error);
+  if (failed?.error) return <ErrorState error={failed.error as ApiError} onRetry={() => void failed.refetch()} />;
+  if (status === "loading" || documents.isPending || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
+  if (documents.data?.total === 0) {
+    return <EmptyState title="No documents to process" description="Upload a document first, then come back to run the pipeline on it." action={<Button asChild size="sm" className="max-md:h-10"><Link href={hrefWithKb("/documents", kbId)}>Upload a document</Link></Button>} />;
+  }
+
+  const blocked = !input || previewPending || !!preview.error || start.isPending;
+  const conflict = start.error?.code === "run_in_progress" ? (start.error.details as { run_id?: string } | null)?.run_id : undefined;
+  const fieldErrors = start.error?.status === 422 ? start.error : preview.error?.status === 422 ? preview.error : null;
+
+  const form = (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (input && !blocked) start.mutate(input);
+      }}
+    >
+      <Field id={`${ids}-doc`} label="Document">
+        <select id={`${ids}-doc`} className={SELECT} value={doc} onChange={(event) => { setDoc(event.target.value); setPickedVersion(""); }}>
+          <option value="" disabled>
+            Select a document
+          </option>
+          {documents.data?.items.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.filename}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id={`${ids}-version`} label="Document version">
+        {doc && detail.isPending ? (
+          <Skeleton aria-busy="true" className="h-10" />
+        ) : (
+          <select id={`${ids}-version`} className={SELECT} value={version?.id ?? ""} disabled={!versions.length} onChange={(event) => setPickedVersion(event.target.value)}>
+            {!versions.length && <option value="">{doc ? "No versions" : "Select a document first"}</option>}
+            {versions.map((item) => (
+              <option key={item.id} value={item.id}>
+                Version {item.version_number} · {item.status}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field id={`${ids}-profile`} label="Configuration profile">
+        <select id={`${ids}-profile`} className={SELECT} value={profile?.id ?? ""} onChange={(event) => { setPickedProfile(event.target.value); setPickedConfig(""); setPickedPrompt(""); }}>
+          {profiles.data?.items.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id={`${ids}-config`} label="Configuration version">
+        {configs.isPending ? (
+          <Skeleton aria-busy="true" className="h-10" />
+        ) : (
+          <select id={`${ids}-config`} className={SELECT} value={config?.id ?? ""} onChange={(event) => { setPickedConfig(event.target.value); setPickedPrompt(""); }}>
+            {configs.data?.items.map((item) => (
+              <option key={item.id} value={item.id}>
+                Revision {item.revision} · {item.hash.slice(0, 8)}
+                {item.note ? ` · ${item.note}` : ""}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field id={`${ids}-prompt`} label="Search-text prompt">
+        {prompt ? <PromptVersionSelect id={`${ids}-prompt`} purpose={PURPOSE} value={prompt} disabled={start.isPending} onChange={setPickedPrompt} /> : <Skeleton aria-busy="true" className="h-10" />}
+      </Field>
+      {conflict && (
+        <p role="alert" className="text-error">
+          This version already has a run in progress.{" "}
+          <Link href={`/runs/${conflict}`} className="underline">
+            Open the running run
+          </Link>
+        </p>
+      )}
+      {start.error && !conflict && !fieldErrors && <ErrorState error={start.error} onRetry={() => input && start.mutate(input)} />}
+      {fieldErrors && (
+        <p role="alert" className="text-error">
+          {fieldErrors.message}
+        </p>
+      )}
+      <Button type="submit" className="w-fit max-md:h-10" disabled={blocked}>
+        {start.isPending ? "Starting run" : "Start run"}
+      </Button>
+    </form>
+  );
+
+  const resolved = (
+    <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
+      <h2 id={`${ids}-snapshot`} className="font-semibold">
+        Resolved snapshot
+      </h2>
+      {preview.data && !previewPending ? (
+        <>
+          <p className="text-meta text-fg-2">
+            Hash <code className="font-mono">{preview.data.hash.slice(0, 16)}</code> · Index variant <code className="font-mono">{preview.data.index_variant_key ?? "none"}</code>
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-line bg-card p-3 font-mono text-meta">
+            <JsonViewer value={preview.data.canonical} />
+          </div>
+        </>
+      ) : preview.error && !previewPending ? (
+        <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
+      ) : (
+        <Skeleton aria-busy="true" className="h-48" />
+      )}
+    </section>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        trail={[{ label: "Knowledge Bases", href: "/knowledge-bases" }, { label: kb?.name ?? "Knowledge base", href: hrefWithKb("/documents", kbId) }, { label: "Pipeline" }]}
+        title="Run setup"
+        subtitle="Choose what to process and how; the resolved snapshot is frozen when you start."
+      />
+      <SplitPane left={form} right={resolved} tabLabels={["Setup", "Snapshot preview"]} />
+      <StatusAnnouncer message={announcement} />
+    </div>
+  );
+}

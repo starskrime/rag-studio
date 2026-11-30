@@ -1,6 +1,6 @@
 // Purpose: protects the live-run folding rules (replay safety, latest progress, attempt choice) without a browser.
 import { describe, expect, test } from "vitest";
-import { applyEvents, latestPerStage, type RunEvent, type RunStage } from "@/lib/runs";
+import { applyEvents, keyFor, latestPerStage, type RunEvent, type RunStage } from "@/lib/runs";
 
 const event = (sequence: number, type: string, payload: RunEvent["payload"] = {}): RunEvent => ({ sequence, type, payload, created_at: "" });
 const row = (stage: string, attempt: number): RunStage => ({ id: `${stage}-${attempt}`, stage, attempt, status: "completed", counts: null, artifact_refs: null, started_at: null, finished_at: null, duration_ms: null, error: null });
@@ -28,5 +28,21 @@ describe("latestPerStage", () => {
   test("picks the highest attempt per stage and keeps the listed order", () => {
     const rows = [row("upload", 1), row("chunk", 1), row("chunk", 2), row("embed", 1)];
     expect(latestPerStage(rows).map((r) => r.id)).toEqual(["upload-1", "chunk-2", "embed-1"]);
+  });
+});
+
+describe("keyFor", () => {
+  const input = { documentVersionId: "v1", configVersionId: "c1", promptVersionIds: { search_text: "p1" } };
+
+  test("keeps the key for identical inputs so a resubmit is the same request", () => {
+    const first = keyFor(null, input);
+    expect(keyFor(first, { ...input, promptVersionIds: { search_text: "p1" } })).toBe(first);
+  });
+
+  test("issues a new key when any input changes", () => {
+    const first = keyFor(null, input);
+    for (const changed of [{ ...input, documentVersionId: "v2" }, { ...input, configVersionId: "c2" }, { ...input, promptVersionIds: undefined }]) {
+      expect(keyFor(first, changed).key).not.toBe(first.key);
+    }
   });
 });

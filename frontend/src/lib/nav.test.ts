@@ -24,3 +24,9 @@ describe("Prompt Studio", () => {
     expect(item).toMatchObject({ href: "/prompts", enabled: true });
   });
 });
+
+describe("Pipeline Explorer", () => {
+  test("Pipeline Explorer is enabled at /pipeline once T07 delivers the run wizard", () => {
+    expect(navItems.find((entry) => entry.label === "Pipeline Explorer")).toMatchObject({ href: "/pipeline", enabled: true });
+  });
+});
