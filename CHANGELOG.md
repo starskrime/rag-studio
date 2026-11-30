@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0] - 2026-11-29
+
+### Added
+- Background ingestion runs in the Celery worker: one run per request (Idempotency-Key), tied to its immutable configuration snapshot, with stage history, timestamps, gap-free events, bounded retries with backoff, checkpoints, cancel and retry that reuse the same run and snapshot.
+- Durable launch: the run and its outbox row commit together, and a recovery loop re-queues pending launches and runs whose worker died or stalled; a stalled worker can no longer write over the attempt that replaced it.
+- Live progress over SSE (GET /pipeline-runs/{id}/events) that replays from Last-Event-ID without gaps or duplicates.
+- Run setup wizard at /pipeline with a snapshot preview, live run view at /runs/{id} with Retry and Cancel, and run status plus Reprocess on the Documents screen.
+- Uploading a document or the sample paper now starts a run automatically and returns 202 with run_id.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
