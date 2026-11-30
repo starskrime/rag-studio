@@ -379,3 +379,37 @@ Document.latest_run_id = column_property(
 Document.latest_run_status = column_property(
     _latest_run.with_only_columns(PipelineRun.status).scalar_subquery()
 )
+
+
+class Artifact(Base):
+    """A file a stage produced for a document version; the stage owns every row of its run."""
+
+    __tablename__ = "artifacts"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('raw_partition_json', 'elements_enriched', 'image', "
+            "'table_image', 'formula_crop')",
+            name="kind",
+        ),
+        Index("ix_artifacts_run_id_kind", "run_id", "kind"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE")
+    )
+    document_version_id: Mapped[str] = mapped_column(
+        ForeignKey("document_versions.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String)
+    relative_path: Mapped[str] = mapped_column(String)
+    mime: Mapped[str] = mapped_column(String)
+    sha256: Mapped[str] = mapped_column(String)
+    bytes: Mapped[int]
+    width_px: Mapped[int | None]
+    height_px: Mapped[int | None]
+    page_number: Mapped[int | None]
+    element_id: Mapped[str | None] = mapped_column(String)
+    bbox_pts: Mapped[list | None] = mapped_column(JSON)
+    provenance: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)

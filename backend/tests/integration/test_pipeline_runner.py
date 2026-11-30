@@ -341,6 +341,50 @@ def test_heartbeat_advances_during_a_long_stage(env, sent, monkeypatch):
     assert isinstance(beats[0], datetime) and beats[0].tzinfo is UTC
 
 
+def test_a_stage_error_stores_its_own_text(env, sent, delays):
+    """AC10: StageError text (cause and fix) becomes the run message (a ValueError keeps the generic one, above)."""
+
+    def broken(ctx):
+        raise pipeline.StageError("The PDF is corrupt. Upload a valid copy.")
+
+    run_id = _launch(env, {"partition": broken})
+    pipeline.run_pipeline_task(run_id)
+    error = _run(run_id).error
+    assert (error["code"], error["message"]) == (
+        "stage_failed",
+        "The PDF is corrupt. Upload a valid copy.",
+    )
+
+
+def test_ctx_write_runs_in_the_owned_transaction_and_is_a_no_op_once_superseded(
+    env, sent
+):
+    """A stage row written through ctx.write lands for the owner and not after a newer attempt took over."""
+    seen = []
+
+    def count(s):
+        seen.append(s.scalar(select(PipelineRun.attempt)))
+
+    def partition(ctx):
+        ctx.write(count)
+
+        def stale(s):
+            s.execute(
+                update(PipelineRun)
+                .where(PipelineRun.id == ctx.run_id)
+                .values(heartbeat_at=datetime(2000, 1, 1, tzinfo=UTC))
+            )
+
+        write_with_retry(stale)
+        assert pipeline.reconcile()["requeued"] == 1
+        ctx.write(count)
+        return StageResult(counts={}, artifact_refs=[])
+
+    run_id = _launch(env, {"partition": partition})
+    pipeline.run_pipeline_task(run_id)
+    assert seen == [1]
+
+
 def test_a_worker_superseded_by_a_newer_attempt_writes_nothing_and_stops(env, sent):
     """After a reconcile bumps the attempt, the old worker's stage write, checkpoint, event and final transition are no-ops."""
     ran = []

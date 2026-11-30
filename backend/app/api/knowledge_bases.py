@@ -162,5 +162,5 @@ def delete_knowledge_base(kb_id: str) -> Response:
                 select(Document.file_path).where(Document.knowledge_base_id == kb_id)
             )
         )
-    remove_documents(file_paths, lambda: write_with_retry(remove))
+    remove_documents(kb_id, file_paths, lambda: write_with_retry(remove))
     return Response(status_code=204)

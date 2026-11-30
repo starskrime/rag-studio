@@ -6,7 +6,7 @@ import time
 import unicodedata
 import uuid
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -15,7 +15,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import session_scope
 from app.errors import ApiError, file_too_large
-from app.models import Document
+from app.models import Document, PipelineRun
 
 log = logging.getLogger(__name__)
 
@@ -102,12 +102,33 @@ def remove_tree(path: Path) -> None:
         log.exception("could not remove %s", path)
 
 
-def remove_documents[T](file_paths: list[str], db_delete: Callable[[], T]) -> T:
-    """Stage document directories in trash, run db_delete, then drop them (or restore).
+def _check_ids(*ids: str) -> None:
+    """Refuse an id that could be anything but one path component."""
+    for part in ids:
+        if part in ("", ".", "..") or "/" in part or "\\" in part:
+            raise ValueError(f"unsafe id in storage path: {part!r}")
 
-    Callers pass stored `file_path` values (never ids from a URL). A crash between staging
-    and the commit leaves the row, and sweep() moves the directory back from trash.
+
+def artifact_dir_rel(kb_id: str, document_id: str, version_id: str, run_id: str) -> str:
+    """The final directory of a run's partition artifacts, relative to the storage root."""
+    _check_ids(kb_id, document_id, version_id, run_id)
+    return f"artifacts/{kb_id}/{document_id}/{version_id}/{run_id}/partition"
+
+
+def artifact_id(run_id: str, kind: str, key: str, sha256: str) -> str:
+    """Same run, kind, element key and bytes give the same id; another run gives another."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{run_id}|{kind}|{key}|{sha256}"))
+
+
+def remove_documents[T](
+    kb_id: str, file_paths: list[str], db_delete: Callable[[], T]
+) -> T:
+    """Stage document and artifact directories in trash, run db_delete, then drop them (or restore).
+
+    Callers pass the stored kb id and `file_path` values (never ids from a URL). A crash
+    between staging and the commit leaves the rows, and sweep() moves the directories back.
     """
+    _check_ids(kb_id)
     root = _root().resolve()
     trash = root / "trash"
     trash.mkdir(parents=True, exist_ok=True)
@@ -116,8 +137,12 @@ def remove_documents[T](file_paths: list[str], db_delete: Callable[[], T]) -> T:
         src = safe_path(file_path).parent
         if src.parent != root / "documents":
             raise ValueError(f"not a document directory: {file_path!r}")
-        if src.exists():
-            staged.append((src, trash / src.name))
+        for path, name in (
+            (src, src.name),
+            (root / "artifacts" / kb_id / src.name, f"{src.name}.artifacts"),
+        ):
+            if path.exists():
+                staged.append((path, trash / name))
     for src, dst in staged:
         src.rename(dst)
     try:
@@ -128,13 +153,15 @@ def remove_documents[T](file_paths: list[str], db_delete: Callable[[], T]) -> T:
         raise
     for _, dst in staged:
         remove_tree(dst)
+    with suppress(OSError):  # rmdir only removes an empty directory
+        (root / "artifacts" / kb_id).rmdir()
     return result
 
 
 def sweep() -> None:
     """Create the storage layout and clear debris left by crashes."""
     root = _root()
-    for sub in ("tmp", "documents", "trash"):
+    for sub in ("tmp", "documents", "trash", "artifacts", "runs"):
         (root / sub).mkdir(parents=True, exist_ok=True)
     now = time.time()
     for part in (root / "tmp").glob("*.part"):
@@ -142,11 +169,24 @@ def sweep() -> None:
             part.unlink(missing_ok=True)
             log.info("swept stale upload %s", part.name)
     with session_scope() as session:
-        known = set(session.scalars(select(Document.id)))
+        known = {
+            doc_id: kb_id
+            for doc_id, kb_id in session.execute(
+                select(Document.id, Document.knowledge_base_id)
+            )
+        }
+        runs = set(session.scalars(select(PipelineRun.id)))
     for entry in (root / "trash").iterdir():
-        if entry.name in known:  # a delete died before its commit: the row wins
-            entry.rename(root / "documents" / entry.name)
-            log.info("restored document directory %s from trash", entry.name)
+        doc_id = entry.name.removesuffix(".artifacts")
+        if doc_id in known:  # a delete died before its commit: the row wins
+            target = (
+                root / "artifacts" / known[doc_id] / doc_id
+                if entry.name != doc_id
+                else root / "documents" / doc_id
+            )
+            target.parent.mkdir(parents=True, exist_ok=True)
+            entry.rename(target)
+            log.info("restored %s from trash", entry.name)
         else:
             remove_tree(entry)
             log.info("swept trash %s", entry.name)
@@ -157,3 +197,14 @@ def sweep() -> None:
         ):
             remove_tree(directory)
             log.info("swept orphan document directory %s", directory.name)
+    for kb_dir in (root / "artifacts").iterdir():
+        for directory in kb_dir.iterdir():
+            if directory.name not in known:
+                remove_tree(directory)
+                log.info("swept orphan artifact directory %s", directory.name)
+        with suppress(OSError):
+            kb_dir.rmdir()
+    for directory in (root / "runs").iterdir():
+        if directory.name not in runs:
+            remove_tree(directory)
+            log.info("swept orphan run directory %s", directory.name)

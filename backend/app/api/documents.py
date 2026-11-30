@@ -368,10 +368,11 @@ def create_version(doc_id: DocId) -> VersionOut:
 @router.delete("/documents/{doc_id}", status_code=204)
 def delete_document(doc_id: DocId) -> Response:
     with session_scope() as session:
-        file_path = get_document_or_404(session, doc_id).file_path
+        doc = get_document_or_404(session, doc_id)
+        kb_id, file_path = doc.knowledge_base_id, doc.file_path
 
     def remove(session: Session) -> None:
         session.delete(get_document_or_404(session, doc_id))
 
-    remove_documents([file_path], lambda: write_with_retry(remove))
+    remove_documents(kb_id, [file_path], lambda: write_with_retry(remove))
     return Response(status_code=204)

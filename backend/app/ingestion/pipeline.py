@@ -12,6 +12,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from kombu.exceptions import OperationalError
 from pydantic import BaseModel, ConfigDict
@@ -63,6 +64,10 @@ class TransientStageError(Exception):
     """Raised by a stage for a failure worth retrying; every other exception is final."""
 
 
+class StageError(Exception):
+    """A final failure a stage raises on purpose; its text (cause and fix) is shown to the user."""
+
+
 class StageContext(BaseModel):
     """What a stage may see: its snapshot, checkpoint and run-scoped helpers, nothing mutable."""
 
@@ -78,6 +83,8 @@ class StageContext(BaseModel):
     # Raises InterruptedError when the run was cancelled.
     check_cancelled: Callable[[], None]
     save_checkpoint: Callable[[dict], None]
+    # Runs fn(session) in one write transaction; a no-op once a newer attempt owns the run.
+    write: Callable[[Callable[[Session], Any]], Any]
 
 
 class StageResult(BaseModel):
@@ -475,6 +482,12 @@ def run_stage(
     """Run one stage with bounded retries; returns the error dict when it failed."""
     settings = get_settings()
     row = _next_row(run_id, stage, attempt)
+
+    def write(fn: Callable[[Session], Any]) -> Any:
+        return write_with_retry(
+            lambda s: s.scalar(select(_owned(run_id, attempt))) and fn(s)
+        )
+
     for n in range(1, settings.pipeline_stage_max_attempts + 1):
         try:
             if n > 1:
@@ -496,20 +509,18 @@ def run_stage(
                 snapshot=snapshot,
                 checkpoint=row.checkpoint,
                 artifact_dir=Path(settings.storage_root) / "runs" / run_id / stage,
-                emit=lambda event_type, payload: write_with_retry(
-                    lambda s: (
-                        s.scalar(select(_owned(run_id, attempt)))
-                        and append_event(s, run_id, event_type, payload)
-                    )
+                emit=lambda event_type, payload: write(
+                    lambda s: append_event(s, run_id, event_type, payload)
                 ),
                 check_cancelled=check_cancelled,
-                save_checkpoint=lambda data, row_id=row.id: write_with_retry(
+                save_checkpoint=lambda data, row_id=row.id: write(
                     lambda s: s.execute(
                         update(StageExecution)
-                        .where(StageExecution.id == row_id, _owned(run_id, attempt))
+                        .where(StageExecution.id == row_id)
                         .values(checkpoint=data)
                     )
                 ),
+                write=write,
             )
             result = STAGES[stage](ctx)
         except InterruptedError:
@@ -523,7 +534,9 @@ def run_stage(
             else:
                 error = _error(
                     "retries_exhausted" if transient else "stage_failed",
-                    f"{type(exc).__name__} in stage {stage}",
+                    str(exc)
+                    if isinstance(exc, StageError | TransientStageError)
+                    else f"{type(exc).__name__} in stage {stage}",
                 )
                 status = "failed"
             logger.exception(

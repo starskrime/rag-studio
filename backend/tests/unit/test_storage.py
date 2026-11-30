@@ -104,7 +104,7 @@ def test_remove_documents_restores_on_db_failure(storage_root):
         raise RuntimeError("db down")
 
     with pytest.raises(RuntimeError):
-        storage.remove_documents(["documents/d1/original.pdf"], fail)
+        storage.remove_documents("kb", ["documents/d1/original.pdf"], fail)
     assert (doc / "original.pdf").read_bytes() == b"pdf"
     assert list((storage_root / "trash").iterdir()) == []
 
@@ -112,14 +112,15 @@ def test_remove_documents_restores_on_db_failure(storage_root):
 def test_remove_documents_deletes_on_success(storage_root):
     """On success the directory is gone and db_delete's result is returned."""
     (storage_root / "documents" / "d1").mkdir(parents=True)
-    assert storage.remove_documents(["documents/d1/original.pdf"], lambda: 7) == 7
+    assert storage.remove_documents("kb", ["documents/d1/original.pdf"], lambda: 7) == 7
     assert not (storage_root / "documents" / "d1").exists()
     assert list((storage_root / "trash").iterdir()) == []
 
 
 def test_remove_documents_missing_dir_ok(storage_root):
     """A document whose directory was never created is not an error."""
-    assert storage.remove_documents(["documents/x/original.pdf"], lambda: "ok") == "ok"
+    result = storage.remove_documents("kb", ["documents/x/original.pdf"], lambda: "ok")
+    assert result == "ok"
 
 
 @pytest.mark.parametrize(
@@ -129,7 +130,7 @@ def test_remove_documents_refuses_paths_outside_a_document_directory(storage_roo
     """C1 belt and braces: only documents/<id>/<file> can ever be staged."""
     (storage_root / "documents").mkdir(parents=True)
     with pytest.raises(ValueError):
-        storage.remove_documents([bad], lambda: None)
+        storage.remove_documents("kb", [bad], lambda: None)
     assert (storage_root / "documents").is_dir()
 
 
@@ -180,7 +181,79 @@ def test_sweep_removes_old_parts_trash_orphans_keeps_referenced_and_young(
 
 
 def test_sweep_creates_missing_directories(storage_root, sqlite_env):
-    """On a fresh volume sweep creates tmp, documents and trash."""
+    """On a fresh volume sweep creates tmp, documents, trash, artifacts and runs."""
     Base.metadata.create_all(get_engine())
     storage.sweep()
-    assert {p.name for p in storage_root.iterdir()} == {"tmp", "documents", "trash"}
+    assert {p.name for p in storage_root.iterdir()} == {
+        "tmp",
+        "documents",
+        "trash",
+        "artifacts",
+        "runs",
+    }
+
+
+def test_artifact_dir_rel_is_built_from_the_four_ids():
+    """The final artifact directory is artifacts/kb/doc/version/run/partition."""
+    assert storage.artifact_dir_rel("k", "d", "v", "r") == "artifacts/k/d/v/r/partition"
+
+
+@pytest.mark.parametrize("bad", ["", ".", "..", "a/b", "a\\b", "../x"])
+def test_artifact_dir_rel_rejects_ids_that_could_leave_the_directory(bad):
+    """A traversal-shaped id never becomes part of a path."""
+    with pytest.raises(ValueError):
+        storage.artifact_dir_rel("k", bad, "v", "r")
+
+
+def test_artifact_id_is_deterministic_and_depends_on_run_and_content():
+    """Same inputs give the same id; another run or other bytes give another."""
+    base = storage.artifact_id("r1", "image", "3", "aa")
+    assert base == storage.artifact_id("r1", "image", "3", "aa")
+    assert base != storage.artifact_id("r2", "image", "3", "aa")
+    assert base != storage.artifact_id("r1", "image", "3", "bb")
+
+
+def test_remove_documents_stages_and_drops_the_artifact_directory(storage_root):
+    """The document's artifacts leave with it; another document's stay."""
+    (storage_root / "documents" / "d1").mkdir(parents=True)
+    for doc in ("d1", "d2"):
+        (storage_root / "artifacts" / "kb" / doc / "v").mkdir(parents=True)
+
+    def check() -> None:
+        assert not (storage_root / "artifacts/kb/d1").exists()
+        assert (storage_root / "trash/d1.artifacts").is_dir()
+
+    storage.remove_documents("kb", ["documents/d1/original.pdf"], check)
+    assert not (storage_root / "artifacts/kb/d1").exists()
+    assert (storage_root / "artifacts/kb/d2/v").is_dir()
+    assert list((storage_root / "trash").iterdir()) == []
+
+
+def test_remove_documents_restores_artifacts_on_db_failure(storage_root):
+    """A failing delete puts the artifact directory back."""
+    (storage_root / "documents" / "d1").mkdir(parents=True)
+    (storage_root / "artifacts/kb/d1").mkdir(parents=True)
+
+    def fail() -> None:
+        raise RuntimeError("db down")
+
+    with pytest.raises(RuntimeError):
+        storage.remove_documents("kb", ["documents/d1/original.pdf"], fail)
+    assert (storage_root / "artifacts/kb/d1").is_dir()
+
+
+def test_remove_documents_drops_an_empty_kb_artifact_directory(storage_root):
+    """Deleting the last document leaves no empty artifacts/<kb> behind."""
+    (storage_root / "documents" / "d1").mkdir(parents=True)
+    (storage_root / "artifacts/kb/d1").mkdir(parents=True)
+    storage.remove_documents("kb", ["documents/d1/original.pdf"], lambda: None)
+    assert not (storage_root / "artifacts/kb").exists()
+
+
+@pytest.mark.parametrize("kb_id", ["..", "a/b", ""])
+def test_remove_documents_refuses_an_unsafe_kb_id(storage_root, kb_id):
+    """The kb id is validated like every path component; nothing is staged."""
+    (storage_root / "documents" / "d1").mkdir(parents=True)
+    with pytest.raises(ValueError):
+        storage.remove_documents(kb_id, ["documents/d1/original.pdf"], lambda: None)
+    assert (storage_root / "documents/d1").is_dir()

@@ -205,7 +205,7 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
     shutil.copytree(backend / "migrations", scripts)
     (scripts / "versions" / "9999_batch_alter.py").write_text(
         'revision = "9999_batch_alter"\n'
-        'down_revision = "0005_pipeline_runs"\n'
+        'down_revision = "0006_artifacts"\n'
         "branch_labels = None\n"
         "depends_on = None\n"
         "import sqlalchemy as sa\n"
@@ -276,3 +276,61 @@ def test_raw_sql_cannot_change_remove_or_replace_a_version(prompts_db, statement
     assert conn.execute("SELECT note, template FROM prompt_versions").fetchall() == [
         (None, "{}")
     ]
+
+
+def test_0006_upgrade_downgrade_roundtrip(alembic, tmp_path):
+    """Migration 0006 applies, reverses to 0005 (table gone), reapplies, and the models match."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    assert "artifacts" in _tables(db)
+    assert alembic(db, "downgrade", "0005_pipeline_runs").returncode == 0
+    assert "artifacts" not in _tables(db)
+    assert alembic(db, "upgrade", "head").returncode == 0
+    checked = alembic(db, "check")
+    assert checked.returncode == 0, checked.stderr
+
+
+def _artifact_conn(docs_db):
+    """The docs_db connection plus a document, a version, a snapshot and a run."""
+    conn, _ = docs_db
+    conn.execute(_DOC, ("d", "pdf", "c1", 1, "uploaded"))
+    conn.execute(
+        "INSERT INTO document_versions (id, document_id, version_number, status, created_at)"
+        " VALUES ('v', 'd', 1, 'uploaded', 'now')"
+    )
+    conn.execute(
+        "INSERT INTO run_snapshots (id, kind, canonical, hash, created_at)"
+        " VALUES ('s', 'ingestion', '{}', 'h', 'now')"
+    )
+    conn.execute(
+        "INSERT INTO pipeline_runs (id, document_version_id, snapshot_id, status,"
+        " idempotency_key, attempt, created_at) VALUES ('r', 'v', 's', 'pending', 'k', 1, 'now')"
+    )
+    return conn
+
+
+def _artifact(conn, kind="image") -> None:
+    conn.execute(
+        "INSERT INTO artifacts (id, run_id, document_version_id, kind, relative_path,"
+        " mime, sha256, bytes, provenance, created_at)"
+        " VALUES ('a', 'r', 'v', ?, 'p', 'image/png', 's', 1, '{}', 'now')",
+        (kind,),
+    )
+
+
+@pytest.mark.parametrize("parent", ["pipeline_runs", "document_versions"])
+def test_artifacts_cascade_from_run_and_version(docs_db, parent):
+    """Deleting a run or a document version removes its artifact rows."""
+    conn = _artifact_conn(docs_db)
+    _artifact(conn)
+    if parent == "document_versions":
+        conn.execute("DELETE FROM pipeline_runs")
+    conn.execute(f"DELETE FROM {parent}")
+    assert conn.execute("SELECT count(*) FROM artifacts").fetchone() == (0,)
+
+
+def test_artifacts_reject_a_kind_outside_the_five(docs_db):
+    """The CHECK on kind refuses anything but the five artifact kinds."""
+    conn = _artifact_conn(docs_db)
+    with pytest.raises(sqlite3.IntegrityError):
+        _artifact(conn, kind="bogus")
