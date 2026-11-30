@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     Dialect,
@@ -136,6 +137,62 @@ class DocumentVersion(Base):
     document: Mapped[Document] = relationship(
         back_populates="versions", foreign_keys=document_id
     )
+
+
+_PURPOSES = "purpose IN ('search_text', 'query_rewrite', 'answer', 'eval_judge')"
+
+
+class Prompt(Base):
+    __tablename__ = "prompts"
+    __table_args__ = (
+        CheckConstraint(_PURPOSES, name="purpose"),
+        UniqueConstraint("purpose", "name_key", name="uq_prompts_purpose_name_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    purpose: Mapped[str] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String)
+    name_key: Mapped[str] = mapped_column(String)
+    description: Mapped[str | None] = mapped_column(String)
+    seed_key: Mapped[str | None] = mapped_column(String, unique=True)
+    archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class PromptVersion(Base):
+    """Write-once: SQLite triggers (migration 0003) abort every UPDATE and DELETE."""
+
+    __tablename__ = "prompt_versions"
+    __table_args__ = (
+        UniqueConstraint(
+            "prompt_id", "revision", name="uq_prompt_versions_prompt_id_revision"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    prompt_id: Mapped[str] = mapped_column(
+        ForeignKey("prompts.id", ondelete="RESTRICT"), index=True
+    )
+    revision: Mapped[int]
+    parent_id: Mapped[str | None] = mapped_column(
+        ForeignKey("prompt_versions.id", ondelete="RESTRICT")
+    )
+    template: Mapped[dict] = mapped_column(JSON)
+    variable_schema: Mapped[list[dict]] = mapped_column(JSON)
+    content_hash: Mapped[str] = mapped_column(String)
+    note: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class PromptDefault(Base):
+    __tablename__ = "prompt_defaults"
+    __table_args__ = (CheckConstraint(_PURPOSES, name="purpose"),)
+
+    purpose: Mapped[str] = mapped_column(String, primary_key=True)
+    prompt_version_id: Mapped[str] = mapped_column(
+        ForeignKey("prompt_versions.id", ondelete="RESTRICT")
+    )
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
 # Loaded with every knowledge base as one correlated count (no N+1 on the list route).

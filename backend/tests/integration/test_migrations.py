@@ -1,4 +1,9 @@
+import os
+import shutil
 import sqlite3
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, inspect
@@ -116,3 +121,104 @@ def test_documents_schema_matches_models(alembic, docs_db):
     _, db = docs_db
     checked = alembic(db, "check")
     assert checked.returncode == 0, checked.stderr
+
+
+_TRIGGERS = {"prompt_versions_no_update", "prompt_versions_no_delete"}
+_TRIGGER_SQL = "SELECT name FROM sqlite_master WHERE type='trigger'"
+_VERSION = (
+    "INSERT INTO prompt_versions VALUES"
+    " ('v1', 'p1', 1, NULL, '{}', '[]', 'h', NULL, 'now')"
+)
+
+
+@pytest.fixture
+def prompts_db(alembic, tmp_path):
+    """A database migrated to head holding one prompt and one prompt version."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    conn = sqlite3.connect(db, isolation_level=None)
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute(
+        "INSERT INTO prompts VALUES ('p1', 'answer', 'n', 'n', NULL, NULL, NULL, 'now')"
+    )
+    conn.execute(_VERSION)
+    yield conn, db
+    conn.close()
+
+
+def test_0003_upgrade_downgrade_roundtrip(alembic, tmp_path):
+    """Migration 0003 applies, reverses to 0002 (tables and triggers gone), reapplies."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    assert {"prompts", "prompt_versions", "prompt_defaults"} <= _tables(db)
+    assert alembic(db, "downgrade", "0002_documents").returncode == 0
+    assert not {"prompts", "prompt_versions", "prompt_defaults"} & _tables(db)
+    with sqlite3.connect(db) as conn:
+        assert not _TRIGGERS & {r[0] for r in conn.execute(_TRIGGER_SQL)}
+    assert alembic(db, "upgrade", "head").returncode == 0
+
+
+def test_alembic_check_clean_after_0003(alembic, tmp_path):
+    """The models match the schema 0003 builds."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    checked = alembic(db, "check")
+    assert checked.returncode == 0, checked.stderr
+
+
+def test_prompt_version_triggers_exist_after_upgrade(prompts_db):
+    """Both immutability triggers are present after `upgrade head`."""
+    conn, _ = prompts_db
+    assert _TRIGGERS <= {r[0] for r in conn.execute(_TRIGGER_SQL)}
+
+
+def test_triggers_survive_a_later_batch_alter(tmp_path):
+    """A later batch_alter_table of another table keeps both triggers (settled call 8)."""
+    backend = Path(__file__).resolve().parents[2]
+    scripts = tmp_path / "migrations"
+    shutil.copytree(backend / "migrations", scripts)
+    (scripts / "versions" / "9999_batch_alter.py").write_text(
+        'revision = "9999_batch_alter"\n'
+        'down_revision = "0003_prompts"\n'
+        "branch_labels = None\n"
+        "depends_on = None\n"
+        "import sqlalchemy as sa\n"
+        "from alembic import op\n\n\n"
+        "def upgrade() -> None:\n"
+        '    with op.batch_alter_table("knowledge_bases", recreate="always") as batch:\n'
+        '        batch.add_column(sa.Column("scratch", sa.String(), nullable=True))\n\n\n'
+        "def downgrade() -> None:\n"
+        "    pass\n"
+    )
+    ini = tmp_path / "alembic.ini"
+    ini.write_text(
+        f"[alembic]\nscript_location = {scripts}\nprepend_sys_path = {backend}\n"
+    )
+    db = tmp_path / "app.db"
+    done = subprocess.run(
+        [sys.executable, "-m", "alembic", "-c", str(ini), "upgrade", "head"],
+        cwd=backend,
+        env={**os.environ, "SQLITE_PATH": str(db)},
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
+    with sqlite3.connect(db) as conn:
+        columns = {r[1] for r in conn.execute("PRAGMA table_info(knowledge_bases)")}
+        assert "scratch" in columns
+        assert _TRIGGERS <= {r[0] for r in conn.execute(_TRIGGER_SQL)}
+
+
+@pytest.mark.parametrize(
+    "statement",
+    ["UPDATE prompt_versions SET note = 'x'", "DELETE FROM prompt_versions"],
+)
+def test_raw_update_and_delete_on_versions_abort(prompts_db, statement):
+    """Raw SQL cannot change or remove a prompt version; the row is left as it was."""
+    conn, _ = prompts_db
+    with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+        conn.execute(statement)
+    assert conn.execute("SELECT note, template FROM prompt_versions").fetchall() == [
+        (None, "{}")
+    ]

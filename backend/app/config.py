@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     db_write_retries: int = 5
     max_upload_mb: int = 50
     max_pdf_pages: int = 200
+    prompt_template_max_chars: int = 20000
     # Test-only switches; refused outside APP_ENV=test.
     rag_fake_ai: bool = False
     rag_test_stages: bool = False
