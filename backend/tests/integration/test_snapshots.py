@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.main import app
@@ -126,7 +127,7 @@ def test_ingestion_snapshot_holds_resolved_content(env):
         "document_id": "d1", "document_version_id": "v-d1",
         "sha256": "d1" * 32, "page_count": 3,
     }  # fmt: skip
-    assert c["code"] == {"git_revision": "unknown"}
+    assert c["code"] == {"git_revision": get_settings().git_revision}
     assert c["dependencies"]["pydantic"]
     assert c["schema_versions"]["db_migration_head"] == "0004_config"
     assert set(c["config"]["effective"]) == set(KIND_GROUPS["ingestion"])

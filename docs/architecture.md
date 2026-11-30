@@ -107,6 +107,8 @@ T10 (`search_text`), T14 (`query_rewrite`), T15 (`answer`) and T18 (`eval_judge`
 
 Global, not owned by a knowledge base. Secrets are never stored in a snapshot.
 
+Triggers on `config_versions` and `run_snapshots` abort `UPDATE` and `DELETE`. Consumer contract (all in `app/pipeline_config.py` and `app/snapshots.py`): T07, T14, T15, T17 and T18 call `create_snapshot(session, kind=..., config_version_id=..., ...)` and read only the stored snapshot afterwards; T07 and the wizard call `check_config` to validate before launching; T11 and T17 key variants with `index_variant_key`; config paths are the `PipelineConfig` dotted leaf paths from `GET /config-schema`.
+
 ### T07: runs, events, outbox
 
 | table | columns | keys, FK `ondelete`, uniques, indexes |

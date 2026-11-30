@@ -42,3 +42,17 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **One editor, last save loses to a conflict.** Two people editing one prompt get a 409 on the second save and must re-apply their edit by hand; there is no merge.
 - **Seeded defaults cannot be reset from the UI.** Once a seed is edited or re-defaulted, restoring the original means restoring revision 1 and setting it as default yourself.
 - **The page lists up to 200 prompts and 200 versions per prompt** (fixed `limit`); there is no paging in the tree or History.
+
+## T06: configuration and snapshots
+
+- **Model availability is not probed.** Settings lists the catalog models with availability "Unknown" and the text "not probed"; no provider call checks that a model id exists for the key.
+- **Chat models in the catalog are `verified: false`.** Selecting one shows a warning; embedding entries follow their own `verified` flag.
+- **Unstructured parameters were not checked against the installed source on the host.** The `pdf` group is container-only, so the partition option names are not validated by a host run.
+- **No prices are seeded.** `pricing.models` starts empty, so cost is "unavailable" (badge in Compare, warning in validation) until a price is entered.
+- **Lists and objects are edited as JSON text.** Invalid text stays in the field and is not applied until it parses.
+- **A retrieval snapshot preview needs `index_variant_id`** and does not verify it until T11 adds the table.
+- **A retrieval snapshot records the `query_rewrite` prompt even when rewrite is off.**
+- **`Document.checksum` is the source hash** in an ingestion snapshot; there is no separate content hash.
+- **`git_revision` is `"unknown"` outside the compose build** (it comes from the `GIT_REVISION` build arg that `start.sh` sets).
+- **No catalog chat model lacks temperature support**, so the disabled-temperature rule is not exercised by any real model and has no UI or integration test.
+- **Profiles and versions cannot be deleted or renamed**, and the page lists up to 200 of each.
