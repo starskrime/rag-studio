@@ -1,13 +1,23 @@
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
+from app.db import session_scope, write_with_retry
 from app.main import api, app
+from app.models import ConfigVersion, Document, DocumentVersion, KnowledgeBase
+from app.pipeline_config import (
+    latest_default_version,
+    save_version,
+    seed_default_profile,
+)
+from app.prompts import seed_prompts
+from app.worker import celery_app
 
 
 def pytest_collection_modifyitems(items):
@@ -76,3 +86,64 @@ def make_kb(kb_client):
     return lambda name="Papers": kb_client.post(
         "/api/v1/knowledge-bases", json={"name": name}
     ).json()["id"]
+
+
+@pytest.fixture
+def env(migrated_db, storage_root):
+    """Seeded prompts and default config, with ten document versions v0..v9."""
+    seed_prompts()
+    seed_default_profile()
+    now = datetime.now(UTC)
+    with session_scope(write=True) as s:
+        s.add(
+            KnowledgeBase(
+                id="kb", name="n", name_key="n", created_at=now, updated_at=now
+            )
+        )
+        s.flush()
+        for n in range(10):
+            s.add(
+                Document(
+                    id=f"d{n}", knowledge_base_id="kb", filename=f"{n}.pdf", format="pdf",
+                    checksum=str(n) * 32, size_bytes=1, page_count=3,
+                    file_path=f"documents/d{n}/original.pdf", status="uploaded",
+                    created_at=now, updated_at=now,
+                )
+            )  # fmt: skip
+            s.flush()
+            s.add(
+                DocumentVersion(
+                    id=f"v{n}", document_id=f"d{n}", version_number=1,
+                    status="uploaded", created_at=now,
+                )
+            )  # fmt: skip
+    with session_scope() as s:
+        return latest_default_version(s).id
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Replace the broker publish with a recorder."""
+    calls = []
+    monkeypatch.setattr(
+        celery_app, "send_task", lambda name, **kw: calls.append((name, kw))
+    )
+    return calls
+
+
+@pytest.fixture
+def other_config():
+    """A function that saves a changed copy of a config version and returns its id."""
+
+    def make(version_id: str) -> str:
+
+        def save(s):
+            v = s.get(ConfigVersion, version_id)
+            eff = {**v.effective, "retrieval": {**v.effective["retrieval"], "top_k": 3}}
+            return save_version(
+                s, v.profile_id, effective=eff, note=None, parent_revision=v.revision
+            )[0].id
+
+        return write_with_retry(save)
+
+    return make

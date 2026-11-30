@@ -2,7 +2,6 @@
 
 import threading
 import time
-from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import func, select
@@ -11,79 +10,15 @@ from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.ingestion import pipeline
 from app.models import (
-    ConfigVersion,
     Document,
     DocumentVersion,
-    KnowledgeBase,
     Outbox,
     PipelineEvent,
     PipelineRun,
     RunSnapshot,
     StageExecution,
 )
-from app.pipeline_config import (
-    latest_default_version,
-    save_version,
-    seed_default_profile,
-)
-from app.prompts import seed_prompts
 from app.worker import celery_app
-
-
-@pytest.fixture
-def env(migrated_db, storage_root):
-    """Seeded prompts and default config, with ten document versions v0..v9."""
-    seed_prompts()
-    seed_default_profile()
-    now = datetime.now(UTC)
-    with session_scope(write=True) as s:
-        s.add(
-            KnowledgeBase(
-                id="kb", name="n", name_key="n", created_at=now, updated_at=now
-            )
-        )
-        s.flush()
-        for n in range(10):
-            s.add(
-                Document(
-                    id=f"d{n}", knowledge_base_id="kb", filename=f"{n}.pdf", format="pdf",
-                    checksum=str(n) * 32, size_bytes=1, page_count=3,
-                    file_path=f"documents/d{n}/original.pdf", status="uploaded",
-                    created_at=now, updated_at=now,
-                )
-            )  # fmt: skip
-            s.flush()
-            s.add(
-                DocumentVersion(
-                    id=f"v{n}", document_id=f"d{n}", version_number=1,
-                    status="uploaded", created_at=now,
-                )
-            )  # fmt: skip
-    with session_scope() as s:
-        return latest_default_version(s).id
-
-
-@pytest.fixture
-def sent(monkeypatch):
-    """Replace the broker publish with a recorder."""
-    calls = []
-    monkeypatch.setattr(
-        celery_app, "send_task", lambda name, **kw: calls.append((name, kw))
-    )
-    return calls
-
-
-def _other_config(version_id: str) -> str:
-    """Save a changed copy of a config version and return its id."""
-
-    def save(s):
-        v = s.get(ConfigVersion, version_id)
-        eff = {**v.effective, "retrieval": {**v.effective["retrieval"], "top_k": 3}}
-        return save_version(
-            s, v.profile_id, effective=eff, note=None, parent_revision=v.revision
-        )[0].id
-
-    return write_with_retry(save)
 
 
 def _count(model) -> int:
@@ -114,12 +49,12 @@ def test_same_key_returns_the_same_run_without_new_rows(env, sent):
     assert len(sent) == 1 and sent[0][1]["args"] == [first[0].id]
 
 
-def test_key_reused_with_other_inputs_is_a_conflict(env, sent):
+def test_key_reused_with_other_inputs_is_a_conflict(env, sent, other_config):
     """The same key with a different config version is a 409, never a silent other run."""
     pipeline.launch_run(
         document_version_id="v0", config_version_id=env, idempotency_key="k"
     )
-    other = _other_config(env)
+    other = other_config(env)
     with pytest.raises(ApiError) as exc:
         pipeline.launch_run(
             document_version_id="v0", config_version_id=other, idempotency_key="k"
@@ -127,7 +62,9 @@ def test_key_reused_with_other_inputs_is_a_conflict(env, sent):
     assert (exc.value.status_code, exc.value.code) == (409, "idempotency_key_conflict")
 
 
-def test_new_key_same_inputs_is_in_progress_but_other_config_is_allowed(env, sent):
+def test_new_key_same_inputs_is_in_progress_but_other_config_is_allowed(
+    env, sent, other_config
+):
     """AC1b: same document and config under a new key is run_in_progress; another config starts a run."""
     run, _ = pipeline.launch_run(
         document_version_id="v0", config_version_id=env, idempotency_key="k1"
@@ -138,7 +75,7 @@ def test_new_key_same_inputs_is_in_progress_but_other_config_is_allowed(env, sen
         )
     assert (exc.value.status_code, exc.value.code) == (409, "run_in_progress")
     assert exc.value.details == {"run_id": run.id}
-    other = _other_config(env)
+    other = other_config(env)
     second, created = pipeline.launch_run(
         document_version_id="v0", config_version_id=other, idempotency_key="k3"
     )

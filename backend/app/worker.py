@@ -45,3 +45,11 @@ def _drop_inherited_connections(**_):
 @celery_app.task(name="app.ping")
 def ping() -> str:
     return "pong"
+
+
+@celery_app.task(name="app.run_pipeline")
+def run_pipeline(run_id: str) -> None:
+    # Imported here because pipeline.py imports celery_app from this module.
+    from app.ingestion.pipeline import run_pipeline_task
+
+    run_pipeline_task(run_id)

@@ -5,13 +5,20 @@ commit in one write transaction, and no transaction is open during a broker call
 """
 
 import logging
+import random
+import threading
+import time
+import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 
 from kombu.exceptions import OperationalError
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.models import (
@@ -20,6 +27,7 @@ from app.models import (
     Outbox,
     PipelineEvent,
     PipelineRun,
+    RunSnapshot,
     StageExecution,
 )
 from app.snapshots import create_snapshot
@@ -39,7 +47,7 @@ PIPELINE_ORDER = (
     "validate",
 )
 # T08..T11 register their stage functions here.
-STAGES: dict[str, Callable] = {}
+STAGES: dict[str, Callable[["StageContext"], "StageResult"]] = {}
 
 TERMINAL = ("completed", "failed", "cancelled")
 # What a run's status means for its document and version rows.
@@ -49,6 +57,35 @@ DOCUMENT_STATUS = {
     "failed": "failed",
     "cancelled": "uploaded",
 }
+
+
+class TransientStageError(Exception):
+    """Raised by a stage for a failure worth retrying; every other exception is final."""
+
+
+class StageContext(BaseModel):
+    """What a stage may see: its snapshot, checkpoint and run-scoped helpers, nothing mutable."""
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    run_id: str
+    document_version_id: str
+    attempt: int
+    snapshot: dict
+    checkpoint: dict | None
+    artifact_dir: Path
+    emit: Callable[[str, dict], None]
+    # Raises InterruptedError when the run was cancelled.
+    check_cancelled: Callable[[], None]
+    save_checkpoint: Callable[[dict], None]
+
+
+class StageResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    counts: dict
+    artifact_refs: list[dict]
+    checkpoint: dict | None = None
 
 
 def plan() -> list[str]:
@@ -259,3 +296,272 @@ def claim_run(run_id: str) -> bool:
             heartbeat_at=now,
         )
     )
+
+
+def backoff_delay(n: int, base: float, cap: float) -> float:
+    """Exponential delay with equal jitter: in [d/2, d], d capped."""
+    d = min(cap, base * 2 ** (n - 1))
+    return d / 2 + random.uniform(0, d / 2)
+
+
+def get_run(session: Session, run_id: str) -> PipelineRun:
+    run = session.get(PipelineRun, run_id)
+    if run is None:
+        raise ApiError("run_not_found", "No such run.", 404)
+    return run
+
+
+def _set_stage(row: StageExecution, **fields) -> None:
+    """Update a stage row and announce it, in one transaction."""
+
+    def write(session: Session) -> None:
+        session.execute(
+            update(StageExecution).where(StageExecution.id == row.id).values(**fields)
+        )
+        append_event(
+            session,
+            row.run_id,
+            "stage.updated",
+            {
+                "stage": row.stage,
+                "attempt": row.attempt,
+                "status": fields["status"],
+                "counts": fields.get("counts"),
+            },
+        )
+
+    write_with_retry(write)
+
+
+def _next_row(run_id: str, stage: str) -> StageExecution:
+    """The one row-selection rule: a pending row is used, otherwise attempt + 1."""
+
+    def select_row(session: Session) -> StageExecution:
+        latest = session.scalars(
+            select(StageExecution)
+            .where(StageExecution.run_id == run_id, StageExecution.stage == stage)
+            .order_by(StageExecution.attempt.desc())
+        ).first()
+        if latest.status == "pending":
+            return latest
+        row = StageExecution(
+            run_id=run_id,
+            stage=stage,
+            attempt=latest.attempt + 1,
+            status="pending",
+            checkpoint=latest.checkpoint,
+        )
+        session.add(row)
+        session.flush()
+        return row
+
+    return write_with_retry(select_row)
+
+
+def _error(code: str, message: str) -> dict:
+    return {"code": code, "message": message, "correlation_id": str(uuid.uuid4())}
+
+
+def run_stage(
+    run_id: str,
+    stage: str,
+    document_version_id: str,
+    snapshot: dict,
+    check_cancelled: Callable[[], None],
+) -> dict | None:
+    """Run one stage with bounded retries; returns the error dict when it failed."""
+    settings = get_settings()
+    row = _next_row(run_id, stage)
+    for n in range(1, settings.pipeline_stage_max_attempts + 1):
+        try:
+            if n > 1:
+                time.sleep(
+                    backoff_delay(
+                        n - 1,
+                        settings.pipeline_backoff_base_s,
+                        settings.pipeline_backoff_cap_s,
+                    )
+                )
+                check_cancelled()
+                row = _next_row(run_id, stage)
+            started = time.monotonic()
+            _set_stage(row, status="running", started_at=datetime.now(UTC))
+            ctx = StageContext(
+                run_id=run_id,
+                document_version_id=document_version_id,
+                attempt=row.attempt,
+                snapshot=snapshot,
+                checkpoint=row.checkpoint,
+                artifact_dir=Path(settings.storage_root) / "runs" / run_id / stage,
+                emit=lambda event_type, payload: write_with_retry(
+                    lambda s: append_event(s, run_id, event_type, payload)
+                ),
+                check_cancelled=check_cancelled,
+                save_checkpoint=lambda data, row_id=row.id: write_with_retry(
+                    lambda s: s.execute(
+                        update(StageExecution)
+                        .where(StageExecution.id == row_id)
+                        .values(checkpoint=data)
+                    )
+                ),
+            )
+            result = STAGES[stage](ctx)
+        except InterruptedError:
+            _set_stage(row, status="cancelled", finished_at=datetime.now(UTC))
+            raise
+        except Exception as exc:
+            transient = isinstance(exc, TransientStageError)
+            if transient and n < settings.pipeline_stage_max_attempts:
+                error = _error("stage_transient", f"{stage} failed, retrying")
+                status = "retrying"
+            else:
+                error = _error(
+                    "retries_exhausted" if transient else "stage_failed",
+                    f"{type(exc).__name__} in stage {stage}",
+                )
+                status = "failed"
+            logger.exception(
+                "stage failed run_id=%s stage=%s attempt=%s correlation_id=%s",
+                run_id,
+                stage,
+                row.attempt,
+                error["correlation_id"],
+            )
+            _set_stage(row, status=status, error=error, finished_at=datetime.now(UTC))
+            if status == "failed":
+                return error
+            continue
+        _set_stage(
+            row,
+            status="completed",
+            counts=result.counts,
+            artifact_refs=result.artifact_refs,
+            checkpoint=result.checkpoint,
+            finished_at=datetime.now(UTC),
+            duration_ms=round((time.monotonic() - started) * 1000),
+        )
+        return None
+
+
+def run_stages(run_id: str) -> None:
+    """Run every unfinished stage of a claimed run, then finalize it."""
+
+    def check_cancelled() -> None:
+        with session_scope() as session:
+            if session.scalar(
+                select(PipelineRun.cancel_requested).where(PipelineRun.id == run_id)
+            ):
+                raise InterruptedError
+
+    with session_scope() as session:
+        run = get_run(session, run_id)
+        version_id = run.document_version_id
+        snapshot = session.get(RunSnapshot, run.snapshot_id).canonical
+        done = {
+            r.stage
+            for r in session.scalars(
+                select(StageExecution).where(
+                    StageExecution.run_id == run_id,
+                    StageExecution.status == "completed",
+                )
+            )
+        }
+        planned = set(
+            session.scalars(
+                select(StageExecution.stage).where(StageExecution.run_id == run_id)
+            )
+        )
+    try:
+        for stage in PIPELINE_ORDER:
+            if stage not in planned or stage in done:
+                continue
+            check_cancelled()
+            if error := run_stage(run_id, stage, version_id, snapshot, check_cancelled):
+                write_with_retry(
+                    lambda s: transition(s, run_id, ("running",), "failed", error=error)
+                )
+                return
+    except InterruptedError:
+        write_with_retry(lambda s: transition(s, run_id, ("running",), "cancelled"))
+        return
+    write_with_retry(lambda s: transition(s, run_id, ("running",), "completed"))
+
+
+def run_pipeline_task(run_id: str) -> None:
+    """The Celery task body: claim, keep a heartbeat, run the stages."""
+    if not claim_run(run_id):
+        return
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(get_settings().pipeline_heartbeat_interval_s):
+            write_with_retry(
+                lambda s: s.execute(
+                    update(PipelineRun)
+                    .where(PipelineRun.id == run_id, PipelineRun.status == "running")
+                    .values(heartbeat_at=datetime.now(UTC))
+                )
+            )
+
+    heartbeat = threading.Thread(target=beat, daemon=True)
+    heartbeat.start()
+    try:
+        run_stages(run_id)
+    finally:
+        stop.set()
+        heartbeat.join()
+
+
+def cancel_run(run_id: str) -> PipelineRun:
+    """Cancel a pending or retrying run now; flag a running one for its next check."""
+
+    def cancel(session: Session) -> PipelineRun:
+        run = get_run(session, run_id)
+        if run.status in TERMINAL:
+            raise ApiError("run_terminal", "The run already finished.", 409)
+        if run.status == "running":
+            run.cancel_requested = True
+        else:
+            transition(session, run_id, ("pending", "retrying"), "cancelled")
+        session.flush()
+        session.refresh(run)
+        return run
+
+    return write_with_retry(cancel)
+
+
+def retry_run(run_id: str) -> PipelineRun:
+    """Re-queue a failed or cancelled run: same run, same snapshot, a new attempt."""
+
+    def retry(session: Session) -> tuple[PipelineRun, str]:
+        run = get_run(session, run_id)
+        if not transition(
+            session,
+            run_id,
+            ("failed", "cancelled"),
+            "retrying",
+            attempt=PipelineRun.attempt + 1,
+            cancel_requested=False,
+            error=None,
+            finished_at=None,
+        ):
+            raise ApiError(
+                "run_not_retryable", "Only a failed or cancelled run can retry.", 409
+            )
+        outbox = Outbox(
+            run_id=run_id, status="pending", attempts=0, created_at=datetime.now(UTC)
+        )
+        session.add(outbox)
+        session.flush()
+        session.refresh(run)
+        return run, outbox.id
+
+    run, outbox_id = write_with_retry(retry)
+    dispatch(outbox_id)
+    return run
+
+
+if get_settings().rag_test_stages:
+    from app.ingestion.fake_stages import FAKE_STAGES
+
+    STAGES.update(FAKE_STAGES)

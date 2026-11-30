@@ -1,0 +1,19 @@
+"""backoff_delay: bounded equal-jitter exponential delay, and the test-stage flag guard."""
+
+import pytest
+
+from app.config import Settings
+from app.ingestion.pipeline import backoff_delay
+
+
+@pytest.mark.parametrize(("n", "ceiling"), [(1, 2), (2, 4), (3, 8), (6, 60), (20, 60)])
+def test_backoff_is_within_half_to_full_delay_and_capped(n, ceiling):
+    """Equal jitter keeps the wait in [d/2, d] and never above the cap."""
+    for _ in range(200):
+        assert ceiling / 2 <= backoff_delay(n, 2, 60) <= ceiling
+
+
+def test_test_stages_are_refused_outside_the_test_environment():
+    """RAG_TEST_STAGES cannot be switched on in a production environment."""
+    with pytest.raises(ValueError):
+        Settings(rag_test_stages=True, app_env="production")
