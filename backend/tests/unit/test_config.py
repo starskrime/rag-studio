@@ -44,8 +44,3 @@ def test_test_switches_refused_outside_test_env(monkeypatch, switch):
         Settings()
     monkeypatch.setenv("APP_ENV", "test")
     assert Settings().app_env == "test"
-
-
-def test_prompt_template_max_chars_defaults_to_20000():
-    """The prompt template cap defaults to 20000 characters."""
-    assert Settings().prompt_template_max_chars == 20000

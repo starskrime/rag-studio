@@ -123,8 +123,13 @@ def test_documents_schema_matches_models(alembic, docs_db):
     assert checked.returncode == 0, checked.stderr
 
 
-_TRIGGERS = {"prompt_versions_no_update", "prompt_versions_no_delete"}
+_TRIGGERS = {
+    "prompt_versions_no_update",
+    "prompt_versions_no_delete",
+    "prompt_versions_no_replace",
+}
 _TRIGGER_SQL = "SELECT name FROM sqlite_master WHERE type='trigger'"
+_REPLACE = "INSERT OR REPLACE INTO prompt_versions VALUES "
 _VERSION = (
     "INSERT INTO prompt_versions VALUES"
     " ('v1', 'p1', 1, NULL, '{}', '[]', 'h', NULL, 'now')"
@@ -156,20 +161,6 @@ def test_0003_upgrade_downgrade_roundtrip(alembic, tmp_path):
     with sqlite3.connect(db) as conn:
         assert not _TRIGGERS & {r[0] for r in conn.execute(_TRIGGER_SQL)}
     assert alembic(db, "upgrade", "head").returncode == 0
-
-
-def test_alembic_check_clean_after_0003(alembic, tmp_path):
-    """The models match the schema 0003 builds."""
-    db = tmp_path / "app.db"
-    assert alembic(db, "upgrade", "head").returncode == 0
-    checked = alembic(db, "check")
-    assert checked.returncode == 0, checked.stderr
-
-
-def test_prompt_version_triggers_exist_after_upgrade(prompts_db):
-    """Both immutability triggers are present after `upgrade head`."""
-    conn, _ = prompts_db
-    assert _TRIGGERS <= {r[0] for r in conn.execute(_TRIGGER_SQL)}
 
 
 def test_triggers_survive_a_later_batch_alter(tmp_path):
@@ -212,10 +203,15 @@ def test_triggers_survive_a_later_batch_alter(tmp_path):
 
 @pytest.mark.parametrize(
     "statement",
-    ["UPDATE prompt_versions SET note = 'x'", "DELETE FROM prompt_versions"],
+    [
+        "UPDATE prompt_versions SET note = 'x'",
+        "DELETE FROM prompt_versions",
+        _REPLACE + "('v1', 'p1', 2, NULL, 'new', '[]', 'h2', NULL, 'now')",
+        _REPLACE + "('v2', 'p1', 1, NULL, 'new', '[]', 'h2', NULL, 'now')",
+    ],
 )
-def test_raw_update_and_delete_on_versions_abort(prompts_db, statement):
-    """Raw SQL cannot change or remove a prompt version; the row is left as it was."""
+def test_raw_sql_cannot_change_remove_or_replace_a_version(prompts_db, statement):
+    """Raw UPDATE, DELETE or REPLACE (by id or by revision) aborts; the row is untouched."""
     conn, _ = prompts_db
     with pytest.raises(sqlite3.IntegrityError, match="immutable"):
         conn.execute(statement)

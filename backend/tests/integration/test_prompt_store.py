@@ -16,6 +16,7 @@ from app.prompts import (
     PromptNotFound,
     archive_prompt,
     create_prompt,
+    preview,
     save_version,
     seed_prompts,
     set_default,
@@ -162,6 +163,22 @@ def test_edit_from_older_base_records_parent(seeded):
     _save(pid, _variant("v2"))
     r3 = _save(pid, _variant("v3"), parent_id=r1.id)
     assert (r3.revision, r3.parent_id) == (3, r1.id)
+
+
+def test_parent_must_belong_to_the_same_prompt(seeded):
+    """A lineage parent from another prompt is refused and no row is written."""
+    other = _versions(_default_prompt_id("query_rewrite"))[0]
+    pid = _default_prompt_id("answer")
+    with pytest.raises(PromptNotFound):
+        _save(pid, _variant("v2"), parent_id=other.id)
+    assert len(_versions(pid)) == 1
+
+
+def test_preview_of_a_stored_schema_tolerates_a_variable_the_registry_dropped():
+    """A stored version keeps rendering after the registry drops one of its variables."""
+    schema = [{"name": "gone", "required": False, "untrusted": False}]
+    out = preview("answer", {"system": "s", "user": "{{gone}}"}, None, schema)
+    assert out["rendered"]["user"] == "<sample gone>"
 
 
 def test_restore_creates_new_revision_with_equal_hash(seeded):
