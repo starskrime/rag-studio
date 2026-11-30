@@ -16,7 +16,7 @@ Time until all five services are healthy (`./start.sh -d --wait`, Apple M5 Max, 
 
 ## Documents
 
-Open **Documents** with a knowledge base selected. **Upload** takes PDF, DOCX, HTML or TXT (up to 50 MB; choose or drop a file, see its name, size and format, then upload with a progress bar). Identical bytes are detected by checksum and offer **Create new version**. Click a row to see its metadata, versions, a preview (PDF canvas with page controls, sanitized HTML, text; DOCX preview comes with ingestion), **Download original** and **Delete**. **Load sample paper** downloads the "Attention Is All You Need" PDF from arXiv and checks its SHA-256 (needs network).
+Open **Documents** with a knowledge base selected. **Upload** takes PDF, DOCX, HTML or TXT (up to the server's `MAX_UPLOAD_MB` limit; choose or drop a file, see its name, size and format, then upload with a progress bar). Identical bytes are detected by checksum and offer **Create new version**. Click a row to see its metadata, versions, a preview (PDF canvas with page controls, sanitized HTML, text; DOCX preview comes with ingestion), **Download original** and **Delete**. **Load sample paper** downloads the "Attention Is All You Need" PDF from arXiv and checks its SHA-256 (needs network).
 
 ## Docs
 

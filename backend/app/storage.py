@@ -1,10 +1,12 @@
 import hashlib
 import logging
+import os
 import shutil
 import time
 import unicodedata
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -12,7 +14,7 @@ from sqlalchemy import select
 
 from app.config import get_settings
 from app.db import session_scope
-from app.errors import ApiError
+from app.errors import ApiError, file_too_large
 from app.models import Document
 
 log = logging.getLogger(__name__)
@@ -47,43 +49,52 @@ def sanitize_filename(name: str, ext: str) -> str:
     return clean or f"document.{ext}"
 
 
-def save_stream(upload: UploadFile, max_bytes: int) -> tuple[Path, str, int]:
-    """Copy an upload into tmp/<uuid>.part; return its path, sha256 hex and size."""
+def storage_unavailable() -> ApiError:
+    return ApiError("storage_unavailable", "The file store is unavailable", 500)
 
-    def too_large(size: int | None) -> ApiError:
-        return ApiError(
-            "file_too_large",
-            f"The file exceeds the {max_bytes // (1024 * 1024)} MB limit",
-            413,
-            {"size_bytes": size},
-        )
 
-    if upload.size is not None and upload.size > max_bytes:
-        raise too_large(upload.size)
-    digest = hashlib.sha256()
-    size = 0
+@contextmanager
+def temp_part() -> Iterator[Path]:
+    """A fresh tmp/<uuid>.part path, removed on exit whatever happens inside."""
     part = _root() / "tmp" / f"{uuid.uuid4()}.part"
     try:
         part.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with part.open("wb") as out:
-                while chunk := upload.file.read(CHUNK):
-                    size += len(chunk)
-                    if size > max_bytes:
-                        raise too_large(None)
-                    digest.update(chunk)
-                    out.write(chunk)
-        except BaseException:
-            part.unlink(missing_ok=True)
-            raise
     except OSError as exc:
-        raise ApiError(
-            "storage_unavailable", "The file store is unavailable", 500
-        ) from exc
-    return part, digest.hexdigest(), size
+        raise storage_unavailable() from exc
+    try:
+        yield part
+    finally:
+        part.unlink(missing_ok=True)
 
 
-def _rmtree(path: Path) -> None:
+def save_stream(upload: UploadFile, part: Path, max_bytes: int) -> tuple[str, int]:
+    """Copy an upload into `part` while hashing; return its sha256 hex and size."""
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with part.open("wb") as out:
+            while chunk := upload.file.read(CHUNK):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise file_too_large()
+                digest.update(chunk)
+                out.write(chunk)
+    except OSError as exc:
+        raise storage_unavailable() from exc
+    return digest.hexdigest(), size
+
+
+def place(part: Path, rel: str) -> None:
+    """Move a finished temp file to its final relative path, creating its directory."""
+    target = safe_path(rel)
+    try:
+        target.parent.mkdir(parents=True)
+        os.replace(part, target)
+    except OSError as exc:
+        raise storage_unavailable() from exc
+
+
+def remove_tree(path: Path) -> None:
     """Remove a directory tree; a failure is logged because the next sweep retries."""
     try:
         shutil.rmtree(path)
@@ -91,15 +102,22 @@ def _rmtree(path: Path) -> None:
         log.exception("could not remove %s", path)
 
 
-def remove_documents[T](ids: list[str], db_delete: Callable[[], T]) -> T:
-    """Stage document directories in trash, run db_delete, then drop them (or restore)."""
-    trash = _root() / "trash"
+def remove_documents[T](file_paths: list[str], db_delete: Callable[[], T]) -> T:
+    """Stage document directories in trash, run db_delete, then drop them (or restore).
+
+    Callers pass stored `file_path` values (never ids from a URL). A crash between staging
+    and the commit leaves the row, and sweep() moves the directory back from trash.
+    """
+    root = _root().resolve()
+    trash = root / "trash"
     trash.mkdir(parents=True, exist_ok=True)
-    staged = [
-        (src, trash / doc_id)
-        for doc_id in ids
-        if (src := safe_path(f"documents/{doc_id}")).exists()
-    ]
+    staged = []
+    for file_path in file_paths:
+        src = safe_path(file_path).parent
+        if src.parent != root / "documents":
+            raise ValueError(f"not a document directory: {file_path!r}")
+        if src.exists():
+            staged.append((src, trash / src.name))
     for src, dst in staged:
         src.rename(dst)
     try:
@@ -109,7 +127,7 @@ def remove_documents[T](ids: list[str], db_delete: Callable[[], T]) -> T:
             dst.rename(src)
         raise
     for _, dst in staged:
-        _rmtree(dst)
+        remove_tree(dst)
     return result
 
 
@@ -123,15 +141,19 @@ def sweep() -> None:
         if now - part.stat().st_mtime > PART_MAX_AGE:
             part.unlink(missing_ok=True)
             log.info("swept stale upload %s", part.name)
-    for entry in (root / "trash").iterdir():
-        _rmtree(entry)
-        log.info("swept trash %s", entry.name)
     with session_scope() as session:
         known = set(session.scalars(select(Document.id)))
+    for entry in (root / "trash").iterdir():
+        if entry.name in known:  # a delete died before its commit: the row wins
+            entry.rename(root / "documents" / entry.name)
+            log.info("restored document directory %s from trash", entry.name)
+        else:
+            remove_tree(entry)
+            log.info("swept trash %s", entry.name)
     for directory in (root / "documents").iterdir():
         if (
             directory.name not in known
             and now - directory.stat().st_mtime > ORPHAN_MIN_AGE
         ):
-            _rmtree(directory)
+            remove_tree(directory)
             log.info("swept orphan document directory %s", directory.name)

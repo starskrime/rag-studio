@@ -35,6 +35,17 @@ def test_failure_after_replace_leaves_no_dir(
     assert _empty(storage_root)
 
 
+def test_unexpected_validation_error_leaves_no_part(
+    kb_client, make_kb, storage_root, make_pdf
+):
+    """I6: an error that is not an ApiError still removes the temp file."""
+    client = TestClient(app, raise_server_exceptions=False)
+    with patch("app.api.documents.validate", side_effect=RuntimeError("boom")):
+        r = _upload(client, make_kb(), make_pdf(1))
+    assert r.status_code == 500
+    assert _empty(storage_root)
+
+
 def test_forced_integrity_error_cleans_up(kb_client, make_kb, storage_root, make_pdf):
     """A foreign-key IntegrityError answers 404 knowledge_base_not_found and cleans up."""
     kb = make_kb()
@@ -53,7 +64,7 @@ def test_storage_oserror_is_storage_unavailable(
 ):
     """An OSError while placing the file is 500 storage_unavailable with no row or temp file."""
     kb = make_kb()
-    with patch("app.api.documents.os.replace", side_effect=OSError("disk full")):
+    with patch("app.storage.os.replace", side_effect=OSError("disk full")):
         r = _upload(kb_client, kb, make_pdf(1))
     assert (r.status_code, r.json()["error"]["code"]) == (500, "storage_unavailable")
     assert kb_client.get(f"{KBS}/{kb}/documents").json()["total"] == 0
@@ -84,7 +95,7 @@ def test_held_write_lock_is_503_with_no_file(
 
 
 def test_restart_keeps_documents_and_sweeps_debris(
-    kb_client, make_kb, storage_root, make_pdf
+    kb_client, make_kb, storage_root, make_pdf, caplog
 ):
     """AC12: a new app on the same storage keeps documents and removes old debris."""
     kb = make_kb()
@@ -103,4 +114,7 @@ def test_restart_keeps_documents_and_sweeps_debris(
     assert not part.exists()
     assert not orphan.exists()
     assert not trash.exists()
+    assert {"stale.part", "orphan", "leftover"} <= {
+        w for r in caplog.records for w in r.getMessage().split()
+    }
     assert (storage_root / "documents" / doc["id"] / "original.pdf").is_file()

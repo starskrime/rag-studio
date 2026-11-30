@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     rag_fake_ai: bool = False
     rag_test_stages: bool = False
 
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
     @model_validator(mode="after")
     def _test_switches_only_in_test(self):
         if (self.rag_fake_ai or self.rag_test_stages) and self.app_env != "test":

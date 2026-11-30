@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.config import get_settings
 from app.db import DatabaseBusy
 from app.logging import correlation_id_var
 
@@ -34,6 +35,17 @@ class ApiError(Exception):
         self.message = message
         self.status_code = status_code
         self.details = details
+
+
+def file_too_large() -> ApiError:
+    """The 413 for an upload past MAX_UPLOAD_MB; `max` lets the client state the limit."""
+    settings = get_settings()
+    return ApiError(
+        "file_too_large",
+        f"The file exceeds the {settings.max_upload_mb} MB limit",
+        413,
+        {"size_bytes": None, "max": settings.max_upload_bytes},
+    )
 
 
 def error_body(
@@ -108,6 +120,8 @@ def install_error_handling(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
+        if exc.status_code == 413:  # max_body_size cut the request off while streaming
+            return await _api_error(request, file_too_large())
         code = _HTTP_CODES.get(exc.status_code, "http_error")
         return _respond(request, exc.status_code, code, str(exc.detail))
 

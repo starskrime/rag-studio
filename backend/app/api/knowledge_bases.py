@@ -157,10 +157,10 @@ def delete_knowledge_base(kb_id: str) -> Response:
         session.delete(get_kb_or_404(session, kb_id))
 
     with session_scope() as session:
-        doc_ids = list(
+        file_paths = list(
             session.scalars(
-                select(Document.id).where(Document.knowledge_base_id == kb_id)
+                select(Document.file_path).where(Document.knowledge_base_id == kb_id)
             )
         )
-    remove_documents(doc_ids, lambda: write_with_retry(remove))
+    remove_documents(file_paths, lambda: write_with_retry(remove))
     return Response(status_code=204)

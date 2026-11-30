@@ -127,9 +127,11 @@ def test_docx_rejections(tmp_path, make_docx, monkeypatch):
     assert rejected(tmp_path, big, "docx").code == "invalid_docx"
 
 
-def test_html_valid_and_rejections(tmp_path, html_bytes):
+def test_html_valid_and_rejections(tmp_path):
     """HTML needs markup and a decodable, NUL-free head."""
-    assert check(tmp_path, html_bytes(), "html") is None
+    assert (
+        check(tmp_path, b"<!DOCTYPE html><html><body>hi</body></html>", "html") is None
+    )
     bom = codecs.BOM_UTF8 + "<html>é</html>".encode()
     assert check(tmp_path, bom, "html") is None
     latin = b'<head><meta charset="iso-8859-1"></head>\xe9'
@@ -142,9 +144,9 @@ def test_html_valid_and_rejections(tmp_path, html_bytes):
     assert rejected(tmp_path, unknown, "html").code == "invalid_html"
 
 
-def test_txt_valid_and_rejections(tmp_path, txt_bytes):
+def test_txt_valid_and_rejections(tmp_path):
     """TXT must be NUL-free UTF-8 and not another format's container."""
-    assert check(tmp_path, txt_bytes(), "txt") is None
+    assert check(tmp_path, "plain text, café\n".encode(), "txt") is None
     assert check(tmp_path, ("x" * 3_000_000 + "é").encode(), "txt") is None
     for data in (b"\xff\xfe bad", b"a\0b", b"x" * 2_000_000 + b"\xff"):
         err = rejected(tmp_path, data, "txt")

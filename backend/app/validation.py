@@ -2,6 +2,7 @@ import codecs
 import re
 import zipfile
 from pathlib import Path
+from typing import Literal, NamedTuple
 
 import pymupdf
 
@@ -11,15 +12,25 @@ from app.errors import ApiError
 MAX_ZIP_MEMBERS = 2000
 MAX_ZIP_UNCOMPRESSED = 200 * 1024 * 1024
 
-# format -> (accepted MIME types, accepted extensions)
-_FORMATS = {
-    "pdf": ({"application/pdf", "application/x-pdf"}, {".pdf"}),
-    "docx": (
-        {"application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
-        {".docx"},
+
+class Format(NamedTuple):
+    """One supported format: how it is recognised and how its original is served."""
+
+    media_type: str
+    disposition: Literal["inline", "attachment"]  # html and docx never render inline
+    extensions: tuple[str, ...]
+    aliases: tuple[str, ...] = ()
+
+
+FORMATS = {
+    "pdf": Format("application/pdf", "inline", (".pdf",), ("application/x-pdf",)),
+    "docx": Format(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "attachment",
+        (".docx",),
     ),
-    "html": ({"text/html"}, {".html", ".htm"}),
-    "txt": ({"text/plain"}, {".txt"}),
+    "html": Format("text/html", "attachment", (".html", ".htm")),
+    "txt": Format("text/plain", "inline", (".txt",)),
 }
 _NO_MIME = {"", "application/octet-stream"}
 
@@ -47,11 +58,13 @@ def resolve_format(content_type: str | None, filename: str) -> str:
     declared); the extension must agree with the MIME."""
     mime = (content_type or "").split(";")[0].strip().lower()
     ext = Path(filename).suffix.lower()
-    by_ext = next((f for f, (_, exts) in _FORMATS.items() if ext in exts), None)
+    by_ext = next((k for k, f in FORMATS.items() if ext in f.extensions), None)
     if mime in _NO_MIME:
         fmt = by_ext
     else:
-        fmt = next((f for f, (mimes, _) in _FORMATS.items() if mime in mimes), None)
+        fmt = next(
+            (k for k, f in FORMATS.items() if mime in (f.media_type, *f.aliases)), None
+        )
         if fmt != by_ext:
             fmt = None
     if fmt is None:

@@ -1,18 +1,19 @@
 import asyncio
 import logging
-import os
-import shutil
 import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, model_validator
+from fastapi.routing import APIRoute
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
+from starlette.exceptions import HTTPException
 
 from app.api.knowledge_bases import get_kb_or_404
 from app.config import get_settings
@@ -20,29 +21,61 @@ from app.db import get_session, like_contains, session_scope, write_with_retry
 from app.errors import ApiError
 from app.models import Document, DocumentVersion
 from app.storage import (
+    place,
     remove_documents,
+    remove_tree,
     safe_path,
     sanitize_filename,
     save_stream,
+    temp_part,
 )
-from app.validation import resolve_format, validate
+from app.validation import FORMATS, resolve_format, validate
 from examples import download_transformer_paper as sample
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(tags=["documents"])
+FRAMING_BYTES = 1024 * 1024  # multipart boundaries and headers around the file
+
+
+class CappedRequest(Request):
+    """A request whose body is cut off at the upload cap while it streams in.
+
+    FastAPI's `max_body_size` would do this too, but its Content-Length refusal is a fixed
+    plain-text 413 that cannot carry the error envelope with `details.max`.
+    """
+
+    async def stream(self) -> AsyncIterator[bytes]:
+        cap = get_settings().max_upload_bytes + FRAMING_BYTES
+        if int(self.headers.get("content-length") or 0) > cap:
+            raise HTTPException(413)
+        total = 0
+        async for chunk in super().stream():
+            total += len(chunk)
+            if total > cap:
+                raise HTTPException(413)
+            yield chunk
+
+
+class CappedRoute(APIRoute):
+    def get_route_handler(self) -> Callable[[Request], Awaitable[Response]]:
+        handler = super().get_route_handler()
+
+        async def capped(request: Request) -> Response:
+            return await handler(CappedRequest(request.scope, request.receive))
+
+        return capped
+
+
+router = APIRouter(tags=["documents"], route_class=CappedRoute)
 
 Status = Literal["uploaded", "processing", "ready", "failed"]
-# format -> (media type, content disposition); html and docx never render inline.
-_SERVED = {
-    "pdf": ("application/pdf", "inline"),
-    "txt": ("text/plain", "inline"),
-    "html": ("text/html", "attachment"),
-    "docx": (
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "attachment",
+# Document ids are always UUIDs; anything else is refused before it can reach storage.
+DocId = Annotated[
+    str,
+    StringConstraints(
+        pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     ),
-}
+]
 
 
 class VersionOut(BaseModel):
@@ -119,7 +152,7 @@ def add_document(
 ) -> DocumentCreated:
     """Move a validated temp file into place and record it with version 1.
 
-    Takes ownership of tmp_path; on any failure no file or directory is left behind.
+    On any failure no document directory is left behind.
     """
     now = datetime.now(UTC)
     doc = Document(
@@ -139,7 +172,6 @@ def add_document(
     doc.versions = [
         DocumentVersion(version_number=1, status="uploaded", created_at=now)
     ]
-    target = safe_path(doc.file_path)
     committed = False
 
     def insert(session: Session) -> DocumentCreated:
@@ -151,22 +183,19 @@ def add_document(
         )
 
     try:
-        try:
-            target.parent.mkdir(parents=True)
-            os.replace(tmp_path, target)
-        except OSError as exc:
-            raise ApiError(
-                "storage_unavailable", "The file store is unavailable", 500
-            ) from exc
+        place(tmp_path, doc.file_path)
         result = write_with_retry(insert)
         committed = True
         return result
     except IntegrityError as exc:
         # SQLite names the violated columns, not the constraint.
-        if "documents.checksum" not in str(exc.orig):
+        reason = str(exc.orig)
+        if "FOREIGN KEY" in reason:
             raise ApiError(
                 "knowledge_base_not_found", "Knowledge base not found", 404
             ) from exc
+        if "documents.checksum" not in reason:
+            raise
         with session_scope() as session:
             existing = session.scalar(
                 select(Document.id).where(
@@ -180,10 +209,8 @@ def add_document(
             {"existing_document_id": existing},
         ) from exc
     finally:
-        tmp_path.unlink(missing_ok=True)
         if not committed:
-            # A failure here is picked up by the next startup sweep.
-            shutil.rmtree(target.parent, ignore_errors=True)
+            remove_tree(safe_path(doc.file_path).parent)
 
 
 @router.post("/knowledge-bases/{kb_id}/documents", status_code=201)
@@ -192,54 +219,48 @@ def upload_document(kb_id: str, file: UploadFile) -> DocumentCreated:
         get_kb_or_404(session, kb_id)
     raw_name = file.filename or ""
     fmt = resolve_format(file.content_type, raw_name)
-    tmp_path, checksum, size = save_stream(
-        file, get_settings().max_upload_mb * 1024 * 1024
-    )
-    try:
-        page_count = validate(tmp_path, fmt)
-    except ApiError:
-        tmp_path.unlink(missing_ok=True)
-        raise
-    return add_document(
-        kb_id,
-        tmp_path,
-        fmt,
-        sanitize_filename(raw_name, fmt),
-        checksum,
-        size,
-        page_count,
-        None,
-    )
+    with temp_part() as part:
+        checksum, size = save_stream(file, part, get_settings().max_upload_bytes)
+        page_count = validate(part, fmt)
+        return add_document(
+            kb_id,
+            part,
+            fmt,
+            sanitize_filename(raw_name, fmt),
+            checksum,
+            size,
+            page_count,
+            None,
+        )
 
 
 @router.post("/knowledge-bases/{kb_id}/sample-document", status_code=201)
 async def add_sample_document(kb_id: str) -> DocumentCreated:
     with session_scope() as session:
         get_kb_or_404(session, kb_id)
-    tmp_path = Path(get_settings().storage_root) / "tmp" / f"{uuid.uuid4()}.part"
-    code = await asyncio.to_thread(sample.main, ["--out", str(tmp_path)])
-    if code:
-        failures = {
-            1: ("sample_checksum_mismatch", "The downloaded paper failed verification"),
-            2: ("sample_download_failed", "The paper could not be downloaded"),
-        }
-        raise ApiError(*failures[code], 502)
-    try:
-        page_count = await asyncio.to_thread(validate, tmp_path, "pdf")
-    except ApiError:
-        tmp_path.unlink(missing_ok=True)
-        raise
-    return await asyncio.to_thread(
-        add_document,
-        kb_id,
-        tmp_path,
-        "pdf",
-        "attention-is-all-you-need.pdf",
-        sample.sha256_of(tmp_path),
-        tmp_path.stat().st_size,
-        page_count,
-        sample.LISTING,
-    )
+    with temp_part() as part:
+        code = await asyncio.to_thread(sample.main, ["--out", str(part)])
+        if code:
+            failures = {
+                1: (
+                    "sample_checksum_mismatch",
+                    "The downloaded paper failed verification",
+                ),
+                2: ("sample_download_failed", "The paper could not be downloaded"),
+            }
+            raise ApiError(*failures[code], 502)
+        page_count = await asyncio.to_thread(validate, part, "pdf")
+        return await asyncio.to_thread(
+            add_document,
+            kb_id,
+            part,
+            "pdf",
+            "attention-is-all-you-need.pdf",
+            sample.sha256_of(part),
+            part.stat().st_size,
+            page_count,
+            sample.LISTING,
+        )
 
 
 @router.get("/knowledge-bases/{kb_id}/documents")
@@ -274,35 +295,35 @@ def list_documents(
 
 @router.get("/documents/{doc_id}")
 def read_document(
-    doc_id: str, session: Annotated[Session, Depends(get_session)]
+    doc_id: DocId, session: Annotated[Session, Depends(get_session)]
 ) -> DocumentDetail:
     return DocumentDetail.model_validate(get_document_or_404(session, doc_id))
 
 
 @router.get("/documents/{doc_id}/file")
-def read_document_file(
-    doc_id: str, session: Annotated[Session, Depends(get_session)]
-) -> FileResponse:
-    doc = get_document_or_404(session, doc_id)
+def read_document_file(doc_id: DocId) -> FileResponse:
+    # Read the row in a short session: it must not stay open while the file streams.
+    with session_scope() as session:
+        doc = get_document_or_404(session, doc_id)
     path = safe_path(doc.file_path)
     if not path.is_file():
         log.error("original file missing for document %s", doc.id)
         raise ApiError("document_file_missing", "The original file is missing", 404)
-    media_type, disposition = _SERVED[doc.format]
+    served = FORMATS[doc.format]
     headers = {"X-Content-Type-Options": "nosniff"}
     if doc.format == "html":
         headers["Content-Security-Policy"] = "sandbox"
     return FileResponse(
         path,
-        media_type=media_type,
+        media_type=served.media_type,
         filename=doc.filename,
-        content_disposition_type=disposition,
+        content_disposition_type=served.disposition,
         headers=headers,
     )
 
 
 @router.post("/documents/{doc_id}/versions", status_code=201)
-def create_version(doc_id: str) -> VersionOut:
+def create_version(doc_id: DocId) -> VersionOut:
     def insert(session: Session) -> VersionOut:
         doc = get_document_or_404(session, doc_id)
         latest = session.scalar(
@@ -326,9 +347,12 @@ def create_version(doc_id: str) -> VersionOut:
 
 
 @router.delete("/documents/{doc_id}", status_code=204)
-def delete_document(doc_id: str) -> Response:
+def delete_document(doc_id: DocId) -> Response:
+    with session_scope() as session:
+        file_path = get_document_or_404(session, doc_id).file_path
+
     def remove(session: Session) -> None:
         session.delete(get_document_or_404(session, doc_id))
 
-    remove_documents([doc_id], lambda: write_with_retry(remove))
+    remove_documents([file_path], lambda: write_with_retry(remove))
     return Response(status_code=204)

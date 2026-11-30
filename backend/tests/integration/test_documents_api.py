@@ -1,13 +1,17 @@
+import asyncio
 import hashlib
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 import pytest
 
 from app.config import get_settings
+from app.main import app
 
 KBS = "/api/v1/knowledge-bases"
 DOCS = "/api/v1/documents"
+MIB = 1024 * 1024
 PDF = "application/pdf"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -123,6 +127,7 @@ def test_rejects_oversize_and_encrypted_and_too_many_pages(
     get_settings.cache_clear()
     r = _upload(kb_client, kb, b"x" * (1024 * 1024 + 1), "a.txt", "text/plain")
     assert (r.status_code, r.json()["error"]["code"]) == (413, "file_too_large")
+    assert r.json()["error"]["details"] == {"size_bytes": None, "max": 1024 * 1024}
     assert _debris(storage_root) == ([], [])
 
 
@@ -284,6 +289,7 @@ def test_unknown_kb_and_document_404(kb_client, make_pdf):
         "knowledge_base_not_found",
     )
     assert kb_client.get(f"{KBS}/{missing}/documents").status_code == 404
+    assert kb_client.post(f"{KBS}/{missing}/sample-document").status_code == 404
     for call in (
         kb_client.get(f"{DOCS}/{missing}"),
         kb_client.get(f"{DOCS}/{missing}/file"),
@@ -374,10 +380,41 @@ def test_sample_download_failed_502(
     assert _debris(storage_root)[0] == []
 
 
-def test_sample_unknown_kb_404(kb_client, sample_source):
-    """An unknown knowledge base answers 404 before any download."""
-    r = kb_client.post(f"{KBS}/00000000-0000-0000-0000-000000000000/sample-document")
-    assert (r.status_code, r.json()["error"]["code"]) == (
-        404,
-        "knowledge_base_not_found",
-    )
+@pytest.mark.parametrize("declared", [False, True])
+def test_oversize_body_is_rejected_while_streaming(
+    kb_client, make_kb, storage_root, declared
+):
+    """C2: past the cap the server answers 413 and stops reading the body.
+
+    The client streams 120 MiB (cap 50 MiB); only a prefix may be consumed, and a declared
+    Content-Length is refused before any of the body is read.
+    """
+    kb = make_kb()
+    chunk, total = b"x" * MIB, 120
+    sent = 0
+
+    async def body():
+        nonlocal sent
+        yield b'--b\r\nContent-Disposition: form-data; name="file"; filename="a.txt"\r\n'
+        yield b"Content-Type: text/plain\r\n\r\n"
+        for _ in range(total):
+            sent += 1
+            yield chunk
+        yield b"\r\n--b--\r\n"
+
+    async def post() -> httpx.Response:
+        headers = {"Content-Type": "multipart/form-data; boundary=b"}
+        if declared:
+            headers["Content-Length"] = str(total * MIB)
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            return await client.post(
+                f"{KBS}/{kb}/documents", content=body(), headers=headers
+            )
+
+    r = asyncio.run(post())
+    assert (r.status_code, r.json()["error"]["code"]) == (413, "file_too_large")
+    assert r.json()["error"]["details"]["max"] == 50 * MIB
+    assert sent < total
+    assert _debris(storage_root) == ([], [])

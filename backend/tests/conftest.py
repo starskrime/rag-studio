@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from app.config import get_settings
@@ -66,12 +68,9 @@ def make_docx():
 
 
 @pytest.fixture
-def html_bytes():
-    """Return a minimal HTML document as bytes."""
-    return lambda: b"<!DOCTYPE html><html><head></head><body>hi</body></html>"
-
-
-@pytest.fixture
-def txt_bytes():
-    """Return a small UTF-8 text file as bytes."""
-    return lambda: "plain text, café\n".encode()
+def storage_root(tmp_path, monkeypatch) -> Path:
+    """A temp STORAGE_ROOT wired into the settings."""
+    root = tmp_path / "storage"
+    monkeypatch.setenv("STORAGE_ROOT", str(root))
+    get_settings.cache_clear()
+    return root
