@@ -11,10 +11,10 @@ feat/t11-langchain-documents-embeddings-and-versioned-vector-indexes
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t11-langchain-documents-embeddings-and-versioned-vector-indexes
 
 ## Head
-none
+279de5ff9d9d19bd67a679c9d5c0a136812f2644
 
 ## Step
-7 Review
+7 QA
 
 ## Steps
 none
@@ -31,15 +31,16 @@ none
 - [x] Task 6 API routes, error handler, snapshot check — 81cd949
 - [x] Task 7 UI variant list, detail, select, purge, E2E — 51798cf
 - [x] Task 8 Docs, live test, whole-suite verification — 7817257
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review (opus: fix first, I1 I2 + minors)
+- [x] Fix round — 0446e0e + lead cleanup (keyset line, limitations purge race); rebased on main
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
 ## In flight
-opus final review (whole branch)
+none
 
 ## Next action
-Wait final review report; one fix round; rebase; move qa; QA; live run once. Host tests: arch -arm64 ~/.local/bin/uv run pytest (baseline 315 unit passed).
+QA on rebased tip: rebuild worktree stack (APP_ENV=test RAG_FAKE_AI=1), whole worker integration, Playwright stack-index(+mobile) + ui nav, AC13 chroma restart curl, then live run ONCE. Host tests: arch -arm64 ~/.local/bin/uv run pytest (baseline 315 unit passed).
 
 ## Decisions
 - drift check (lead): plan covers card words (Documents, embeddings, original vs search text, chunk refs, stable ids, where filters, isolation, versioning, lifecycle, no overwrite); nothing extra beyond ticket.
@@ -50,7 +51,7 @@ Wait final review report; one fix round; rebase; move qa; QA; live run once. Hos
 - my call: card says Qdrant; ticket + plan D2/D22 say ChromaDB via langchain_chroma; Chroma wins (user owner decision 2026-11-29 recorded in D22).
 
 ## Open findings
-- resolved by Task 8: 0 tokens is by design (reused/carried count 0, reused_count records them); nav spec pre-existing stale (T06/T07 enabled), fixed; test_concurrent_writers fixed (import before ready); copy_time test asserts count only.
+- all review findings fixed in 0446e0e (I1 I2 M1-M5 d AC6). Remaining known limit: purge racing retry (in limitations.md). AC13 proof by curl restart in QA.
 ## Tests
 7817257: host unit 330, ruff clean, frontend lint/typecheck/build clean; worker integration 409 passed 4 skipped 2 failed before fixes, fixed files 23 passed (full rerun pending QA); stack-index 2/2; navigation 35 passed.
 
