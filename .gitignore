@@ -1,4 +1,5 @@
 # openKanban
+.claude/kanban-lead.d/
 .claude/worktrees/
 .claude/kanban-web.pid
 .claude/kanban-web.url
