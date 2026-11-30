@@ -11,7 +11,12 @@ import time
 from pathlib import Path
 
 from app.config import get_settings
-from app.ingestion.pipeline import StageContext, StageResult, TransientStageError
+from app.ingestion.pipeline import (
+    STAGES,
+    StageContext,
+    StageResult,
+    TransientStageError,
+)
 
 
 def _fake_stage(name: str):
@@ -28,7 +33,9 @@ def _fake_stage(name: str):
             ctx.check_cancelled()
             time.sleep(control.get("sleep_s", 0))
             ctx.save_checkpoint({"done": i + 1})
-            ctx.emit("chunk.progress", {"stage": name, "done": i + 1})
+            ctx.emit(
+                "chunk.progress", {"stage": name, "done": i + 1, "pid": os.getpid()}
+            )
         config = ctx.snapshot["config"]["effective"]
         body = json.dumps(
             {
@@ -61,3 +68,4 @@ def _fake_stage(name: str):
 
 
 FAKE_STAGES = {name: _fake_stage(name) for name in ("partition", "chunk", "embed")}
+STAGES.update(FAKE_STAGES)

@@ -110,5 +110,5 @@ def test_event_sequences_are_per_run_from_one(db):
 def test_claim_accepts_only_pending_and_retrying_once(db, status, claimed):
     """Only pending and retrying runs can be claimed, and a second claim loses."""
     _run("r", status)
-    assert pipeline.claim_run("r") is claimed
-    assert pipeline.claim_run("r") is False
+    assert (pipeline.claim_run("r") is not None) is claimed
+    assert pipeline.claim_run("r") is None

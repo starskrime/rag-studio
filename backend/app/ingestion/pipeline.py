@@ -15,11 +15,11 @@ from pathlib import Path
 
 from kombu.exceptions import OperationalError
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, exists, func, select, true, update
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db import session_scope, write_with_retry
+from app.db import DatabaseBusy, session_scope, write_with_retry
 from app.errors import ApiError
 from app.models import (
     Document,
@@ -123,15 +123,23 @@ def transition(
     to: str,
     *,
     reason: str = "user",
+    owner_attempt: int | None = None,
     **fields,
 ) -> bool:
-    """The one writer of a run's status: conditional update, document status, event."""
+    """The one writer of a run's status: conditional update, document status, event.
+
+    `owner_attempt` makes it a no-op once a newer attempt has taken the run over.
+    """
     now = datetime.now(UTC)
     if to in TERMINAL:
         fields.setdefault("finished_at", now)
     row = session.execute(
         update(PipelineRun)
-        .where(PipelineRun.id == run_id, PipelineRun.status.in_(from_statuses))
+        .where(
+            PipelineRun.id == run_id,
+            PipelineRun.status.in_(from_statuses),
+            PipelineRun.attempt == func.coalesce(owner_attempt, PipelineRun.attempt),
+        )
         .values(status=to, **fields)
         .returning(PipelineRun.document_version_id, PipelineRun.attempt)
     ).first()
@@ -288,19 +296,26 @@ def launch_run(**inputs) -> tuple[PipelineRun, bool]:
     return run, created
 
 
-def claim_run(run_id: str) -> bool:
-    """Take a pending or retrying run; false means another delivery owns it or it is done."""
+def claim_run(run_id: str) -> int | None:
+    """Take a pending or retrying run and return its attempt; None means another delivery owns it or it is done."""
     now = datetime.now(UTC)
-    return write_with_retry(
-        lambda s: transition(
-            s,
+
+    def claim(session: Session) -> int | None:
+        claimed = transition(
+            session,
             run_id,
             ("pending", "retrying"),
             "running",
             started_at=func.coalesce(PipelineRun.started_at, now),
             heartbeat_at=now,
         )
-    )
+        return (
+            session.scalar(select(PipelineRun.attempt).where(PipelineRun.id == run_id))
+            if claimed
+            else None
+        )
+
+    return write_with_retry(claim)
 
 
 def reconcile() -> dict[str, int]:
@@ -381,11 +396,26 @@ def get_run(session: Session, run_id: str) -> PipelineRun:
     return run
 
 
-def _apply_stage(session: Session, row: StageExecution, **fields) -> None:
-    """Update a stage row and announce it in the caller's transaction."""
-    session.execute(
-        update(StageExecution).where(StageExecution.id == row.id).values(**fields)
+def _owned(run_id: str, attempt: int | None) -> ColumnElement[bool]:
+    """True while `attempt` still owns the run; no attempt means the reconciler, which owns all."""
+    return (
+        true()
+        if attempt is None
+        else exists().where(PipelineRun.id == run_id, PipelineRun.attempt == attempt)
     )
+
+
+def _apply_stage(
+    session: Session, row: StageExecution, attempt: int | None = None, **fields
+) -> None:
+    """Update a stage row and announce it in the caller's transaction (no-op once superseded)."""
+    updated = session.execute(
+        update(StageExecution)
+        .where(StageExecution.id == row.id, _owned(row.run_id, attempt))
+        .values(**fields)
+    )
+    if not updated.rowcount:
+        return
     append_event(
         session,
         row.run_id,
@@ -399,14 +429,16 @@ def _apply_stage(session: Session, row: StageExecution, **fields) -> None:
     )
 
 
-def _set_stage(row: StageExecution, **fields) -> None:
-    write_with_retry(lambda s: _apply_stage(s, row, **fields))
+def _set_stage(row: StageExecution, attempt: int, **fields) -> None:
+    write_with_retry(lambda s: _apply_stage(s, row, attempt, **fields))
 
 
-def _next_row(run_id: str, stage: str) -> StageExecution:
+def _next_row(run_id: str, stage: str, attempt: int) -> StageExecution:
     """The one row-selection rule: a pending row is used, otherwise attempt + 1."""
 
     def select_row(session: Session) -> StageExecution:
+        if not session.scalar(select(_owned(run_id, attempt))):
+            raise InterruptedError
         latest = session.scalars(
             select(StageExecution)
             .where(StageExecution.run_id == run_id, StageExecution.stage == stage)
@@ -437,11 +469,12 @@ def run_stage(
     stage: str,
     document_version_id: str,
     snapshot: dict,
+    attempt: int,
     check_cancelled: Callable[[], None],
 ) -> dict | None:
     """Run one stage with bounded retries; returns the error dict when it failed."""
     settings = get_settings()
-    row = _next_row(run_id, stage)
+    row = _next_row(run_id, stage, attempt)
     for n in range(1, settings.pipeline_stage_max_attempts + 1):
         try:
             if n > 1:
@@ -453,9 +486,9 @@ def run_stage(
                     )
                 )
                 check_cancelled()
-                row = _next_row(run_id, stage)
+                row = _next_row(run_id, stage, attempt)
             started = time.monotonic()
-            _set_stage(row, status="running", started_at=datetime.now(UTC))
+            _set_stage(row, attempt, status="running", started_at=datetime.now(UTC))
             ctx = StageContext(
                 run_id=run_id,
                 document_version_id=document_version_id,
@@ -464,20 +497,23 @@ def run_stage(
                 checkpoint=row.checkpoint,
                 artifact_dir=Path(settings.storage_root) / "runs" / run_id / stage,
                 emit=lambda event_type, payload: write_with_retry(
-                    lambda s: append_event(s, run_id, event_type, payload)
+                    lambda s: (
+                        s.scalar(select(_owned(run_id, attempt)))
+                        and append_event(s, run_id, event_type, payload)
+                    )
                 ),
                 check_cancelled=check_cancelled,
                 save_checkpoint=lambda data, row_id=row.id: write_with_retry(
                     lambda s: s.execute(
                         update(StageExecution)
-                        .where(StageExecution.id == row_id)
+                        .where(StageExecution.id == row_id, _owned(run_id, attempt))
                         .values(checkpoint=data)
                     )
                 ),
             )
             result = STAGES[stage](ctx)
         except InterruptedError:
-            _set_stage(row, status="cancelled", finished_at=datetime.now(UTC))
+            _set_stage(row, attempt, status="cancelled", finished_at=datetime.now(UTC))
             raise
         except Exception as exc:
             transient = isinstance(exc, TransientStageError)
@@ -497,12 +533,15 @@ def run_stage(
                 row.attempt,
                 error["correlation_id"],
             )
-            _set_stage(row, status=status, error=error, finished_at=datetime.now(UTC))
+            _set_stage(
+                row, attempt, status=status, error=error, finished_at=datetime.now(UTC)
+            )
             if status == "failed":
                 return error
             continue
         _set_stage(
             row,
+            attempt,
             status="completed",
             counts=result.counts,
             artifact_refs=result.artifact_refs,
@@ -513,10 +552,16 @@ def run_stage(
         return None
 
 
-def run_stages(run_id: str) -> None:
-    """Run every unfinished stage of a claimed run, then finalize it."""
+def run_stages(run_id: str, attempt: int, lost: threading.Event) -> None:
+    """Run every unfinished stage of a claimed run, then finalize it.
+
+    `lost` is set when the heartbeat finds a newer attempt owns the run: the loop then
+    stops at its next check and every write it still makes is a no-op.
+    """
 
     def check_cancelled() -> None:
+        if lost.is_set():
+            raise InterruptedError
         with session_scope() as session:
             if session.scalar(
                 select(PipelineRun.cancel_requested).where(PipelineRun.id == run_id)
@@ -546,37 +591,67 @@ def run_stages(run_id: str) -> None:
             if stage not in planned or stage in done:
                 continue
             check_cancelled()
-            if error := run_stage(run_id, stage, version_id, snapshot, check_cancelled):
+            if error := run_stage(
+                run_id, stage, version_id, snapshot, attempt, check_cancelled
+            ):
                 write_with_retry(
-                    lambda s: transition(s, run_id, ("running",), "failed", error=error)
+                    lambda s: transition(
+                        s,
+                        run_id,
+                        ("running",),
+                        "failed",
+                        owner_attempt=attempt,
+                        error=error,
+                    )
                 )
                 return
     except InterruptedError:
-        write_with_retry(lambda s: transition(s, run_id, ("running",), "cancelled"))
+        write_with_retry(
+            lambda s: transition(
+                s, run_id, ("running",), "cancelled", owner_attempt=attempt
+            )
+        )
         return
-    write_with_retry(lambda s: transition(s, run_id, ("running",), "completed"))
+    write_with_retry(
+        lambda s: transition(
+            s, run_id, ("running",), "completed", owner_attempt=attempt
+        )
+    )
 
 
 def run_pipeline_task(run_id: str) -> None:
     """The Celery task body: claim, keep a heartbeat, run the stages."""
-    if not claim_run(run_id):
+    if (attempt := claim_run(run_id)) is None:
         return
-    stop = threading.Event()
+    stop, lost = threading.Event(), threading.Event()
 
     def beat() -> None:
         while not stop.wait(get_settings().pipeline_heartbeat_interval_s):
-            write_with_retry(
-                lambda s: s.execute(
-                    update(PipelineRun)
-                    .where(PipelineRun.id == run_id, PipelineRun.status == "running")
-                    .values(heartbeat_at=datetime.now(UTC))
+            try:
+                owned = write_with_retry(
+                    lambda s: (
+                        s.execute(
+                            update(PipelineRun)
+                            .where(
+                                PipelineRun.id == run_id,
+                                PipelineRun.status == "running",
+                                PipelineRun.attempt == attempt,
+                            )
+                            .values(heartbeat_at=datetime.now(UTC))
+                        ).rowcount
+                    )
                 )
-            )
+            except DatabaseBusy:
+                logger.warning("heartbeat skipped, database busy run_id=%s", run_id)
+                continue
+            if not owned:
+                lost.set()
+                return
 
     heartbeat = threading.Thread(target=beat, daemon=True)
     heartbeat.start()
     try:
-        run_stages(run_id)
+        run_stages(run_id, attempt, lost)
     finally:
         stop.set()
         heartbeat.join()
@@ -632,6 +707,4 @@ def retry_run(run_id: str) -> PipelineRun:
 
 
 if get_settings().rag_test_stages:
-    from app.ingestion.fake_stages import FAKE_STAGES
-
-    STAGES.update(FAKE_STAGES)
+    import app.ingestion.fake_stages  # noqa: F401  (registers itself into STAGES)

@@ -4,13 +4,14 @@ import hashlib
 import json
 import threading
 import time
+import uuid
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import get_settings
-from app.db import session_scope, write_with_retry
+from app.db import DatabaseBusy, session_scope, write_with_retry
 from app.errors import ApiError
 from app.ingestion import fake_stages, pipeline
 from app.ingestion.pipeline import StageResult, TransientStageError
@@ -271,7 +272,10 @@ def test_cancel_while_running_stops_at_the_next_check(env, sent):
     assert _events(run_id)[-1][1] == "run.cancelled"
     with session_scope() as s:
         assert (
-            s.scalar(select(Document.status).where(Document.id == "d0")) == "uploaded"
+            s.scalar(
+                select(Document.status).where(Document.id == str(uuid.UUID(int=0)))
+            )
+            == "uploaded"
         )
 
 
@@ -337,19 +341,92 @@ def test_heartbeat_advances_during_a_long_stage(env, sent, monkeypatch):
     assert isinstance(beats[0], datetime) and beats[0].tzinfo is UTC
 
 
+def test_a_worker_superseded_by_a_newer_attempt_writes_nothing_and_stops(env, sent):
+    """After a reconcile bumps the attempt, the old worker's stage write, checkpoint, event and final transition are no-ops."""
+    ran = []
+
+    def partition(ctx):
+        def stale(s):
+            s.execute(
+                update(PipelineRun)
+                .where(PipelineRun.id == ctx.run_id)
+                .values(heartbeat_at=datetime(2000, 1, 1, tzinfo=UTC))
+            )
+
+        write_with_retry(stale)
+        assert pipeline.reconcile()["requeued"] == 1
+        ctx.save_checkpoint({"stale": True})
+        ctx.emit("chunk.progress", {"stale": True})
+        return StageResult(counts={"n": 1}, artifact_refs=[])
+
+    run_id = _launch(
+        env,
+        {"partition": partition, "chunk": lambda ctx: ran.append(1) or _stage()(ctx)},
+    )
+    pipeline.run_pipeline_task(run_id)
+    run = _run(run_id)
+    assert (run.status, run.attempt, ran) == ("retrying", 2, [])
+    with session_scope() as s:
+        row = s.scalars(
+            select(StageExecution).where(StageExecution.stage == "partition")
+        ).one()
+    assert (row.status, row.checkpoint, row.error["code"]) == (
+        "failed",
+        None,
+        "worker_lost",
+    )
+    assert "chunk.progress" not in [t for _, t in _events(run_id)]
+
+
+def test_a_busy_database_does_not_kill_the_heartbeat(env, sent, monkeypatch):
+    """One DatabaseBusy in the heartbeat thread is logged and the next beat still lands."""
+    monkeypatch.setattr(get_settings(), "pipeline_heartbeat_interval_s", 0.05)
+    real = pipeline.write_with_retry
+    busy = []
+
+    def flaky(fn, **kw):
+        if threading.current_thread() is not threading.main_thread() and not busy:
+            busy.append(1)
+            raise DatabaseBusy("locked")
+        return real(fn, **kw)
+
+    monkeypatch.setattr(pipeline, "write_with_retry", flaky)
+    beats = []
+
+    def slow(ctx):
+        beats.append(_run(ctx.run_id).heartbeat_at)
+        time.sleep(0.5)
+        beats.append(_run(ctx.run_id).heartbeat_at)
+        return StageResult(counts={}, artifact_refs=[])
+
+    run_id = _launch(env, {"partition": slow})
+    pipeline.run_pipeline_task(run_id)
+    assert busy and beats[1] > beats[0]
+    assert _run(run_id).status == "completed"
+
+
 def test_document_status_follows_the_run(env, sent):
     """The document is processing while running and ready after completion."""
     seen = []
 
     def partition(ctx):
         with session_scope() as s:
-            seen.append(s.scalar(select(Document.status).where(Document.id == "d0")))
+            seen.append(
+                s.scalar(
+                    select(Document.status).where(Document.id == str(uuid.UUID(int=0)))
+                )
+            )
         return StageResult(counts={}, artifact_refs=[])
 
     run_id = _launch(env, {"partition": partition})
     pipeline.run_pipeline_task(run_id)
     with session_scope() as s:
-        assert s.scalar(select(Document.status).where(Document.id == "d0")) == "ready"
+        assert (
+            s.scalar(
+                select(Document.status).where(Document.id == str(uuid.UUID(int=0)))
+            )
+            == "ready"
+        )
     assert seen == ["processing"]
 
 

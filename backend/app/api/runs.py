@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.documents import get_document_or_404
+from app.api.documents import DocId, get_document_or_404
 from app.config import get_settings
 from app.db import get_session, session_scope
 from app.errors import ApiError
@@ -116,7 +116,7 @@ def read_run(session: Session, run_id: str) -> RunOut:
 
 @router.post("/documents/{doc_id}/ingest", status_code=202)
 def ingest(
-    doc_id: str,
+    doc_id: DocId,
     body: IngestIn,
     response: Response,
     idempotency_key: Annotated[str, Header(min_length=1, max_length=128)],
@@ -228,7 +228,7 @@ def cancel(run_id: str, session: Annotated[Session, Depends(get_session)]) -> Ru
 
 @router.get("/documents/{doc_id}/runs")
 def list_runs(
-    doc_id: str,
+    doc_id: DocId,
     session: Annotated[Session, Depends(get_session)],
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,

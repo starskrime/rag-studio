@@ -1,6 +1,7 @@
 """Run routes over a file database with the broker mocked: ingest, read, retry, cancel, upload."""
 
 import time
+import uuid
 from unittest.mock import patch
 
 import pytest
@@ -13,6 +14,7 @@ from app.main import app
 from app.models import Document, Outbox, PipelineRun, RunSnapshot, StageExecution
 
 API = "/api/v1"
+D0 = str(uuid.UUID(int=0))  # the first seeded document (see the env fixture)
 
 
 @pytest.fixture
@@ -21,7 +23,7 @@ def client(env, sent):
     return TestClient(app)
 
 
-def _ingest(client, config, doc="d0", key="k", **body):
+def _ingest(client, config, doc=D0, key="k", **body):
     return client.post(
         f"{API}/documents/{doc}/ingest",
         headers={"Idempotency-Key": key},
@@ -54,7 +56,9 @@ def test_repeated_key_is_202_then_200_with_one_run(client, env, sent):
 
 def test_idempotency_key_is_required_and_bounded(client, env):
     """The Idempotency-Key header is mandatory and capped at 128 characters (422 envelope)."""
-    missing = client.post(f"{API}/documents/d0/ingest", json={"config_version_id": env})
+    missing = client.post(
+        f"{API}/documents/{D0}/ingest", json={"config_version_id": env}
+    )
     long = _ingest(client, env, key="x" * 129)
     for r in (missing, long):
         assert (r.status_code, r.json()["error"]["code"]) == (422, "validation_error")
@@ -62,11 +66,17 @@ def test_idempotency_key_is_required_and_bounded(client, env):
 
 def test_unknown_inputs_are_404_and_bad_selectors_422(client, env):
     """Unknown document, foreign version and unknown config are 404; an unknown prompt purpose is 422."""
-    assert _ingest(client, env, doc="nope").status_code == 404
+    assert _ingest(client, env, doc=str(uuid.uuid4())).status_code == 404
     assert _ingest(client, env, document_version_id="v1").status_code == 404
     assert _ingest(client, "nope", key="c").status_code == 404
     bad = _ingest(client, env, key="p", prompt_version_ids={"nope": "x"})
     assert (bad.status_code, bad.json()["error"]["code"]) == (422, "unknown_purpose")
+
+
+def test_malformed_document_ids_are_422_on_ingest_and_list(client, env):
+    """A document id that is not a UUID is refused with 422 before any lookup."""
+    assert _ingest(client, env, doc="nope").status_code == 422
+    assert client.get(f"{API}/documents/nope/runs").status_code == 422
 
 
 def test_in_progress_conflict_and_other_config_allowed(client, env, other_config):
@@ -97,21 +107,21 @@ def test_run_stages_list_and_page(client, env):
         stages = s.scalars(select(StageExecution.stage)).all()
     assert run["snapshot_hash"] == snapshot.hash
     assert (run["document_id"], run["filename"], run["version_number"]) == (
-        "d0",
+        D0,
         "0.pdf",
         1,
     )
     got = client.get(f"{API}/pipeline-runs/{run_id}/stages").json()
     assert [r["stage"] for r in got] == pipeline.plan() == stages
     assert got[0]["status"] == "completed"
-    _ingest(client, env, doc="d1", key="other")
-    page = client.get(f"{API}/documents/d0/runs?limit=1").json()
+    _ingest(client, env, doc=str(uuid.UUID(int=1)), key="other")
+    page = client.get(f"{API}/documents/{D0}/runs?limit=1").json()
     assert (page["total"], page["limit"], page["offset"]) == (1, 1, 0)
     assert [r["id"] for r in page["items"]] == [run_id]
     for url in (
         "pipeline-runs/nope",
         "pipeline-runs/nope/stages",
-        "documents/nope/runs",
+        f"documents/{uuid.uuid4()}/runs",
     ):
         assert client.get(f"{API}/{url}").status_code == 404
 

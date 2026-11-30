@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.config import get_settings
+from app.ingestion import pipeline
 
 
 @pytest.fixture(autouse=True)
@@ -10,6 +11,12 @@ def _clear_settings_cache():
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _registry(monkeypatch):
+    """Give every test its own empty stage registry: importing fake_stages registers the fake ones."""
+    monkeypatch.setattr(pipeline, "STAGES", {})
 
 
 @pytest.fixture

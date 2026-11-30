@@ -4,6 +4,7 @@ import socket
 import subprocess
 import sys
 import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -17,7 +18,6 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
 from app.db import session_scope, write_with_retry
-from app.ingestion import pipeline
 from app.main import api, app
 from app.models import ConfigVersion, Document, DocumentVersion, KnowledgeBase
 from app.pipeline_config import (
@@ -29,12 +29,6 @@ from app.prompts import seed_prompts
 from app.worker import celery_app
 
 BACKEND = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture(autouse=True)
-def _registry(monkeypatch):
-    """Give every test its own empty stage registry, also where RAG_TEST_STAGES registered the fake ones at import."""
-    monkeypatch.setattr(pipeline, "STAGES", {})
 
 
 def pytest_collection_modifyitems(items):
@@ -109,7 +103,7 @@ def make_kb(kb_client):
 
 @pytest.fixture
 def env(migrated_db, storage_root):
-    """Seeded prompts and default config, with ten document versions v0..v9."""
+    """Seeded prompts and default config, with ten document versions v0..v9 (document n has id uuid.UUID(int=n))."""
     seed_prompts()
     seed_default_profile()
     now = datetime.now(UTC)
@@ -123,16 +117,16 @@ def env(migrated_db, storage_root):
         for n in range(10):
             s.add(
                 Document(
-                    id=f"d{n}", knowledge_base_id="kb", filename=f"{n}.pdf", format="pdf",
+                    id=str(uuid.UUID(int=n)), knowledge_base_id="kb", filename=f"{n}.pdf", format="pdf",
                     checksum=str(n) * 32, size_bytes=1, page_count=3,
-                    file_path=f"documents/d{n}/original.pdf", status="uploaded",
+                    file_path=f"documents/{uuid.UUID(int=n)}/original.pdf", status="uploaded",
                     created_at=now, updated_at=now,
                 )
             )  # fmt: skip
             s.flush()
             s.add(
                 DocumentVersion(
-                    id=f"v{n}", document_id=f"d{n}", version_number=1,
+                    id=f"v{n}", document_id=str(uuid.UUID(int=n)), version_number=1,
                     status="uploaded", created_at=now,
                 )
             )  # fmt: skip

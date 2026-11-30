@@ -53,7 +53,7 @@ def get_engine() -> Engine:
 
 def dispose_engine() -> None:
     """Drop pooled connections (a forked worker must not reuse its parent's)."""
-    get_engine().dispose()
+    get_engine().dispose(close=False)  # the parent still owns those sockets
     get_engine.cache_clear()
 
 

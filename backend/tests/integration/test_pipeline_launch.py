@@ -2,6 +2,7 @@
 
 import threading
 import time
+import uuid
 
 import pytest
 from sqlalchemy import func, select
@@ -176,7 +177,9 @@ def test_document_status_follows_the_claim_not_the_launch(env, sent):
 
     def statuses():
         with session_scope() as s:
-            return s.get(Document, "d0").status, s.get(DocumentVersion, "v0").status
+            return s.get(Document, str(uuid.UUID(int=0))).status, s.get(
+                DocumentVersion, "v0"
+            ).status
 
     assert statuses() == ("uploaded", "uploaded")
     assert pipeline.claim_run(run.id)
