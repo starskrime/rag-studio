@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0] - 2026-11-30
+
+### Added
+- Five chunking strategies: by title, by element count, by token count, recursive character and basic character, each with its own settings in the run wizard and a live chunk preview (count, size histogram, content types, dropped elements).
+- Every chunk keeps its source element ids, exact text offsets, pages, coordinates, section title and citation data; reruns give the same chunks.
+- Images, tables, diagrams and equations are attached to their text by caption, position or section, or kept as their own chunk; tables keep their HTML and image; the chunk step fails loudly if anything would be dropped.
+- A classify step flags chunks with images, tables or formulas for AI summarization; text-only chunks never need an AI call.
+- Runs can override chunking settings, and the snapshot records the values used.
+- Fixed: the run browser tests no longer interfere with each other (one test worker), and the run view counts each metric from its own stage.
+
 ## [0.8.0] - 2026-11-29
 
 ### Added
