@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0] - 2026-11-30
+
+### Added
+- Summarize stage: text-only chunks skip the model and keep their original text as search text; image, table, formula and mixed chunks get one structured ChatOpenAI call with the selected search_text prompt version.
+- New search_representations table stores AI input (artifact ids and hashes, never base64), parsed output, search text, formula transcriptions, warnings, model and provider model, token usage, latency, cost (null without pricing), status and errors; failed chunks keep no fallback text.
+- Bounded concurrency, per-chunk retries for transient errors only, a content cache that skips identical calls, and retry of only failed chunks.
+- GET /pipeline-runs/{id}/search-representations and a run view panel with skipped, AI-processed, failed and cache-hit counts, token totals, cost and the failed-chunk list.
+- One live run on the paper (3 calls, gpt-6-luna): all completed, 0.0014 USD at the documented list price; details in docs/spike.md.
+
 ## [0.9.0] - 2026-11-30
 
 ### Added
