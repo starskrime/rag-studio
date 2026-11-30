@@ -182,7 +182,7 @@ Done when: every row of the AC map below has its evidence recorded (commands and
 - [ ] Task 2 enrichment and rendering
 - [ ] Task 3 artifacts table, seam, cleanup
 - [ ] Task 4 PDF stage
-- [ ] Task 5 other formats
+- [x] Task 5 other formats
 - [ ] Task 6 APIs
 - [ ] Task 7 failures and recovery
 - [ ] Task 8 run view and Playwright

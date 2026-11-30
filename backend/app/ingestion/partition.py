@@ -12,6 +12,8 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import version
@@ -29,6 +31,7 @@ from app.models import Artifact, DocumentVersion
 from app.storage import artifact_dir_rel, artifact_id, remove_tree, safe_path
 
 POLL_S = 2  # how often a running child is checked for cancel and timeout
+FORMATS = ("pdf", "docx", "html", "txt")
 CROP_KINDS = {"Image": "image", "Table": "table_image"}
 
 
@@ -145,10 +148,21 @@ def partition_stage(ctx: StageContext) -> StageResult:
     part, visual = cfg["partition"], cfg["visual_association"]
     with session_scope() as session:
         document = session.get(DocumentVersion, ctx.document_version_id).document
-        file_path, kb_id, document_id = (
+        fmt, file_path, kb_id, document_id = (
+            document.format,
             document.file_path,
             document.knowledge_base_id,
             document.id,
+        )
+    if fmt not in FORMATS:
+        raise StageError(
+            f"The document format '{fmt}' cannot be partitioned. "
+            f"Upload a PDF, DOCX, HTML or TXT file ({', '.join(FORMATS)})."
+        )
+    if fmt == "docx" and not zipfile.is_zipfile(safe_path(file_path)):
+        raise StageError(
+            "The file is stored as 'docx' but is not a DOCX (a zip archive). "
+            "Upload a valid .docx file."
         )
     work = ctx.artifact_dir
     crops = work / "unstructured_crops"
@@ -158,14 +172,20 @@ def partition_stage(ctx: StageContext) -> StageResult:
         "phase": "partitioned",
         "raw_sha256": hashlib.sha256(raw_file.read_bytes()).hexdigest(),
     }
-    params = {
-        "strategy": part["strategy"],
-        "infer_table_structure": part["infer_table_structure"],
-        "extract_image_block_types": part["extract_image_block_types"],
-        "languages": part["languages"],
-        "hi_res_model_name": part["hi_res_model_name"],
-        "extract_image_block_output_dir": str(crops),
-    }
+    pdf = fmt == "pdf"
+    # DOCX, HTML and TXT take no hi_res parameters (spike S12)
+    params = (
+        {
+            "strategy": part["strategy"],
+            "infer_table_structure": part["infer_table_structure"],
+            "extract_image_block_types": part["extract_image_block_types"],
+            "languages": part["languages"],
+            "hi_res_model_name": part["hi_res_model_name"],
+            "extract_image_block_output_dir": str(crops),
+        }
+        if pdf
+        else {}
+    )
     if not reusable:
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
@@ -173,7 +193,7 @@ def partition_stage(ctx: StageContext) -> StageResult:
             ctx,
             {
                 "path": str(safe_path(file_path)),
-                "fmt": "pdf",
+                "fmt": fmt,
                 "params": params,
                 "out_dir": str(work),
                 "render_dpi": part["render_dpi"],
@@ -198,8 +218,8 @@ def partition_stage(ctx: StageContext) -> StageResult:
     shutil.rmtree(build, ignore_errors=True)
     build.mkdir()
     store = partial(_store, build, rel, ctx.run_id)
-    with pymupdf.open(safe_path(file_path)) as doc:
-        pages = page_infos(doc)
+    with pymupdf.open(safe_path(file_path)) if pdf else nullcontext() as doc:
+        pages = page_infos(doc) if pdf else []
         layouts = {
             e["metadata"]["page_number"]: e["metadata"]["coordinates"]
             for e in reversed(raw)
@@ -209,14 +229,16 @@ def partition_stage(ctx: StageContext) -> StageResult:
             c = layouts.get(page["page_number"])
             page["layout_width"] = c["layout_width"] if c else None
             page["layout_height"] = c["layout_height"] if c else None
-        enriched = enrich(raw, pages, "pdf", visual["formula_heuristics_enabled"])
+        enriched = enrich(raw, pages, fmt, visual["formula_heuristics_enabled"])
         wrapper = {
             "schema_version": 1,
             "partitioner": {
                 **child,
                 "strategy": part["strategy"],
-                "format": "pdf",
-                "params": {**params, "render_dpi": part["render_dpi"]},
+                "format": fmt,
+                "params": {**params, "render_dpi": part["render_dpi"]}
+                if pdf
+                else params,
             },
             "pages": pages,
             "elements": raw,
@@ -228,7 +250,7 @@ def partition_stage(ctx: StageContext) -> StageResult:
                 "elements_raw.json",
                 json.dumps(wrapper, ensure_ascii=False).encode(),
                 mime="application/json",
-                provenance={"source": "unstructured"},
+                provenance={"source": "unstructured", "format": fmt},
             )
         ]
         for element in enriched:
@@ -238,7 +260,11 @@ def partition_stage(ctx: StageContext) -> StageResult:
                 "bbox_pts": element["bbox_pts"],
             }
             order, category = element["order"], element["category"]
-            if category in CROP_KINDS and category in part["extract_image_block_types"]:
+            if (
+                pdf
+                and category in CROP_KINDS
+                and category in part["extract_image_block_types"]
+            ):
                 image_path = raw[order]["metadata"].get("image_path")
                 src = Path(image_path).resolve() if image_path else None
                 if src and not src.is_relative_to(crops.resolve()):
@@ -301,7 +327,7 @@ def partition_stage(ctx: StageContext) -> StageResult:
                 ensure_ascii=False,
             ).encode(),
             mime="application/json",
-            provenance={"source": "derived"},
+            provenance={"source": "derived", "format": fmt},
         )
     )
     ctx.emit(

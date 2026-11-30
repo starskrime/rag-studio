@@ -60,3 +60,4 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The wizard exposes only the `search_text` prompt.** Other purposes use the configuration's selection.
 - **Run view metric cards show "-"** until a stage reports `elements`, `chunks`, `images` or `tables` in its `counts` (T08 to T11); nothing is estimated.
 - **Stage logic is test stages only until T08 to T11.** Outside `APP_ENV=test` a run executes the `upload` stage only; test stages write a `result.json` per stage and do no document work.
+- **DOCX and HTML images are not extracted.** Unstructured 0.27.38 yields no `Image` element for a DOCX, and an HTML data-URI `<img>` becomes an `Image` element with its alt text but no payload (spike S12). The partition stage makes no image artifact for DOCX, HTML or TXT, and never renders a region or formula crop for them (those need PDF coordinates).
