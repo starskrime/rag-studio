@@ -19,7 +19,9 @@ from app.api.knowledge_bases import get_kb_or_404
 from app.config import get_settings
 from app.db import get_session, like_contains, session_scope, write_with_retry
 from app.errors import ApiError
+from app.ingestion.pipeline import create_run, dispatch_new
 from app.models import Document, DocumentVersion
+from app.pipeline_config import latest_default_version
 from app.storage import (
     place,
     remove_documents,
@@ -86,6 +88,11 @@ class VersionOut(BaseModel):
     status: Status
 
 
+class RunRef(BaseModel):
+    id: str
+    status: str
+
+
 class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -101,6 +108,7 @@ class DocumentOut(BaseModel):
     active_version_id: str | None
     version_count: int
     latest_version: VersionOut
+    latest_run: RunRef | None
     created_at: datetime
     updated_at: datetime
 
@@ -114,6 +122,8 @@ class DocumentOut(BaseModel):
             **{f: getattr(doc, f) for f in cls.model_fields if hasattr(doc, f)},
             "version_count": len(doc.versions),
             "latest_version": doc.versions[-1],
+            "latest_run": doc.latest_run_id
+            and {"id": doc.latest_run_id, "status": doc.latest_run_status},
         }
 
 
@@ -124,6 +134,7 @@ class DocumentDetail(DocumentOut):
 class DocumentCreated(BaseModel):
     document: DocumentOut
     version: VersionOut
+    run_id: str
 
 
 class DocumentPage(BaseModel):
@@ -150,7 +161,7 @@ def add_document(
     page_count: int | None,
     source_uri: str | None,
 ) -> DocumentCreated:
-    """Move a validated temp file into place and record it with version 1.
+    """Move a validated temp file into place and record it with version 1 and its first run.
 
     On any failure no document directory is left behind.
     """
@@ -177,15 +188,23 @@ def add_document(
     def insert(session: Session) -> DocumentCreated:
         session.add(doc)
         session.flush()
+        run, _ = create_run(
+            session,
+            document_version_id=doc.versions[0].id,
+            config_version_id=latest_default_version(session).id,
+            idempotency_key=f"upload:{doc.versions[0].id}",
+        )
         return DocumentCreated(
             document=DocumentOut.model_validate(doc),
             version=VersionOut.model_validate(doc.versions[0]),
+            run_id=run.id,
         )
 
     try:
         place(tmp_path, doc.file_path)
         result = write_with_retry(insert)
         committed = True
+        dispatch_new(result.run_id)
         return result
     except IntegrityError as exc:
         # SQLite names the violated columns, not the constraint.
@@ -213,7 +232,7 @@ def add_document(
             remove_tree(safe_path(doc.file_path).parent)
 
 
-@router.post("/knowledge-bases/{kb_id}/documents", status_code=201)
+@router.post("/knowledge-bases/{kb_id}/documents", status_code=202)
 def upload_document(kb_id: str, file: UploadFile) -> DocumentCreated:
     with session_scope() as session:
         get_kb_or_404(session, kb_id)
@@ -234,7 +253,7 @@ def upload_document(kb_id: str, file: UploadFile) -> DocumentCreated:
         )
 
 
-@router.post("/knowledge-bases/{kb_id}/sample-document", status_code=201)
+@router.post("/knowledge-bases/{kb_id}/sample-document", status_code=202)
 async def add_sample_document(kb_id: str) -> DocumentCreated:
     with session_scope() as session:
         get_kb_or_404(session, kb_id)

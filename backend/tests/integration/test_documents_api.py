@@ -38,7 +38,7 @@ def test_upload_each_format(kb_client, make_kb, storage_root, make_pdf, make_doc
     ]
     for name, data, mime, pages in cases:
         r = _upload(kb_client, kb, data, name, mime)
-        assert r.status_code == 201, r.text
+        assert r.status_code == 202, r.text
         doc, version = r.json()["document"], r.json()["version"]
         assert doc["checksum"] == hashlib.sha256(data).hexdigest()
         assert doc["size_bytes"] == len(data)
@@ -53,7 +53,7 @@ def test_upload_each_format(kb_client, make_kb, storage_root, make_pdf, make_doc
     assert _debris(storage_root)[0] == []
 
 
-def test_duplicate_same_kb_409_other_kb_201(kb_client, make_kb, storage_root, make_pdf):
+def test_duplicate_same_kb_409_other_kb_202(kb_client, make_kb, storage_root, make_pdf):
     """AC2: identical bytes conflict inside one KB (naming the original) but not across KBs."""
     a, b = make_kb("A"), make_kb("B")
     data = make_pdf(1)
@@ -63,12 +63,12 @@ def test_duplicate_same_kb_409_other_kb_201(kb_client, make_kb, storage_root, ma
     error = r.json()["error"]
     assert error["code"] == "duplicate_document"
     assert error["details"]["existing_document_id"] == first["id"]
-    assert _upload(kb_client, b, data).status_code == 201
+    assert _upload(kb_client, b, data).status_code == 202
     assert len(list((storage_root / "documents").iterdir())) == 2
     assert _debris(storage_root)[0] == []
 
 
-def test_parallel_identical_uploads_one_201_one_409(
+def test_parallel_identical_uploads_one_202_one_409(
     kb_client, make_kb, storage_root, make_pdf
 ):
     """AC3: two simultaneous identical uploads commit once and leave one directory."""
@@ -82,7 +82,7 @@ def test_parallel_identical_uploads_one_201_one_409(
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         statuses = sorted(pool.map(go, range(2)))
-    assert statuses == [201, 409]
+    assert statuses == [202, 409]
     parts, dirs = _debris(storage_root)
     assert parts == []
     assert len(dirs) == 1
@@ -141,7 +141,7 @@ def test_hostile_filenames_stored_safely(kb_client, make_kb, storage_root, make_
     }
     for n, (raw, expected) in enumerate(names.items()):
         r = _upload(kb_client, kb, make_pdf(n + 1), raw)
-        assert r.status_code == 201, (raw, r.text)
+        assert r.status_code == 202, (raw, r.text)
         doc = r.json()["document"]
         assert "/" not in doc["filename"] and "\\" not in doc["filename"]
         assert len(doc["filename"]) <= 255
@@ -162,7 +162,7 @@ def test_hostile_filenames_stored_safely(kb_client, make_kb, storage_root, make_
         content=body,
         headers={"Content-Type": "multipart/form-data; boundary=b"},
     )
-    assert r.status_code == 201, r.text
+    assert r.status_code == 202, r.text
     assert r.json()["document"]["filename"] == "badname.pdf"
 
 
@@ -251,7 +251,7 @@ def test_list_filter_search_paging(kb_client, make_kb, make_pdf):
     kb = make_kb()
     names = ["100%.pdf", "a_b.pdf", "axb.pdf"]
     for n, name in enumerate(names):
-        assert _upload(kb_client, kb, make_pdf(n + 1), name).status_code == 201
+        assert _upload(kb_client, kb, make_pdf(n + 1), name).status_code == 202
     url = f"{KBS}/{kb}/documents"
     page = kb_client.get(url, params={"limit": 2}).json()
     assert [d["filename"] for d in page["items"]] == ["axb.pdf", "a_b.pdf"]
@@ -331,7 +331,7 @@ def test_sample_adds_document_with_source_uri(
     data, _ = sample_source
     kb = make_kb()
     r = kb_client.post(f"{KBS}/{kb}/sample-document")
-    assert r.status_code == 201, r.text
+    assert r.status_code == 202, r.text
     doc = r.json()["document"]
     assert doc["filename"] == "attention-is-all-you-need.pdf"
     assert doc["source_uri"] == LISTING
@@ -344,7 +344,7 @@ def test_sample_adds_document_with_source_uri(
 def test_sample_second_call_409(kb_client, make_kb, storage_root, sample_source):
     """A second sample request conflicts and leaves one stored document."""
     kb = make_kb()
-    assert kb_client.post(f"{KBS}/{kb}/sample-document").status_code == 201
+    assert kb_client.post(f"{KBS}/{kb}/sample-document").status_code == 202
     r = kb_client.post(f"{KBS}/{kb}/sample-document")
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "duplicate_document"

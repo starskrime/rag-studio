@@ -363,3 +363,19 @@ KnowledgeBase.document_count = column_property(
     .where(Document.knowledge_base_id == KnowledgeBase.id)
     .scalar_subquery()
 )
+
+
+# The newest run of any version of a document, as two correlated scalars (no N+1 on lists).
+_latest_run = (
+    select(PipelineRun.id, PipelineRun.status)
+    .join(DocumentVersion, DocumentVersion.id == PipelineRun.document_version_id)
+    .where(DocumentVersion.document_id == Document.id)
+    .order_by(PipelineRun.created_at.desc(), PipelineRun.id)
+    .limit(1)
+)
+Document.latest_run_id = column_property(
+    _latest_run.with_only_columns(PipelineRun.id).scalar_subquery()
+)
+Document.latest_run_status = column_property(
+    _latest_run.with_only_columns(PipelineRun.status).scalar_subquery()
+)

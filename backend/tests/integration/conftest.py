@@ -85,8 +85,10 @@ def migrated_db(sqlite_env, alembic):
 
 
 @pytest.fixture
-def kb_client(migrated_db, storage_root):
-    """TestClient over a temp file DB and storage root, migrated to head (no services)."""
+def kb_client(migrated_db, storage_root, sent):
+    """TestClient over a temp file DB and storage root, migrated and seeded, broker mocked."""
+    seed_prompts()
+    seed_default_profile()
     return TestClient(app)
 
 

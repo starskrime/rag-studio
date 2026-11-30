@@ -51,14 +51,14 @@ function start() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("uploadDocument", () => {
-  test("upload_progress_maps_bytes: progress, then sent, then the 201 resolves", async () => {
+  test("upload_progress_maps_bytes: progress, then sent, then the 202 resolves", async () => {
     const { upload, events, xhr } = start();
     expect(xhr.opened).toEqual(["POST", "/api/v1/knowledge-bases/kb-1/documents"]);
     expect((xhr.sent as FormData).get("file")).toBeInstanceOf(File);
     xhr.upload.onprogress?.({ loaded: 2, total: 5 });
     xhr.upload.onload?.();
     const created = { document: { id: "d1" }, version: { id: "v1" } };
-    xhr.respond(201, created);
+    xhr.respond(202, created);
     await expect(upload.promise).resolves.toEqual(created);
     expect(events).toEqual(["progress 2/5", "sent"]);
   });

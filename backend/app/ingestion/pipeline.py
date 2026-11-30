@@ -273,13 +273,18 @@ def dispatch(outbox_id: str) -> bool:
     return True
 
 
+def dispatch_new(run_id: str) -> bool:
+    """Enqueue a just-committed run through its single outbox row."""
+    with session_scope() as session:
+        outbox_id = session.scalar(select(Outbox.id).where(Outbox.run_id == run_id))
+    return dispatch(outbox_id)
+
+
 def launch_run(**inputs) -> tuple[PipelineRun, bool]:
     """Create the run (committed), then enqueue it; same arguments as `create_run`."""
     run, created = write_with_retry(lambda s: create_run(s, **inputs))
     if created:
-        with session_scope() as session:
-            outbox_id = session.scalar(select(Outbox.id).where(Outbox.run_id == run.id))
-        dispatch(outbox_id)
+        dispatch_new(run.id)
     return run, created
 
 

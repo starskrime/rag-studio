@@ -63,7 +63,7 @@ test.afterEach(async ({ request }) => {
 /** Upload through the API and open the document's detail pane. */
 async function open(page: Page, request: APIRequestContext, name: string, mimeType: string, buffer: Buffer) {
   const response = await request.post(`/api/v1/knowledge-bases/${kb.id}/documents`, { multipart: { file: { name, mimeType, buffer } } });
-  expect(response.status()).toBe(201);
+  expect(response.status()).toBe(202);
   const { document } = (await response.json()) as Created;
   await page.goto(`/documents?kb=${kb.id}&doc=${document.id}`);
 }
