@@ -13,10 +13,10 @@ feat/t09-configurable-chunking-and-multimodal-context-assembly
 .claude/worktrees/t09-configurable-chunking-and-multimodal-context-assembly
 
 ## Head
-none
+f8c6b0dd84bea853fadaa6587c95bb4dcd9bcc1c
 
 ## Step
-6 Build, task 1 of 8
+7 Review: final whole-branch review (opus)
 
 ## Steps
 none
@@ -25,14 +25,14 @@ none
 - [x] Size: project
 - [x] Spec + plan + drift check — eaf6363
 - [x] Isolate worktree
-- [ ] Task 1 deps, tokenizer warm-up, research S13
-- [ ] Task 2 five strategy functions with offsets
-- [ ] Task 3 association, tables, empty chunks, coverage, parametrised preservation test
-- [ ] Task 4 chunks table (0007) + chunk stage
-- [ ] Task 5 classify stage
-- [ ] Task 6 POST /chunk-preview
-- [ ] Task 7 wizard chunking fields, preview panel, overrides on ingest + snapshot preview
-- [ ] Task 8 real-paper validation, Playwright, docs
+- [x] Task 1 deps, tokenizer warm-up, research S13 — 7e84a9b
+- [x] Task 2 five strategy functions with offsets — 55a6083
+- [x] Task 3 association, tables, empty chunks, coverage, parametrised preservation test — 3ffb868
+- [x] Task 4 chunks table (0007) + chunk stage — dafd0dc
+- [x] Task 5 classify stage — 928fb49
+- [x] Task 6 POST /chunk-preview — 7b7ad31
+- [x] Task 7 wizard chunking fields, preview panel, overrides on ingest + snapshot preview — 0f8bb3a
+- [x] Task 8 real-paper validation, Playwright, docs — f8c6b0d
 - [ ] Final whole-branch review (opus) + at most one fix round
 - [ ] QA tests on rebased tip (stack: worker integration, slow chunk on the paper, wizard e2e)
 - [ ] Ship
@@ -47,7 +47,7 @@ none
 none
 
 ## Next action
-Dispatch implementer for plan Task 1.
+Dispatch final_review agent (opus) on the whole branch.
 
 ## Decisions
 - my call (accepting spec): base `unstructured==0.27.38` (no extras) + langchain-text-splitters move to main deps so /chunk-preview calls the same function as the stage (no Celery result backend); hi_res extras stay in the worker-only pdf group — why: preview parity (AC9) without adding a result backend; tension with AGENTS.md pdf-group line -> tell the user at ship, do not edit AGENTS.md.
@@ -55,15 +55,24 @@ Dispatch implementer for plan Task 1.
 - my call: Accept line condensed from ticket AC1-AC12 (see card).
 
 ## Open findings
-none
+- Flaky: test_pipeline_recovery frozen-worker test failed once with DatabaseBusy under load (passed solo); stack-runs/-mobile timing flakes after a worker restart — watch at QA.
 
 ## Tests
-none yet
+T8 on f8c6b0d: host unit 255, ruff clean; frontend lint/typecheck/vitest 60/build; worker integration 207 passed 2 skipped (1 stale stage-list fixed); slow paper 1 passed (320 s); stack-partition + mobile 8/8; stack-runs 12/12 (after fix + rerun), stack-runs-mobile 12/12 (2nd attempt).
+T1 7e84a9b: host unit 218 passed, ruff clean
 
 ## External state
 none
 
 ## Notes
+- T8 (f8c6b0d, measured t09-paper.json): paper 246 elements at render_dpi 200 (264 in S1/S13 spikes = 350 dpi). Chunks: title 36, basic 17, count/element 35, count/token(500/50) 24, recursive 16; dropped 0 all. Fig1/Fig2 attached by caption with own caption text in all 5; 4 tables standalone with table_html==text_as_html + table_image; formula chunks summarization_required true. Fixed: chunk stage count 'tables' -> 'table_chunks' (run-view Tables metric summed across stages); stale 4-stage expectations -> 5 (classify).
+- T7 (0f8bb3a): snapshots.ChunkingOverrides (chunking, visual_association only) on IngestIn + /snapshots/preview, forwarded via create_run to build_snapshot; same key + changed overrides -> 409. Frontend chunking-fields.tsx, chunk-preview.tsx, lib/chunk-preview.ts; FieldRow extracted from config-form.tsx; 'Previews' tab; histogram with table alternative. Live: TXT upload, strategy switch, 0 dropped, 390 no overflow. Unexercised live: 409 empty state, table iframe, Show more paging, stage-detail nested counts. Group-level errors show under fieldset.
+- T6 (7b7ad31): api/chunk_preview.py sync def route POST /api/v1/chunk-preview {document_version_id, config_version_id?, chunking?, visual_association?, limit 1..100 (20), offset}; response {strategy, effective_params, tokenizer, library_versions, chunk_count, skipped, distribution{unit,bins[10]}, modality_counts, visual_elements, chunks[ordinal,status,chars,tokens,preview 300,modalities,source_elements,asset_refs(url),table_html,association], total, limit, offset}; 404, 409 partition_required {document_version_id, partition_config_hash}, 422 field paths. partition.partition_inputs(effective); chunk.asset_map, chunk_params shared with stage. Parity tested all 5 strategies. Enriched artifact picked newest by created_at. limitations.md preview-timeout entry in Task 8.
+- T5 (928fb49): chunk.py classify_chunk (pure, no AI), classify_stage, STAGES['classify'], shared load_enriched; fake_stages has classify. Text-only -> ['text'], summarization_required false; image/table/formula (flag or asset kind) -> true; classification {triggers, uncertain}; skipped -> [] false. Unit 255 passed.
+- T4 (dafd0dc): migration 0007_chunks (UNIQUE(run_id, ordinal), status CHECK, cascade FKs; chunks_original_immutable blocks UPDATE of original columns, chunks_no_replace; modalities/summarization_required/classification/status/skip_reason writable for classify); Chunk model; chunk_stage registered; StageError on dropped ids; one ctx.write delete+reinsert per run; extra `params` JSON column (AC1). Fixed canned partition fixture (duplicate image ids). test_partition_import now asserts hi_res stack (torch, cv2, onnxruntime) not loaded in API. partition_inputs(effective) deferred to Task 6. decisions.md entries for params column + loosened import test pending (Task 8).
+- T3 (3ffb868): chunk.py build_chunks, coverage (dropped_ids), chunk_id, content_hash; section_proximity: caption -> nearest bbox same page -> nearest in section -> standalone; none: standalone. asset_refs {artifact_id, kind, sha256, element_id, role own|attached}. build_chunks never raises; Task 4 chunk stage must raise StageError when dropped_ids non-empty. Unit 248 passed.
+- T2 (55a6083): app/ingestion/chunk.py SourceRef, ChunkDraft, section_paths, STRATEGIES {title, basic, count(element|token), recursive}, by_title/by_basic map orig_elements; _from_ranges verified when stream[a:b]==text else offsets_verified=false + null offsets; pages/bboxes from bbox_pts; non-PDF doc_char_start/end; tests/unit/test_chunk_strategies.py (13), conftest byte_encoding. Task 3 build_chunks fills ordinal, strategy, section_*, asset_refs, association, table_html.
+- T1 (7e84a9b, spike.md S13): base unstructured + langchain-text-splitters==1.2.0 in main deps; Dockerfile pre-warms cl100k_base + o200k_base in api and worker; keep_separator True/False/start/end accepted, start_index exact 54/54 (True); decode_with_offsets slice = window 119/119 cl100k, 118/119 o200k (replacement char at multibyte boundary; slice is truth); elements_from_dicts round-trips ids/categories/text, category_depth never present; title overlap affects only 18 continuation chunks; isolate_table=True leaves no mixed table chunk. API image 901 MB -> 1.35 GB (+~450 MB; no torch/cv2/unstructured_inference/pdf2image). Host arm64 uv at ~/.local/bin/uv.
 - Spec my-calls: optional `overrides` (chunking, visual_association only) on ingest + /snapshots/preview so the wizard can change chunking; T06 policy names win (section_proximity, none); tables/images removed from text flow before strategies, only tables end a segment; count strategy explicit in both units; chunks get `chunked` status, element_id in bboxes, doc_char_* offsets for non-PDF; one transaction for chunk write; no preview timeout (deviation, limitations.md); e2e in e2e/stack-partition/. Unverified -> Task 1: keep_separator=True, decode_with_offsets slice, elements_from_dicts coverage on paper, API image build after dep move.
 - Board set to pause after T09 (user /kanban pause, 2026-11-30): ship T09, then stop.
 - Ship on this project: no scripts/release.sh and kanban.json release is [] (only the user sets it). board.py ship merges + writes CHANGELOG, then stops "half-done". Finish by hand: git tag -a vX.Y.Z, board.py archive, Shipped line, commit, push main + tag, cleanup (done for v0.6.0-v0.8.0).
