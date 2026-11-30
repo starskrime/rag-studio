@@ -8,8 +8,6 @@ Board: pausing (2026-11-29) — after "T05 Prompt Studio and immutable prompt ve
 
 ## QA
 
-- ~~**T05 Prompt Studio and immutable prompt versions**~~ (asked 2026-11-29) — user: "Implement centralized prompt management for every application-level LLM prompt. Support prompt creation, editing, version history, version comparison, restoration, template variables, preview, validation, and default selection through the UI. Editing a prompt must create a new immutable version. Include prompts for multimodal summarization, answer generation, query rewriting, evaluation, and any other implemented LLM operation. Ensure historical executions retain their original prompt versions.". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-11-29-t05-prompt-studio-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t05-prompt-studio.md`. Branch: feat/t05-prompt-studio-and-immutable-prompt-versions. Scratchpad: `docs/superpowers/scratchpads/t05-prompt-studio-and-immutable-prompt-versions.md`. Ticket: `docs/tickets/T05-prompt-studio.md`. Depends on: T03.
-  Accept: editing a prompt saves a new immutable version and old versions never change; Prompt Studio at /prompts lets you create, edit, preview, diff, restore and set the default per purpose; the 4 seeded purposes (search_text verbatim from the spec, query_rewrite, answer, eval_judge) render with validated variables
 
 ## Backlog
 
@@ -33,6 +31,8 @@ Board: pausing (2026-11-29) — after "T05 Prompt Studio and immutable prompt ve
 
 
 ## Shipped
+
+- **T05 Prompt Studio and immutable prompt versions** — v0.5.0 (2026-11-29): manage every LLM prompt at /prompts — edit, preview with token estimate, history, diff, restore, clone, archive, defaults; every edit is an immutable version enforced by the database; four purposes seeded. Story: `docs/superpowers/cards/t05-prompt-studio-and-immutable-prompt-versions.md`.
 
 - **Fix: start.sh migrate error (got erro on using start.sh : migrate-1 |)** — v0.4.1 (2026-11-29): agents' worktree test runs no longer share your Docker volumes (compose project name now follows the directory), and host ports are configurable (API_PORT, WEB_PORT) so test stacks run beside yours. Story: `docs/superpowers/cards/got-erro-on-using-start-sh-migrate-1.md`.
 
