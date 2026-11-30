@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0] - 2026-11-30
+
+### Added
+- LangChain Document per chunk: original text for text-only chunks, AI search text for multimodal chunks, scalar metadata with chunk, document, page and artifact references; deterministic ids (chunk id).
+- Embed stage: batched, bounded-concurrency OpenAI embeddings (fake under RAG_FAKE_AI), vectors stored once in index_records, reuse by input hash, tiktoken token counts labelled estimated.
+- Index and validate stages: one Chroma collection per immutable index variant (cosine read back), validation of counts, dimensions, ids, parents and KB metadata before atomic publish; a published collection is never mutated.
+- Index versioning: carry-forward of earlier documents with zero re-embedding, variant_busy serialization per KB and key, auto chat selection that never moves a user choice, diagnostic variants never selectable.
+- Lifecycle: purge with acknowledgement and typed collection name, orphan reconciliation on worker start and the API pass, vector cleanup tasks on document delete that survive a Chroma outage.
+- API and UI: list and detail of index variants, chat-variant selection, purge, 503 vector_store_unavailable; Index variants page under Documents.
+- Integration tests use their own Chroma database (CHROMA_DATABASE) so the API reconcile pass never deletes their collections.
+- Commits 8e63058..26b183a.
+
 ## [0.10.0] - 2026-11-30
 
 ### Added
