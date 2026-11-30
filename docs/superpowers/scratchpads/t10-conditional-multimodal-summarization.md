@@ -15,15 +15,23 @@ none
 none
 
 ## Step
-4 Spec and plan
+5 Isolate
 
 ## Steps
 none
 
 ## Done
 - [x] Size + Accept — (uncommitted, card)
-- [ ] Spec + plan + drift check
+- [x] Spec + plan + drift check — (this commit)
 - [ ] Isolate worktree
+- [ ] Task 1 Migration and ORM model
+- [ ] Task 2 ai.py and structured-output schema
+- [ ] Task 3 Pure job building (skip rules, messages, cache key)
+- [ ] Task 4 Calling, retry, concurrency, usage and cost
+- [ ] Task 5 Stage, persistence, cache and counts
+- [ ] Task 6 Read API
+- [ ] Task 7 Run view panel and E2E
+- [ ] Task 8 Live test, docs, env example
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -32,7 +40,7 @@ none
 none
 
 ## Next action
-Research agent writes spec + plan; lead drift-checks, links, commits, approval spec.
+approval spec, then worktree feat/t10-conditional-multimodal-summarization, then Task 1 implementer.
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
@@ -48,6 +56,9 @@ none yet
 none
 
 ## Notes
+- Research facts (T10): invalid JSON -> ainvoke raises pydantic.ValidationError (no usage); refusal -> parsing_error OpenAIRefusalError; langchain-core fakes lack with_structured_output, so FakeChatModel = BaseChatModel overriding bind_tools; provider model at response_metadata[model_name]; max_completion_tokens sent; RAG_FAKE_AI guard already at backend/app/config.py:58 (test_config.py:38), compose + .env.example already carry it (default false, left as is: my call).
+- Research could not uv sync backend/.venv on host (Rosetta uv, onnxruntime); verified against scratch venv at lock pins. Implementers: use arm64 uv or run in worker container.
+- Open risks from research: E2E needs HTML table -> Table element from T08 (else .docx fixture); failed stage stores no counts on stage row (API returns counts); stage-detail.tsx generic counts crash on null cost (Task 7 fixes).
 - Board: user ran /kanban resume 1 (2026-11-30): T10 is the one card, then the board pauses.
 - Ship on this project: no scripts/release.sh and kanban.json release is [] (only the user sets it). board.py ship merges + writes CHANGELOG, then stops "half-done ... run scripts/release.sh X". Finish by hand: git tag -a vX.Y.Z, board.py archive (card still in QA), Shipped line, commit, push main + tag, board.py cleanup, notify (done for v0.6.0-v0.9.0). Pass --tests to ship (config tests empty), e.g. "cd backend && uv run pytest -q -p no:warnings && uv run ruff check . && uv run ruff format --check . && cd ../frontend && npm run lint && npm run typecheck".
 - Release notes: no "Version: ..." line in ## Release (ship copies every line into CHANGELOG). Accept items must each be under 200 characters, no double quotes.
