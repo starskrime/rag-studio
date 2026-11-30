@@ -1,27 +1,23 @@
 # Scratchpad: T07 Async pipeline execution and observability
 
+## Card line
+
+- ~~**T07 Async pipeline execution and observability**~~ (asked 2026-11-29) — user: "Implement background pipeline execution using the selected architecture. Support stage orchestration, progress reporting, SSE updates, execution history, timestamps, cancellation, bounded retries, checkpointing, failure recovery, and artifact persistence. Implement idempotent execution and stable execution identifiers. Every pipeline run must reference its immutable configuration snapshot.". Size: project. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/t07-async-pipeline-execution-and-observability.md`. Spec: `docs/superpowers/specs/2026-11-29-t07-async-pipeline-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t07-async-pipeline.md`. Branch: `feat/t07-async-pipeline-execution-and-observability`. Ticket: `docs/tickets/T07-async-pipeline-observability.md`. Depends on: T04, T06.
+  Accept: an idempotent ingest creates one run tied to its immutable snapshot and runs in the worker with stage rows, gap-free events, bounded retries, checkpoints, cancel and recovery (AC1-AC10, AC14); the SSE stream replays from Last-Event-ID with no gaps or duplicates; the wizard and live run view show real stage progress with retry and cancel, and upload auto-starts a run (202 with run_id)
+
 ## Card
+
 user: "Implement background pipeline execution using the selected architecture. Support stage orchestration, progress reporting, SSE updates, execution history, timestamps, cancellation, bounded retries, checkpointing, failure recovery, and artifact persistence. Implement idempotent execution and stable execution identifiers. Every pipeline run must reference its immutable configuration snapshot."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T07-async-pipeline-observability.md (AC1..AC14). Depends on T04, T06 (both shipped).
 Spec: docs/superpowers/specs/2026-11-29-t07-async-pipeline-design.md
 Plan: docs/superpowers/plans/2026-11-29-t07-async-pipeline.md
 
-## Branch
-feat/t07-async-pipeline-execution-and-observability
-
-## Worktree
-.claude/worktrees/t07-async-pipeline-execution-and-observability
-
-## Head
-19ef014f7f26ae2985ec8268e2a06cd2990fb3cc
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size: project
 - [x] Spec + plan + drift check — 6bfecd9
 - [x] Isolate worktree
@@ -38,35 +34,28 @@ none
 - [ ] QA tests on rebased tip (stack: worker integration + run e2e)
 - [ ] Ship
 
-## Plan
-- Spec+plan: 1 research agent (sonnet): 118-line ticket across Celery worker, migration, outbox/reconciler, SSE API and UI; reading-heavy.
-- Build: subagent-driven, 1 implement agent (sonnet) per plan task, no per-task review.
-- Review: 1 final_review agent (opus), whole branch: risk triggers = concurrency (outbox, claims, double delivery, SSE replay), migration, change well over 300 lines.
-- Lead: drift check, diff checks, QA tests on the worktree stack, ship.
-
-## In flight
-none
-
-## Next action
-board.py ship, finish release by hand (tag), push, cleanup, then pause (board pausing after T07).
-
 ## Decisions
+
 - my call: Size project — why: new tables + migration, Celery worker, outbox/reconciler, SSE, wizard and run view UI.
 - my call: Accept line condensed from ticket AC1-AC14 (see card).
 
 ## Open findings
+
 none (I1, I2, M3, M4 fixed in 7415206; lead checked the attempt-ownership guard diff; I1 has a real-process SIGSTOP test)
 
 ## Tests
+
 Stack on 19ef014 (APP_ENV=test RAG_TEST_STAGES=true): worker integration 239 passed; stack-runs 12, stack-runs-mobile 12 (sequential; parallel run interferes via worker restart), stack-documents 9 + 1 skip.
 QA on 19ef014: unit 174 passed; ruff, lint, typecheck clean.
 T8 on c674151 (worktree stack 8100/3200): stack-runs 12, stack-runs-mobile 12, stack-documents 9+1 skip, mobile 9+1 skip, prompts 11, config 9, settings 5; worker integration 235 passed; unit 173; ruff/lint/typecheck clean. Worker restart recovery 1.3 min (60 s stale + 15 s scan).
 T1 26a3b88: unit 158 passed; migrations+pipeline immutability 26 passed
 
 ## External state
+
 none
 
 ## Notes
+
 - T7 (a0a13f7): app/pipeline/{page,run-wizard}.tsx; lib/runs.ts launchRun, previewSnapshot, keyFor (key changes only when an input changes); live check caught+fixed missing JSON Content-Type in launchRun. 409 path and Reprocess route not exercised live. Wizard exposes only search_text prompt. listDocumentRuns not added (unused).
 - T6 (e907b5b): lib/runs.ts (latestPerStage, applyEvents, useRunStream) + test; app/runs/[id]/*; Documents Ingestion badge + Reprocess. SSE through Next rewrite NOT buffered (first event 0.02 s, chunk.progress every 0.5 s, compress:false) -> record in decisions.md in Task 8. Reprocess routes to /pipeline (404 until Task 7). launchRun/listDocumentRuns to add in Task 7. Keyboard nav unchecked.
 - T5 (aa611ee): app/api/runs.py: POST /documents/{id}/ingest 202/200 repeat/404/409 run_in_progress|idempotency_key_conflict/422; GET /pipeline-runs/{id}, /stages, /events (SSE, 404 via existing_run dependency); POST /retry 202/409 run_not_retryable; POST /cancel 202/409 run_terminal; GET /documents/{id}/runs. Upload+sample 202 {document,version,run_id}. Document.latest_run_id/status correlated scalars. Integration 233 passed, 2 failed (chroma/celery_ping env). Frontend lint/typecheck not run; DocCreated type lacks run_id (Task 6).
@@ -100,11 +89,9 @@ none
 Lesson candidate: A concurrency test must exercise the real processes it claims to cover (the API server and the worker path), not two copies of a test script.
 
 ## Release
+
 - Background ingestion runs in the Celery worker: one run per request (Idempotency-Key), tied to its immutable configuration snapshot, with stage history, timestamps, gap-free events, bounded retries with backoff, checkpoints, cancel and retry that reuse the same run and snapshot.
 - Durable launch: the run and its outbox row commit together, and a recovery loop re-queues pending launches and runs whose worker died or stalled; a stalled worker can no longer write over the attempt that replaced it.
 - Live progress over SSE (GET /pipeline-runs/{id}/events) that replays from Last-Event-ID without gaps or duplicates.
 - Run setup wizard at /pipeline with a snapshot preview, live run view at /runs/{id} with Retry and Cancel, and run status plus Reprocess on the Documents screen.
 - Uploading a document or the sample paper now starts a run automatically and returns 202 with run_id.
-
-## Ledger
-none

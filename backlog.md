@@ -8,8 +8,6 @@ Board: pausing (2026-11-29) — after "T07 Async pipeline execution and observab
 
 ## QA
 
-- ~~**T07 Async pipeline execution and observability**~~ (asked 2026-11-29) — user: "Implement background pipeline execution using the selected architecture. Support stage orchestration, progress reporting, SSE updates, execution history, timestamps, cancellation, bounded retries, checkpointing, failure recovery, and artifact persistence. Implement idempotent execution and stable execution identifiers. Every pipeline run must reference its immutable configuration snapshot.". Size: project. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/t07-async-pipeline-execution-and-observability.md`. Spec: `docs/superpowers/specs/2026-11-29-t07-async-pipeline-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t07-async-pipeline.md`. Branch: `feat/t07-async-pipeline-execution-and-observability`. Ticket: `docs/tickets/T07-async-pipeline-observability.md`. Depends on: T04, T06.
-  Accept: an idempotent ingest creates one run tied to its immutable snapshot and runs in the worker with stage rows, gap-free events, bounded retries, checkpoints, cancel and recovery (AC1-AC10, AC14); the SSE stream replays from Last-Event-ID with no gaps or duplicates; the wizard and live run view show real stage progress with retry and cancel, and upload auto-starts a run (202 with run_id)
 
 ## Backlog
 
@@ -32,6 +30,7 @@ Board: pausing (2026-11-29) — after "T07 Async pipeline execution and observab
 
 ## Shipped
 
+- **T07 Async pipeline execution and observability** — v0.7.0 (2026-11-29): ingestion runs in the background worker with one idempotent run per request tied to its snapshot, stage history, bounded retries, checkpoints, cancel, retry and crash recovery; live progress over SSE with replay; a run setup wizard at /pipeline and a live run view at /runs/{id}; uploads start a run automatically. Story: `docs/superpowers/cards/t07-async-pipeline-execution-and-observability.md`.
 - **T06 Configuration Studio and execution snapshots** — v0.6.0 (2026-11-29): a Configuration screen to edit every pipeline setting with prompt-version selectors, immutable hashed config versions with history, compare, clone and reset, secret-free execution snapshots (GET /snapshots/{id}), and a Settings status page. Story: `docs/superpowers/cards/t06-configuration-studio-and-execution-snapshots.md`.
 - **T05 Prompt Studio and immutable prompt versions** — v0.5.0 (2026-11-29): manage every LLM prompt at /prompts — edit, preview with token estimate, history, diff, restore, clone, archive, defaults; every edit is an immutable version enforced by the database; four purposes seeded. Story: `docs/superpowers/cards/t05-prompt-studio-and-immutable-prompt-versions.md`.
 
