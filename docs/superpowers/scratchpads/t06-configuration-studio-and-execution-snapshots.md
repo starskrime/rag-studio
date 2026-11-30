@@ -16,7 +16,7 @@ feat/t06-configuration-studio-and-execution-snapshots
 c32be16c9afb9effa75c434ad0e354e0ed64c0df
 
 ## Step
-7 QA on rebased tip
+8 Ship
 
 ## Steps
 none
@@ -48,7 +48,7 @@ none
 none
 
 ## Next action
-Run stack-config Playwright on rebased tip (schema change in fix round), then ship.
+board.py ship, push, cleanup.
 
 ## Decisions
 - my call: Size project — why: new tables, migration, API, schema, UI screen, snapshot contract for T07+.
@@ -58,6 +58,7 @@ Run stack-config Playwright on rebased tip (schema change in fix round), then sh
 none (all 6 review findings fixed in f5fbdec; lead checked snapshots.py diff)
 
 ## Tests
+Stack on c32be16: stack-config + mobile 18 passed; worker integration 182 passed.
 QA on c32be16: backend unit 155 passed; integration (snapshots, config_api, config_store, immutability, migrations, settings_status) 69 passed; ruff clean.
 T8 on 829bf3e: Playwright stack-config 9/9, stack-config-mobile 9/9, settings 5/5, prompts 11/11; worker integration 179 passed; curl secret check clean (preview+status+sqlite). Screenshots in session scratchpad config-{1440,1024,390}.png, overflow 0.
 T1: pytest -q 136 passed; integration migrations+immutability 27 passed (redis/chroma tests fail only: services down) — 40926b9
@@ -76,8 +77,30 @@ none
 - T05 pattern to mirror: migration 0003 + immutability triggers, store, API, /prompts UI (see docs/superpowers/cards/t05-*.md and its spec/plan).
 - No accepted lessons file in this project.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q; docker compose exec worker uv run pytest tests/integration -m integration; npx playwright test --project=stack-config --project=stack-config-mobile` -> 155 passed (unit); 182 passed (worker integration); 18 passed (stack-config e2e) (on c32be16)
+- Diff: 49 files changed, 4532 insertions(+), 38 deletions(-)
+- Commits: c32be16 fix(config): pins act as selector overrides, per-strategy chunking meta, preview index_variant_id; c9cd8f7 test(config): Playwright on the stack; docs; af152b1 feat(config-ui): configuration editor, history, compare, clone, reset; cbcfd2b feat(settings): status endpoint and Settings sections; 1501d76 feat(config): create_snapshot, preview, GET /snapshots; 5655023 feat(config): configuration API; 693bf6e feat(config): check_config, profiles, immutable versions, default seed; 605d0e7 feat(config): PipelineConfig schema, catalog, compare, index variant key; +1 more
+- Open findings: none (all 6 review findings fixed in f5fbdec; lead checked snapshots.py diff)
+- Note: branch not rebased on main
+- [x] saving a config profile creates a new immutable, hashed, schema-validated version and old versions never change — migration 0004 UPDATE/DELETE + INSERT OR REPLACE triggers tested in tests/integration/test_config_immutability.py; save_version via check_config + canonical_hash in test_config_store.py; parent_revision 409 conflict; final review Accept 1 met
+- [x] the Configuration screen edits every spec §16 group with effective values, prompt-version selectors per purpose, compare, clone and reset — /configuration, e2e/stack/configuration.spec.ts 18/18 on c32be16 (create, edit+save new version, history, compare, clone, reset, prompt selector, no overflow at 1440/1024/390); per-strategy chunking meta fixed in f5fbdec
+- [x] create_snapshot stores resolved settings, exact prompt text, model ids, document versions and code/dependency versions with no secrets, readable via GET /snapshots/{id} — app/snapshots.py; tests/integration/test_snapshots.py (pins as selector overrides, equal index_variant_key, sk-test-SECRET absent from stored JSON, responses and logs); curl preview + SQLite grep for the key clean on the stack
+
+## Retro
+
+- Slowed us: The final review found a snapshot inconsistency (prompt pins bypassed config selectors, skewing index_variant_key) that per-task tests missed; one fix round.
+- Fix waves: 1
+- Open findings at ship: none (all 6 review findings fixed in f5fbdec; lead checked snapshots.py diff)
+Lesson candidate: A snapshot field that feeds a hash or key must be derived from the same resolved config the snapshot stores, never patched in beside it.
+
 ## Release
-none
+Version: set by board.py ship (feature). Date: 2026-11-29. Commits d65c8f3..c32be16.
+- Configuration Studio at /configuration: profiles, every pipeline setting group (partitioning, chunking, models, summarization, embedding, vector index, retrieval, generation, evaluation) with effective values, prompt-version selectors per purpose, version history, compare, clone and reset.
+- Immutable, hashed, schema-validated config versions (SQLite triggers block UPDATE, DELETE and INSERT OR REPLACE); concurrent saves get a 409 revision_conflict.
+- Execution snapshots: create_snapshot, POST /snapshots/preview and GET /snapshots/{id} record resolved settings, exact prompt text, model ids, document version, git revision and dependency versions, with no secrets.
+- Settings page: credentials (configured or not, never the value), model availability, limits and storage via GET /settings/status.
 
 ## Ledger
 none
