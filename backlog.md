@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running
+Board: pausing (2026-11-29) — after "T05 Prompt Studio and immutable prompt versions"
 
 ## Doing
 
