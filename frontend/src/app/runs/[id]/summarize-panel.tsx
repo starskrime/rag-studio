@@ -13,13 +13,13 @@ const POLL_MS = 2000;
 /** Real counts and the failed chunks of the summarize stage, read from the API (a failed stage stores no counts on its row). */
 export function SummarizePanel({ runId, running }: { runId: string; running: boolean }) {
   const query = useQuery<RepresentationPage, ApiError>({
-    queryKey: ["search-representations", runId, "failed"],
+    queryKey: ["search-representations", runId, "failed", running],
     queryFn: () => getSearchRepresentations(runId, "failed"),
     refetchInterval: running ? POLL_MS : false,
   });
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (!query.data) return <Skeleton aria-busy="true" className="h-40" />;
-  const { counts, items } = query.data;
+  const { counts, items, total } = query.data;
   const metrics: [string, string | number][] = [
     ["Skipped (text only)", counts.skipped_text_only],
     ["AI processed", counts.ai_completed],
@@ -36,7 +36,9 @@ export function SummarizePanel({ runId, running }: { runId: string; running: boo
           <MetricCard key={label} label={label} value={value} />
         ))}
       </div>
-      <h3 className="text-meta font-medium text-fg-muted">Failed chunks</h3>
+      <h3 className="text-meta font-medium text-fg-muted">
+        Failed chunks{total > items.length ? ` (showing ${items.length} of ${total})` : ""}
+      </h3>
       {items.length === 0 ? (
         <EmptyState title="No failed chunks" description="Every chunk that needed a model call has a search text." />
       ) : (

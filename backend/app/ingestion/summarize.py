@@ -5,9 +5,9 @@ import time
 from datetime import UTC, datetime
 
 import openai
-from langchain_core.exceptions import ModelRefusalError
+from langchain_core.exceptions import ModelRefusalError, OutputParserException
 from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -63,7 +63,8 @@ ERROR_CODES = (
     (openai.PermissionDeniedError, "auth"),
     (openai.BadRequestError, "bad_request"),
     (ModelRefusalError, "refusal"),
-    (ValueError, "invalid_output"),  # pydantic ValidationError and parser errors
+    (ValidationError, "invalid_output"),
+    (OutputParserException, "invalid_output"),
 )
 
 
@@ -258,7 +259,9 @@ async def summarize_one(job: dict, llm, cfg: dict, snapshot: dict) -> dict:
             "status": "failed",
             "search_text": None,
             "error": failure_values(exc),
-            "attempt": attempt,
+            "attempt": max(
+                attempt, 1
+            ),  # a failure before the first call is still attempt 1
         }
     usage = raw.usage_metadata
     cost = estimate_cost(

@@ -9,7 +9,7 @@ Billing is bounded: the model is the cheapest vision and structured-output chat 
 (`gpt-6-luna`; the research notes in docs/research/backend-libraries.md list it as the small tier, priced
 below every other catalog chat model), only three chunks are kept (Figure 1, one table, the softmax formula),
 `max_retries` is 0 and `concurrency` 1, so each call is made exactly once and a failure is recorded, not retried.
-Measured values go to examples/data/spike-results/t10-live.json (git-ignored). `cost` stays null: no pricing is configured.
+Measured values go to examples/data/spike-results/t10-live.json (git-ignored). The price (0.10 / 0.50 per 1M tokens, docs/research/backend-libraries.md) is set by hand in the snapshot.
 """
 
 import json
@@ -80,6 +80,10 @@ def test_three_real_chunks_are_summarized_and_measured(env):
                 "model": MODEL,
                 "max_retries": 0,
                 "concurrency": 1,
+            },
+            "pricing": {
+                **v.effective["pricing"],
+                "models": {MODEL: {"input_per_1m": 0.10, "output_per_1m": 0.50}},
             },
         }
         return save_version(

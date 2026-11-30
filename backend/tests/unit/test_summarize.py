@@ -3,7 +3,7 @@ import json
 
 import openai
 import pytest
-from langchain_core.exceptions import ModelRefusalError
+from langchain_core.exceptions import ModelRefusalError, OutputParserException
 from pydantic import ValidationError
 
 from app.config import get_settings
@@ -431,7 +431,11 @@ def test_rate_limit_insufficient_quota_is_not_retried():
             "refusal",
         ),
         (
-            {**good(), "parsed": None, "parsing_error": ValueError("bad json")},
+            {
+                **good(),
+                "parsed": None,
+                "parsing_error": OutputParserException("bad json"),
+            },
             "invalid_output",
         ),
         (api_error(openai.AuthenticationError, 401), "auth"),
@@ -472,7 +476,7 @@ def test_missing_asset_file_fails_without_call(tmp_path):
     llm = Stub(good())
     values = run_one(job_for(("image",)), llm)
     assert not llm.calls
-    assert values["error"]["code"] == "asset_unavailable"
+    assert (values["error"]["code"], values["attempt"]) == ("asset_unavailable", 1)
 
 
 def test_unclassified_exception_propagates():
