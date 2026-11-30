@@ -9,11 +9,13 @@ from sqlalchemy import (
     Dialect,
     ForeignKey,
     Index,
+    LargeBinary,
     MetaData,
     String,
     UniqueConstraint,
     func,
     select,
+    text,
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -506,5 +508,130 @@ class SearchRepresentationRow(Base):
     attempt: Mapped[int]
     error: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     vector_id: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class IndexVariant(Base):
+    """One immutable searchable index: a Chroma collection built from one snapshot and one set of documents."""
+
+    __tablename__ = "index_variants"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('building', 'ready', 'failed', 'purged')", name="status"
+        ),
+        UniqueConstraint("knowledge_base_id", "revision"),
+        Index(
+            "uq_index_variants_building",
+            "knowledge_base_id",
+            "index_variant_key",
+            unique=True,
+            sqlite_where=text("status = 'building'"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    knowledge_base_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE")
+    )
+    index_variant_key: Mapped[str] = mapped_column(String)
+    revision: Mapped[int]
+    diagnostic: Mapped[bool] = mapped_column(Boolean, server_default="0")
+    ingestion_snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    created_by_run_id: Mapped[str | None] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="SET NULL"), unique=True
+    )
+    base_variant_id: Mapped[str | None] = mapped_column(
+        ForeignKey("index_variants.id", ondelete="SET NULL")
+    )
+    source_manifest: Mapped[list] = mapped_column(JSON)
+    source_manifest_hash: Mapped[str] = mapped_column(String)
+    collection_name: Mapped[str] = mapped_column(String, unique=True)
+    status: Mapped[str] = mapped_column(String)
+    embedding_model: Mapped[str] = mapped_column(String)
+    embedding_dimensions: Mapped[int]
+    distance_metric: Mapped[str] = mapped_column(String)
+    embedding_params: Mapped[dict] = mapped_column(JSON)
+    usage: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    validation_report: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    purged_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class IndexVariantDocument(Base):
+    """Lineage: which document version (and which run's chunks) a variant holds."""
+
+    __tablename__ = "index_variant_documents"
+
+    variant_id: Mapped[str] = mapped_column(
+        ForeignKey("index_variants.id", ondelete="CASCADE"), primary_key=True
+    )
+    # plain strings, no FKs: deleting a document must keep this row (with removed_at set)
+    document_version_id: Mapped[str] = mapped_column(String, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String)
+    removed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class IndexRecord(Base):
+    """One chunk's Document and vector, kept in SQLite so a variant can be rebuilt without re-embedding."""
+
+    __tablename__ = "index_records"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'indexed', 'skipped', 'failed')", name="status"
+        ),
+    )
+
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("pipeline_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    chunk_id: Mapped[str] = mapped_column(
+        ForeignKey("chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(String)
+    reason: Mapped[str | None] = mapped_column(String)
+    representation_type: Mapped[str | None] = mapped_column(String)
+    document_json: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    embedding_input_hash: Mapped[str | None] = mapped_column(String, index=True)
+    token_estimate: Mapped[int | None]
+    vector: Mapped[bytes | None] = mapped_column(LargeBinary)  # float32
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class KbChatSelection(Base):
+    """The variant chat searches for a knowledge base."""
+
+    __tablename__ = "kb_chat_selection"
+    __table_args__ = (
+        CheckConstraint("selected_by IN ('auto', 'user')", name="selected_by"),
+    )
+
+    knowledge_base_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE"), primary_key=True
+    )
+    index_variant_id: Mapped[str] = mapped_column(
+        ForeignKey("index_variants.id", ondelete="CASCADE")
+    )
+    selected_by: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class VectorCleanupTask(Base):
+    """A Chroma delete that must survive a crash: retried until done."""
+
+    __tablename__ = "vector_cleanup_tasks"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'done', 'failed')", name="status"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    collection_name: Mapped[str] = mapped_column(String)
+    where_json: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    status: Mapped[str] = mapped_column(String)
+    attempts: Mapped[int]
+    last_error: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)

@@ -2,11 +2,12 @@ import hashlib
 
 import httpx
 import openai
+from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
-from langchain_openai import ChatOpenAI
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from app.config import get_settings
 
@@ -61,4 +62,31 @@ def chat_model(model: str, **params) -> BaseChatModel:
         return FakeChatModel()
     return ChatOpenAI(
         model=model, api_key=get_settings().openai_api_key.get_secret_value(), **params
+    )
+
+
+class FakeEmbeddings(DeterministicFakeEmbedding):
+    """Hash-seeded vectors, stable across runs; `model` mirrors the fake- id convention."""
+
+    model: str = "fake-embedding"
+
+
+def embedding_model(
+    model: str,
+    dimensions: int | None,
+    *,
+    batch_size: int,
+    timeout_s: float,
+    max_retries: int,
+) -> Embeddings:
+    if get_settings().rag_fake_ai:
+        return FakeEmbeddings(size=dimensions or 1536)
+    return OpenAIEmbeddings(
+        model=model,
+        dimensions=dimensions,
+        chunk_size=batch_size,
+        max_retries=max_retries,
+        timeout=timeout_s,
+        check_embedding_ctx_length=False,  # token-array input is not portable; stage batches by count
+        api_key=get_settings().openai_api_key.get_secret_value(),
     )
