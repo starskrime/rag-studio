@@ -15,7 +15,7 @@ feat/t10-conditional-multimodal-summarization
 none
 
 ## Step
-6 Build, task 6 of 8
+7 Review
 
 ## Steps
 none
@@ -29,9 +29,9 @@ none
 - [x] Task 3 Pure job building (skip rules, messages, cache key) — 8283884
 - [x] Task 4 Calling, retry, concurrency, usage and cost — 8283884
 - [x] Task 5 Stage, persistence, cache and counts — 114810b
-- [ ] Task 6 Read API
-- [ ] Task 7 Run view panel and E2E
-- [ ] Task 8 Live test, docs, env example
+- [x] Task 6 Read API — 3ed0afb
+- [x] Task 7 Run view panel and E2E — ab79b26
+- [x] Task 8 Live test, docs, env example — 0e65d38
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -40,7 +40,7 @@ none
 none
 
 ## Next action
-Tasks 6-7 implementer running (sonnet, long: E2E on worktree stack); then Task 8 docs (live run deferred to final verification).
+Final whole-branch review (opus) running; then one fix round; rebase; QA (worker integration, stack-runs + stack-summarize + stack-partition, then the ONE live run).
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
@@ -49,9 +49,12 @@ Tasks 6-7 implementer running (sonnet, long: E2E on worktree stack); then Task 8
 - my call: OPENAI_API_KEY is present in main .env, so AC14 live test runs for real (small: 3 calls); never simulated.
 
 ## Open findings
+- live run: cost will be null (no pricing in catalog); user wants cost recorded -> my call pending review: JSON also records cost at the documented list price (docs/research/backend-libraries.md, $0.10/$0.50 per 1M for gpt-6-luna), labeled unverified.
+- Live run command (lead, once): python3 examples/download_transformer_paper.py; copy .env into worktree; docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml up -d --build worker; exec -T worker sh -c cd /repo/backend and python -m pytest -m live and slow tests/integration/test_summarize_live.py -q -s; JSON at examples/data/spike-results/t10-live.json (git-ignored); model gpt-6-luna; max_retries 0, concurrency 1, 3 calls.
 - (for review verdict) rows without a model call store cache_key empty string; cache hit copies formula_transcriptions source_id (content-hash prefix).
 
 ## Tests
+ab79b26: API integration 8 pass; frontend lint/typecheck/build pass; Playwright stack-summarize(+mobile) and stack-partition pass (worktree stack, fake AI). stack-runs NOT rerun yet.
 114810b: 9 new integration tests pass (host), unit 315; redis-needing tests (pipeline_recovery/sse) not run on host -> QA in compose. Changes beyond plan: image labels use sha256[:12] not artifact id (cache across runs); JSON(none_as_null=True) on ai_input/ai_output/usage/error. Shared Stub/good/api_error in backend/tests/fakes.py.
 8283884: unit 315 passed, ruff clean. Job shape {chunk_id, system, user, files, ai_input, cache_key}; run_jobs(save(job, values)); extra code quota (insufficient_quota, not retried); failed rows have no usage/cost/duration; pre-call failure attempt=0. Task 4 tests use a Stub runnable (refusal/parsing_error).
 9facee9: unit 262 passed; integration new + test_migrations 40 passed (host); ruff clean. Deviations: cost is sa.Double (ORM drift); test_migrations trigger test uses migration_head fixture.
