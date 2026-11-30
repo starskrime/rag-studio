@@ -6,16 +6,16 @@ Asked 2026-11-29. Size: project (new table + migration, stage, ai.py, API, UI, E
 Accept (my call): see backlog card Accept line (3 items: zero calls for text-only / one call per multimodal; persistence without base64 and no fallback; concurrency+retry+warnings tested and run view shows counts).
 
 ## Branch
-none
+feat/t10-conditional-multimodal-summarization
 
 ## Worktree
-none
+.claude/worktrees/t10-conditional-multimodal-summarization
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 8
 
 ## Steps
 none
@@ -23,7 +23,7 @@ none
 ## Done
 - [x] Size + Accept — (uncommitted, card)
 - [x] Spec + plan + drift check — (this commit)
-- [ ] Isolate worktree
+- [x] Isolate worktree — a04e15f
 - [ ] Task 1 Migration and ORM model
 - [ ] Task 2 ai.py and structured-output schema
 - [ ] Task 3 Pure job building (skip rules, messages, cache key)
@@ -40,10 +40,11 @@ none
 none
 
 ## Next action
-approval spec, then worktree feat/t10-conditional-multimodal-summarization, then Task 1 implementer.
+Tasks 1-2 implementer running (sonnet); then Tasks 3-4.
 
 ## Decisions
 - my call: Size project — why: new table/migration, stage, ai.py with RAG_FAKE_AI guard, read API, UI, E2E, live test.
+- User (via coordinator, 2026-11-30): run live tests and a real summarization of the paper multimodal chunks; never print/log/commit the key; copy .env into worktree only for the run, delete after; bounded calls; numbers into a JSON written by the measuring test before docs.
 - my call: OPENAI_API_KEY is present in main .env, so AC14 live test runs for real (small: 3 calls); never simulated.
 
 ## Open findings
