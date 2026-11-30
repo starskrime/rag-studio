@@ -13,10 +13,10 @@ feat/t09-configurable-chunking-and-multimodal-context-assembly
 .claude/worktrees/t09-configurable-chunking-and-multimodal-context-assembly
 
 ## Head
-f8c6b0dd84bea853fadaa6587c95bb4dcd9bcc1c
+a93acd003940b74c7074dda2d4d9d3e8190e0d5f
 
 ## Step
-7 Review: final whole-branch review (opus)
+7 QA on rebased tip
 
 ## Steps
 none
@@ -33,7 +33,8 @@ none
 - [x] Task 6 POST /chunk-preview — 7b7ad31
 - [x] Task 7 wizard chunking fields, preview panel, overrides on ingest + snapshot preview — 0f8bb3a
 - [x] Task 8 real-paper validation, Playwright, docs — f8c6b0d
-- [ ] Final whole-branch review (opus) + at most one fix round
+- [x] Final whole-branch review (opus): 1 Important, 4 Minor
+- [x] Review fix round — 835907a (rebased a93acd0)
 - [ ] QA tests on rebased tip (stack: worker integration, slow chunk on the paper, wizard e2e)
 - [ ] Ship
 
@@ -47,15 +48,16 @@ none
 none
 
 ## Next action
-Dispatch final_review agent (opus) on the whole branch.
+Run worktree stack QA (test stages on: worker integration + stack-runs sequential; off: stack-partition; slow paper chunk), then ship.
 
 ## Decisions
+- my call: fix round updates the AGENTS.md pdf-group line to match the accepted dependency move — why: keep the binding doc true; tell the user at ship.
 - my call (accepting spec): base `unstructured==0.27.38` (no extras) + langchain-text-splitters move to main deps so /chunk-preview calls the same function as the stage (no Celery result backend); hi_res extras stay in the worker-only pdf group — why: preview parity (AC9) without adding a result backend; tension with AGENTS.md pdf-group line -> tell the user at ship, do not edit AGENTS.md.
 - my call: Size project — why: new chunk + classify stages, chunks table, preview API, five strategies, wizard UI.
 - my call: Accept line condensed from ticket AC1-AC12 (see card).
 
 ## Open findings
-- Flaky: test_pipeline_recovery frozen-worker test failed once with DatabaseBusy under load (passed solo); stack-runs/-mobile timing flakes after a worker restart — watch at QA.
+none (I1, M1-M4, e, d fixed in 835907a; lead checked AGENTS.md line; recovery test 9 passed x3)
 
 ## Tests
 T8 on f8c6b0d: host unit 255, ruff clean; frontend lint/typecheck/vitest 60/build; worker integration 207 passed 2 skipped (1 stale stage-list fixed); slow paper 1 passed (320 s); stack-partition + mobile 8/8; stack-runs 12/12 (after fix + rerun), stack-runs-mobile 12/12 (2nd attempt).
