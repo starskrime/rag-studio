@@ -2,11 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ErrorState } from "@/components/error-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/status-badge";
 import type { ApiError } from "@/lib/api";
 import {
   SAMPLE_PAPER,
@@ -19,6 +22,8 @@ import {
   type DocDetail,
   type DocVersion,
 } from "@/lib/documents";
+import { hrefWithKb } from "@/lib/nav";
+import { isTerminal } from "@/lib/runs";
 import { DocumentPreview } from "./document-preview";
 
 const when = (iso: string) => new Date(iso).toLocaleString();
@@ -36,17 +41,21 @@ export function DocumentDetail({
   onAnnounce: (message: string) => void;
 }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { data: doc, error, refetch } = useQuery<DocDetail, ApiError>({
     queryKey: ["document", id],
     queryFn: () => getDocument(id),
+    refetchInterval: (query) => (query.state.data?.latest_run && !isTerminal(query.state.data.latest_run.status) ? 2000 : false),
   });
 
-  const newVersion = useMutation<DocVersion, ApiError, void>({
+  // `reprocess` continues into the run wizard with the new version selected.
+  const newVersion = useMutation<DocVersion, ApiError, boolean>({
     mutationFn: () => createVersion(id),
-    onSuccess: (created) => {
+    onSuccess: (created, reprocess) => {
       void invalidateDocuments(queryClient, kb);
       void queryClient.invalidateQueries({ queryKey: ["document", id] });
       onAnnounce(`Version ${created.version_number} created`);
+      if (reprocess) router.push(hrefWithKb(`/pipeline?document=${id}&version=${created.id}`, kb));
     },
   });
 
@@ -59,6 +68,16 @@ export function DocumentDetail({
     ["Size", formatBytes(doc.size_bytes)],
     ["Pages", doc.page_count ?? "–"],
     ["SHA-256", <code key="sha" className="font-mono break-all">{doc.checksum}</code>],
+    [
+      "Ingestion",
+      doc.latest_run ? (
+        <Link key="run" href={`/runs/${doc.latest_run.id}`} className="inline-flex">
+          <StatusBadge status={doc.latest_run.status} />
+        </Link>
+      ) : (
+        "Not started"
+      ),
+    ],
     ["Created", when(doc.created_at)],
     ["Updated", when(doc.updated_at)],
   ];
@@ -102,9 +121,14 @@ export function DocumentDetail({
           <h3 id="versions-heading" className="font-semibold">
             Versions
           </h3>
-          <Button variant="outline" size="sm" className="max-md:h-10" disabled={newVersion.isPending} onClick={() => newVersion.mutate()}>
-            New version
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="max-md:h-10" disabled={newVersion.isPending} onClick={() => newVersion.mutate(false)}>
+              New version
+            </Button>
+            <Button size="sm" className="max-md:h-10" disabled={newVersion.isPending} onClick={() => newVersion.mutate(true)}>
+              Reprocess
+            </Button>
+          </div>
         </div>
         {newVersion.error && (
           <p role="alert" className="text-meta text-error">

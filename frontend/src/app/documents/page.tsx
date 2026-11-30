@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { formatBytes, invalidateDocuments, listDocuments, loadSample, type DocCreated, type DocPage } from "@/lib/documents";
+import { isTerminal } from "@/lib/runs";
 import { DocumentDetail } from "./document-detail";
 import { UploadDialog } from "./upload-dialog";
 
@@ -45,10 +46,12 @@ function Documents() {
     queryFn: () => listDocuments(kbId as string, { limit: PAGE_SIZE, offset }),
     enabled: status === "found",
     placeholderData: keepPreviousData,
+    // Ingestion badges follow runs in flight.
+    refetchInterval: (query) => (query.state.data?.items.some((doc) => doc.latest_run && !isTerminal(doc.latest_run.status)) ? 2000 : false),
   });
 
   const created = (result: DocCreated) => {
-    setAnnouncement(`Uploaded ${result.document.filename}`);
+    setAnnouncement(`Uploaded ${result.document.filename}. Ingestion run started.`);
     openDoc(result.document.id);
   };
 
@@ -176,7 +179,15 @@ function Documents() {
                     <StatusBadge status="completed" />
                   </span>
                 </td>
-                <td className="px-3 py-2.5 whitespace-nowrap text-fg-muted">Not started</td>
+                <td className="px-3 py-2.5 whitespace-nowrap">
+                  {doc.latest_run ? (
+                    <Link href={`/runs/${doc.latest_run.id}`} className="inline-flex max-md:min-h-10 max-md:items-center">
+                      <StatusBadge status={doc.latest_run.status} />
+                    </Link>
+                  ) : (
+                    <span className="text-fg-muted">Not started</span>
+                  )}
+                </td>
                 <td className="px-3 py-2.5 text-fg-2">{doc.version_count}</td>
                 <td className="px-3 py-2.5 whitespace-nowrap text-fg-2">
                   <time dateTime={doc.created_at}>{new Date(doc.created_at).toLocaleString()}</time>

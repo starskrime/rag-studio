@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { Status } from "@/components/status-badge";
 import { ApiError, apiFetch, parseJson, toApiError, toQuery } from "@/lib/api";
 
 export type DocStatus = "uploaded" | "processing" | "ready" | "failed";
@@ -16,12 +17,13 @@ export type Doc = {
   active_version_id: string | null;
   version_count: number;
   latest_version: DocVersion;
+  latest_run: { id: string; status: Status } | null;
   created_at: string;
   updated_at: string;
 };
 export type DocDetail = Doc & { versions: DocVersion[] };
 export type DocPage = { items: Doc[]; total: number; limit: number; offset: number };
-export type DocCreated = { document: Doc; version: DocVersion };
+export type DocCreated = { document: Doc; version: DocVersion; run_id: string };
 
 export const listDocuments = (
   kb: string,
