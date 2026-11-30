@@ -13,7 +13,7 @@ feat/t04-document-upload-and-source-management
 840b5366bc55fce8fa0f18f0c577cd24baf19984
 
 ## Step
-7 Review (final whole-branch review)
+7 Review done → QA
 
 ## Steps
 none
@@ -34,7 +34,8 @@ Dispatch final_review (opus) on the whole branch.
 - Upload returns 201 (no enqueue yet); T07 changes it to 202 + run_id. Delete removes DB rows + files; T11 adds vector cleanup (plan contracts).
 
 ## Open findings
-none
+- Skipped minors from final-fix-report (M2,M3,M5,M6,M8,M9,M10,M12; M7→T11; M14 owner call).
+- Owner's openrag_app_data volume was migrated by worktree runs (bug card next).
 
 ## Tests
 none
@@ -62,3 +63,5 @@ Task 5: complete 371f7d5 (file-select block per owner: drop zone + Choose file +
 Task 6: complete aee1821 (react-pdf 11.1.0 worker via import.meta.url, dynamic ssr:false; DOMPurify sandboxed iframe; vitest 43; previews stack spec green)
 Task 7: complete 840b536 (found+fixed: Next proxy truncated bodies >10MB → proxyClientMaxBodySize 64mb, 12MB e2e guard; host cross-process test env fixed; e2e 88 pass/53 skip; integration 66; vitest 43)
 ALL TASKS COMPLETE — head 840b536
+Final review (opus): NOT READY; 2 Critical (C1 delete moves files before row lookup → '.' id renames documents/; C2 no early size check), 8 Important, M1 page-state bug. Rebased → 14089b0
+Fix round: 7f5a9d1 519b669 (C1: DocId UUID guard + row-first delete + remove_documents refuses non documents/<id>; C2: CappedRequest stream cap with envelope 413 details.max — lead read both; I1-I8 fixed; I4: frontend has no size constant, shows server's limit). Skipped minors listed in final-fix-report.
