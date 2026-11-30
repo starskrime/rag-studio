@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-30) — after "T11 LangChain documents, embeddings and versioned vector indexes"
+Board: paused (2026-11-30)
 
 ## Doing
 
