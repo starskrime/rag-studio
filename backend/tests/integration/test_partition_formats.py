@@ -23,11 +23,10 @@ def store(fmt: str, source: Path | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(source or FIXTURES / f"tiny.{fmt}", path)
     with session_scope(write=True) as s:
-        s.execute(text("PRAGMA ignore_check_constraints = ON"))
         s.execute(
             update(Document)
             .where(Document.id == DOC)
-            .values(format=fmt, file_path=rel, page_count=None)
+            .values(format=fmt, file_path=rel, page_count=1 if fmt == "pdf" else None)
         )
 
 
@@ -89,14 +88,15 @@ def failure(run_id: str) -> dict:
         )
 
 
-def test_docx_that_is_not_a_zip_fails_naming_the_format(env, sent, tmp_path):
-    """AC15: bytes that do not match the format fail the run with a message naming it."""
-    bad = tmp_path / "bad.docx"
-    bad.write_text("not a zip")
-    store("docx", bad)
+@pytest.mark.parametrize("fmt", ["pdf", "docx", "html", "txt"])
+def test_bytes_that_do_not_match_the_format_fail_naming_it(env, sent, tmp_path, fmt):
+    """AC15: stored bytes that are not the stored format fail the run with a message naming the format."""
+    bad = tmp_path / "bad"
+    bad.write_bytes(b"\x00 not a document")
+    store(fmt, bad)
     run_id = run_stage(env)
     assert status(run_id) == "failed"
-    assert "docx" in failure(run_id)["message"] and artifacts(run_id) == []
+    assert fmt.upper() in failure(run_id)["message"] and artifacts(run_id) == []
 
 
 def test_unknown_format_fails_naming_the_format(env, sent):

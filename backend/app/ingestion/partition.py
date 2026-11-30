@@ -9,10 +9,10 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
-import zipfile
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from functools import partial
@@ -20,10 +20,12 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pymupdf
+from pydantic import SecretStr
 from sqlalchemy import delete
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import session_scope
+from app.errors import ApiError
 from app.ingestion.elements import counts, enrich
 from app.ingestion.pipeline import (
     STAGES,
@@ -35,6 +37,7 @@ from app.ingestion.pipeline import (
 from app.ingestion.render import page_infos, render_clip
 from app.models import Artifact, DocumentVersion
 from app.storage import artifact_dir_rel, artifact_id, remove_tree, safe_path
+from app.validation import validate
 
 POLL_S = 2  # how often a running child is checked for cancel and timeout
 FORMATS = ("pdf", "docx", "html", "txt")
@@ -87,8 +90,13 @@ def run_child(ctx: StageContext, spec: dict) -> None:
             "Rebuild it with `docker compose build worker`."
         )
     timeout = get_settings().partition_timeout_s
+    secrets = {
+        n.upper() for n, f in Settings.model_fields.items() if f.annotation is SecretStr
+    }
     proc = subprocess.Popen(
-        [sys.executable, "-m", "app.ingestion.partition", json.dumps(spec)]
+        [sys.executable, "-m", "app.ingestion.partition", json.dumps(spec)],
+        env={k: v for k, v in os.environ.items() if k not in secrets},
+        start_new_session=True,  # own process group, so the kill below reaches pdftoppm and tesseract
     )
     deadline = time.monotonic() + timeout
     try:
@@ -105,7 +113,7 @@ def run_child(ctx: StageContext, spec: dict) -> None:
                     ) from None
     finally:
         if proc.poll() is None:
-            proc.kill()
+            os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
     if proc.returncode < 0:
         raise StageError(
@@ -180,21 +188,10 @@ def partition_stage(ctx: StageContext) -> StageResult:
             f"The document format '{fmt}' cannot be partitioned. "
             f"Upload a PDF, DOCX, HTML or TXT file ({', '.join(FORMATS)})."
         )
-    if fmt == "docx" and not zipfile.is_zipfile(safe_path(file_path)):
-        raise StageError(
-            "The file is stored as 'docx' but is not a DOCX (a zip archive). "
-            "Upload a valid .docx file."
-        )
-    if fmt == "pdf":
-        try:
-            with pymupdf.open(safe_path(file_path)) as doc:
-                locked = doc.needs_pass
-        except pymupdf.FileDataError:
-            raise StageError("The PDF is corrupt. Upload a valid copy.") from None
-        if locked:
-            raise StageError(
-                "The PDF is password-protected. Remove the password and upload it again."
-            )
+    try:
+        validate(safe_path(file_path), fmt)
+    except ApiError as exc:
+        raise StageError(f"{exc.message}. Upload a valid copy.") from None
     work = ctx.artifact_dir
     crops = work / "unstructured_crops"
     raw_file = work / "elements_raw_unstructured.json"
@@ -218,6 +215,7 @@ def partition_stage(ctx: StageContext) -> StageResult:
         else {}
     )
     if not reusable:
+        ctx.check_cancelled()  # a superseded attempt must not delete the shared work dir
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         run_child(

@@ -334,3 +334,23 @@ def test_artifacts_reject_a_kind_outside_the_five(docs_db):
     conn = _artifact_conn(docs_db)
     with pytest.raises(sqlite3.IntegrityError):
         _artifact(conn, kind="bogus")
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE artifacts SET bytes = 2",
+        (
+            "INSERT OR REPLACE INTO artifacts (id, run_id, document_version_id, kind,"
+            " relative_path, mime, sha256, bytes, provenance, created_at)"
+            " VALUES ('a', 'r', 'v', 'image', 'p', 'image/png', 's', 9, '{}', 'now')"
+        ),
+    ],
+)
+def test_artifacts_cannot_be_updated_or_replaced(docs_db, statement):
+    """The triggers refuse an UPDATE and an INSERT OR REPLACE of an artifact row, but DELETE still works."""
+    conn = _artifact_conn(docs_db)
+    _artifact(conn)
+    with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+        conn.execute(statement)
+    conn.execute("DELETE FROM artifacts")

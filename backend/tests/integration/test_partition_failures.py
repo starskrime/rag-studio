@@ -3,12 +3,14 @@
 import subprocess
 import sys
 import threading
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 from test_partition_formats import failure
 from test_partition_stage import artifacts, final_dir, run_stage, status
 
+from app.config import get_settings
 from app.db import session_scope
 from app.ingestion import partition, pipeline
 from app.ingestion.partition import run_child
@@ -26,15 +28,15 @@ def fails_with(run_id: str, *words: str) -> None:
 
 
 def test_corrupt_pdf_fails_naming_the_cause(env, sent, pdf):
-    """AC10: a PDF that cannot be opened fails the run with a message saying it is corrupt."""
+    """AC10: a PDF that cannot be opened fails the run with a message saying it is not a valid PDF."""
     pdf.write_bytes(b"not a pdf at all")
-    fails_with(run_stage(env), "corrupt", "Upload")
+    fails_with(run_stage(env), "not a valid PDF", "Upload")
 
 
 def test_encrypted_pdf_fails_naming_the_password(env, sent, pdf, make_pdf):
     """AC10: a password-protected PDF fails the run with a message saying so."""
     pdf.write_bytes(make_pdf(password="secret"))
-    fails_with(run_stage(env), "password", "Remove")
+    fails_with(run_stage(env), "password", "remove")
 
 
 def test_missing_binaries_fail_naming_both_and_the_rebuild(
@@ -110,3 +112,35 @@ def test_unreachable_hub_retries_then_fails_with_the_cache_hint(
             .error
         )
     assert error["code"] == "retries_exhausted" and "HF_HOME" in error["message"]
+
+
+def test_child_env_has_no_secrets_and_a_timeout_kills_the_whole_group(
+    env, monkeypatch, tmp_path
+):
+    """The child never sees OPENAI_API_KEY, and a timeout kills its grandchildren too."""
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setenv("PARTITION_TIMEOUT_S", "1")
+    get_settings.cache_clear()
+    monkeypatch.setattr(partition, "POLL_S", 0.1)
+    monkeypatch.setattr(partition.shutil, "which", lambda name: name)
+    grandchild, seen = tmp_path / "grandchild.pid", tmp_path / "env.txt"
+    script = (
+        f"import os, subprocess, sys, time\n"
+        f"open({str(seen)!r}, 'w').write(os.environ.get('OPENAI_API_KEY', 'absent'))\n"
+        f"p = subprocess.Popen(['sleep', '60'])\n"
+        f"open({str(grandchild)!r}, 'w').write(str(p.pid))\n"
+        f"time.sleep(60)\n"
+    )
+    real = subprocess.Popen
+    monkeypatch.setattr(
+        partition.subprocess,
+        "Popen",
+        lambda argv, **kw: real([sys.executable, "-c", script], **kw),
+    )
+    ctx = type("Ctx", (), {"check_cancelled": lambda self: None})()
+    with pytest.raises(pipeline.StageError, match="longer than"):
+        run_child(ctx, {"fmt": "txt", "params": {}})
+    assert seen.read_text() == "absent"
+    # a killed orphan may linger as a zombie until init reaps it; that is dead
+    stat = Path(f"/proc/{grandchild.read_text()}/stat")
+    assert not stat.exists() or stat.read_text().split(") ")[-1].startswith("Z")

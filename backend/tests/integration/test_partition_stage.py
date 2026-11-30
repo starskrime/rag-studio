@@ -230,3 +230,34 @@ def test_a_stale_attempt_writes_no_rows(env, child, monkeypatch):
     monkeypatch.setattr(partition, "run_child", superseded)
     run_id = run_stage(env)
     assert artifacts(run_id) == []
+
+
+@pytest.mark.parametrize("seam", ["validate", "run_child"])
+def test_a_stale_attempt_neither_deletes_the_work_dir_nor_swaps(
+    env, child, monkeypatch, seam
+):
+    """After another attempt takes over, the old one leaves the shared work dir alone and never swaps."""
+    inner = getattr(partition, seam)
+
+    def superseded(*args, **kw):
+        with session_scope() as s:
+            work = (
+                Path(get_settings().storage_root)
+                / "runs"
+                / s.scalar(select(PipelineRun.id))
+            )
+        work.joinpath("partition").mkdir(parents=True, exist_ok=True)
+        (work / "partition" / "sentinel").write_text("x")
+        write_with_retry(
+            lambda s: s.execute(
+                update(PipelineRun).values(attempt=PipelineRun.attempt + 1)
+            )
+        )
+        return inner(*args, **kw)
+
+    monkeypatch.setattr(partition, seam, superseded)
+    run_id = run_stage(env)
+    sentinel = (
+        Path(get_settings().storage_root) / "runs" / run_id / "partition" / "sentinel"
+    )
+    assert sentinel.exists() and not final_dir(run_id).exists()

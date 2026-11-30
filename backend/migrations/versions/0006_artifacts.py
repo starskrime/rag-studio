@@ -56,7 +56,19 @@ def upgrade() -> None:
     op.create_index(
         op.f("ix_artifacts_document_version_id"), "artifacts", ["document_version_id"]
     )
+    # DELETE stays allowed (rerun, cascades); a changed or replaced row would break its sha256
+    op.execute(
+        "CREATE TRIGGER artifacts_no_update BEFORE UPDATE ON artifacts "
+        "BEGIN SELECT RAISE(ABORT, 'artifacts are immutable'); END"
+    )
+    op.execute(
+        "CREATE TRIGGER artifacts_no_replace BEFORE INSERT ON artifacts "
+        "WHEN EXISTS (SELECT 1 FROM artifacts WHERE id = NEW.id) "
+        "BEGIN SELECT RAISE(ABORT, 'artifacts are immutable'); END"
+    )
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER artifacts_no_replace")
+    op.execute("DROP TRIGGER artifacts_no_update")
     op.drop_table("artifacts")

@@ -577,7 +577,9 @@ def run_stages(run_id: str, attempt: int, lost: threading.Event) -> None:
             raise InterruptedError
         with session_scope() as session:
             if session.scalar(
-                select(PipelineRun.cancel_requested).where(PipelineRun.id == run_id)
+                select(PipelineRun.cancel_requested | ~_owned(run_id, attempt)).where(
+                    PipelineRun.id == run_id
+                )
             ):
                 raise InterruptedError
 
