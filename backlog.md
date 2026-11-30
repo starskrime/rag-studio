@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running
+Board: pausing (2026-11-30) — after "T09 Configurable chunking and multimodal context assembly"
 
 ## Doing
 
