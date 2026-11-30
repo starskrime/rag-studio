@@ -16,7 +16,7 @@ feat/t07-async-pipeline-execution-and-observability
 19ef014f7f26ae2985ec8268e2a06cd2990fb3cc
 
 ## Step
-7 QA on rebased tip
+8 Ship
 
 ## Steps
 none
@@ -48,7 +48,7 @@ none
 none
 
 ## Next action
-Run worktree stack QA (worker integration + stack-runs e2e), then ship.
+board.py ship, finish release by hand (tag), push, cleanup, then pause (board pausing after T07).
 
 ## Decisions
 - my call: Size project — why: new tables + migration, Celery worker, outbox/reconciler, SSE, wizard and run view UI.
@@ -58,6 +58,7 @@ Run worktree stack QA (worker integration + stack-runs e2e), then ship.
 none (I1, I2, M3, M4 fixed in 7415206; lead checked the attempt-ownership guard diff; I1 has a real-process SIGSTOP test)
 
 ## Tests
+Stack on 19ef014 (APP_ENV=test RAG_TEST_STAGES=true): worker integration 239 passed; stack-runs 12, stack-runs-mobile 12 (sequential; parallel run interferes via worker restart), stack-documents 9 + 1 skip.
 QA on 19ef014: unit 174 passed; ruff, lint, typecheck clean.
 T8 on c674151 (worktree stack 8100/3200): stack-runs 12, stack-runs-mobile 12, stack-documents 9+1 skip, mobile 9+1 skip, prompts 11, config 9, settings 5; worker integration 235 passed; unit 173; ruff/lint/typecheck clean. Worker restart recovery 1.3 min (60 s stale + 15 s scan).
 T1 26a3b88: unit 158 passed; migrations+pipeline immutability 26 passed
@@ -80,8 +81,30 @@ none
 - Lesson candidates printed by `board.py lessons` (none accepted): INSERT OR REPLACE must be blocked by immutability triggers; worktree compose uses its own project name; concurrency tests must exercise the real processes (API + worker); UI briefs give the exact SVG element to match; spike numbers written to JSON by the measuring script.
 - Worktree QA: API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; playwright with same env; `docker compose exec -T worker uv run pytest tests/integration -m integration`; `docker compose down -v` and rm the worktree .env after.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q; docker compose exec worker uv run pytest tests/integration -m integration; npx playwright test --project=stack-runs; --project=stack-runs-mobile; --project=stack-documents` -> 174 passed (unit); 239 passed (worker integration); stack-runs 12 passed; stack-runs-mobile 12 passed; stack-documents 9 passed 1 skipped (on 19ef014)
+- Diff: 51 files changed, 4224 insertions(+), 87 deletions(-)
+- Commits: 19ef014 fix(pipeline): attempt ownership, heartbeat supervision, DocId on run routes, import order, fork-safe dispose; a10435d test(pipeline): Playwright on the stack; docs; 029f5ff feat(runs-ui): run setup wizard; 102c390 feat(runs-ui): live run view, documents ingestion status; 5bd7cd3 feat(pipeline): run routes, SSE replay, auto-ingest on upload; 27c0574 feat(pipeline): reconciler, lifespan loop, process-level recovery tests; 42d345f feat(pipeline): stage runner, retries, checkpoints, cancel, celery task; 4a80007 feat(pipeline): launch_run, outbox dispatch, events, claim; +1 more
+- Open findings: none (I1, I2, M3, M4 fixed in 7415206; lead checked the attempt-ownership guard diff; I1 has a real-process SIGSTOP test)
+- Note: branch not rebased on main
+- [x] an idempotent ingest creates one run tied to its immutable snapshot and runs in the worker with stage rows, gap-free events, bounded retries, checkpoints, cancel and recovery (AC1-AC10, AC14) — tests/integration test_pipeline_launch, test_pipeline_runner, test_pipeline_recovery (real celery prefork + uvicorn + redis; kill -9 and SIGSTOP takeover), test_runs_api (10 concurrent real-API requests); worker integration 239 passed on 19ef014; attempt-ownership fix 7415206
+- [x] the SSE stream replays from Last-Event-ID with no gaps or duplicates — tests/integration/test_pipeline_sse.py (reconnect after event 5 gets 6..end, fresh client from 1); run-view.spec.ts reload replay; SSE through the Next rewrite measured unbuffered
+- [x] the wizard and live run view show real stage progress with retry and cancel, and upload auto-starts a run (202 with run_id) — e2e/stack/run-setup.spec.ts + run-view.spec.ts 12/12 desktop and 12/12 mobile on 19ef014 (wizard preview, duplicate-click, 409 link, Reprocess, timeline from SSE, retry, cancel confirm, worker restart); test_documents_api upload 202 {document, version, run_id}
+
+## Retro
+
+- Slowed us: The final review found a live-but-stalled worker could run alongside its replacement (no attempt-ownership check); one fix round with a real-process SIGSTOP test.
+- Fix waves: 1
+- Open findings at ship: none (I1, I2, M3, M4 fixed in 7415206; lead checked the attempt-ownership guard diff; I1 has a real-process SIGSTOP test)
+Lesson candidate: A concurrency test must exercise the real processes it claims to cover (the API server and the worker path), not two copies of a test script.
+
 ## Release
-none
+- Background ingestion runs in the Celery worker: one run per request (Idempotency-Key), tied to its immutable configuration snapshot, with stage history, timestamps, gap-free events, bounded retries with backoff, checkpoints, cancel and retry that reuse the same run and snapshot.
+- Durable launch: the run and its outbox row commit together, and a recovery loop re-queues pending launches and runs whose worker died or stalled; a stalled worker can no longer write over the attempt that replaced it.
+- Live progress over SSE (GET /pipeline-runs/{id}/events) that replays from Last-Event-ID without gaps or duplicates.
+- Run setup wizard at /pipeline with a snapshot preview, live run view at /runs/{id} with Retry and Cancel, and run status plus Reprocess on the Documents screen.
+- Uploading a document or the sample paper now starts a run automatically and returns 202 with run_id.
 
 ## Ledger
 none
