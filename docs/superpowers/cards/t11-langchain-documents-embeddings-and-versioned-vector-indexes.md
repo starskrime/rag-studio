@@ -1,23 +1,21 @@
 # Scratchpad: T11 LangChain documents, embeddings and versioned vector indexes
 
+## Card line
+
+- ~~**T11 LangChain documents, embeddings and versioned vector indexes**~~ (asked 2026-11-29) — user: "Implement LangChain Document creation and OpenAI embedding generation. Use original text for text-only chunks and search-optimized representations for multimodal chunks. Always preserve references to original chunks. Implement Qdrant indexing, stable identifiers, metadata filters, index isolation, index versioning, and index lifecycle management. Ensure reprocessing a knowledge base with a new configuration does not overwrite indexes required by previous experiments.". Size: project. Phase: qa. Branch: `feat/t11-langchain-documents-embeddings-and-versioned-vector-indexes`. Spec: `docs/superpowers/specs/2026-11-30-t11-index-variants-design.md`. Plan: `docs/superpowers/plans/2026-11-30-t11-index-variants.md`. Scratchpad: `docs/superpowers/scratchpads/t11-langchain-documents-embeddings-and-versioned-vector-indexes.md`. Ticket: `docs/tickets/T11-embeddings-versioned-chroma-indexes.md`. Depends on: T10. Vector store: ChromaDB per spec §21 (plan D2), not Qdrant.
+  Accept: an uploaded PDF with fake AI ends in a validated ready Chroma variant (cosine, ids = chunk ids, scalar metadata, page_content per rule); a second upload or new config adds a new variant by carry-forward with zero re-embedding and older variants stay unchanged; variant list, detail, chat select and purge work in API and UI with estimated token labels, and reconciliation and delete cleanup are tested
+
 ## Card
+
 user: "Board: pausing (2026-11-30) — after "T11 LangChain documents, embeddings and versioned vector indexes""
 Asked 2026-11-29. Size: project. Spec: docs/superpowers/specs/2026-11-30-t11-index-variants-design.md. Plan: docs/superpowers/plans/2026-11-30-t11-index-variants.md. Ticket: docs/tickets/T11-embeddings-versioned-chroma-indexes.md. Depends on T10 (shipped v0.10.0).
 
-## Branch
-feat/t11-langchain-documents-embeddings-and-versioned-vector-indexes
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t11-langchain-documents-embeddings-and-versioned-vector-indexes
-
-## Head
-26b183a6bc18497c9770efcc6fa19f47799b4356
-## Step
-8 Ship
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — 0defd49
 - [x] Spec + plan + drift check — cc80abb
 - [x] Isolate worktree
@@ -34,12 +32,8 @@ none
 - [x] QA tests on rebased tip — 26b183a (integration 415 passed; Playwright stack-index 1, stack-index-mobile 2, stack 59, stack-summarize 1, desktop 27, tablet 14, mobile 13; AC13 chroma restart 2==2; live run once)
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Ship: evidence, retro, commit main, board ship, finish by hand (tag, archive, Shipped line, push, cleanup, notify).
 ## Decisions
+
 - drift check (lead): plan covers card words (Documents, embeddings, original vs search text, chunk refs, stable ids, where filters, isolation, versioning, lifecycle, no overwrite); nothing extra beyond ticket.
 - my call (spec): CacheBackedEmbeddings dropped for ticket fallback StoredVectors embedder serving vectors from index_records (no second vector copy); embedding_model() returns plain embedder; contract row amended.
 - my call (spec): add_documents does not batch (langchain-chroma 1.2.0) so index splits under get_max_batch_size()=5461; counts/config via raw client; space mismatch on reopen silently kept so read-back compared.
@@ -48,13 +42,20 @@ Ship: evidence, retro, commit main, board ship, finish by hand (tag, archive, Sh
 - my call: card says Qdrant; ticket + plan D2/D22 say ChromaDB via langchain_chroma; Chroma wins (user owner decision 2026-11-29 recorded in D22).
 
 ## Open findings
+
 - QA red: full worker integration 414 passed 1 failed: test_same_key_runs_serialize_on_variant_busy... validate NotFoundError collection idx_... does not exist; passes 3/3 alone. Root cause (lead): the running API 15s pass reconcile_collections (main.py:38) sees test collections (test SQLite is a temp file) as orphans and deletes them. Fixed bc4e71b (chroma_database setting, integration_tests db); whole worker integration 415 passed 4 skipped.
 - all review findings fixed in 0446e0e (I1 I2 M1-M5 d AC6). Remaining known limit: purge racing retry (in limitations.md). AC13 proof by curl restart in QA.
+
 ## Tests
+
 26b183a: host unit 330 passed, ruff clean, eslint+typecheck clean; worker integration (bc4e71b, code same) 415 passed 4 skipped; Playwright as in Done; stack settings spec fixed (alert vanishes while retry pending) 59/59 x2.
+
 ## External state
+
 LIVE OPENAI: 1 run, 2 embedding requests, text-embedding-3-small, 154 tokens total (77 estimated = 77 provider), cost about 0.000003 USD at 0.02 USD/1M. Result examples/data/spike-results/t11-live.json in worktree (git-ignored). Worktree .env restored (no key); worker recreated without key. QA KB qa-t11-ac13 in worktree stack.
+
 ## Notes
+
 - Live command (lead runs ONCE at QA, after copying .env into worktree and recreating worker with key): docker compose exec -T -e RAG_FAKE_AI=false worker uv run pytest tests/integration/test_embed_live.py -m live -q -s ; writes examples/data/spike-results/t11-live.json (folder made before call).
 - Task 7 (51798cf): frontend/src/lib/index-variants.ts, src/app/documents/index-variants/page.tsx + variant-detail.tsx, confirm-dialog children/confirmDisabled, documents page link, Playwright projects stack-index + stack-index-mobile (2/2 pass, needs APP_ENV=test RAG_FAKE_AI=1, RAG_TEST_STAGES off). Stack left running with that env.
 - Task 6 (81cd949): app/api/index_variants.py 4 sync routes; errors.py httpx.TransportError -> 503 vector_store_unavailable; snapshots.py 404 index_variant_not_found; conftest add_variant fixture. Full worker integration 409 passed, 3 skipped, 2 failed (see findings).
@@ -92,6 +93,7 @@ LIVE OPENAI: 1 run, 2 embedding requests, text-embedding-3-small, 154 tokens tot
 Lesson candidate: Integration tests sharing a service with the running stack use their own namespace there, so background reconcilers never see test data as orphans.
 
 ## Release
+
 - LangChain Document per chunk: original text for text-only chunks, AI search text for multimodal chunks, scalar metadata with chunk, document, page and artifact references; deterministic ids (chunk id).
 - Embed stage: batched, bounded-concurrency OpenAI embeddings (fake under RAG_FAKE_AI), vectors stored once in index_records, reuse by input hash, tiktoken token counts labelled estimated.
 - Index and validate stages: one Chroma collection per immutable index variant (cosine read back), validation of counts, dimensions, ids, parents and KB metadata before atomic publish; a published collection is never mutated.
@@ -100,6 +102,3 @@ Lesson candidate: Integration tests sharing a service with the running stack use
 - API and UI: list and detail of index variants, chat-variant selection, purge, 503 vector_store_unavailable; Index variants page under Documents.
 - Integration tests use their own Chroma database (CHROMA_DATABASE) so the API reconcile pass never deletes their collections.
 - Commits 8e63058..26b183a.
-
-## Ledger
-none
