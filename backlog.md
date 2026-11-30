@@ -4,7 +4,6 @@ Board: pausing (2026-11-29) — after "T05 Prompt Studio and immutable prompt ve
 
 ## Doing
 
-- **T05 Prompt Studio and immutable prompt versions** (asked 2026-11-29) — user: "Implement centralized prompt management for every application-level LLM prompt. Support prompt creation, editing, version history, version comparison, restoration, template variables, preview, validation, and default selection through the UI. Editing a prompt must create a new immutable version. Include prompts for multimodal summarization, answer generation, query rewriting, evaluation, and any other implemented LLM operation. Ensure historical executions retain their original prompt versions.". Size: project. Phase: build. Spec: `docs/superpowers/specs/2026-11-29-t05-prompt-studio-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t05-prompt-studio.md`. Branch: feat/t05-prompt-studio-and-immutable-prompt-versions. Scratchpad: `docs/superpowers/scratchpads/t05-prompt-studio-and-immutable-prompt-versions.md`. Ticket: `docs/tickets/T05-prompt-studio.md`. Depends on: T03.
 
 ## Ready for review
 
@@ -30,6 +29,9 @@ Board: pausing (2026-11-29) — after "T05 Prompt Studio and immutable prompt ve
 - **T20 Portfolio documentation, reproducible demo and release** (asked 2026-11-29) — user: "Create the final professional GitHub README, architecture diagrams, setup instructions, API documentation, technical decisions, screenshots, demonstration workflow, limitations, and reproducible examples. Document actual benchmark and evaluation results obtained from the Transformer paper. Explain architectural trade-offs, conditional summarization, searchable representations, original evidence retrieval, prompt versioning, configuration snapshots, and evaluation methodology. Verify installation from a clean environment. Prepare the initial release according to the project’s OpenKanban shipping workflow.". Size: ?. Phase: intake. Ticket: `docs/tickets/T20-portfolio-docs-release.md`. Depends on: T19.
 
 ## Blocked
+
+- **T05 Prompt Studio and immutable prompt versions** (asked 2026-11-29) — user: "Implement centralized prompt management for every application-level LLM prompt. Support prompt creation, editing, version history, version comparison, restoration, template variables, preview, validation, and default selection through the UI. Editing a prompt must create a new immutable version. Include prompts for multimodal summarization, answer generation, query rewriting, evaluation, and any other implemented LLM operation. Ensure historical executions retain their original prompt versions.". Size: project. Phase: build. Spec: `docs/superpowers/specs/2026-11-29-t05-prompt-studio-design.md`. Plan: `docs/superpowers/plans/2026-11-29-t05-prompt-studio.md`. Branch: feat/t05-prompt-studio-and-immutable-prompt-versions. Scratchpad: `docs/superpowers/scratchpads/t05-prompt-studio-and-immutable-prompt-versions.md`. Ticket: `docs/tickets/T05-prompt-studio.md`. Depends on: T03.
+  Waits on you: free Docker disk space (Docker reports 48.5 GB images and 40.2 GB build cache reclaimable; agents are not allowed to prune). For example run `docker builder prune` and remove unused images, or raise Docker Desktop's disk limit; then `/kanban resume`.
 
 ## Shipped
 
