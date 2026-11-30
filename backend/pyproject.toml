@@ -24,7 +24,7 @@ dependencies = [
 [dependency-groups]
 # The api image syncs without `pdf` (it opens PDFs with pymupdf, a main dependency);
 # the worker image syncs with it.
-pdf = ["unstructured[pdf]==0.27.38", "langchain-text-splitters"]
+pdf = ["unstructured[pdf,docx]==0.27.38", "langchain-text-splitters"]
 dev = ["pytest", "ruff", "httpx"]
 
 [tool.uv]

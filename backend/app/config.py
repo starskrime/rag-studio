@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     pipeline_outbox_grace_s: float = 10
     pipeline_run_max_attempts: int = 3
     pipeline_max_run_s: int = 14400
+    partition_timeout_s: int = 1800
+    max_crop_pixels: int = 25_000_000
     # Must exceed pipeline_max_run_s, or Redis redelivers a task that is still running.
     celery_visibility_timeout_s: int = 15000
     pipeline_reconcile_interval_s: float = 15
@@ -64,6 +66,10 @@ class Settings(BaseSettings):
         if self.pipeline_stale_run_s < 3 * self.pipeline_heartbeat_interval_s:
             raise ValueError(
                 "PIPELINE_STALE_RUN_S must be >= 3 x the heartbeat interval"
+            )
+        if not 0 < self.partition_timeout_s < self.pipeline_max_run_s:
+            raise ValueError(
+                "PARTITION_TIMEOUT_S must be positive and below PIPELINE_MAX_RUN_S"
             )
         if self.celery_visibility_timeout_s <= self.pipeline_max_run_s:
             raise ValueError(

@@ -81,3 +81,11 @@ def test_celery_conf_reads_the_pipeline_settings():
     assert conf.task_time_limit == s.pipeline_max_run_s
     assert conf.task_soft_time_limit == s.pipeline_max_run_s - 60
     assert conf.task_publish_retry_policy["max_retries"] <= 3
+
+
+def test_partition_timeout_must_be_positive_and_below_the_run_limit():
+    """A partition timeout of zero or beyond the run limit could never fire usefully."""
+    assert Settings(_env_file=None).max_crop_pixels == 25_000_000
+    for bad in (0, 14400):
+        with pytest.raises(ValidationError):
+            Settings(partition_timeout_s=bad)
