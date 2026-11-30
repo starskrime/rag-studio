@@ -13,7 +13,7 @@ feat/t05-prompt-studio-and-immutable-prompt-versions
 9bd776df42e9d3ca1db51796a19e50529d069d8f
 
 ## Step
-7 Review (final whole-branch review)
+7 Review done → QA
 
 ## Steps
 none
@@ -26,7 +26,7 @@ none
 - [x] Task 5 tree/editor/preview — f6ed61d
 - [x] Task 6 history/diff/restore/default — 9a6a29e
 - [x] Task 7 stack specs + docs — 20c519c, 9bd776d
-- [ ] Final whole-branch review
+- [x] Final whole-branch review + fix round — 7589bff..2402d06
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -34,13 +34,13 @@ none
 none
 
 ## Next action
-Dispatch final_review (opus) on the whole branch.
+Rebase, run targeted tests on the rebased tip, ship.
 
 ## Decisions
 - my call: Size project — why: prompt tables + migration 0003, idempotent seeding of 4 purposes, a restricted renderer, preview + token estimate, immutable versions/restore/clone/archive, diff UI, prompt_defaults.
 
 ## Open findings
-none
+- Skipped minors 2,3,4,6,8,9,10 (final-fix-report).
 
 ## Tests
 none
@@ -69,3 +69,5 @@ Board paused from web (pause, not pause now): finish T05 through ship, then stop
 Task 7: BLOCKED — specs + docs committed 20c519c but not run; Docker disk full (images 48.5GB, build cache 40.2GB reclaimable). Waits on owner to free Docker disk. Resume: rerun Task 7 checks (start.sh on 8100/3200, integration in worker, playwright all incl stack-prompts), then final review.
 Task 7: complete 9bd776d (all green after Docker freed: unit 133, integration 132, vitest 48, playwright 111/0 failed; tiktoken offline proven; fixes were spec-only)
 ALL TASKS COMPLETE — head 9bd776d. Board paused again from web: finish T05 through ship, then stop.
+Final review (opus): ready with fixes; 6 Important (I1 INSERT OR REPLACE bypasses immutability; doc errors; New variant drops draft; page duplication; redundant tests). Rebased → 3f8a8e3
+Fix round: 7589bff efeff66 2402d06 (I1 BEFORE INSERT trigger prompt_versions_no_replace in 0003 — lead read it; docs fixed; New variant disabled while dirty; page dedup; redundant tests removed). Skipped minors listed in final-fix-report.
