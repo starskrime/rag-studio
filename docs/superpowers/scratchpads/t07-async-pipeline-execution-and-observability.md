@@ -13,10 +13,10 @@ feat/t07-async-pipeline-execution-and-observability
 .claude/worktrees/t07-async-pipeline-execution-and-observability
 
 ## Head
-none
+c6741510fbabdcdf6fccc0a3ea0356af425ffce9
 
 ## Step
-6 Build, task 5 of 8
+7 Review: final whole-branch review (opus)
 
 ## Steps
 none
@@ -29,10 +29,10 @@ none
 - [x] Task 2 launch, outbox, events, claim — 1ba7c15
 - [x] Task 3 stage runner, checkpoints, retry, cancel, Celery task, test stages — f39b0aa
 - [x] Task 4 reconciler, lifespan loop, real worker/API recovery tests — 4486250
-- [ ] Task 5 API routes, SSE, auto-ingest on upload
-- [ ] Task 6 live run view + Documents status/reprocess
-- [ ] Task 7 run setup wizard
-- [ ] Task 8 Playwright run-setup/run-view + docs
+- [x] Task 5 API routes, SSE, auto-ingest on upload — aa611ee
+- [x] Task 6 live run view + Documents status/reprocess — e907b5b
+- [x] Task 7 run setup wizard — a0a13f7
+- [x] Task 8 Playwright run-setup/run-view + docs — c674151
 - [ ] Final whole-branch review (opus) + at most one fix round
 - [ ] QA tests on rebased tip (stack: worker integration + run e2e)
 - [ ] Ship
@@ -47,24 +47,30 @@ none
 none
 
 ## Next action
-Dispatch implementer for plan Task 5.
+Dispatch final_review agent (opus) on the whole branch.
 
 ## Decisions
 - my call: Size project — why: new tables + migration, Celery worker, outbox/reconciler, SSE, wizard and run view UI.
 - my call: Accept line condensed from ticket AC1-AC14 (see card).
 
 ## Open findings
+- nav.ts: wizard at /pipeline flips the 'Pipeline Explorer' nav item (T12 owns the Explorer) — review whether nav label/route is right.
+- api/runs.py ingest route takes document id as plain str, not DocId, because test fixture ids aren't UUIDs — tests shaping code; review.
 - fake_stages.py <-> pipeline.py import cycle (pipeline imports fake_stages at bottom when RAG_TEST_STAGES on) — review.
 - reconcile lifespan loop has a try/except per pass (agent: supervision) — review whether it is a band-aid.
 - Task 4 left unverified: visibility-timeout redelivery with short timeout; engine disposal in worker_process_init.
 
 ## Tests
+T8 on c674151 (worktree stack 8100/3200): stack-runs 12, stack-runs-mobile 12, stack-documents 9+1 skip, mobile 9+1 skip, prompts 11, config 9, settings 5; worker integration 235 passed; unit 173; ruff/lint/typecheck clean. Worker restart recovery 1.3 min (60 s stale + 15 s scan).
 T1 26a3b88: unit 158 passed; migrations+pipeline immutability 26 passed
 
 ## External state
 none
 
 ## Notes
+- T7 (a0a13f7): app/pipeline/{page,run-wizard}.tsx; lib/runs.ts launchRun, previewSnapshot, keyFor (key changes only when an input changes); live check caught+fixed missing JSON Content-Type in launchRun. 409 path and Reprocess route not exercised live. Wizard exposes only search_text prompt. listDocumentRuns not added (unused).
+- T6 (e907b5b): lib/runs.ts (latestPerStage, applyEvents, useRunStream) + test; app/runs/[id]/*; Documents Ingestion badge + Reprocess. SSE through Next rewrite NOT buffered (first event 0.02 s, chunk.progress every 0.5 s, compress:false) -> record in decisions.md in Task 8. Reprocess routes to /pipeline (404 until Task 7). launchRun/listDocumentRuns to add in Task 7. Keyboard nav unchecked.
+- T5 (aa611ee): app/api/runs.py: POST /documents/{id}/ingest 202/200 repeat/404/409 run_in_progress|idempotency_key_conflict/422; GET /pipeline-runs/{id}, /stages, /events (SSE, 404 via existing_run dependency); POST /retry 202/409 run_not_retryable; POST /cancel 202/409 run_terminal; GET /documents/{id}/runs. Upload+sample 202 {document,version,run_id}. Document.latest_run_id/status correlated scalars. Integration 233 passed, 2 failed (chroma/celery_ping env). Frontend lint/typecheck not run; DocCreated type lacks run_id (Task 6).
 - Board paused from web board 2026-11-29: pausing after T07 -> finish T07 through ship, then stop.
 - T4 (4486250): reconcile() + lifespan loop; conftest spawn/start_api/start_worker/real_redis(DB 9)/point_broker/migration_head; test_pipeline_recovery.py 8 passed (real celery prefork + uvicorn + redis, kill -9). Full -m integration 217 passed, 3 failed (chroma down, celery_ping no worker, dead-broker flaky before point_broker fix). HTTP version of AC2 (POST ingest with dead REDIS_URL -> 202) to add in Task 5. Redis for tests: compose override scratchpad/redis-port.yaml, REDIS_URL=redis://localhost:16390/0.
 - T3 (f39b0aa): StageContext/StageResult are frozen Pydantic; ctx.check_cancelled raises builtin InterruptedError; TransientStageError only new exception; app.run_pipeline task in worker.py; fake_stages.py via RAG_TEST_STAGES; fixtures env/sent/other_config moved to tests/integration/conftest.py.
