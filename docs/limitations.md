@@ -135,6 +135,19 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The `document_version_id` filter** resolves to `document_id` plus the version number through SQLite, so it needs the document row to exist.
 - **Live check AC12** (real query embedding) is opt-in and reports Blocked without `OPENAI_API_KEY`.
 
+## T14: retrieval
+
+- **Image token cost is not estimated.** The image budget is a count of images; the provider's image token rules are UNVERIFIED here.
+- **The text token budget is an o200k_base estimate,** not the provider's count.
+- **A failed attempt leaves no run row;** only `completed` retrievals are stored.
+- **Sources carry `bbox_pts` only.** A viewer needs T15 or `GET /chunks/{id}` for page fractions.
+- **The query rewrite output is checked only for emptiness and length** (`rewrite_query_max_chars`); a fluent but wrong rewrite is not detected.
+- **`evidence_available` reflects the chunk row, not the asset file** on disk.
+- **The search rate limit is per API process,** so several workers multiply it.
+- **An unknown rewrite prompt version id returns 422 `validation_error`,** not `invalid_prompt_version`: `check_config` rejects it before the resolver runs.
+- **`score_threshold` had a misleading "minimum score" description;** fixed in T14. It is a maximum distance.
+- **AC14 (live evidence search with a real key) is Blocked** until the owner runs `tests/integration/test_retrieval_live.py` with `OPENAI_API_KEY`.
+
 ## UI restructure (2026-11-30)
 
 - **Wizard previews use the first uploaded file only;** the chosen settings apply to every file.

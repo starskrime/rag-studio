@@ -207,6 +207,22 @@ Offline facts, checked against the locked pins (langchain-openai 1.8.5, langchai
 - **The query is embedded with the variant's own model and dimensions** from its ingestion snapshot, never the current global setting; `top_k` above `SEARCH_TOP_K_MAX` is a 422.
 - **`document_version_id` filter** is resolved to `document_id` plus the version number through SQLite before building the Chroma `where`.
 
+## T14: retrieval and evidence
+
+Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
+
+- **`score_threshold` is an inclusive maximum Chroma distance, in the collection's own metric.** It is applied right after the search and before resolution. The trace keeps the dropped candidates (`above_distance_threshold`); there is no refill, so fewer than `top_k` can come back.
+- **Order: threshold, resolve to chunk rows, scope check, `content_hash` dedupe, text budget, image slots.** A `chunk_id` dedupe is dropped: ids are unique in a collection, so it could never fire.
+- **Budgets never reorder.** Candidates are walked in rank order; a chunk that does not fit the text budget is skipped (`token_budget`) and a later, smaller one may still fit. `used <= limit` always holds.
+- **The token budget is an o200k_base estimate** of the original text plus table HTML, recorded as `estimated: true`. The image budget is a count of image slots; an image beyond it is dropped and the chunk's text stays.
+- **The evidence wrapper uses full `html.escape`** on every value, so chunk content cannot close or forge a wrapper.
+- **The request field `max_images` maps to the config key `image_budget`;** the other overrides keep their config names. Evidence-only fields in a `raw` request are a 422.
+- **Assets expose `bbox_pts`, not `bbox_frac`.**
+- **No hybrid search, rerank or MMR.** The spec keeps the retrieval rank as the evidence order (section 13).
+- **Only `completed` runs are written** to `retrieval_runs`; a failed attempt leaves no row.
+- **`live_store` moved to `app/vector_store.py`** so the raw and evidence paths share it.
+- **`rewrite_timeout_s` (30) and `rewrite_query_max_chars` (500) are deployment settings,** not pipeline configuration.
+
 ## UI restructure (2026-11-30)
 
 - **my call: no Documents nav item; `/documents` stays as the KB documents route** (`?kb=&doc=`). Why: user feedback 2026-11-30. The KB name opens it; moving to `/knowledge-bases/[id]` would break links and specs for no visible gain.
