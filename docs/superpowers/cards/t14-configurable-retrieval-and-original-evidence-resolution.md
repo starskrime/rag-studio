@@ -1,25 +1,21 @@
 # Scratchpad: T14 Configurable retrieval and original evidence resolution
 
+## Card line
+
+- ~~**T14 Configurable retrieval and original evidence resolution**~~ (asked 2026-11-29) — user: "Implement retrieval based on searchable representations. Support metadata filtering, configurable retrieval parameters, knowledge base isolation, index version selection, and retrieval strategies required by the specification. Resolve retrieved records back to original chunks. Deduplicate evidence, preserve source provenance, and assemble multimodal context within configured limits. Persist retrieval execution details, candidate scores, selected evidence, and effective retrieval configuration.". Size: project. Phase: qa. Branch: `feat/t14-configurable-retrieval-and-original-evidence-resolution`. Spec: `docs/superpowers/specs/2026-12-01-t14-retrieval-evidence-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t14-retrieval-evidence.md`. Scratchpad: `docs/superpowers/scratchpads/t14-configurable-retrieval-and-original-evidence-resolution.md`. Ticket: `docs/tickets/T14-retrieval-evidence-resolution.md`. Depends on: T13.
+  Accept: Evidence-mode POST /retrieval/search returns ranked candidates and S1..Sn sources with original chunk text and assets; the run is persisted and served by GET /retrieval-runs/{id}; Search is scoped to KB and variant (other-KB variant 404, poisoned record never selected), embeds with the variant model; threshold, dedupe and token/image budgets keep rank order; Each run stores its effective config snapshot (top_k override, rewrite prompt version); rewrite failure falls back visibly; evidence wrapper is escaped; tests use fake AI only
+
 ## Card
+
 user: "Implement retrieval based on searchable representations. Support metadata filtering, configurable retrieval parameters, knowledge base isolation, index version selection, and retrieval strategies required by the specification. Resolve retrieved records back to original chunks. Deduplicate evidence, preserve source provenance, and assemble multimodal context within configured limits. Persist retrieval execution details, candidate scores, selected evidence, and effective retrieval configuration."
 Asked 2026-11-29. Size: project (my call: new table, new API mode, retrieval+context modules, 14 ticket ACs). Ticket: docs/tickets/T14-retrieval-evidence-resolution.md. Depends on T13 (shipped v0.14.0).
 
-## Branch
-feat/t14-configurable-retrieval-and-original-evidence-resolution
-
-## Worktree
-.claude/worktrees/t14-configurable-retrieval-and-original-evidence-resolution
-
-## Head
-none
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept (project; Accept line on card, my call)
 - [x] Spec + plan + drift check (no drift: filters=T13 typed VectorFilters, strategies=spec §4/§16 set)
 - [x] Isolate worktree
@@ -33,18 +29,14 @@ none
 - [x] QA tests on rebased tip — 78bc9a8
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-board.py ship, then finish release by hand (tag, archive, Shipped line, push, cleanup, notify).
-
 ## Decisions
+
 - my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
 - my call (research): no hybrid/rerank/MMR (spec §13 optional; MMR reorders); no chunk_id dedupe (Chroma ids unique per variant); playground stores only completed runs; sources carry page+bbox_pts not bbox_frac; score_threshold/context_token_budget/max_images top-level request fields; UI Sources tab included (Vector Explorer, matched to Partition output card of pipeline-original.svg).
 - Facts: FakeChatModel lacked plain ainvoke (Task 1 adds); config field is image_budget; score_threshold description fixed to max distance; live_store moves api/vectors.py -> vector_store.py.
 
 ## Open findings
+
 Final review (opus): Accept 1-3 pass. Fixed in 3cb9316 (lead checked diff + 1440 screenshot):
 - Important context.py:68-71 wrap_evidence html.escapes all text/table HTML (not verbatim, tokens counted unescaped -> sent text may exceed budget). Fix: escape only <evidence / </evidence case-insensitive; count tokens on sent text.
 - Minor vector-explorer.tsx:77,:185 tab state from URL + evidence presence (Sources content with Table highlighted). Fix: set view=sources on evidence success, view = urlView ?? table, fallback table w/o evidence.
@@ -54,12 +46,15 @@ Final review (opus): Accept 1-3 pass. Fixed in 3cb9316 (lead checked diff + 1440
 - AC14 live: my call no live run (needs paid ingestion of the paper), Blocked per D11, 0 paid calls.
 
 ## Tests
+
 Rebased tip 78bc9a8: unit 393 passed, ruff clean; worker integration 499 passed 6 skipped; frontend lint 0 errors, typecheck, build, vitest 88; Playwright stack-vectors/-tablet/-mobile workers 1: 19 passed 2 skipped.
 
 ## External state
+
 Worktree compose stack up (project t14-configurable-retrieval-and-original-evidence-resolution, API 8100, WEB 3200, now APP_ENV=test RAG_FAKE_AI=1, seeded KB t14-ui-check); worktree .env copied from .env.example (no key).
 
 ## Notes
+
 - Board: user ran /kanban resume 1 (2026-12-01): T14 is the one card, then the board pauses.
 - PAID: the user paid for that failing call. Reproduce with a recorded/fake response (unit/integration with a stubbed transport returning the same kind of body), never by calling OpenAI again. At most one live verification call at the very end, only if nothing else can prove the fix, run once.
 - Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
@@ -97,12 +92,10 @@ Worktree compose stack up (project t14-configurable-retrieval-and-original-evide
 Lesson candidate: Write each Accept item without semicolons inside it, since the board splits Accept items on semicolons.
 
 ## Release
+
 - Evidence mode for POST /retrieval/search: variant-scoped search with mandatory KB and variant filters, typed metadata filters, optional history-based query rewrite with a recorded prompt version and visible fallback.
 - Retrieved records resolve to original chunks (text, table HTML, assets); distance threshold, content-hash dedupe, shared-asset reuse and rank-preserving token and image budgets; sources S1..Sn.
 - Every run is persisted in retrieval_runs with candidates, distances, selected evidence, budgets, latencies and a retrieval snapshot; GET /retrieval-runs/{id}.
 - build_evidence_content for T15: escaped <evidence> wrappers and image blocks.
 - Vector Explorer: Resolve evidence toggle and a Sources tab with a link to the run JSON.
 - Live check (AC14) not run: needs a paid ingestion of the paper; Blocked per D11.
-
-## Ledger
-none
