@@ -1,5 +1,4 @@
 import asyncio
-import base64
 import time
 from datetime import UTC, datetime
 
@@ -10,7 +9,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from app.ai import chat_model
+from app.ai import chat_model, image_block
 from app.canonical import canonical_hash
 from app.config import get_settings
 from app.db import session_scope
@@ -234,13 +233,7 @@ async def summarize_one(job: dict, llm, cfg: dict, snapshot: dict) -> dict:
                 "asset_unavailable", "A stored image file is missing on disk."
             ) from exc
         images = [
-            {
-                "type": "image_url",
-                "image_url": {
-                    "url": f"data:{mime};base64,{base64.b64encode(data).decode()}",
-                    "detail": meta["detail"],
-                },
-            }
+            image_block(mime, data, meta["detail"])
             for (mime, data), meta in zip(files, job["ai_input"]["images"], strict=True)
         ]
         messages = [

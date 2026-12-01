@@ -7,7 +7,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from pydantic import ValidationError
 
-from app.ai import FakeChatModel, chat_model
+from app.ai import FAKE_USAGE, FakeChatModel, chat_model, image_block
 from app.ingestion.summarize import FormulaTranscription, SearchRepresentation
 
 STRUCTURED = {"method": "json_schema", "include_raw": True, "strict": True}
@@ -103,3 +103,18 @@ def test_invalid_json_reply_raises_validation_error(monkeypatch):
         asyncio.run(
             _real_model(monkeypatch, "not json", []).ainvoke([HumanMessage("hi")])
         )
+
+
+def test_fake_chat_plain_reply_has_usage(fake_env):
+    """A plain ainvoke without tools returns text and FAKE_USAGE, so rewrite can run under RAG_FAKE_AI."""
+    reply = asyncio.run(chat_model("gpt-x").ainvoke([HumanMessage("hello")]))
+    assert reply.content.startswith("fake rewrite ")
+    assert reply.usage_metadata["total_tokens"] == FAKE_USAGE["total_tokens"]
+
+
+def test_image_block_shape():
+    """image_block builds the data-URL image_url block with detail."""
+    assert image_block("image/png", b"\x01", "low") == {
+        "type": "image_url",
+        "image_url": {"url": "data:image/png;base64,AQ==", "detail": "low"},
+    }

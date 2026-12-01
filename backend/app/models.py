@@ -659,3 +659,47 @@ class VectorCleanupTask(Base):
     last_error: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class RetrievalRun(Base):
+    """One retrieval execution: the query, every candidate with its distance, the sources sent, and the effective config."""
+
+    __tablename__ = "retrieval_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "rewrite_status IN ('disabled', 'no_history', 'rewritten', 'failed_fallback')",
+            name="rewrite_status",
+        ),
+        CheckConstraint("status IN ('completed', 'failed')", name="status"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    # No FK: `messages` belongs to T15, whose migration may add it. SQLite UNIQUE allows many NULLs.
+    message_id: Mapped[str | None] = mapped_column(String, unique=True, index=True)
+    knowledge_base_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE"), index=True
+    )
+    index_variant_id: Mapped[str] = mapped_column(
+        ForeignKey("index_variants.id", ondelete="CASCADE")
+    )
+    query: Mapped[str] = mapped_column(String)
+    rewritten_query: Mapped[str | None] = mapped_column(String)
+    rewrite_status: Mapped[str] = mapped_column(String)
+    rewrite_prompt_version_id: Mapped[str | None] = mapped_column(String)
+    rewrite_usage: Mapped[dict | None] = mapped_column(JSON)
+    embedding_model: Mapped[str] = mapped_column(String)
+    embedding_tokens_estimated: Mapped[int]
+    metric: Mapped[dict] = mapped_column(JSON)
+    top_k: Mapped[int]
+    score_threshold: Mapped[float | None]
+    candidates: Mapped[list] = mapped_column(JSON)
+    selected_sources: Mapped[list] = mapped_column(JSON)
+    budgets: Mapped[dict] = mapped_column(JSON)
+    metrics: Mapped[dict] = mapped_column(JSON)
+    config: Mapped[dict] = mapped_column(JSON)
+    retrieval_snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    status: Mapped[str] = mapped_column(String)
+    error: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)

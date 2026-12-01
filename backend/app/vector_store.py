@@ -63,6 +63,20 @@ def collection_info(variant: IndexVariant) -> tuple[int, dict]:
     return collection.count(), dict(collection.configuration)
 
 
+def live_store(variant):
+    """The variant's Chroma store with its live count and configuration. Checked first because opening a store
+    would silently create a collection a failed variant never got."""
+    from app.ingestion.index import StoredVectors  # index imports this module
+
+    try:
+        info = collection_info(variant)
+    except NotFoundError as exc:
+        raise ApiError(
+            "collection_not_found", "The variant's collection is gone.", 404
+        ) from exc
+    return chroma_store(variant, StoredVectors({})), info
+
+
 def variant_references(variant_id: str) -> dict:
     """What depends on a variant: informational in T11 (the purge acknowledgement covers it)."""
     with session_scope() as s:

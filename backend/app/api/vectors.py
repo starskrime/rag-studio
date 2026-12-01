@@ -1,7 +1,6 @@
 from typing import Annotated, Literal
 
 import numpy as np
-from chromadb.errors import NotFoundError
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -9,11 +8,10 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import session_scope
 from app.errors import ApiError
-from app.ingestion.index import StoredVectors
 from app.models import Chunk, DocumentVersion, PipelineRun, SearchRepresentationRow
 from app.retrieval.projection import PROJECTION_LABEL, project_2d
 from app.retrieval.search import VectorFilters, resolve_variant, typed_where
-from app.vector_store import chroma_store, collection_info
+from app.vector_store import live_store
 
 router = APIRouter(tags=["vectors"])
 
@@ -90,18 +88,6 @@ class VectorRecord(VectorItem):
     vector: list[float]
     vector_norm: float
     lineage: Lineage
-
-
-def live_store(variant):
-    """The variant's Chroma store with its live count and configuration. Checked first because opening a store
-    would silently create a collection a failed variant never got."""
-    try:
-        info = collection_info(variant)
-    except NotFoundError as exc:
-        raise ApiError(
-            "collection_not_found", "The variant's collection is gone.", 404
-        ) from exc
-    return chroma_store(variant, StoredVectors({})), info
 
 
 @router.get("/knowledge-bases/{kb_id}/vectors")

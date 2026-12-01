@@ -1,3 +1,4 @@
+import base64
 import hashlib
 
 import httpx
@@ -43,6 +44,13 @@ class FakeChatModel(BaseChatModel):
                 response=httpx.Response(400, request=request),
                 body=None,
             )
+        if "tools" not in kwargs:
+            message = AIMessage(
+                content=f"fake rewrite {hashlib.sha256(text.encode()).hexdigest()[:8]}",
+                usage_metadata=FAKE_USAGE,
+                response_metadata={"model_name": FAKE_MODEL},
+            )
+            return ChatResult(generations=[ChatGeneration(message=message)])
         reply = {
             "search_text": f"fake search text {hashlib.sha256(text.encode()).hexdigest()[:8]}",
             "formula_transcriptions": [],
@@ -56,6 +64,17 @@ class FakeChatModel(BaseChatModel):
             response_metadata={"model_name": FAKE_MODEL},
         )
         return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+def image_block(mime: str, data: bytes, detail: str) -> dict:
+    """An OpenAI image_url content block carrying the bytes as a data URL."""
+    return {
+        "type": "image_url",
+        "image_url": {
+            "url": f"data:{mime};base64,{base64.b64encode(data).decode()}",
+            "detail": detail,
+        },
+    }
 
 
 def chat_model(model: str, **params) -> BaseChatModel:

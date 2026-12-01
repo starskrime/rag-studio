@@ -238,7 +238,10 @@ class VectorIndex(_Group):
 class Retrieval(_Group):
     top_k: int = _f(8, "Chunks returned", False, unit="chunks", ge=1)
     score_threshold: float | None = _f(
-        None, "Minimum score; null keeps every hit", False, ge=0
+        None,
+        "Maximum Chroma distance; hits farther away are dropped; null keeps every hit",
+        False,
+        ge=0,
     )
     rewrite_enabled: bool = _f(
         False, "Rewrite follow-ups into standalone queries", False

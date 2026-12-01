@@ -7,7 +7,6 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from app.api.vectors import live_store
 from app.config import get_settings
 from app.db import session_scope
 from app.errors import ApiError
@@ -22,6 +21,7 @@ from app.retrieval.search import (
     resolve_variant,
     typed_where,
 )
+from app.vector_store import live_store
 
 router = APIRouter(tags=["retrieval"])
 log = logging.getLogger(__name__)
