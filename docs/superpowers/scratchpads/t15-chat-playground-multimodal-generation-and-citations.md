@@ -2,7 +2,7 @@
 
 ## Card
 user: "Implement multiple persistent conversations, streaming chat, knowledge base and index selection, and configurable answer generation. Use selected prompt versions and original source evidence to generate answers. Implement clickable citations referencing verified document pages, sections, and source elements. Support Markdown, mathematical equations, tables, and relevant visual evidence. Implement retrieval debugging, including retrieved candidates, similarity scores, selected context, prompt version, model, latency, and token usage. Persist a complete execution snapshot for each generated answer."
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T15-chat-playground-citations.md. Depends on T14 (shipped v0.16.0).
+Asked 2026-11-29. Size: project. Spec: docs/superpowers/specs/2026-12-01-t15-chat-playground-design.md. Plan: docs/superpowers/plans/2026-12-01-t15-chat-playground.md. Ticket: docs/tickets/T15-chat-playground-citations.md. Depends on T14 (shipped v0.16.0).
 
 ## Branch
 none
@@ -14,13 +14,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — (card edit)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +31,12 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Wait for research agent spec+plan, drift check, commit, approval gate.
 
 ## Decisions
-none
+- my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
+- my call: Accept = 3 items (SSE+persistence+snapshot, citations+viewer+sanitized render, inspector) — why: covers the verbatim words, each under 200 chars.
+- my call: Plan = 1 research agent writes spec+plan, 1 sonnet implementer per plan task, 1 opus whole-branch review (risk: >300 lines, security/XSS, concurrency), 1 fix round, lead runs QA on worktree stack.
 
 ## Open findings
 none
