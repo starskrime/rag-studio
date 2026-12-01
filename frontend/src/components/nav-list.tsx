@@ -22,8 +22,8 @@ export function NavList({
 
   return (
     <ul className="flex flex-col gap-1">
-      {navItems.map(({ label, href, icon: Icon, ticket, enabled }) => {
-        const active = enabled && pathname.startsWith(href);
+      {navItems.map(({ label, href, icon: Icon, ticket, enabled, alsoActive }) => {
+        const active = enabled && [href, alsoActive].some((prefix) => prefix && pathname.startsWith(prefix));
         const className = cn(
           "flex h-8 w-full items-center gap-3 rounded-md px-3 text-left text-body max-md:h-10 max-xl:group-data-rail/rail:justify-center max-xl:group-data-rail/rail:px-0",
           collapsed && "justify-center px-0",

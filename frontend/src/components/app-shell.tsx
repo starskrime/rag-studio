@@ -111,7 +111,7 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
             >
               <PanelLeft aria-hidden />
             </Button>
-            <div className="ml-auto flex items-center gap-3">{selector}</div>
+            <div className="flex min-w-0 items-center gap-3">{selector}</div>
           </header>
           {notice}
           <main id="main" tabIndex={-1} className="flex-1 overflow-auto p-6 outline-none">

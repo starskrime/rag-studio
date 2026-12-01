@@ -56,7 +56,7 @@ export function KbSelector() {
           <ChevronsUpDown aria-hidden="true" className="opacity-60" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
+      <PopoverContent align="start" className="w-72">
         {list.error ? (
           <ErrorState error={list.error} onRetry={() => list.refetch()} />
         ) : (

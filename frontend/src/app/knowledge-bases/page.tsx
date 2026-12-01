@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
@@ -14,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
+import { hrefWithKb } from "@/lib/nav";
 import { deleteKb, listKbs, type ApiError, type KbPage } from "@/lib/api";
 import { KbFormDialog } from "./kb-form-dialog";
 
@@ -114,7 +116,12 @@ function KnowledgeBases() {
                 {data.items.map((kb) => (
                   <tr key={kb.id} className="border-b border-line last:border-b-0">
                     <td className="max-w-56 truncate px-3 py-2.5 font-semibold" title={kb.name}>
-                      {kb.name}
+                      <Link
+                        href={hrefWithKb("/documents", kb.id)}
+                        className="hover:underline max-md:inline-block max-md:min-h-10 max-md:leading-10"
+                      >
+                        {kb.name}
+                      </Link>
                     </td>
                     <td className="max-w-80 truncate px-3 py-2.5 text-fg-2" title={kb.description ?? undefined}>
                       {kb.description}

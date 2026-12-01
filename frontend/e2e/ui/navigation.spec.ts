@@ -4,7 +4,6 @@ import { expect, test, type Page } from "@playwright/test";
 const items = [
   ["Overview", null],
   ["Knowledge Bases", undefined],
-  ["Documents", null],
   ["Pipeline Explorer", null],
   ["Prompt Studio", null],
   ["Configuration", null],
@@ -24,10 +23,10 @@ async function labelledNav(page: Page) {
   return primary(page);
 }
 
-test("lists 11 items in spec order", async ({ page }) => {
+test("lists 10 items in spec order", async ({ page }) => {
   await page.goto("/settings");
   const entries = (await labelledNav(page)).locator("a, button[aria-disabled]");
-  await expect(entries).toHaveCount(11);
+  await expect(entries).toHaveCount(10);
   for (const [i, [label]] of items.entries()) {
     await expect(entries.nth(i)).toContainText(label);
   }
@@ -113,7 +112,7 @@ test("tablet expand control opens an overlay with labels, Escape closes it and f
   await expect(menuButton(page)).toBeFocused();
 });
 
-test("mobile drawer lists 11 items, traps focus, closes on Escape and outside tap, restores focus to the menu button", async ({
+test("mobile drawer lists 10 items, traps focus, closes on Escape and outside tap, restores focus to the menu button", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "mobile");
@@ -121,7 +120,7 @@ test("mobile drawer lists 11 items, traps focus, closes on Escape and outside ta
   await expect(page.locator("aside")).toBeHidden();
   await menuButton(page).tap();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.locator("a, button[aria-disabled]")).toHaveCount(11);
+  await expect(dialog.locator("a, button[aria-disabled]")).toHaveCount(10);
   for (let i = 0; i < 16; i++) {
     await page.keyboard.press("Tab");
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
@@ -184,7 +183,7 @@ test("tab order is skip link, sidebar items, top bar, main", async ({ page }, in
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement?.closest("aside") !== null)).toBe(true);
-  for (let i = 0; i < 11; i++) await page.keyboard.press("Tab");
+  for (let i = 0; i < 10; i++) await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement?.closest("header") !== null)).toBe(true);
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");

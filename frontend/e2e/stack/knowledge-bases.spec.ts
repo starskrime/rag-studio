@@ -156,3 +156,22 @@ test("no horizontal page overflow at the project's width", async ({ page, reques
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
 });
+
+test("clicking a KB name opens its documents", async ({ page, request }) => {
+  const kb = await createKb(request, "open");
+  await page.goto("/knowledge-bases");
+  await page.getByLabel("Search knowledge bases").fill(kb.name);
+  await page.getByRole("link", { name: kb.name }).click();
+  await expect(page).toHaveURL(new RegExp(`/documents\\?kb=${kb.id}`));
+  await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(kb.name);
+});
+
+test("the KB selector sits top left, between the sidebar toggle and the header centre", async ({ page, request }) => {
+  await createKb(request, "pos");
+  await page.goto("/knowledge-bases");
+  const toggle = await page.getByRole("button", { name: /Open navigation|Collapse sidebar/ }).locator("visible=true").boundingBox();
+  const selector = await page.getByRole("button", { name: "Knowledge base", exact: true }).boundingBox();
+  expect(selector!.x).toBeGreaterThan(toggle!.x);
+  expect(selector!.x).toBeLessThan(page.viewportSize()!.width / 2);
+});

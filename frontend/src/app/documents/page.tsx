@@ -89,7 +89,7 @@ function Documents() {
 
   const header = (
     <PageHeader
-      trail={[{ label: "Knowledge Bases", href: "/knowledge-bases" }, ...(kb ? [{ label: kb.name }] : []), { label: "Documents" }]}
+      trail={[{ label: "Knowledge Bases", href: "/knowledge-bases" }, ...(kb ? [{ label: kb.name }] : [])]}
       title="Documents"
       subtitle="Upload and manage the source files of this knowledge base"
       actions={

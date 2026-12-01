@@ -1,7 +1,6 @@
 import {
   Beaker,
   ChartScatter,
-  FileText,
   FlaskConical,
   LayoutDashboard,
   Library,
@@ -20,12 +19,13 @@ export type NavItem = {
   /** Ticket that delivers the screen. A delivering ticket flips `enabled`; nothing else changes. */
   ticket: string;
   enabled: boolean;
+  /** Another path prefix that keeps this item highlighted (Documents screens live under Knowledge Bases). */
+  alsoActive?: string;
 };
 
 export const navItems: readonly NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard, ticket: "T12", enabled: true },
-  { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: true },
-  { label: "Documents", href: "/documents", icon: FileText, ticket: "T04", enabled: true },
+  { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: true, alsoActive: "/documents" },
   { label: "Pipeline Explorer", href: "/pipeline", icon: Workflow, ticket: "T07", enabled: true },
   { label: "Prompt Studio", href: "/prompts", icon: MessageSquareText, ticket: "T05", enabled: true },
   { label: "Configuration", href: "/configuration", icon: SlidersHorizontal, ticket: "T06", enabled: true },
