@@ -14,7 +14,7 @@ feat/ui-restructure-kb-documents-phased-pipeline-tabbed-configuration
 none
 
 ## Step
-7 Review
+8 Ship
 
 ## Steps
 none
@@ -28,15 +28,15 @@ none
 - [x] Task 3 Pipeline wizard as phases — 45d8189, fix c272d61 (Next/Start shared DOM button, keys)
 - [x] Task 4 Phase 1: multi-file upload box and target KB — 1c0816b
 - [x] Task 5 Docs: spec, decisions, limitations — 5e1632d
-- [ ] Final whole-branch review + at most one fix round
-- [ ] QA tests on rebased tip
+- [x] Final whole-branch review + at most one fix round — fixes 6e617e3 (rebased)
+- [x] QA tests on rebased tip — 3b92c76
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Final whole-branch review (opus) against Accept.
+Ship: approvals, evidence (3 checks), Release notes, retro, commit, board.py ship, then tag by hand.
 
 ## Decisions
 - my call: Size project — why: four asks across shell, KB, documents, pipeline wizard, config screens and e2e specs.
@@ -53,10 +53,18 @@ Final whole-branch review (opus) against Accept.
 - QA: lead on worktree compose stack, Playwright projects one at a time, screenshots 1440/1024/390.
 
 ## Open findings
-- T2: tab content unmounts on switch, so unapplied invalid JSON text in a list field is lost on tab switch (valid edits kept). For final review to judge.
-- Run view: Run history dropdown label stays running after the run completes (stale list entry; likely pre-existing T12, not in scope). For final review to judge.
+Final review (opus): Accept 1-3 met in code. Fixed in 6e617e3 (lead checked diff):
+- I1 run-wizard.tsx:127 start.isSuccess in blocked: partial multi-file start cannot retry; drop isSuccess.
+- I2 run-wizard.tsx:154 Start over leaves start state; also start.reset().
+- I3 files-phase.tsx:169 KB select changeable after partial upload; disable once any row uploaded.
+- M1 files-phase.tsx:157 Remove clickable during upload; disabled={busy}.
+- M2 config-form.tsx:189 tab unmount loses invalid JSON text; forceMount + hidden inactive; drop the limitations.md entry.
+- M3 stepper.tsx:16 SR text Running/Completed/Pending; step-specific text.
+- M4 e2e: no Retry after failed upload test; add to run-upload.spec.ts.
+- Not fixed (pre-existing on main, explorer.tsx:112-116): Run history label stale status; out of scope.
 
 ## Tests
+- QA on rebased tip 3b92c76 (worktree stack): fe lint+typecheck ok; Playwright one project at a time --no-deps --workers=1: desktop 27, tablet 14, mobile 13, stack 10, stack-kb 9, stack-mobile 9, stack-documents 9+9, stack-prompts 11+10, stack-runs 20+20 (test stages); stack-config 10+10 (after 3b92c76 tab-name fix; first run failed exact tab name with issue badge), stack-partition 4+4, stack-summarize 1+1, stack-index 1+1, stack-explorer 8+8+8 (fake AI). Worker integration 433 passed 4 skipped. Worker unit 342 passed (stack env vars unset; with RAG_FAKE_AI/CORS_ORIGINS set 3 env-only failures). ruff check ok, format 130 files ok. Screenshots 1440/1024/390 of kbs/docs/pipeline/config, no overflow: session scratchpad shots/qa/.
 - T1 62e4d05: lint/typecheck/build green; ui nav desktop/tablet/mobile 35 passed; stack-kb/mobile/documents/documents-mobile 95 passed. Worktree stack up on 8100/3200.
 - T3 45d8189: stack-runs(+mobile) 166 passed. stack-partition needs APP_ENV=test RAG_FAKE_AI=true (fake AI, real stages): lead run 3 passed, chunk-preview.spec.ts:11 times out at 90s deterministically (run shown running after Start run; worker task succeeded).
 - c272d61: Next click submitted the form (React reused button, type flipped to submit); keys fix. stack-partition(+mobile) 8 passed with APP_ENV=test RAG_FAKE_AI=true.
