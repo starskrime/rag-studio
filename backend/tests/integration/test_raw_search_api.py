@@ -40,6 +40,9 @@ def api(env):
 @pytest.fixture
 def variant(env, embedder, monkeypatch):
     """A ready variant of N records whose vectors differ per text, indexed and queried by the same fake."""
+    # The module patches the embedder itself, so the container's RAG_FAKE_AI must not swap in the global fake model.
+    monkeypatch.setenv("RAG_FAKE_AI", "0")
+    get_settings.cache_clear()
     monkeypatch.setattr(index, "embedding_model", fake_embedding)
     monkeypatch.setattr(search, "embedding_model", fake_embedding)
     seed_run(env, [paged(i) for i in range(N)], monkeypatch, stages=FOUR)
