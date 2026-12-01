@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0] - 2026-11-30
+
+### Added
+- Navigation: the Documents menu item is gone; clicking a knowledge base name opens its documents. The knowledge base selector moved from the top right to the top left, next to the menu.
+- Pipeline Explorer is now a three-phase setup with a stepper: 1 Files (drag-and-drop or choose several files, pick the target knowledge base, upload), 2 Chunking, 3 Profile and prompts. No document or document-version dropdowns. Each uploaded file gets exactly one run, the one you configure (upload API: optional start_run flag).
+- Configuration: a profile shows one tab per settings group (Partitioning, Chunking, Multimodal summarization, ...) instead of one long list; a tab with problems shows a count.
+- Fixes found in review: retry after a partial multi-file start, KB locked after upload, unapplied JSON text kept across tab switches.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added
