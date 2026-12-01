@@ -105,7 +105,7 @@ none
 - Slowed us: Two integration tests passed or failed depending on the worker container's RAG_FAKE_AI, and the nav e2e still listed Vector Explorer as disabled; both surfaced only in QA.
 - Fix waves: 1
 - Open findings at ship: none (4 review minors fixed in 795de37)
-Lesson candidate: Integration tests that patch the embedder pin RAG_FAKE_AI themselves instead of inheriting the container env.
+Lesson candidate: Tests that depend on an env switch set it themselves (monkeypatch), never inherit the stack env.
 
 ## Release
 - Vector Explorer page (/vectors): pick a KB index variant, see its Chroma collection, record count, dimensions, metric, model and configuration, browse records with modality, document, page and representation filters.
