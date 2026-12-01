@@ -4,10 +4,10 @@ Board: pausing (2026-12-01) — after "i see continuesly thsi inlog: redis-1 | 1
 
 ## Doing
 
-- **i see continuesly thsi inlog: redis-1 | 1:M** (asked 2026-11-30) — user: "i see continuesly thsi inlog: redis-1 | 1:M 01 Dec 2026 03:42:25.068 * 100 changes in 300 seconds. Saving... redis-1 | 1:M 01 Dec 2026 03:42:25.068 * Background saving started by pid 2549 redis-1 | 2549:C 01 Dec 2026 03:42:25.069 * BGSAVE done, 5 keys saved, 0 keys skipped, 594 bytes written. redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * DB saved on disk redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB redis-1 | 1:M 01 Dec 2026 03:42:25.169 * Background saving terminated with success, it continuesly saving these 100 records which is architetural bug". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/i-see-continuesly-thsi-inlog-redis-1-1-m.md`. Kind: bug. Branch: `fix/i-see-continuesly-thsi-inlog-redis-1-1-m`.
-  Accept: The real writer of the Redis changes is found with MONITOR and INFO evidence and recorded in docs/decisions.md; An idle stack makes under 100 Redis changes per 300 s, so no 100 changes in 300 seconds save fires, measured over a full window; The stack still starts healthy with start.sh --wait and the worker integration tests pass
-
 ## Ready for review
+
+- ~~**i see continuesly thsi inlog: redis-1 | 1:M**~~ (asked 2026-11-30) — user: "i see continuesly thsi inlog: redis-1 | 1:M 01 Dec 2026 03:42:25.068 * 100 changes in 300 seconds. Saving... redis-1 | 1:M 01 Dec 2026 03:42:25.068 * Background saving started by pid 2549 redis-1 | 2549:C 01 Dec 2026 03:42:25.069 * BGSAVE done, 5 keys saved, 0 keys skipped, 594 bytes written. redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * DB saved on disk redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB redis-1 | 1:M 01 Dec 2026 03:42:25.169 * Background saving terminated with success, it continuesly saving these 100 records which is architetural bug". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/i-see-continuesly-thsi-inlog-redis-1-1-m.md`. Kind: bug. Branch: `fix/i-see-continuesly-thsi-inlog-redis-1-1-m`.
+  Accept: The real writer of the Redis changes is found with MONITOR and INFO evidence and recorded in docs/decisions.md; An idle stack makes under 100 Redis changes per 300 s, so no 100 changes in 300 seconds save fires, measured over a full window; The stack still starts healthy with start.sh --wait and the worker integration tests pass
 
 ## QA
 
