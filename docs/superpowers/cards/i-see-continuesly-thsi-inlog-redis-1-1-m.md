@@ -1,28 +1,21 @@
 # Scratchpad: i see continuesly thsi inlog: redis-1 | 1:M
 
+## Card line
+
+- ~~**i see continuesly thsi inlog: redis-1 | 1:M**~~ (asked 2026-11-30) — user: "i see continuesly thsi inlog: redis-1 | 1:M 01 Dec 2026 03:42:25.068 * 100 changes in 300 seconds. Saving... redis-1 | 1:M 01 Dec 2026 03:42:25.068 * Background saving started by pid 2549 redis-1 | 2549:C 01 Dec 2026 03:42:25.069 * BGSAVE done, 5 keys saved, 0 keys skipped, 594 bytes written. redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * DB saved on disk redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB redis-1 | 1:M 01 Dec 2026 03:42:25.169 * Background saving terminated with success, it continuesly saving these 100 records which is architetural bug". Size: small. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/i-see-continuesly-thsi-inlog-redis-1-1-m.md`. Kind: bug. Branch: `fix/i-see-continuesly-thsi-inlog-redis-1-1-m`.
+  Accept: The real writer of the Redis changes is found with MONITOR and INFO evidence and recorded in docs/decisions.md; An idle stack makes under 100 Redis changes per 300 s, so no 100 changes in 300 seconds save fires, measured over a full window; The stack still starts healthy with start.sh --wait and the worker integration tests pass
+
 ## Card
+
 user: "Board: pausing (2026-12-01) — after "i see continuesly thsi inlog: redis-1 | 1:M""
 Asked 2026-11-30 (added on the web board). Kind: bug (my call: the user calls it an architectural bug). Size: ? (to size). No ticket file.
 
-## Branch
-fix/i-see-continuesly-thsi-inlog-redis-1-1-m
-
-## Worktree
-.claude/worktrees/i-see-continuesly-thsi-inlog-redis-1-1-m (own compose stack up on 8100/3200, .env copied from .env.example, no key)
-
-## Head
-none
-
-## Step
-7 Review/QA
-
-## Plan
-Small (compose.yaml worker healthcheck + docs). Lead does it alone (a few lines): no implementer. No separate review (my call): no persistence change, no security, under 300 lines; the lead checks the diff. QA on the worktree stack: before/after Redis measurement over full 300 s windows, worker integration tests.
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — 9071d8f
 - [x] Find root cause — 9071d8f
 - [x] Isolate worktree
@@ -31,28 +24,27 @@ none
 - [x] QA tests on rebased tip
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-move review, rebase, move qa, host lint/tests, evidence, release, retro, ship.
-
 ## Decisions
+
 - my call: Kind bug -> fix/ branch and a patch version.
 - Root cause (owner stack, read-only, 2026-12-01): Redis save policy is the image default `3600 1 300 100 60 10000`, appendonly no. Only 6 keys, all kombu bindings. rdb_changes_since_last_save grew 124 -> 190 in 60 s (~66/min, ~330 per 300 s) and rdb_saves=100 in 8 h (one per 5 min). MONITOR 6 s: the writes are SADD/ZADD/SREM/LPUSH/DEL of `<uuid>.reply.celery.pidbox` + `_kombu.binding.reply.celery.pidbox` from a new connection each 5 s = the worker healthcheck `celery -A app.worker inspect ping` (compose.yaml worker healthcheck, x-health interval 5s). Worker heartbeats are PUBLISH (no key change); BRPOP reads. So our healthcheck is the writer.
 - my call: fix the writer, not the persistence. Disabling RDB would lose queued messages on a Redis restart and the reconciler does not re-send a run whose outbox is `sent` but never claimed (pipeline.py reconcile L330). Fix: worker healthcheck `interval` up, `start_interval: 5s` keeps --wait fast (Docker 29.10.1, Compose 5.8.1 support it; moby uses start_interval while status is starting).
 - Link to the summarize-failure card: none found.
 
 ## Open findings
+
 - Resolved: first ship run failed with eslint not found (exit 127): the worktree had no frontend node_modules. Fixed by npm ci in the worktree frontend; lint, typecheck and 376 unit tests then passed.
 
 ## Tests
+
 Before (worktree stack, 5 s healthcheck, 12:59:58-13:05:28): save `100 changes in 300 seconds` at 13:04:30; 60 changes in the 58 s after it (~300/300 s). After fix (60 s interval, start_interval 5 s): worker healthy in 6 s, start.sh --wait 10 s; 50 changes in 394 s since the 13:09:31 save, 0 save lines 13:11:35-13:16:05 (rdb_saves stayed 2). Worker integration: 475 passed, 5 skipped. Stack down -v, .env deleted.
 
 ## External state
+
 Docker removed (this worktree only): compose project i-see-continuesly-thsi-inlog-redis-1-1-m containers, network, volumes (chroma_data + anonymous redis), images frontend/migrate/worker/api; docker builder prune -f reclaimed 1.016GB.
 
 ## Notes
+
 - Board: user ran /kanban resume 1 (2026-12-01): this card only, then the board pauses.
 - What the log shows: Redis RDB snapshot rule "100 changes in 300 seconds" fires repeatedly; each BGSAVE writes 5 keys (594 bytes). So something changes Redis keys >=100 times per 300 s on an idle stack (candidates: Celery broker polling/heartbeats/unacked keys, the API lifespan reconcile loop (15 s), worker heartbeats, kombu bindings). Find the real writer before changing anything (systematic-debugging, root cause, no patching). Possible outcomes: a real bug (a loop writing Redis needlessly) -> fix the writer; or expected broker traffic + default RDB save policy -> change the Redis persistence config deliberately (e.g. broker data does not need RDB snapshots) and document why. Either way, record the evidence (redis-cli MONITOR / INFO commandstats sample) in docs.
 - Inspecting the owner's running openrag stack: READ-ONLY only (docker compose logs, redis-cli INFO/MONITOR for a few seconds); never restart, stop or change it. Reproduce on this worktree's own compose stack.
@@ -82,7 +74,5 @@ Docker removed (this worktree only): compose project i-see-continuesly-thsi-inlo
 - Open findings at ship: none
 
 ## Release
-- Fixed: Redis no longer logs `100 changes in 300 seconds. Saving...` every 5 minutes on an idle stack. The cause was the worker healthcheck (`celery inspect ping` every 5 s, about 5 broker key changes per ping); it now pings every 60 s once healthy, with `start_interval: 5s` so `start.sh --wait` stays fast. Measured before and after in docs/decisions.md.
 
-## Ledger
-none
+- Fixed: Redis no longer logs `100 changes in 300 seconds. Saving...` every 5 minutes on an idle stack. The cause was the worker healthcheck (`celery inspect ping` every 5 s, about 5 broker key changes per ping); it now pings every 60 s once healthy, with `start_interval: 5s` so `start.sh --wait` stays fast. Measured before and after in docs/decisions.md.
