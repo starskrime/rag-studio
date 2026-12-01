@@ -14,7 +14,7 @@ feat/t14-configurable-retrieval-and-original-evidence-resolution
 none
 
 ## Step
-6 Build, task 1 of 6
+6 Build, task 4 of 6
 
 ## Steps
 none
@@ -23,9 +23,9 @@ none
 - [x] Size + Accept (project; Accept line on card, my call)
 - [x] Spec + plan + drift check (no drift: filters=T13 typed VectorFilters, strategies=spec §4/§16 set)
 - [x] Isolate worktree
-- [ ] Task 1 Foundations
-- [ ] Task 2 Pure evidence logic
-- [ ] Task 3 retrieve()
+- [x] Task 1 Foundations — 4d428dc
+- [x] Task 2 Pure evidence logic — ddc092e
+- [x] Task 3 retrieve() — 1ca879a
 - [ ] Task 4 API
 - [ ] Task 5 UI Sources tab
 - [ ] Task 6 Docs and live test
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Create worktree feat/t14-... and dispatch Task 1 implementer.
+Wait for Task 4 implementer (API).
 
 ## Decisions
 - my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
@@ -45,13 +45,13 @@ Create worktree feat/t14-... and dispatch Task 1 implementer.
 - Facts: FakeChatModel lacked plain ainvoke (Task 1 adds); config field is image_budget; score_threshold description fixed to max distance; live_store moves api/vectors.py -> vector_store.py.
 
 ## Open findings
-none
+- wrap_evidence html.escapes all evidence text (tables reach model as &lt;table&gt;); ticket only requires escaping </evidence. For final review to judge.
 
 ## Tests
-none yet
+Task 3 (1ca879a): unit 393 passed; integration -k retrieval/isolation/vector/search 78 passed 1 skipped (17 new); ruff clean.
 
 ## External state
-none
+Worktree compose stack up (project t14-configurable-retrieval-and-original-evidence-resolution, API 8100, WEB 3200); worktree .env copied from .env.example (no key).
 
 ## Notes
 - Board: user ran /kanban resume 1 (2026-12-01): T14 is the one card, then the board pauses.
