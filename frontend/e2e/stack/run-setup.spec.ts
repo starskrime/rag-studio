@@ -20,6 +20,8 @@ test("wizard preview shows the resolved snapshot and starting navigates to the r
   kbId = up.kbId;
   await waitForRun(request, up.run_id, "completed");
   await page.goto(`/pipeline?kb=${kbId}&document=${up.document.id}`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("heading", { name: "Resolved snapshot" })).toBeVisible();
   await expect(page.getByText(/Index variant/)).toBeVisible();
   await page.getByRole("button", { name: "Start run" }).click();
@@ -35,6 +37,8 @@ test("double click on Start run creates one run", async ({ page, request }) => {
   await waitForRun(request, up.run_id, "completed");
   setStage("chunk", { items: 4, sleep_s: 0.5 });
   await page.goto(`/pipeline?kb=${kbId}&document=${up.document.id}`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("button", { name: "Start run" })).toBeEnabled();
   await page.getByRole("button", { name: "Start run" }).dblclick();
   await expect(page).toHaveURL(/\/pipeline\?run=/);
@@ -46,6 +50,8 @@ test("409 run_in_progress links to the existing run", async ({ page, request }) 
   const up = await uploadDocument(request, { items: 30, sleep_s: 0.5 });
   kbId = up.kbId;
   await page.goto(`/pipeline?kb=${kbId}&document=${up.document.id}`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("button", { name: "Start run" })).toBeEnabled();
   await page.getByRole("button", { name: "Start run" }).click();
   await page.getByRole("link", { name: "Open the running run" }).click();
@@ -60,8 +66,8 @@ test("Reprocess opens the wizard on the new version", async ({ page, request }) 
   await page.goto(`/documents?kb=${kbId}&doc=${up.document.id}`);
   await page.getByRole("button", { name: "Reprocess" }).click();
   await expect(page).toHaveURL(/\/pipeline\?.*document=.*version=/);
-  await expect(page.getByLabel("Document", { exact: true })).toHaveValue(up.document.id);
-  await expect(page.getByLabel("Document version").locator("option:checked")).toHaveText(/Version 2/);
+  await expect(page.getByText(/Reprocessing .*version 2/)).toBeVisible();
+  await expect(page.getByLabel("Document version")).toHaveCount(0);
 });
 
 // Purpose: the wizard has no horizontal page overflow at the project's viewport (1440 and 390).
@@ -70,5 +76,8 @@ test("layout at 1440 and 390 has no horizontal overflow", async ({ page, request
   kbId = up.kbId;
   await page.goto(`/pipeline?kb=${kbId}&document=${up.document.id}`);
   await expect(page.getByRole("heading", { name: "Run setup" })).toBeVisible();
-  await noHorizontalOverflow(page);
+  for (let phase = 0; phase < 3; phase++) {
+    await noHorizontalOverflow(page);
+    if (phase < 2) await page.getByRole("button", { name: "Next" }).click();
+  }
 });

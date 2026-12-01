@@ -15,14 +15,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { configKeys, getPath, getSchema, listConfigVersions, listProfiles } from "@/lib/config";
-import { getDocument, listDocuments } from "@/lib/documents";
+import { getDocument } from "@/lib/documents";
 import { hrefWithKb } from "@/lib/nav";
 import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Overrides, type Preview } from "@/lib/runs";
 import { PromptVersionSelect } from "../configuration/prompt-version-select";
+import { Stepper } from "@/components/stepper";
 import { ChunkingFields } from "./chunking-fields";
 import { ChunkPreview } from "./chunk-preview";
 
 const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50 md:h-8";
+const STEPS = [
+  { key: "files", label: "Files" },
+  { key: "chunking", label: "Chunking" },
+  { key: "profile", label: "Profile and prompts" },
+];
 const PURPOSE = "search_text";
 const DEBOUNCE_MS = 400;
 
@@ -43,8 +49,10 @@ export function RunWizard() {
   const ids = useId();
   const params = useSearchParams();
   const { kbId, kb, status } = useSelectedKb();
-  const [doc, setDoc] = useState(params.get("document") ?? "");
-  const [pickedVersion, setPickedVersion] = useState(params.get("version") ?? "");
+  const doc = params.get("document") ?? "";
+  const pickedVersion = params.get("version") ?? "";
+  const [step, setStep] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [pickedProfile, setPickedProfile] = useState("");
   const [pickedConfig, setPickedConfig] = useState("");
   const [pickedPrompt, setPickedPrompt] = useState("");
@@ -52,7 +60,6 @@ export function RunWizard() {
   const [announcement, setAnnouncement] = useState("");
   const key = useRef<ReturnType<typeof keyFor> | null>(null);
 
-  const documents = useQuery({ queryKey: ["documents", kbId, "wizard"], queryFn: () => listDocuments(kbId as string, { limit: 200 }), enabled: status === "found" });
   const detail = useQuery({ queryKey: ["document", doc], queryFn: () => getDocument(doc), enabled: !!doc });
   const profiles = useQuery({ queryKey: configKeys.profiles, queryFn: listProfiles });
   const schema = useQuery({ queryKey: configKeys.schema, queryFn: getSchema });
@@ -75,6 +82,13 @@ export function RunWizard() {
   const preview = useQuery<Preview, ApiError>({ queryKey: ["snapshot-preview", settled], queryFn: () => previewSnapshot(JSON.parse(settled) as LaunchInput), enabled: !!input && settled === inputs, retry: false });
   const previewPending = !!input && (settled !== inputs || preview.isFetching);
 
+  // Move focus to the phase heading on Back, Next and tile clicks, not on first render.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (mounted.current) heading.current?.focus();
+    mounted.current = true;
+  }, [step]);
+
   const start = useMutation<{ run_id: string }, ApiError, LaunchInput>({
     mutationFn: (value) => {
       key.current = keyFor(key.current, value);
@@ -87,55 +101,33 @@ export function RunWizard() {
   });
 
   if (status === "none" || status === "missing") {
-    return <EmptyState title="Select a knowledge base" description="Pick a knowledge base to choose a document to process." action={<Button asChild size="sm" className="max-md:h-10"><Link href="/knowledge-bases">Open Knowledge Bases</Link></Button>} />;
+    return <EmptyState title="Select a knowledge base" description="Pick a knowledge base to process a document." action={<Button asChild size="sm" className="max-md:h-10"><Link href="/knowledge-bases">Open Knowledge Bases</Link></Button>} />;
   }
-  const failed = [documents, detail, profiles, configs, schema].find((query) => query.error);
+  const failed = [detail, profiles, configs, schema].find((query) => query.error);
   if (failed?.error) return <ErrorState error={failed.error as ApiError} onRetry={() => void failed.refetch()} />;
-  if (status === "loading" || documents.isPending || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
-  if (documents.data?.total === 0) {
-    return <EmptyState title="No documents to process" description="Upload a document first, then come back to run the pipeline on it." action={<Button asChild size="sm" className="max-md:h-10"><Link href={hrefWithKb("/documents", kbId)}>Upload a document</Link></Button>} />;
-  }
+  if (status === "loading" || detail.isPending || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
 
   const blocked = !input || previewPending || !!preview.error || start.isPending;
   const conflict = start.error?.code === "run_in_progress" ? (start.error.details as { run_id?: string } | null)?.run_id : undefined;
   const fieldErrors = start.error?.status === 422 ? start.error : preview.error?.status === 422 ? preview.error : null;
 
-  const form = (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (input && !blocked) start.mutate(input);
-      }}
-    >
-      <Field id={`${ids}-doc`} label="Document">
-        <select id={`${ids}-doc`} className={SELECT} value={doc} onChange={(event) => { setDoc(event.target.value); setPickedVersion(""); }}>
-          <option value="" disabled>
-            Select a document
-          </option>
-          {documents.data?.items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.filename}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field id={`${ids}-version`} label="Document version">
-        {doc && detail.isPending ? (
-          <Skeleton aria-busy="true" className="h-10" />
-        ) : (
-          <select id={`${ids}-version`} className={SELECT} value={version?.id ?? ""} disabled={!versions.length} onChange={(event) => setPickedVersion(event.target.value)}>
-            {!versions.length && <option value="">{doc ? "No versions" : "Select a document first"}</option>}
-            {versions.map((item) => (
-              <option key={item.id} value={item.id}>
-                Version {item.version_number} · {item.status}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+  const goTo = (index: number) => {
+    setStep(index);
+    setAnnouncement(`Step ${index + 1} of ${STEPS.length}: ${STEPS[index].label}`);
+  };
+  const resetOverrides = () => {
+    if (overrides) setAnnouncement("Chunking overrides were reset");
+    setOverrides(undefined);
+  };
+
+  const phases = [
+    <p key="files" className="rounded-md bg-raised px-3 py-2">
+      Reprocessing <span className="font-medium">{detail.data?.filename}</span>, version {version?.version_number}
+    </p>,
+    config && schema.data && <ChunkingFields key="chunking" schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : []} onChange={setOverrides} />,
+    <div key="profile" className="flex flex-col gap-4">
       <Field id={`${ids}-profile`} label="Configuration profile">
-        <select id={`${ids}-profile`} className={SELECT} value={profile?.id ?? ""} onChange={(event) => { setPickedProfile(event.target.value); setPickedConfig(""); setPickedPrompt(""); setOverrides(undefined); }}>
+        <select id={`${ids}-profile`} className={SELECT} value={profile?.id ?? ""} onChange={(event) => { setPickedProfile(event.target.value); setPickedConfig(""); setPickedPrompt(""); resetOverrides(); }}>
           {profiles.data?.items.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -147,7 +139,7 @@ export function RunWizard() {
         {configs.isPending ? (
           <Skeleton aria-busy="true" className="h-10" />
         ) : (
-          <select id={`${ids}-config`} className={SELECT} value={config?.id ?? ""} onChange={(event) => { setPickedConfig(event.target.value); setPickedPrompt(""); setOverrides(undefined); }}>
+          <select id={`${ids}-config`} className={SELECT} value={config?.id ?? ""} onChange={(event) => { setPickedConfig(event.target.value); setPickedPrompt(""); resetOverrides(); }}>
             {configs.data?.items.map((item) => (
               <option key={item.id} value={item.id}>
                 Revision {item.revision} · {item.hash.slice(0, 8)}
@@ -160,7 +152,6 @@ export function RunWizard() {
       <Field id={`${ids}-prompt`} label="Search-text prompt">
         {prompt ? <PromptVersionSelect id={`${ids}-prompt`} purpose={PURPOSE} value={prompt} disabled={start.isPending} onChange={setPickedPrompt} /> : <Skeleton aria-busy="true" className="h-10" />}
       </Field>
-      {config && schema.data && <ChunkingFields schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : []} onChange={setOverrides} />}
       {conflict && (
         <p role="alert" className="text-error">
           This version already has a run in progress.{" "}
@@ -175,16 +166,47 @@ export function RunWizard() {
           {fieldErrors.message}
         </p>
       )}
-      <Button type="submit" className="w-fit max-md:h-10" disabled={blocked}>
-        {start.isPending ? "Starting run" : "Start run"}
-      </Button>
+    </div>,
+  ];
+
+  const form = (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (input && !blocked && step === STEPS.length - 1) start.mutate(input);
+      }}
+    >
+      <Stepper steps={STEPS} current={step} onSelect={goTo} />
+      <section aria-labelledby={`${ids}-phase`} className="flex flex-col gap-4 rounded-md border border-line bg-panel p-4">
+        <h2 id={`${ids}-phase`} ref={heading} tabIndex={-1} className="text-sm font-bold text-fg">
+          {step + 1}. {STEPS[step].label}
+        </h2>
+        {phases[step]}
+      </section>
+      <div className="flex gap-2">
+        {step > 0 && (
+          <Button type="button" variant="outline" className="max-md:h-10" onClick={() => goTo(step - 1)}>
+            Back
+          </Button>
+        )}
+        {step < STEPS.length - 1 ? (
+          <Button type="button" className="max-md:h-10" onClick={() => goTo(step + 1)}>
+            Next
+          </Button>
+        ) : (
+          <Button type="submit" className="max-md:h-10" disabled={blocked}>
+            {start.isPending ? "Starting run" : "Start run"}
+          </Button>
+        )}
+      </div>
     </form>
   );
 
   const resolved = (
     <div className="flex min-w-0 flex-col gap-4">
-    <ChunkPreview input={input} ready={settled === inputs} />
-    <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
+    {step === 1 && <ChunkPreview input={input} ready={settled === inputs} />}
+    {step === 2 && <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
       <h2 id={`${ids}-snapshot`} className="font-semibold">
         Resolved snapshot
       </h2>
@@ -202,7 +224,8 @@ export function RunWizard() {
       ) : (
         <Skeleton aria-busy="true" className="h-48" />
       )}
-    </section>
+    </section>}
+    {step === 0 && <p className="text-fg-2">Previews appear as you configure chunking and the profile.</p>}
     </div>
   );
 

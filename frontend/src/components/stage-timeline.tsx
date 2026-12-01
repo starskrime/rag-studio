@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 
 export type Stage = { id: string; label: string; status: Status; line?: string };
 
+export const TILE = "flex min-h-12 min-w-22 flex-col py-1 items-center justify-center gap-0.5 rounded-md border bg-card text-meta transition-colors";
+
 // Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.
 export function StageTimeline({
   stages,
@@ -26,7 +28,7 @@ export function StageTimeline({
               aria-current={selected ? "step" : undefined}
               onClick={() => onSelect(stage.id)}
               className={cn(
-                "flex min-h-12 w-22 flex-col py-1 items-center justify-center gap-0.5 rounded-md border bg-card text-meta transition-colors hover:brightness-125",
+                TILE, "w-22 hover:brightness-125",
                 style,
                 selected && "ring-2 ring-fg ring-offset-2 ring-offset-canvas",
               )}
