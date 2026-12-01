@@ -139,8 +139,8 @@ Use a consistent desktop-first responsive studio layout with sidebar navigation.
 |---|---|
 | Overview | Actual counts, recent ingestion runs, failures, processing metrics |
 | Knowledge Bases | Create, rename, select, delete with confirmation; document counts |
-| Documents | Upload progress, status, PDF preview, reprocess, delete |
-| Pipeline Explorer | Live stage timeline, counts, durations, retry, artifacts and errors |
+| Documents | Upload progress, status, PDF preview, reprocess, delete. Opened from the knowledge base name (my call: no Documents nav item; the `/documents` route stays — why: user feedback 2026-11-30) |
+| Pipeline Explorer | Live stage timeline, counts, durations, retry, artifacts and errors; the nav item opens the run setup wizard (phases below) |
 | Chunk Inspector | Original content, section, page, visual assets, search text, AI input/output, LangChain JSON, embedding and vector payload |
 | Vector Explorer | Paginated records, modality/document filters, metadata, vector dimensions/values, manual similarity search and source navigation |
 | Chat Playground | Conversation sidebar, streaming Markdown/LaTeX, source cards, PDF viewer, retrieval inspector |
@@ -178,7 +178,7 @@ Prefix `/api/v1`. Use validated request/response schemas, pagination, consistent
 |---|---|
 | GET/POST | /knowledge-bases |
 | GET/PATCH/DELETE | /knowledge-bases/{id} |
-| GET/POST | /knowledge-bases/{id}/documents |
+| GET/POST | /knowledge-bases/{id}/documents (POST takes optional query `start_run`, default true; `false` creates the document and version 1 with no run and `run_id` null; my call — why: user feedback 2026-11-30, so a wizard upload gets exactly one run) |
 | GET/DELETE | /documents/{id} |
 | GET | /documents/{id}/file |
 | POST | /documents/{id}/ingest |
@@ -373,16 +373,16 @@ Dark default: canvas #101722, sidebar/panel #182231, card #1d2939, raised surfac
 
 ### Application shell and component hierarchy
 
-Desktop: fixed/collapsible sidebar (220–240px), top breadcrumb and KB/index selector, main scrollable workspace. Navigation: Overview, Knowledge Bases, Documents, Pipeline Explorer, Prompt Studio, Configuration, Vector Explorer, Chat Playground, Evaluations, Experiments, Settings. Use reusable AppShell, PageHeader, MetricCard, StatusBadge, StageTimeline, SplitPane, ArtifactViewer, JsonViewer, ConfigEditor, VersionSelector, CitationCard, EmptyState and ErrorState components; avoid premature generic frameworks. Keep URL-addressable run, chunk, variant and conversation selections.
+Desktop: fixed/collapsible sidebar (220–240px), top breadcrumb, KB selector at the top left of the header (my call — why: user feedback 2026-11-30) and index selector, main scrollable workspace. Navigation: Overview, Knowledge Bases, Pipeline Explorer, Prompt Studio, Configuration, Vector Explorer, Chat Playground, Evaluations, Experiments, Settings. Use reusable AppShell, PageHeader, MetricCard, StatusBadge, StageTimeline, SplitPane, ArtifactViewer, JsonViewer, ConfigEditor, VersionSelector, CitationCard, EmptyState and ErrorState components; avoid premature generic frameworks. Keep URL-addressable run, chunk, variant and conversation selections.
 
 | Screen | Layout and interactions |
 |---|---|
 | Overview | Header with KB selector; metric row; recent runs table; failures and experiment summaries |
-| Knowledge Bases / Documents | Searchable table, upload dialog, version/variant selector, status, actions; document detail with PDF and metadata |
-| Pipeline Explorer | Breadcrumb, document/run status, snapshot link, metrics, clickable horizontal stage timeline; left output list with modality filters, right inspector; expandable PDF pane with bounding boxes; per-stage progress, retry, timing and errors |
+| Knowledge Bases / Documents | The knowledge base name opens its documents view (my call — why: user feedback 2026-11-30). Searchable table, upload dialog, version/variant selector, status, actions; document detail with PDF and metadata |
+| Pipeline Explorer | Setup wizard in three phases with a stepper (my call — why: user feedback 2026-11-30): Files (multi-file drop box, target knowledge base; uploaded on Upload and continue, previews use the first file), Chunking, Profile and prompts; no document or version picker. Run view: breadcrumb, document/run status, snapshot link, metrics, clickable horizontal stage timeline; left output list with modality filters, right inspector; expandable PDF pane with bounding boxes; per-stage progress, retry, timing and errors |
 | Chunk Inspector | Left original PDF/element list; right tabs Original, Search Text, AI Input, AI Output, LangChain Document, Embedding, ChromaDB Payload, Provenance; compare original and generated side by side; skipped reason for text-only |
 | Prompt Studio | Left purpose/variant tree, central template editor, right variables/render preview; version history and side-by-side diff; save new version and select for run |
-| Configuration / Run Setup | Grouped form, conditional strategy fields, validation, prompt selectors, resolved snapshot preview and launch confirmation |
+| Configuration / Run Setup | Profile edit shows tabs per backend schema group (my call — why: user feedback 2026-11-30); grouped form, conditional strategy fields, validation, prompt selectors, resolved snapshot preview and launch confirmation |
 | Vector Explorer | Filter/search toolbar, paginated ranked table, score bars, vector dimension/value inspector and source preview; optional PCA 2D scatter with selectable points and explicit projection label; never imply 2D distances equal actual similarity |
 | Chat Playground | Conversation list, central streaming chat with Markdown/LaTeX and citations, right retrieval inspector showing query, scores, selected original evidence, prompt/config versions, usage; citation opens PDF at page/region |
 | Evaluations / Experiments | Dataset editor, variant matrix, progress, metric comparison table/charts, question-level side-by-side answers, evidence and config/prompt diff |

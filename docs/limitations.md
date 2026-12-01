@@ -124,3 +124,10 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Offline detection depends on the browser.** The Reconnecting badge appeared within about 20 s of `setOffline(true)` in Chromium (not measured in other browsers); native `EventSource` retries by itself and the page polls meanwhile.
 - **The modality filter's `LIKE` on a JSON column** raises a SQLAlchemy deprecation warning; it is not covered by a future-proof operator.
 - **Screenshots for T20** are produced by the explorer projects only; they are git-ignored and are overwritten by the next Playwright run.
+
+## UI restructure (2026-11-30)
+
+- **Wizard previews use the first uploaded file only;** the chosen settings apply to every file.
+- **A file uploaded in phase 1 stays in the knowledge base with no run if the wizard is abandoned.** Reprocess on its detail page runs it.
+- **Uploads are sequential, one request per file;** there is no batch endpoint.
+- **Configuration tab content unmounts on switch,** so unapplied invalid JSON text in a list field is lost; valid edits are kept.

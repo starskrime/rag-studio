@@ -195,3 +195,15 @@ Offline facts, checked against the locked pins (langchain-openai 1.8.5, langchai
 - **Fixture `backend/tests/fixtures/tiny.pdf`** (one page, a title and two paragraphs) is the only PDF in the repo; it makes the box golden test deterministic with real hi_res output.
 - **E2E layout.** The real-stage fake-AI project `stack-explorer` (1440, then `-tablet` 1024 and `-mobile` 390) holds `pipeline-stage-drilldown`; the live behaviours that need controllable stages (`pipeline-live`: offline, failed retry, cancel) run in `stack-runs` with `RAG_TEST_STAGES=true`. The explorer projects run last in one go because Playwright empties `test-results/` (the T20 screenshots) at the start of every run.
 - **Stale specs fixed with the repoint.** Run specs asserted six timeline tiles and `/runs/<id>` URLs; they now assert that no tile is unfinished and the `/pipeline?run=` URL, so a stage added later does not break them.
+
+## UI restructure (2026-11-30)
+
+- **my call: no Documents nav item; `/documents` stays as the KB documents route** (`?kb=&doc=`). Why: user feedback 2026-11-30. The KB name opens it; moving to `/knowledge-bases/[id]` would break links and specs for no visible gain.
+- **my call: no document version picker in the wizard.** Why: user feedback 2026-11-30. Versions stay in the data model; Reprocess creates a version and opens the wizard on it (phase 1 shows that one document read-only).
+- **my call: KB selector at the top left of the header.** Why: user feedback 2026-11-30.
+- **my call: files are uploaded at the end of phase 1** ("Upload and continue"). Why: snapshot and chunk previews need a real document version id.
+- **my call: a duplicate (409 `duplicate_document`) reuses the existing document** and its latest version; the row says "Already in this knowledge base".
+- **my call: N files = N uploads and N runs.** No batch endpoint and no multi-document run; the settings chosen apply to every file, previews use the first file, and several files show a result list with a link per run.
+- **my call: `POST /knowledge-bases/{kb}/documents` gains `start_run` (default true); the wizard sends `false`.** Why: otherwise each file would get a default-config run plus the user's run (double AI cost, `run_in_progress` conflict). `DocumentCreated.run_id` is `str | None`; the documents-view upload and the sample button keep the default.
+- **my call: configuration tabs are the backend `schema.groups`**, in server order, with a count badge for errors and warnings in a hidden tab. Applied to Configuration (profile edit) and the wizard; Prompt Studio, Settings and the run view are unchanged.
+- **my call: phase order follows the user's words** (Files, Chunking, Profile and prompts). Changing profile or version in phase 3 resets chunking overrides, and phase 3 says so when overrides exist.
