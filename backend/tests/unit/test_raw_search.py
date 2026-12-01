@@ -41,10 +41,10 @@ def recorded(monkeypatch):
 
 @pytest.mark.parametrize(
     "extra",
-    [{"collection_name": "x"}, {"where": {}}, {"mode": "evidence"}],
+    [{"collection_name": "x"}, {"where": {}}, {"mode": "bogus"}],
 )
-def test_search_body_rejects_collection_name_where_and_evidence_mode(extra):
-    """AC6: a client cannot name a collection, send a Chroma where, or ask for a mode T14 has not built."""
+def test_search_body_rejects_collection_name_where_and_unknown_mode(extra):
+    """AC6: a client cannot name a collection, send a Chroma where, or ask for an unknown mode."""
     r = TestClient(app).post("/api/v1/retrieval/search", json={**VALID, **extra})
     assert r.status_code == 422
 
