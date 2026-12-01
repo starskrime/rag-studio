@@ -169,3 +169,17 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Image-token cost is not estimated, and an answer's cost covers tokens only.** With no price configured the cost reads "unavailable".
 - **Citation boxes are null on rotated pages,** and a cited element without a stored fraction shows the page without a box.
 - **The live answer test (`tests/integration/test_chat_live.py`) is Blocked: not run.** The owner runs it once with `OPENAI_API_KEY`.
+
+## T16: evaluation datasets
+
+- **Anchors reference one PDF edition.** The seed's pages, quotes and boxes hold for arXiv v7 (sha256 in `docs/evaluation-datasets.md`); another edition of the paper needs a new dataset.
+- **Boxes of figures and tables cover their caption or a row label,** not the drawing.
+- **Saving content identical to an existing version creates nothing,** also when it reverts to old content; the UI says "Identical to revision N".
+- **CSV row numbers are record numbers** (a quoted newline does not add one); the CSV carries no manifest, so it is derived from the anchor hashes.
+- **There is no export, so no CSV-injection escaping on the way out.** Cells starting with `=`, `+`, `-` or `@` are stored as given and rendered as text only; an export route would have to escape them.
+- **Non-PDF anchors use quotes or elements only;** there is no page preview or box for them.
+- **The editor's knowledge-base document picker and the PDF page preview are not exercised by the Playwright spec** (they need an uploaded PDF); the box is not drawn when the page size is unknown.
+- **There is no single-dataset GET,** so an archived dataset's own page does not show an "Archived" pill (the list does).
+- **A dataset cannot be deleted or renamed;** it can only be archived.
+- **The seed's answers were reviewed by one person (the implementer)** on 2026-12-01; an independent review is not recorded.
+

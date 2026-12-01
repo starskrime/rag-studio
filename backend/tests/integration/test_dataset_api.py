@@ -340,3 +340,21 @@ def test_seed_import_is_created_once_then_a_no_op(api, tmp_path, monkeypatch):
         404,
         "unknown_seed",
     )
+
+
+def test_bundled_transformer_seed_imports_and_lists_real_counts(api):
+    """The real bundled seed imports once (201, then 200 no-op) and the list shows its real case counts."""
+    first = api.post(f"{URL}/import", data={"seed": "transformer-v1"})
+    again = api.post(f"{URL}/import", data={"seed": "transformer-v1"})
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert first.json()["version"]["case_count"] >= 20
+    assert again.json()["created"] is False
+    listed = api.get(URL).json()["items"][0]
+    assert (
+        listed["latest_version"]["case_count"] == first.json()["version"]["case_count"]
+    )
+    assert (
+        0
+        < listed["latest_version"]["answerable_count"]
+        < listed["latest_version"]["case_count"]
+    )

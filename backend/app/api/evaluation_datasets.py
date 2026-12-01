@@ -222,12 +222,7 @@ def import_dataset(
                 "import_too_large", f"The file exceeds {cap} bytes.", 413, {"max": cap}
             )
 
-    if format == "csv":
-        meta: dict = {"rubric": {}}
-        raw_cases, manifest, issues = parse_csv(raw)
-    else:
-        meta = parse_json(raw)
-        raw_cases, manifest, issues = meta["cases"], meta["source_manifest"], []
+    meta = parse_json(raw) if format == "json" else {"rubric": {}}
     name = name or meta.get("name")
 
     with session_scope() as session:
@@ -241,16 +236,14 @@ def import_dataset(
             else None
         )
         latest = latest_version(session, target.id) if target else None
-        rubric = meta["rubric"]
-        if latest and format == "csv":
-            known = {m["document_sha256"] for m in latest.source_manifest}
-            manifest = latest.source_manifest + [
-                m for m in manifest if m["document_sha256"] not in known
-            ]
-            rubric = latest.rubric
-        cases, entries = [], []
-        if not issues:
-            cases, entries, issues = validate_cases(raw_cases, manifest)
+        if format == "csv":
+            rubric = latest.rubric if latest else {}
+            raw_cases, cases, entries, issues = parse_csv(
+                raw, latest.source_manifest if latest else None
+            )
+        else:
+            rubric, raw_cases = meta["rubric"], meta["cases"]
+            cases, entries, issues = validate_cases(raw_cases, meta["source_manifest"])
         errors = [
             {
                 "row": i.row,

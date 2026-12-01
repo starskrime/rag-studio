@@ -260,3 +260,17 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The reasoning filter is `chunk.text`:** only text blocks of a streamed chunk are shown and stored; reasoning blocks of a reasoning model are never sent to the client.
 - **Verification (worktree stack, fake models, no OpenAI call):** `cd frontend && WEB_PORT=3200 API_PORT=8100 npx playwright test --project=stack-chat --project=stack-chat-tablet --project=stack-chat-mobile --workers=1` (2026-12-01: 21 passed in 54.5s, 7 cases at 1440, 1024 and 390). The first-delta check asks `[fake-slow] [fake-markdown]` and asserts the first delta ("Results:") is visible while the pill reads "Streaming", then "Ready" later, through Next and Compose. The live answer test is written, not run.
 - **Found by the spec:** below 1280 a reload with `?source=` landed on the Chat tab, so the open evidence was hidden; the tab now starts on Sources when `source` is in the URL.
+
+## T16: evaluation datasets (2026-12-01)
+
+- **Identical content is a no-op across the whole dataset, not only against the parent.** `UNIQUE(dataset_id, content_hash)` and a lookup before the insert return the existing version, so reverting to old content never makes a duplicate revision.
+- **A save names its parent and a stale parent is a 409 with the latest id.** Why: two editors must not silently overwrite each other; the UI offers "Reload latest" from `details.latest_version_id`. The `UNIQUE(dataset_id, revision)` clash maps to the same code as the backstop.
+- **Three triggers per immutable table (no update, no delete, no replace).** `INSERT OR REPLACE` deletes the clashing row without firing DELETE triggers (recursive triggers are off), so history could be rewritten without the third one.
+- **The seed lives at `backend/app/evaluation/transformer-v1.json`,** inside the package so the API image ships it; `scripts/verify_dataset.py` checks it against the real PDF and is not imported by the app.
+- **Lists take `limit` and `offset`** (as the prompt routes do); `include=cases` caps `limit` at 20 because each row then carries every case.
+- **`POST .../archive` is an extra route** (D20): datasets cannot be deleted, so the list needs a way to retire one; an archived dataset takes no new versions (409 `dataset_archived`) and its revisions stay readable.
+- **The manifest carries `format`** (default `pdf`) so non-PDF documents can use quote or element anchors without a page or box.
+- **One diff renderer.** `components/diff-view.tsx` was extracted from the Prompt Studio and serves both it and the dataset history; the Prompt Studio Playwright project passes unchanged (2026-12-01, `stack-prompts` and `stack-prompts-mobile`, 21 passed, 1 skipped by design).
+- **CSV validates once.** `parse_csv` returns the typed cases and manifest entries it validated (against the existing manifest plus the documents the file names), so the import route never validates twice.
+- **Verification:** `cd frontend && WEB_PORT=3300 API_PORT=8100 npx playwright test --project=stack-datasets --project=stack-datasets-tablet --project=stack-datasets-mobile --workers=1` against the worktree stack (2026-12-01: 6 passed, 3 skipped; the empty-state test skips on a stack that already has datasets).
+

@@ -246,5 +246,23 @@ export default defineConfig({
       dependencies: ["stack-chat-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    {
+      // Evaluation datasets against the real stack; no model key needed (T16 makes no AI call). Creates its own uniquely named datasets.
+      name: "stack-datasets",
+      testMatch: /stack-datasets\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-datasets-tablet",
+      testMatch: /stack-datasets\/.*\.spec\.ts/,
+      dependencies: ["stack-datasets"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-datasets-mobile",
+      testMatch: /stack-datasets\/.*\.spec\.ts/,
+      dependencies: ["stack-datasets-tablet"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
+    },
   ],
 });

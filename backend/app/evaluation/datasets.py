@@ -402,8 +402,10 @@ def parse_json(raw: bytes) -> dict:
     }
 
 
-def parse_csv(raw: bytes) -> tuple[list[dict], list[dict], list[Issue]]:
-    """Parse a CSV into raw cases and a derived manifest, then validate it; issues carry row and CSV column."""
+def parse_csv(
+    raw: bytes, base_manifest: list[dict] | None = None
+) -> tuple[list[dict], list[Case], list[ManifestEntry], list[Issue]]:
+    """Parse a CSV into raw cases, validate them against base_manifest plus the documents it names; issues carry row and CSV column."""
     reader = csv.DictReader(io.StringIO(_decode(raw), newline=""))
     names = [h.strip().lower() for h in reader.fieldnames or []]
     reader.fieldnames = names
@@ -430,7 +432,7 @@ def parse_csv(raw: bytes) -> tuple[list[dict], list[dict], list[Issue]]:
         if n not in names
     ]
     if issues:
-        return [], [], issues
+        return [], [], [], issues
 
     cases: list[dict] = []
     rows: list[int] = []
@@ -533,7 +535,9 @@ def parse_csv(raw: bytes) -> tuple[list[dict], list[dict], list[Issue]]:
         and isinstance(a.get("document_sha256"), str)
         and re.match(SHA_RE, a["document_sha256"].lower())
     )
-    manifest = [
+    base = base_manifest or []
+    known = {m["document_sha256"] for m in base}
+    manifest = base + [
         {
             "document_sha256": s,
             "filename": f"{s[:12]}.pdf",
@@ -541,9 +545,11 @@ def parse_csv(raw: bytes) -> tuple[list[dict], list[dict], list[Issue]]:
             "format": "pdf",
         }
         for s in shas
+        if s not in known
     ]
 
-    for issue in validate_cases(cases, manifest)[2]:
+    typed, entries, found = validate_cases(cases, manifest)
+    for issue in found:
         if issue.index is None:
             issues.append(issue)
             continue
@@ -567,7 +573,7 @@ def parse_csv(raw: bytes) -> tuple[list[dict], list[dict], list[Issue]]:
     unique: dict[tuple, Issue] = {}
     for i in issues:
         unique.setdefault((i.row, i.field, None if i.row else i.code), i)
-    return cases, manifest, sorted(unique.values(), key=lambda i: i.row or 0)
+    return cases, typed, entries, sorted(unique.values(), key=lambda i: i.row or 0)
 
 
 def get_dataset(session: Session, dataset_id: str) -> EvaluationDataset:
