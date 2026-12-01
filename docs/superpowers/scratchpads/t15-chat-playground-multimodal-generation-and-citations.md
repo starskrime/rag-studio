@@ -14,7 +14,7 @@ feat/t15-chat-playground-multimodal-generation-and-citations
 1f8e0543edfba1db260b2c6a0f9e081ac9af4f63
 
 ## Step
-7 Review, QA on rebased tip
+6 Build, QA red-run fix
 
 ## Steps
 none
@@ -39,7 +39,7 @@ none
 none
 
 ## Next action
-Run QA on rebased tip 1f8e054 on the worktree stack.
+Wait for order-dependence fix of test_retry_after_failure_and_after_interrupt, then QA again.
 
 ## Decisions
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
@@ -50,9 +50,10 @@ Run QA on rebased tip 1f8e054 on the worktree stack.
 - my call: Plan = 1 research agent writes spec+plan, 1 sonnet implementer per plan task, 1 opus whole-branch review (risk: >300 lines, security/XSS, concurrency), 1 fix round, lead runs QA on worktree stack.
 
 ## Open findings
-none (review findings fixed in ee8de6a, accepted (c) broad except chat.py and (e) tabs below 1280)
+- QA red (28f800c): full worker integration 1 failed, 527 passed, 7 skipped: test_conversations_api.py::test_retry_after_failure_and_after_interrupt line 237 retry got 409 not 202; passes alone (26 passed x2 with test_chat_flow.py). Order-dependent, suspect global chat.tasks state. (review findings fixed in ee8de6a, accepted (c) broad except chat.py and (e) tabs below 1280)
 
 ## Tests
+28f800c QA: unit 414 passed, ruff clean, vitest 113 passed, lint 0 errors, typecheck ok; worker integration 1 failed 527 passed 7 skipped.
 c9a3e14: Playwright stack-chat + stack-chat-tablet + stack-chat-mobile --workers=1: 21 passed (54.5s). vitest 113 passed. backend unit 414 passed (4251fa8). worker integration -k conversation|message|stream|chat|run|sse|tail: 133 passed (4251fa8).
 
 ## External state
