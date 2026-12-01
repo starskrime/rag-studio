@@ -38,7 +38,7 @@ export default function EvaluationsPage() {
   const open = (created: Created) => router.push(`/evaluations/${created.dataset.id}`);
   const seed = useMutation<Created, ApiError>({
     mutationFn: importSeed,
-    // The seed name is taken by an archived dataset: show the archived list, where it can be restored.
+    // The seed name is taken by an archived dataset: show the archived list so the user finds it (archiving is one way, by design).
     onError: (error) => error.code === "dataset_archived" && setIncludeArchived(true),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: evalKeys.all });

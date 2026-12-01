@@ -137,7 +137,7 @@ export function ImportForm({ datasetId, onImported }: { datasetId?: string; onIm
         </p>
       )}
       </div>
-      <Button type="submit" className="max-md:h-10 md:self-end" disabled={!result?.valid || dry.isPending || save.isPending || (!datasetId && !name.trim())}>
+      <Button type="submit" className="max-md:h-10 md:self-end" disabled={!result?.valid || dry.isPending || save.isPending || (!datasetId && format === "csv" && !name.trim())}>
         Import
       </Button>
     </form>
