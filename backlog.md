@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-12-01) — after "T16 Evaluation dataset management"
+Board: paused (2026-12-01)
 
 ## Doing
 
