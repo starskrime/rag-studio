@@ -11,10 +11,10 @@ fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 .claude/worktrees/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 
 ## Head
-100d0ac
+ab0d9a8 (rebased)
 
 ## Step
-7 Review/QA
+8 Ship
 
 ## Steps
 none
@@ -25,7 +25,7 @@ none
 - [x] Isolate worktree — fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 - [x] Fix + test (red then green: 2 failed, then 378 unit passed) — 100d0ac
 - [x] Review: no risk trigger, lead checked the diff (summarize.py +21, test +48, decisions/limitations)
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — unit 378 passed; worker integration 475 passed 5 skipped (fake AI); stack down -v --rmi local
 - [ ] Ship
 
 ## Plan
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-QA on the worktree compose stack (worker integration, fake AI).
+board.py ship, then finish release by hand (tag, archive, Shipped line, push, cleanup, notify).
 Old: read the failed run's stored error and the worker log on the owner's stack (read-only), find the exception the cut-off traceback ends in, then size.
 
 ## Decisions
@@ -69,8 +69,27 @@ none
 - Release notes: no "Version: ..." line in ## Release. Accept items each under 200 characters, no double quotes. The scratchpads/ dir is removed by archive; recreate it before writing a new scratchpad.
 - Worktree QA: own compose project (never -p openrag): API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration via docker compose exec -T worker uv run pytest tests/integration -m integration; stack-runs needs APP_ENV=test RAG_TEST_STAGES=true; stack-partition projects need test stages OFF; Playwright runs with workers: 1. Slow paper tests in the worker via backend/spikes/compose.spikes.yaml (repo at /repo); paper via python3 examples/download_transformer_paper.py. docker compose down -v and delete the worktree .env after.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q (unit, host) + docker compose exec -T worker uv run pytest tests/integration -m integration (worktree stack, fake AI)` -> 378 passed (unit); 475 passed, 5 skipped (integration) (on ab0d9a8)
+- Diff: 4 files changed, 72 insertions(+), 2 deletions(-)
+- Commits: ab0d9a8 fix(summarize): a reply cut by the output limit or content filter fails one chunk, not the stage
+- Open findings: none
+- Note: branch not rebased on main
+- [x] Output-limit reply is a failed chunk output_truncated with cause-and-fix message, others saved — test_unusable_finish_reason_is_a_failed_chunk[length]; stage path covered by test_failed_chunks_keep_completed_rows_and_retry_calls_only_failed
+- [x] Content-filter stop is a failed chunk content_filter, no stage crash — test_unusable_finish_reason_is_a_failed_chunk[content_filter] asserts status failed, search_text None
+- [x] Reproduced with a recorded response through real langchain_openai and openai parse, no live call — httpx.MockTransport body from the owner log (1024 reasoning tokens); red 2 failed before fix; 0 live OpenAI calls
+
+## Retro
+
+- Slowed us: Host uv in PATH is a Rosetta x86_64 build that cannot install onnxruntime; used ~/.local/bin/uv (arm64).
+- Fix waves: 0
+- Open findings at ship: none
+
 ## Release
-none
+- Summarize: a model reply cut by the output limit (finish_reason length, e.g. a reasoning model spending the whole limit on reasoning) is now a failed chunk with code output_truncated and a cause-and-fix message, instead of crashing the whole summarize stage with LengthFinishReasonError.
+- Summarize: a reply stopped by the provider content filter is a failed chunk with code content_filter.
+- Docs: decisions.md corrected (truncation raises LengthFinishReasonError, not ValidationError); limitations.md notes such failed calls store no tokens.
 
 ## Ledger
 none
