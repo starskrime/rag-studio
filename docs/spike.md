@@ -348,3 +348,10 @@ Total: 3033 input, 2191 output tokens, 0.0013988 USD at the hand-entered price. 
 - Result: a generated 4-page PDF: done in 8 s, 2 of 4 pages sampled, 4 elements. A 2-line TXT: done in 4 s. Changing `render_dpi` produced a new sample.
 - Not measured: the Transformer paper, any large PDF, worker memory with a sample and a run together.
 - Verdict: confirmed for the sample path and the re-sample on a changed partition input; timing is for these two tiny inputs only.
+
+## T15 live chat run
+
+- Command (run once, 2026-12-01, this worktree's stack with `APP_ENV=development RAG_FAKE_AI=false` and the key passed as an env var): a one-shot script uploaded `backend/tests/fixtures/tiny.pdf` to a new KB, indexed it with `text-embedding-3-small`, pinned the variant and asked "What does the first paragraph of the report check?" through `POST /conversations/{id}/messages` plus `GET .../events`, with a profile copy set to `gpt-6-luna`, `max_output_tokens` 4000, `max_retries` 0. Results went to `examples/data/spike-results/t15-live.json` (git-ignored) before any check.
+- Result: ingestion completed. Events `message.created, retrieval, delta x3, citations, final`. First delta at 8733 ms, last event at 9053 ms, so the answer streamed before the stream ended. Answer usage from the provider 187 input and 23 output tokens (0 reasoning). Query embedding 10 tokens, estimated. Latency ttft 8705, retrieval 730, generation 8138, total 8948 ms. One citation S1, page 1, 3 boxes, `valid`/`unverified`, no warnings. Cost `null` because no pricing is configured.
+- Not measured: the Transformer paper (not indexed anywhere, indexing it costs many summary and embedding calls), multimodal evidence with real images, cost with pricing set.
+- Verdict: confirmed for real streaming, usage reporting, citation resolution and the abstain-free path on a one-page text PDF.
