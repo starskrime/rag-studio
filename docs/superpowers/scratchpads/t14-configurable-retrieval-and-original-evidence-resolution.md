@@ -14,7 +14,7 @@ feat/t14-configurable-retrieval-and-original-evidence-resolution
 none
 
 ## Step
-6 Build, task 5 of 6
+7 Review
 
 ## Steps
 none
@@ -27,8 +27,8 @@ none
 - [x] Task 2 Pure evidence logic — ddc092e
 - [x] Task 3 retrieve() — 1ca879a
 - [x] Task 4 API — b3357a9
-- [ ] Task 5 UI Sources tab
-- [ ] Task 6 Docs and live test
+- [x] Task 5 UI Sources tab — 157287b
+- [x] Task 6 Docs and live test — c4cfa34
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Tasks 5 (UI) and 6 (docs) running in parallel; then final opus review.
+Wait for final opus whole-branch review; then one fix round.
 
 ## Decisions
 - my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
@@ -45,14 +45,16 @@ Tasks 5 (UI) and 6 (docs) running in parallel; then final opus review.
 - Facts: FakeChatModel lacked plain ainvoke (Task 1 adds); config field is image_budget; score_threshold description fixed to max distance; live_store moves api/vectors.py -> vector_store.py.
 
 ## Open findings
+- UI (lead saw screenshots): Sources content shows while the Table tab stays highlighted (1440); at 390 Table and Sources both highlighted. Tab active state bug in vector-explorer.tsx.
+- AC14 live: worktree stack has no indexed paper with real embeddings; a live run needs paid ingestion of the paper (many embedding calls) -> my call: no live run, AC14 Blocked as before (D11), 0 paid calls.
 - Unknown rewrite prompt version id -> 422 validation_error (check_config rejects first), not invalid_prompt_version; wrong-purpose prompt version not API-tested.
 - wrap_evidence html.escapes all evidence text (tables reach model as &lt;table&gt;); ticket only requires escaping </evidence. For final review to judge.
 
 ## Tests
-Task 4 (b3357a9): unit 393 passed; full integration in worker 499 passed 5 skipped; ruff clean; GET /retrieval-runs/<zero uuid> on :8100 -> 404.
+Task 5 (157287b): frontend lint 0 errors, typecheck, build, vitest 88 passed; screenshots scratchpad t14-ui-1440.png / t14-ui-390.png (session scratch dir), no h-overflow at 1440/1024/390. Task 6 (c4cfa34): live test collects 1, not run.
 
 ## External state
-Worktree compose stack up (project t14-configurable-retrieval-and-original-evidence-resolution, API 8100, WEB 3200); worktree .env copied from .env.example (no key).
+Worktree compose stack up (project t14-configurable-retrieval-and-original-evidence-resolution, API 8100, WEB 3200, now APP_ENV=test RAG_FAKE_AI=1, seeded KB t14-ui-check); worktree .env copied from .env.example (no key).
 
 ## Notes
 - Board: user ran /kanban resume 1 (2026-12-01): T14 is the one card, then the board pauses.
