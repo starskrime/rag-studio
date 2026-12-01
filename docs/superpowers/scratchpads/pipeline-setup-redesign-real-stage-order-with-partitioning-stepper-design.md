@@ -15,7 +15,7 @@ feat/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 none
 
 ## Step
-6 Build, task 4 of 5
+6 Build, task 5 of 5
 
 ## Steps
 none
@@ -27,7 +27,7 @@ none
 - [x] Task 1 Backend sample partition, preview fallback, partition override — bef330c
 - [x] Task 2 Stepper redesign, order, stage copy, Review and run — 8ea9e96
 - [x] Task 3 Partitioning step with real sample, preview wired — bae8fa6
-- [ ] Task 4 Run view progress, toasts, stale history fix
+- [x] Task 4 Run view progress, toasts, stale history fix — 01e9872
 - [ ] Task 5 Docs
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for Task 4 implementer report.
+Wait for Task 5 (docs) implementer report.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
@@ -45,10 +45,12 @@ Wait for Task 4 implementer report.
 - my call: Accept = 3 items (order+design; real sample partition+explanations; run progress+announcements) — why: one per ask group (a,b,d) (c) (e), each <200 chars.
 
 ## Open findings
+- T4: reduced motion shows static Loader2 not the mock mark; failed toast + live region may double-announce; failed toast dropped past cap 3; batched stages in one announcement; stack-explorer-tablet not run; KB selector shows Select knowledge base on a run view (pre-existing?).
 - T3: 390 screenshots miss the Previews tab (click did not register); counts shown as chips, not mockup metric cards; lint warning unchecked.
 - T2: tiles 56 px tall (label wraps); upcoming mark uses text-fg-muted instead of #64748b (AA contrast, my call: keep); at 390 the stepper scrolls inside its list (current tile centred) instead of fitting 5 tiles: final review judges.
 
 ## Tests
+- T4 01e9872: lint/typecheck/vitest 87 ok; stack-runs run-view+pipeline-live 13/13, stack-runs-mobile 24, stack-explorer(+mobile) 8 each, gallery 11; ruff (uvx) clean. Red stack-runs root cause: T1 sample_partition task imported partition before pipeline so the real partition stage overwrote the test stage; fix imports pipeline first (worker.py:72) - reviewer to judge if registration should be fixed at source. Screens scratchpad/t4/.
 - T3 bae8fa6: lint (1 warning) typecheck vitest 81 ok; stack-partition(+mobile) 10 passed; stack-runs 2 of 152 fail (run-view.spec.ts:15, pipeline-live.spec.ts:17), also without T3 (T2 had 162 passed): Task 4 owns root cause. Worker-stopped check by hand ok. Screens scratchpad/t3/.
 - T2 8ea9e96: lint/typecheck/vitest 81 ok; stack-runs 162 passed, stack-runs-mobile ok, stack-partition(+mobile) 6 passed. Screens scratchpad/t2/ (session scratch dir).
 - T1 bef330c: worker integration 470 passed 5 skipped; worker unit 369 passed, 2 failed (test_errors CORS, test_prompt_hash spec path: same 2 failed in-container in v0.13.0, check on main at QA); ruff via uvx clean. Smoke: 4-page PDF hi_res sample 8 s, 2 of 4 pages, 4 elements, preview 200 source sample 2 chunks; TXT 4 s; render_dpi change -> 409 again.
