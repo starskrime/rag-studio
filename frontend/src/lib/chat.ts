@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { apiFetch, json, toQuery } from "@/lib/api";
+import type { PdfBox } from "@/lib/explorer";
 
 export type Conversation = { id: string; title: string; index_variant_id: string; updated_at: string; message_count: number; last_snippet: string | null };
 export type ConversationPage = { items: Conversation[]; total: number; limit: number; offset: number };
@@ -56,8 +57,32 @@ export type Message = {
 };
 
 export type RetrievalSource = { source_id: string; chunk_id: string; filename: string; section_path: string[]; pages: number[]; distance: number };
+export type SourceAsset = { asset_id: string; kind: string; page: number | null; url: string; available: boolean };
+/** One source of a retrieval run as `GET /retrieval-runs/{id}` returns it. */
+export type RunSource = Omit<RetrievalSource, "filename"> & {
+  document: { id: string; filename: string; version_id: string };
+  text: string;
+  assets: SourceAsset[];
+  images_dropped: { asset_id: string; reason: string }[];
+  evidence_available: boolean;
+};
+export type Candidate = { rank: number; chunk_id: string; distance: number; selected?: boolean; dropped_reason?: string | null };
 /** The retrieval run row of `GET /retrieval-runs/{id}`; the inspector reads the parts it shows. */
-export type RetrievalRun = { id: string; query: string; rewritten_query: string | null; rewrite_status: string; candidates: Record<string, unknown>[]; selected_sources: (RetrievalSource & { evidence_available: boolean })[] } & Record<string, unknown>;
+export type RetrievalRun = {
+  id: string;
+  query: string;
+  rewritten_query: string | null;
+  rewrite_status: string;
+  embedding_model: string;
+  embedding_tokens_estimated: number;
+  metric: { name: string; semantics: string };
+  top_k: number;
+  score_threshold: number | null;
+  candidates: Candidate[];
+  selected_sources: RunSource[];
+  budgets: { tokens: { used: number; limit: number }; images: { used: number; limit: number } };
+  retrieval_snapshot_id: string;
+};
 
 export type SendBody = { content: string; idempotency_key: string; config_version_id?: string; answer_prompt_version_id?: string; query_rewrite_prompt_version_id?: string };
 
@@ -90,13 +115,14 @@ export type StreamState = {
   last: number;
   text: string;
   status: "pending" | "streaming" | "completed" | "failed";
+  runId: string | null;
   sources: RetrievalSource[];
   citations: Citation[];
   warnings: CitationWarning[];
   message: Message | null;
   error: MessageError | null;
 };
-export const initialStream: StreamState = { last: 0, text: "", status: "pending", sources: [], citations: [], warnings: [], message: null, error: null };
+export const initialStream: StreamState = { last: 0, text: "", status: "pending", runId: null, sources: [], citations: [], warnings: [], message: null, error: null };
 
 /** Folds one event into the stream state; a replayed or out-of-order event (sequence <= last) changes nothing. */
 export function applyChatEvent(state: StreamState, event: ChatEvent): StreamState {
@@ -106,7 +132,7 @@ export function applyChatEvent(state: StreamState, event: ChatEvent): StreamStat
     case "message.created":
       return { ...next, status: "streaming" };
     case "retrieval":
-      return { ...next, status: "streaming", sources: event.payload.sources };
+      return { ...next, status: "streaming", runId: event.payload.retrieval_run_id, sources: event.payload.sources };
     case "delta":
       return { ...next, status: "streaming", text: state.text + event.payload.text };
     case "citations":
@@ -155,3 +181,7 @@ export function useMessageStream(conversationId: string, messageId: string, acti
 
   return stream.key === key ? stream.state : initialStream;
 }
+
+/** Cited element boxes as PDF overlay boxes; the backend already leaves out elements without a fraction. */
+export const toBoxes = ({ bbox_frac }: Pick<Citation, "bbox_frac">): PdfBox[] =>
+  bbox_frac.filter((b) => [b.x0, b.y0, b.x1, b.y1].every(Number.isFinite)).map((b) => ({ id: b.element_id, page: b.page, frac: [b.x0, b.y0, b.x1, b.y1] }));

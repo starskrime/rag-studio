@@ -8,7 +8,7 @@ const items = [
   ["Prompt Studio", null],
   ["Configuration", null],
   ["Vector Explorer", null],
-  ["Chat Playground", "T15"],
+  ["Chat Playground", null],
   ["Evaluations", "T16"],
   ["Experiments", "T17"],
   ["Settings", undefined],
@@ -95,8 +95,8 @@ test("tablet rail icons have accessible names and tooltips", async ({ page }, in
   }
   await primary(page).getByRole("link", { name: "Settings" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Settings");
-  await primary(page).getByRole("button", { name: "Chat Playground" }).focus();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Chat Playground: delivered in T15" })).toBeVisible();
+  await primary(page).getByRole("button", { name: "Evaluations" }).focus();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Evaluations: delivered in T16" })).toBeVisible();
 });
 
 test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({
