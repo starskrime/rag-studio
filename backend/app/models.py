@@ -703,3 +703,120 @@ class RetrievalRun(Base):
     status: Mapped[str] = mapped_column(String)
     error: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+
+
+class Conversation(Base):
+    """A chat thread pinned to one index variant for its whole life."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (
+        Index(
+            "ix_conversations_knowledge_base_id_updated_at",
+            "knowledge_base_id",
+            "updated_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    knowledge_base_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE")
+    )
+    index_variant_id: Mapped[str] = mapped_column(
+        ForeignKey("index_variants.id", ondelete="CASCADE")
+    )
+    title: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class Message(Base):
+    """A user turn or an assistant answer; the assistant row carries usage, latency, cost and the generation snapshot."""
+
+    __tablename__ = "messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="role"),
+        CheckConstraint(
+            "status IN ('pending', 'streaming', 'completed', 'failed', 'interrupted')",
+            name="status",
+        ),
+        UniqueConstraint(
+            "conversation_id",
+            "idempotency_key",
+            name="uq_messages_conversation_id_idempotency_key",
+        ),
+        Index(
+            "ix_messages_conversation_id_created_at", "conversation_id", "created_at"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE")
+    )
+    role: Mapped[str] = mapped_column(String)
+    content: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    reply_to_message_id: Mapped[str | None] = mapped_column(
+        String
+    )  # no FK, like retrieval_runs.message_id
+    idempotency_key: Mapped[str | None] = mapped_column(String)
+    request_hash: Mapped[str | None] = mapped_column(String)
+    request_options: Mapped[dict | None] = mapped_column(JSON)
+    model: Mapped[str | None] = mapped_column(String)
+    usage: Mapped[dict | None] = mapped_column(JSON)
+    latency_ms: Mapped[dict | None] = mapped_column(JSON)
+    cost: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[dict | None] = mapped_column(JSON)
+    abstained: Mapped[bool] = mapped_column(Boolean, default=False)
+    citation_warnings: Mapped[list | None] = mapped_column(JSON)
+    generation_snapshot_id: Mapped[str | None] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class MessageEvent(Base):
+    """Append-only by convention: the replayable SSE log of one assistant message."""
+
+    __tablename__ = "message_events"
+
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    sequence: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    event_type: Mapped[str] = mapped_column(String)
+    payload: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class Citation(Base):
+    """A verified [S#] reference; plain id columns (no FK) so a card survives document deletion."""
+
+    __tablename__ = "citations"
+    __table_args__ = (
+        CheckConstraint("reference_status IN ('valid')", name="reference_status"),
+        CheckConstraint("support_status IN ('unverified')", name="support_status"),
+        UniqueConstraint(
+            "message_id", "source_id", name="uq_citations_message_id_source_id"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE")
+    )
+    source_id: Mapped[str] = mapped_column(String)
+    chunk_id: Mapped[str] = mapped_column(String)
+    document_id: Mapped[str] = mapped_column(String)
+    document_version_id: Mapped[str] = mapped_column(String)
+    filename: Mapped[str] = mapped_column(String)
+    section_path: Mapped[list] = mapped_column(JSON)
+    pages: Mapped[list] = mapped_column(JSON)
+    primary_page: Mapped[int | None]
+    element_refs: Mapped[list] = mapped_column(JSON)
+    bbox_frac: Mapped[list] = mapped_column(JSON)
+    marker_spans: Mapped[list] = mapped_column(JSON)
+    reference_status: Mapped[str] = mapped_column(String)
+    support_status: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)

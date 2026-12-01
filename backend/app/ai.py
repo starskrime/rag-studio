@@ -1,12 +1,14 @@
 import base64
 import hashlib
+import re
+import time
 
 import httpx
 import openai
 from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, HumanMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
@@ -16,6 +18,20 @@ FAKE_MODEL = "fake-chat"
 FAKE_EMBEDDING_MODEL = "fake-embedding"
 FAKE_USAGE = {"input_tokens": 11, "output_tokens": 7, "total_tokens": 18}
 FAIL_MARKER = "[fake-fail]"
+FAIL_ONCE_MARKER = "[fake-fail-once]"
+SLOW_MARKER = "[fake-slow]"
+CITE_UNKNOWN_MARKER = "[fake-cite-unknown]"
+MARKDOWN_MARKER = "[fake-markdown]"
+_failed_once: set[str] = (
+    set()
+)  # text hashes that already failed once under FAIL_ONCE_MARKER
+
+
+def _bad_request() -> openai.BadRequestError:
+    request = httpx.Request("POST", "https://fake.invalid/v1/chat/completions")
+    return openai.BadRequestError(
+        "fake failure", response=httpx.Response(400, request=request), body=None
+    )
 
 
 class FakeChatModel(BaseChatModel):
@@ -30,20 +46,49 @@ class FakeChatModel(BaseChatModel):
     def bind_tools(self, tools, **kwargs):
         return self.bind(tools=[convert_to_openai_tool(t) for t in tools], **kwargs)
 
-    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+    @staticmethod
+    def _last_text(messages) -> str:
         last = next(m for m in reversed(messages) if isinstance(m, HumanMessage))
-        text = (
+        return (
             last.content
             if isinstance(last.content, str)
             else "\n".join(b["text"] for b in last.content if b.get("type") == "text")
         )
+
+    def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+        text = self._last_text(messages)
         if FAIL_MARKER in text:
-            request = httpx.Request("POST", "https://fake.invalid/v1/chat/completions")
-            raise openai.BadRequestError(
-                "fake failure",
-                response=httpx.Response(400, request=request),
-                body=None,
+            raise _bad_request()
+        if CITE_UNKNOWN_MARKER in text:
+            answer = "Scaled attention is softmax(QK^T/sqrt(d)) V [S1] and also [S9]."
+        elif MARKDOWN_MARKER in text:
+            answer = (
+                "Results:\n\n| term | meaning |\n|---|---|\n| $a_i$ | a score |\n\n"
+                "$$x^2$$\n\nSee [S1]."
             )
+        else:
+            answer = f"fake rewrite {hashlib.sha256(text.encode()).hexdigest()[:8]}"
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        for n, word in enumerate(re.findall(r"\S+\s*", answer)):
+            if SLOW_MARKER in text:
+                time.sleep(0.15)
+            if n == 2 and FAIL_ONCE_MARKER in text and digest not in _failed_once:
+                _failed_once.add(digest)
+                raise _bad_request()
+            yield ChatGenerationChunk(message=AIMessageChunk(content=word))
+        # Usage on the last chunk only, like OpenAI with stream_usage.
+        yield ChatGenerationChunk(
+            message=AIMessageChunk(
+                content="",
+                usage_metadata=FAKE_USAGE,
+                response_metadata={"model_name": FAKE_MODEL},
+            )
+        )
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        text = self._last_text(messages)
+        if FAIL_MARKER in text:
+            raise _bad_request()
         if "tools" not in kwargs:
             message = AIMessage(
                 content=f"fake rewrite {hashlib.sha256(text.encode()).hexdigest()[:8]}",

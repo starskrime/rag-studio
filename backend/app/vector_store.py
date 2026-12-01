@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.models import (
+    Conversation,
     DocumentVersion,
     IndexRecord,
     IndexVariant,
@@ -92,6 +93,9 @@ def variant_references(variant_id: str) -> dict:
                     IndexVariant.base_variant_id == variant_id,
                     IndexVariant.status != "purged",
                 )
+            ),
+            "conversations": s.scalar(
+                select(func.count()).where(Conversation.index_variant_id == variant_id)
             ),
         }
 

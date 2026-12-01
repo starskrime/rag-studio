@@ -70,7 +70,11 @@ def test_detail_shape_and_live_chroma_count(api, env, embedder, monkeypatch):
         d["chroma_count"] == d["record_count"] == 6 and d["knowledge_base_id"] == "kb"
     )
     assert d["configuration"]["hnsw"]["space"] == "cosine"
-    assert d["references"] == {"chat_selection": True, "derived_variants": 0}
+    assert d["references"] == {
+        "chat_selection": True,
+        "derived_variants": 0,
+        "conversations": 0,
+    }
     assert [m["document_version_id"] for m in d["source_manifest"]] == ["v0", "v1"]
     assert {"collection_name", "validation_report", "source_manifest_hash"} <= set(d)
     vector_store.chroma_client().delete_collection(a.collection_name)

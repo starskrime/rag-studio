@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     prompt_template_max_chars: int = 20000
     max_concurrency: int = 16
     vector_list_max_limit: int = 200
+    chat_delta_flush_ms: int = 100
+    chat_max_message_chars: int = 4000
+    chat_max_concurrent_generations: int = 4
     rewrite_timeout_s: int = 30
     rewrite_query_max_chars: int = 500
     projection_max_points: int = 2000

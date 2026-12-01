@@ -430,3 +430,60 @@ def test_classify_columns_of_a_chunk_stay_writable(docs_db):
         " classification = '{}', status = 'classified'"
     )
     assert conn.execute("SELECT status FROM chunks").fetchone() == ("classified",)
+
+
+_CHAT_TABLES = {"conversations", "messages", "message_events", "citations"}
+
+
+def _chat_rows(conn):
+    """Insert a conversation with one user message, one event and one citation (parents unchecked)."""
+    conn.execute("PRAGMA foreign_keys=OFF")
+    conn.execute("INSERT INTO conversations VALUES ('c', 'kb', 'v', 't', 'now', 'now')")
+    conn.execute(
+        "INSERT INTO messages (id, conversation_id, role, content, status, idempotency_key, abstained, created_at)"
+        " VALUES ('m', 'c', 'user', 'hi', 'completed', 'k1', 0, 'now')"
+    )
+    conn.execute("INSERT INTO message_events VALUES ('m', 1, 'delta', '{}', 'now')")
+    conn.execute(
+        "INSERT INTO citations VALUES ('ci', 'm', 'S1', 'ch', 'd', 'dv', 'f.pdf', '[]', '[1]', 1,"
+        " '[]', '[]', '[]', 'valid', 'unverified', 'now')"
+    )
+    conn.execute("PRAGMA foreign_keys=ON")
+
+
+def test_0012_chat_tables_roundtrip_and_head(alembic, tmp_path, migration_head):
+    """0012 creates the four chat tables, reverses cleanly and reapplies without drift."""
+    db = tmp_path / "app.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    assert migration_head == "0012_conversations"
+    assert _CHAT_TABLES <= _tables(db)
+    assert alembic(db, "downgrade", "0011_retrieval_runs").returncode == 0
+    assert not _CHAT_TABLES & _tables(db)
+    assert alembic(db, "upgrade", "head").returncode == 0
+    checked = alembic(db, "check")
+    assert checked.returncode == 0, checked.stderr
+
+
+def test_messages_refuse_a_repeated_idempotency_key_but_allow_many_nulls(docs_db):
+    """UNIQUE(conversation_id, idempotency_key) refuses a repeat; assistant rows (NULL key) may repeat."""
+    conn, _ = docs_db
+    _chat_rows(conn)
+    insert = (
+        "INSERT INTO messages (id, conversation_id, role, content, status, idempotency_key, abstained, created_at)"
+        " VALUES (?, 'c', ?, '', 'pending', ?, 0, 'now')"
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(insert, ("m2", "user", "k1"))
+    conn.execute(insert, ("a1", "assistant", None))
+    conn.execute(insert, ("a2", "assistant", None))
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(insert, ("m3", "bot", None))
+
+
+def test_deleting_a_knowledge_base_cascades_the_whole_conversation(docs_db):
+    """KB delete removes conversations, messages, events and citations through ondelete=CASCADE."""
+    conn, _ = docs_db
+    _chat_rows(conn)
+    conn.execute("DELETE FROM knowledge_bases WHERE id = 'kb'")
+    for table in _CHAT_TABLES:
+        assert conn.execute(f"SELECT count(*) FROM {table}").fetchone() == (0,)

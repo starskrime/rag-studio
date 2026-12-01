@@ -1,10 +1,12 @@
 import asyncio
 import json
+from functools import reduce
+from operator import add
 
 import httpx
 import openai
 import pytest
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessageChunk, HumanMessage
 from pydantic import ValidationError
 
 from app.ai import FAKE_USAGE, FakeChatModel, chat_model, image_block
@@ -118,3 +120,44 @@ def test_image_block_shape():
         "type": "image_url",
         "image_url": {"url": "data:image/png;base64,AQ==", "detail": "low"},
     }
+
+
+def _stream(text: str) -> list[AIMessageChunk]:
+    async def run():
+        return [c async for c in FakeChatModel().astream([HumanMessage(text)])]
+
+    return asyncio.run(run())
+
+
+def test_fake_streams_words_with_usage_on_the_last_chunk_only():
+    """The fake streams several deltas and, like OpenAI, sends usage on one chunk only."""
+    chunks = _stream("question")
+    assert len(chunks) > 2
+    assert [c.usage_metadata for c in chunks].count(None) == len(chunks) - 1
+    total = reduce(add, chunks)
+    assert total.usage_metadata == FAKE_USAGE
+    assert total.text == "".join(c.text for c in chunks)
+
+
+def test_fake_fail_once_fails_the_first_stream_only():
+    """[fake-fail-once] raises mid-stream the first time for a text and succeeds on the retry."""
+    with pytest.raises(openai.BadRequestError):
+        _stream("[fake-fail-once] retry me")
+    assert (
+        reduce(add, _stream("[fake-fail-once] retry me")).usage_metadata == FAKE_USAGE
+    )
+
+
+def test_fake_markers_shape_the_answer():
+    """The cite-unknown and markdown markers produce an unknown [S9], a GFM table and display math."""
+    assert "[S9]" in reduce(add, _stream("[fake-cite-unknown]")).text
+    markdown = reduce(add, _stream("[fake-markdown]")).text
+    assert "|---|" in markdown and "$$" in markdown and "[S1]" in markdown
+
+
+def test_reasoning_blocks_are_not_part_of_chunk_text():
+    """Chunk .text keeps only text blocks, so a reasoning summary never reaches the answer."""
+    chunk = AIMessageChunk(
+        content=[{"type": "reasoning", "summary": []}, {"type": "text", "text": "hi"}]
+    )
+    assert chunk.text == "hi"

@@ -89,3 +89,10 @@ def test_partition_timeout_must_be_positive_and_below_the_run_limit():
     for bad in (0, 14400):
         with pytest.raises(ValidationError):
             Settings(partition_timeout_s=bad)
+
+
+def test_chat_settings_defaults():
+    """The chat ceilings default to the spec values (100 ms flush, 4000 chars, 4 generations)."""
+    s = Settings()
+    assert (s.chat_delta_flush_ms, s.chat_max_message_chars) == (100, 4000)
+    assert s.chat_max_concurrent_generations == 4
