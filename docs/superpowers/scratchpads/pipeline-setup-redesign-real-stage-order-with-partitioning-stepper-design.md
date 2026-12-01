@@ -6,16 +6,16 @@ Note (you, 2026-11-30): And also, after clicking run, it started to show a pipel
 Asked 2026-11-30. Size: ? (to size). No ticket file: the user's words and the note are the spec source. Follow-up of the user's UI restructure (shipped v0.13.0, story docs/superpowers/cards/ui-restructure-kb-documents-phased-pipeline-tabbed-configuration.md).
 
 ## Branch
-none
+feat/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 5
 
 ## Steps
 none
@@ -23,7 +23,7 @@ none
 ## Done
 - [x] Size + Accept — project, 3 Accept items (my call)
 - [x] Spec + plan + drift check
-- [ ] Isolate worktree
+- [x] Isolate worktree — 234a438
 - [ ] Task 1 Backend sample partition, preview fallback, partition override
 - [ ] Task 2 Stepper redesign, order, stage copy, Review and run
 - [ ] Task 3 Partitioning step with real sample, preview wired
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Isolate worktree, then Task 1 implementer.
+Wait for Task 1 implementer report.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
