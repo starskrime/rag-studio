@@ -15,15 +15,22 @@ none
 none
 
 ## Step
-4 Spec and plan
+5 Isolate
 
 ## Steps
 none
 
 ## Done
 - [x] Size + Accept — (card edit)
-- [ ] Spec + plan + drift check
+- [x] Spec + plan + drift check — (this commit)
 - [ ] Isolate worktree
+- [ ] Task 1 Migration, models, triggers, settings
+- [ ] Task 2 Pure dataset functions
+- [ ] Task 3 Save, import and routes
+- [ ] Task 4 Seed dataset and verify_dataset.py
+- [ ] Task 5 Frontend: list and import
+- [ ] Task 6 Frontend: dataset page, editor, history and diff
+- [ ] Task 7 E2E and docs
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -32,13 +39,15 @@ none
 none
 
 ## Next action
-Dispatch 1 research agent (sonnet) to write spec + plan, then drift check.
+Create worktree .claude/worktrees/t16-evaluation-dataset-management on feat/t16-evaluation-dataset-management, then Task 1.
 
 ## Decisions
 - my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
 - my call: Accept = 3 items (CRUD/import/edit/version UI, immutability+no-op+stale+diff, seed 20+ cases verified) — why: covers the verbatim words, each under 200 chars.
 - my call: anchors carry page, section, element kind/label, bbox, quote and document sha256, never element/chunk ids — why: ticket + cross-ticket contract (T16 row) win over the scratchpad note that said cite element ids; the quote is what verify_dataset.py checks on the real PDF.
 - my call: verbatim visual -> modality diagram (ticket vocabulary).
+- Research calls (spec, all my call): limit/offset paging (repo Page[T]) not page/page_size; seed at backend/app/evaluation/transformer-v1.json (images copy only app/); verify_dataset.py in backend/scripts on host; extra POST /evaluation-datasets/{id}/archive (ticket says archive, no route); optional manifest format field (D23); triggers copy 0003/0004 incl BEFORE INSERT for INSERT OR REPLACE; identical hash to any version returns 200 with it; spec §10 combined labels go in category.
+- Drift check (lead): plan covers create, import, edit, version, archive (manage), question/answer/evidence/category/difficulty/answerable, seed with text/diagram(visual)/formula/table/cross_section/unanswerable, immutability. Nothing extra beyond ticket. OK.
 - Plan: 1 research agent (sonnet) writes spec+plan; 1 sonnet implementer per plan task; 1 opus final review over the branch (risk: >300 lines, DB immutability); one fix round; lead QA on worktree stack.
 
 ## Open findings
@@ -62,6 +71,8 @@ none
 - UI layout since v0.13.0-v0.15.0: no Documents nav item (KB name opens its documents), KB selector at top left, /pipeline is a five-step stepper (Files, Partitioning, Chunking, Profile and prompts, Review and run), Configuration profiles are tabbed, run view shows per-stage running/done/waiting. New UI follows tabs/phases, not long lists.
 - Accept items: no semicolons inside an item (the board splits Accept on semicolons; T14 got counted as 8).
 - The initial dataset on the Transformer paper: questions, expected answers and expected source evidence must come from the paper itself (read the real pages/elements from the partition output, cite real element ids/pages), never invented facts; generating questions with a paid LLM is not needed — write them by hand from the paper text. Unanswerable questions must be genuinely unanswerable from the paper. Never commit the PDF or full-page crops.
+- PDF: examples/data/attention-is-all-you-need.pdf (git-ignored), sha256 bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697, 15 pages, arXiv:1706.03762v7 (2 Aug 2023). pymupdf 2.2 search_for returns list[Rect], case-insensitive. Deps: none to add (pymupdf, python-multipart, npm diff 9.0.0 present).
+- Host uv: /usr/local/bin/uv is x86_64 (Rosetta, shell uname x86_64), fails on onnxruntime. ~/.local/bin/uv is arm64: use arch -arm64 ~/.local/bin/uv with an arm64 python (research found arm64 CPython 3.12 in uv cache).
 - Prior: T05 eval_judge prompt purpose seeded; T08/T09 element and chunk ids/pages to reference as expected evidence; T15 chat (v0.17.0) uses react-markdown/remark/katex; the owner's stack once failed to ingest the paper (before the v0.15.2 summarize fix).
 
 ## Release
