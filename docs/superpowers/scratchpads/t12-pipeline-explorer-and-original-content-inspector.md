@@ -14,7 +14,7 @@ none
 none
 
 ## Step
-4 Spec and plan
+5 Isolate
 
 ## Steps
 none
@@ -28,8 +28,16 @@ none
 
 ## Done
 - [x] Size + Accept — (uncommitted)
-- [ ] Spec + plan + drift check
+- [x] Spec + plan + drift check — (this commit)
 - [ ] Isolate worktree
+- [ ] Task 1 Backend read models: run chunk list, bbox_frac, overview
+- [ ] Task 2 Backend GET /chunks/{id}
+- [ ] Task 3 Explorer shell, live timeline, run actions, history
+- [ ] Task 4 Stage output list, modality filter, inspectors, summarize panel
+- [ ] Task 5 PdfEvidenceViewer and PDF pane
+- [ ] Task 6 Chunk Inspector /chunks/[id]
+- [ ] Task 7 Overview ingestion screen
+- [ ] Task 8 E2E specs, responsive gate, docs
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -38,13 +46,14 @@ none
 none
 
 ## Next action
-Dispatch research agent for spec + plan.
+Gate, approval spec, create worktree .claude/worktrees/t12-... on feat/t12-..., then Task 1 implementer.
 
 ## Decisions
+- my call: accept spec calls: bbox_frac computed server-side on elements route, null on rotated pages (limitation); /runs/[id] redirects to /pipeline?run= (update stack/run-view spec); PDF pane collapsible under split panes; 9 timeline tiles though SVG draws 6; E2E split fake-AI real-stage vs test-stage projects; fixture tiny.pdf. Drift check: all verbatim items (history, snapshots, image previews, tables, formulas, AI req/resp, LangChain, embedding, skipped vs processed, retry/cancel, artifacts) mapped to tasks; nothing extra beyond ticket.
 - my call: Size project; Accept line = 3 items covering Explorer, Chunk Inspector tabs, PDF boxes/Overview/responsive — why: ticket ACs 1-14 group into these three.
 
 ## Open findings
-none
+- risks from research: hi_res on tiny.pdf may yield no boxed element (Task 5 verifies first); rendered_messages keys and code_revision source unverified (Task 2 reads first); offline toggle vs EventSource timing; Chroma.get on missing id (chromadb 1.5.9).
 
 ## Tests
 none yet
