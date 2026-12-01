@@ -1,25 +1,21 @@
 # Scratchpad: worker-1 | {time: 2026-12-01 03:15:13,748, level: INFO, logger:
 
+## Card line
+
+- ~~**worker-1 | {time: 2026-12-01 03:15:13,748, level: INFO, logger:**~~ (asked 2026-11-30) — user: "worker-1 | {"time": "2026-12-01 03:15:13,748", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST https://api.openai.com/v1/chat/completions \"HTTP/1.1 200 OK\"", "correlation_id": "-"} worker-1 | {"time": "2026-12-01 03:15:13,750", "level": "ERROR", "logger": "app.ingestion.pipeline", "message": "stage failed run_id=69437808-e60a-4e52-9d73-b6a42fb3f2a6 stage=summarize attempt=2 correlation_id=3f1fcc0d-ca7f-4d4d-bd41-52955d6c4c72", "correlation_id": "-", "exc": "Traceback (most recent call last):\n File \"/app/app/ingestion/pipeline.py\", line 527, in run_stage\n result = STAGES[stage](ctx)\n ^^^^^^^^^^^^^^^^^^\n File \"/app/app/ingestion/summarize.py\", line 540, in summarize_stage\n asyncio.run(run_jobs(calls, llm, cfg, snapshot, ctx.check_cancelled, save))\n File \"/usr/local/lib/python3.12/asyncio/runners.py\", line 195, in run\n return runner.run(main)\n ^^^^^^^^^^^^^^^^\n File \"/usr/local/lib/python3.12/asyncio/runners.py\", line 118, in run\n return self._loop.run_until_complete(task)\n ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/usr/local/lib/python3.12/asyncio/base_events.py\", line 691, in run_until_complete\n return future.result()\n ^^^^^^^^^^^^^^^\n File \"/app/app/ingestion/summarize.py\", line 307, in run_jobs\n raise next((e for e in errors if isinstance(e, InterruptedError)), errors[0])\n File \"/app/app/ingestion/summarize.py\", line 301, in one\n values = await summarize_one(job, llm, cfg, snapshot)\n ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/app/app/ingestion/summarize.py\", line 256, in summarize_one\n \"error\": failure_values(exc),\n ^^^^^^^^^^^^^^^^^^^\n File \"/app/app/ingestion/summarize.py\", line 187, in failure_values\n raise exc\n File \"/app/app/ingestion/summarize.py\", line 233, in summarize_one\n result = await llm.ainvoke(messages)\n ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/runnables/base.py\", line 3521, in ainvoke\n input_ = await coro_with_context(part(), context, create_task=True)\n ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/runnables/base.py\", line 4257, in ainvoke\n results = await asyncio.gather(\n ^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/runnables/base.py\", line 4249, in _ainvoke_step\n return await coro_with_context(\n ^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/runnables/base.py\", line 6020, in ainvoke\n return await self.bound.ainvoke(\n ^^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/language_models/chat_models.py\", line 563, in ainvoke\n llm_result = await self.agenerate_prompt(\n ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/language_models/chat_models.py\", line 1952, in agenerate_prompt\n return await self.agenerate(\n ^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/language_models/chat_models.py\", line 1910, in agenerate\n raise exceptions[0]\n File \"/opt/venv/lib/python3.12/site-packages/langchain_core/language_models/chat_models.py\", line 2251, in _agenerate_with_cache\n result = await self._agenerate(\n ^^^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/langchain_openai/chat_models/base.py\", line 2385, in _agenerate\n raise e\n File \"/opt/venv/lib/python3.12/site-packages/langchain_openai/chat_models/base.py\", line 2336, in _agenerate\n response = raw_response.parse()\n ^^^^^^^^^^^^^^^^^^^^\n File \"/opt/venv/lib/python3.12/site-packages/openai/_legacy_response.py\", line 140, in parse\n parsed = self._options.post_p". Size: small. Phase: qa. Branch: `fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger`. Scratchpad: `docs/superpowers/scratchpads/worker-1-time-2026-12-01-03-15-13-748-level-info-logger.md`. Kind: bug.
+  Accept: A reply cut by the output limit is a failed chunk with code output_truncated and a cause-and-fix message, no invented text, and the other chunks still finish and are saved; A content-filter stop is a failed chunk with code content_filter, never a stage crash; Reproduced with a recorded response through the real langchain_openai and openai parse path, no live OpenAI call
+
 ## Card
+
 The user's words are the card line on backlog.md (a pasted worker log, too long and quote-heavy to copy here): an httpx INFO line "POST https://api.openai.com/v1/chat/completions 200 OK", then ERROR from app.ingestion.pipeline "stage failed run_id=69437808-e60a-4e52-9d73-b6a42fb3f2a6 stage=summarize attempt=2 correlation_id=3f1fcc0d-ca7f-4d4d-bd41-52955d6c4c72", with a traceback through pipeline.py run_stage -> summarize -> langchain_core ainvoke/agenerate -> langchain_openai _agenerate -> response.parse() -> openai/_legacy_response.py parse (the paste is cut off there).
 Asked 2026-11-30 (added on the web board). Kind: bug (my call: a real run failed). Size: small. No ticket file.
 
-## Branch
-fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
-
-## Worktree
-.claude/worktrees/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
-
-## Head
-ab0d9a8 (rebased)
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — small, lead
 - [x] Find root cause — LengthFinishReasonError (see Notes)
 - [x] Isolate worktree — fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
@@ -28,34 +24,27 @@ none
 - [x] QA tests on rebased tip — unit 378 passed; worker integration 475 passed 5 skipped (fake AI); stack down -v --rmi local
 - [ ] Ship
 
-## Plan
-- Lead does it (few-line change, no agent): red unit test replaying the recorded length/content_filter body through real ChatOpenAI + structured output via httpx MockTransport; then classify both finish-reason errors in summarize.ERROR_CODES-path with cause-and-fix messages; correct docs/decisions.md:166 (wrong claim that truncation raises ValidationError); limitation line.
-- No separate review: no risk trigger (no security, no user data writes, under 300 lines).
-- QA: unit tests + worker integration on the worktree compose stack with fake AI.
-
-## In flight
-none
-
-## Next action
-board.py ship, then finish release by hand (tag, archive, Shipped line, push, cleanup, notify).
-Old: read the failed run's stored error and the worker log on the owner's stack (read-only), find the exception the cut-off traceback ends in, then size.
-
 ## Decisions
+
 - my call: size small, lead builds alone — why: one classification gap in summarize.py plus a test and a docs correction.
 - my call: classify LengthFinishReasonError as output_truncated and ContentFilterFinishReasonError as content_filter (same parse step raises both, both unclassified) — why: both are model outcomes for one chunk, not bugs.
 - Design kept (T10, deliberate): the stage still fails at the end when any chunk failed (StageError with counts), completed rows kept, retry calls only failed chunks. Retry reuses the same snapshot, so for output_truncated the fix is a new run with a higher Output limit; the message says so.
 - my call: Kind bug -> fix/ branch and a patch version.
 
 ## Open findings
+
 none (ship try 1 failed: eslint not installed in worktree frontend; fixed by npm ci there, no code change)
 
 ## Tests
+
 cd backend && uv run pytest -q (arm64 uv ~/.local/bin/uv): 378 passed, ruff clean, on 100d0ac
 
 ## External state
+
 none
 
 ## Notes
+
 - ROOT CAUSE (evidence, owner stack read-only): worker log exc ends openai/lib/_parsing/_completions.py:110 parse_chat_completion -> openai.LengthFinishReasonError: length limit reached - CompletionUsage(completion_tokens=1024, prompt_tokens=1739, reasoning_tokens=1024). Snapshot: summarization.model gpt-6.2-astra (reasoning), max_output_tokens 1024: all 1024 spent on reasoning, finish_reason length. stage_executions attempts 1 and 2 both error LengthFinishReasonError in stage summarize. search_representations: 19 completed, 47 skipped. summarize.failure_values (summarize.py:178-188) re-raises any class not in ERROR_CODES (summarize.py:57-68) -> run_jobs re-raises -> whole stage crash with a generic message, and the failing chunk gets no failed row. openai 3.60.0, langchain-openai 1.8.5 (uv.lock); openai raises ContentFilterFinishReasonError at the same spot for finish_reason content_filter. Both subclass OpenAIError only.
 - docs/decisions.md:166 says truncation raises ValidationError: wrong for openai 3.60 (finish_reason length is checked first).
 - Board: user ran /kanban resume 1 (2026-12-01): this card only, then the board pauses.
@@ -87,9 +76,7 @@ none
 - Open findings at ship: none
 
 ## Release
+
 - Summarize: a model reply cut by the output limit (finish_reason length, e.g. a reasoning model spending the whole limit on reasoning) is now a failed chunk with code output_truncated and a cause-and-fix message, instead of crashing the whole summarize stage with LengthFinishReasonError.
 - Summarize: a reply stopped by the provider content filter is a failed chunk with code content_filter.
 - Docs: decisions.md corrected (truncation raises LengthFinishReasonError, not ValidationError); limitations.md notes such failed calls store no tokens.
-
-## Ledger
-none
