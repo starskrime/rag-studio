@@ -1,26 +1,22 @@
 # Scratchpad: T16 Evaluation dataset management
 
+## Card line
+
+- ~~**T16 Evaluation dataset management**~~ (asked 2026-11-29) — user: "Implement creating, importing, editing, versioning, and managing evaluation datasets through the UI. Support questions, expected answers, expected source evidence, categories, difficulty, and unanswerable questions. Create an initial evaluation dataset using the Transformer research paper. Include text, visual, formula, table, cross-section, and unanswerable questions. Support immutable dataset versions for reproducible experiments.". Size: project. Phase: qa. Branch: `feat/t16-evaluation-dataset-management`. Scratchpad: `docs/superpowers/scratchpads/t16-evaluation-dataset-management.md`. Spec: `docs/superpowers/specs/2026-12-01-t16-evaluation-datasets-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t16-evaluation-datasets.md`. Ticket: `docs/tickets/T16-evaluation-datasets.md`. Depends on: T04, T02.
+  Accept: Datasets with questions, expected answers, evidence, category, difficulty and answerable flag are created, imported from CSV or JSON, edited and versioned in the /evaluations UI; Saved versions and cases are immutable: SQLite triggers abort UPDATE, DELETE and INSERT OR REPLACE, identical content is a no-op, a stale parent gets 409 and history shows a diff; The bundled Transformer dataset has 20+ cases from the real paper with text, diagram, formula, table, cross-section and unanswerable cases, and verify_dataset.py exits 0 on the PDF
+
 ## Card
+
 user: "Board: pausing (2026-12-01) — after "T16 Evaluation dataset management""
 user: "Implement creating, importing, editing, versioning, and managing evaluation datasets through the UI. Support questions, expected answers, expected source evidence, categories, difficulty, and unanswerable questions. Create an initial evaluation dataset using the Transformer research paper. Include text, visual, formula, table, cross-section, and unanswerable questions. Support immutable dataset versions for reproducible experiments."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T16-evaluation-datasets.md. Depends on T04, T02.
 
-## Branch
-feat/t16-evaluation-dataset-management
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t16-evaluation-dataset-management
-
-## Head
-dd3443e (build done)
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — (card edit)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree — 8f4e140
@@ -35,13 +31,8 @@ none
 - [x] QA tests on rebased tip — 73166f0
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Ship: evidence, retro, board.py ship, then tag/archive/Shipped line/push/cleanup/notify by hand. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
-
 ## Decisions
+
 - my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
 - my call: Accept = 3 items (CRUD/import/edit/version UI, immutability+no-op+stale+diff, seed 20+ cases verified) — why: covers the verbatim words, each under 200 chars.
 - my call: anchors carry page, section, element kind/label, bbox, quote and document sha256, never element/chunk ids — why: ticket + cross-ticket contract (T16 row) win over the scratchpad note that said cite element ids; the quote is what verify_dataset.py checks on the real PDF.
@@ -51,17 +42,21 @@ Ship: evidence, retro, board.py ship, then tag/archive/Shipped line/push/cleanup
 - Plan: 1 research agent (sonnet) writes spec+plan; 1 sonnet implementer per plan task; 1 opus final review over the branch (risk: >300 lines, DB immutability); one fix round; lead QA on worktree stack.
 
 ## Open findings
+
 none open. Fixed in the one fix round (14581a7, 18fcada): parse_json type checks (422), csv.Error -> 422 invalid_csv, include=cases single version_detail, archived seed shows archived list, manifest dirty by content, Import needs a name for CSV. Accepted limits (docs/limitations.md): KB document picker and PDF page preview not covered by e2e; evidence box not drawn when page size unknown; no single-dataset GET so an archived dataset page shows no pill; IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable); oversized CSV header cell still 500 (unlikely).
 
 ## Tests
+
 - QA on 73166f0 (worktree stack API 8100 WEB 3200): host unit 488 passed, ruff clean, slow verify_dataset 1 passed, verify_dataset.py 24 cases 0 problems; vitest 119 passed, lint 0 errors, typecheck ok; worker integration -k dataset or migrations 63 passed; Playwright stack-datasets trio 7 passed 2 skipped on a fresh DB (after down -v; empty-state seed import ran at 1440), desktop/tablet/mobile 35 passed after nav spec update (73166f0: Evaluations enabled, tooltip check moved to Experiments T17), stack-prompts + mobile 121 passed.
 - Full integration (worker, dd3443e): 528 passed, 5 skipped; 26 errors in test_chat_flow/test_conversations_api = env only (need -e APP_ENV=test; rerun with it + dataset tests on 18fcada: 52 passed); 2 failed pre-existing test_chunk_paper/test_partition_paper need examples/data/spike-results/t08,t09-paper.json which exist nowhere (not T16).
 worktree baseline: arch -arm64 ~/.local/bin/uv run pytest -q -p no:warnings -> 414 passed (8f4e140). Venv synced with --python ~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12. PDF copied to worktree examples/data/.
 
 ## External state
+
 none
 
 ## Notes
+
 - Seed: 24 cases, 67 anchors; text 5, diagram 4, formula 5, table 4, cross_section 3, none 3 (tf-010 GPT-5, tf-023 licence, tf-024 electricity; searched terms listed in Task 4 report: GPT/OpenAI/LLM, licen/Apache/BSD/GPL/open source/copyright, energy/kWh/watt/carbon/CO2/electric/emission/joule/power consumption, MIT only in words, permission only p1 notice). Follow-ups tf-004,011,014,019,020,021. verify_dataset.py exit=0, 24 cases 0 problems. Paper quirks: 6.1 says 41.0 vs table 41.8 (tf-008); 5.4 announces three regularizations, describes two (tf-022); tf-019 FLOPs arithmetic labelled. Table/figure anchors box captions.
 - Tests after task 4: unit 484 passed; worker integration -k dataset or migrations 62 passed (7814389). Worktree api up on :8100, frontend npm ci done.
 - Board: user ran /kanban resume 2 (2026-12-01): T15 shipped (v0.17.0), T16 is the second and last card, then the board pauses.
@@ -99,11 +94,9 @@ none
 Lesson candidate: A screen ticket that flips enabled in nav.ts also updates e2e/ui/navigation.spec.ts in the same task.
 
 ## Release
+
 Evaluations (/evaluations): versioned evaluation datasets managed through the UI.
 - Create, import (CSV or JSON, dry run with a per-row error table, nothing saved until valid), edit and archive datasets; cases carry question, expected answer, answer criteria, evidence anchors (document sha256, page, section, figure/table/equation label, bbox, verbatim quote), category, difficulty, modality and an answerable flag, plus follow-up links.
 - Every save is a new immutable version: SQLite triggers abort UPDATE, DELETE and INSERT OR REPLACE on versions and cases, identical content returns the existing version, a stale parent gets 409, and History compares any two revisions with +/- markers.
 - Bundled Transformer dataset (24 hand-written cases from arXiv 1706.03762v7: text, diagram, formula, table, cross-section, unanswerable), checked against the PDF by backend/scripts/verify_dataset.py.
 - New migration 0013 (evaluation_datasets, dataset_versions, evaluation_cases). No new dependencies. Docs: docs/evaluation-datasets.md.
-
-## Ledger
-none
