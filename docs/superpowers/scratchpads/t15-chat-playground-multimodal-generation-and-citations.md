@@ -11,10 +11,10 @@ feat/t15-chat-playground-multimodal-generation-and-citations
 .claude/worktrees/t15-chat-playground-multimodal-generation-and-citations
 
 ## Head
-none
+1f8e0543edfba1db260b2c6a0f9e081ac9af4f63
 
 ## Step
-7 Review
+7 Review, QA on rebased tip
 
 ## Steps
 none
@@ -30,7 +30,8 @@ none
 - [x] Task 6 Chat Playground screen (/chat) — df3824b
 - [x] Task 7 E2E, live test and docs — c9a3e14
 - [x] Isolate worktree
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review — opus, no Critical, 1 Important
+- [x] Fix round — ee8de6a (rebased 1f8e054), lead checked diff
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -38,7 +39,7 @@ none
 none
 
 ## Next action
-Wait for opus final review report.
+Run QA on rebased tip 1f8e054 on the worktree stack.
 
 ## Decisions
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
@@ -49,11 +50,7 @@ Wait for opus final review report.
 - my call: Plan = 1 research agent writes spec+plan, 1 sonnet implementer per plan task, 1 opus whole-branch review (risk: >300 lines, security/XSS, concurrency), 1 fix round, lead runs QA on worktree stack.
 
 ## Open findings
-- Task 6 (my call accept unless review objects): below 1280 three tabs (Chat, Sources, Inspector) plus Conversations drawer instead of two tabs at 1024. PDF at 100% wider than right pane (zoom controls exist). next dev hydration warning (prod clean). Pill/row/dot colours nearest tokens. Lead viewed chat-inspector-1440 and chat-answer-390: layout ok.
-- POST /conversations without index_variant_id reuses resolve_variant, which falls back to a building/ready variant when no chat selection: ticket AC1 wants 409 no_chat_variant, and a building variant must never be pinned. Fix in fix round (Task 4 report).
-- Wrong-purpose prompt gives 422 validation_error detail purpose_mismatch, not invalid_prompt_version: my call accept (existing validation, same status).
-- For review: test_chat_flow.py drops chunks_original_immutable trigger in temp DB to give chunks source elements (fixture workaround, check it is not a patch). chat.py has one broad catch (internal_error, noqa BLE001) so a message never stays streaming.
-- Integration tests needing Chroma (test_index_variants_api.py, test_vector_lifecycle.py, test_migrations full run) not yet run: run in QA on worktree stack (Task 1 report). FakeChatModel tags: [fake-slow], [fake-fail-once], [fake-cite-unknown], [fake-markdown].
+none (review findings fixed in ee8de6a, accepted (c) broad except chat.py and (e) tabs below 1280)
 
 ## Tests
 c9a3e14: Playwright stack-chat + stack-chat-tablet + stack-chat-mobile --workers=1: 21 passed (54.5s). vitest 113 passed. backend unit 414 passed (4251fa8). worker integration -k conversation|message|stream|chat|run|sse|tail: 133 passed (4251fa8).
