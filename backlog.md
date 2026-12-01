@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-12-01) — after "T14 Configurable retrieval and original evidence resolution"
+Board: paused (2026-12-01)
 
 ## Doing
 
