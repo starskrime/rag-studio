@@ -341,3 +341,10 @@ Total: 3033 input, 2191 output tokens, 0.0013988 USD at the hand-entered price. 
 - Command (run once, 2026-11-30, worker with the repo mounted via `backend/spikes/compose.spikes.yaml`): `cd /repo/backend && /opt/venv/bin/python -m pytest tests/integration/test_embed_live.py -m live -q -s`
 - Result: 1 passed. Five short sentences through prepare, embed, index and validate with `text-embedding-3-small`: variant `ready`, 1536 dimensions, collection count 5. tiktoken estimate 77 tokens; the provider reported 77 prompt tokens for the same five texts. Two embedding requests in total (the stage plus one raw call for provider usage), 154 tokens.
 - Verdict: confirmed (dimensions, collection count, and the cl100k_base estimate matched provider usage exactly on this input). One input only; no claim about other texts.
+
+## Partition sample smoke (pipeline setup redesign)
+
+- Command: `POST /api/v1/partition-samples` against the worktree stack (`API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait`), real hi_res partition, no AI calls, then `GET /api/v1/partition-samples/{id}` until done. The exact request bodies were not kept.
+- Result: a generated 4-page PDF: done in 8 s, 2 of 4 pages sampled, 4 elements. A 2-line TXT: done in 4 s. Changing `render_dpi` produced a new sample.
+- Not measured: the Transformer paper, any large PDF, worker memory with a sample and a run together.
+- Verdict: confirmed for the sample path and the re-sample on a changed partition input; timing is for these two tiny inputs only.
