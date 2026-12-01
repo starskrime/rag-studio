@@ -4,7 +4,7 @@ Board: pausing (2026-11-30) — after "T13 Vector Explorer and similarity search
 
 ## Doing
 
-- **T13 Vector Explorer and similarity search** (asked 2026-11-29) — user: "Implement vector database exploration through the UI. Support collection and index inspection, record browsing, metadata filtering, vector identifiers, embedding dimensions, payload inspection, similarity search, similarity scores, and original chunk references. Implement the vector visualization requirements defined in the specification. Clearly distinguish visualization projections from actual high-dimensional similarity calculations.". Size: ?. Phase: intake. Ticket: `docs/tickets/T13-vector-explorer.md`. Depends on: T12, T11.
+- **T13 Vector Explorer and similarity search** (asked 2026-11-29) — user: "Implement vector database exploration through the UI. Support collection and index inspection, record browsing, metadata filtering, vector identifiers, embedding dimensions, payload inspection, similarity search, similarity scores, and original chunk references. Implement the vector visualization requirements defined in the specification. Clearly distinguish visualization projections from actual high-dimensional similarity calculations.". Size: ?. Phase: size. Scratchpad: `docs/superpowers/scratchpads/t13-vector-explorer-and-similarity-search.md`. Ticket: `docs/tickets/T13-vector-explorer.md`. Depends on: T12, T11.
 
 ## Ready for review
 

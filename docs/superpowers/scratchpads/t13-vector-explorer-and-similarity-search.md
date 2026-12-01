@@ -1,0 +1,63 @@
+# Scratchpad: T13 Vector Explorer and similarity search
+
+## Card
+user: "Board: pausing (2026-11-30) — after "T13 Vector Explorer and similarity search""
+Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T13-vector-explorer.md. Depends on T11 (shipped v0.11.0).
+
+## Branch
+none
+
+## Worktree
+none
+
+## Head
+none
+
+## Step
+3 Size
+
+## Steps
+none
+
+## Done
+- [ ] Size + Accept
+- [ ] Spec + plan + drift check
+- [ ] Isolate worktree
+- [ ] Final whole-branch review + at most one fix round
+- [ ] QA tests on rebased tip
+- [ ] Ship
+
+## In flight
+none
+
+## Next action
+Card lead: size the card (step 3), write Accept, then spec + plan.
+
+## Decisions
+none
+
+## Open findings
+none
+
+## Tests
+none yet
+
+## External state
+none
+
+## Notes
+- Board: user ran /kanban resume 1 (2026-11-30): T13 is the one card (top of Backlog), then the board pauses.
+- Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
+- PAID OPENAI (user, binding): the user pays for OpenAI; keep live calls to the bare minimum. All dev/unit/integration/e2e use mocked/fake AI and fake embeddings (no key). At most ONE final live verification run with a handful of calls (embedding a few chunks with the cheapest embedding model the config allows), run once, never repeated on retries/QA reruns, never inside other subagents; every subagent brief says "no live OpenAI calls". Create any output folder BEFORE the paid run. Record real token usage/cost of those calls from the responses. A real OPENAI_API_KEY is in the main checkout .env (git-ignored): never print, log, commit or snapshot it; copy .env into the worktree only for the run, delete after.
+- DOCKER DISK: Docker VM disk is limited (was 100% full in T10). Never prune or delete anything of the owner's openrag compose project (containers; volumes openrag_app_data, openrag_chroma_data, openrag_hf_cache) or other projects (stackowl). If space is needed, only this worktree's compose project (docker compose down -v from the worktree) and Total:	0B. Report exactly what was removed.
+- Ship on this project: no scripts/release.sh and kanban.json release is [] (only the user sets it). board.py ship merges + writes CHANGELOG, then stops "half-done ... run scripts/release.sh X". Finish by hand: git tag -a vX.Y.Z, board.py archive (card still in QA), Shipped line at top of ## Shipped, commit, push main + tag, board.py cleanup, notify (done for v0.6.0-v0.10.0). Pass --tests to ship (config tests empty), e.g. "cd backend && uv run pytest -q -p no:warnings && uv run ruff check . && uv run ruff format --check . && cd ../frontend && npm run lint && npm run typecheck".
+- Release notes: no "Version: ..." line in ## Release. Accept items each under 200 characters, no double quotes. The scratchpads/ dir is removed by archive; recreate it before writing a new scratchpad.
+- Worktree QA: own compose project (never -p openrag): API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration via docker compose exec -T worker uv run pytest tests/integration -m integration; stack-runs needs APP_ENV=test RAG_TEST_STAGES=true; stack-partition projects need test stages OFF; Playwright runs with workers: 1. Slow paper tests in the worker via backend/spikes/compose.spikes.yaml (repo at /repo); paper via python3 examples/download_transformer_paper.py. docker compose down -v and delete the worktree .env after.
+- UI state since v0.13.0 (user feedback card): no Documents nav item (KB name opens its documents), KB selector at top left next to the menu, /pipeline is a phased stepper, Configuration profiles are tabbed. New screens must follow that layout (tabs/phases, not long lists). Prior: T11 index variants page, collections per variant (langchain_chroma), embeddings via OpenAIEmbeddings (fake embeddings in tests), tests use their own Chroma database; T12 Pipeline Explorer + Chunk Inspector (ChromaDB tab).
+- Similarity search needs a query embedding: tests and dev use fake embeddings; any live query embedding counts as a paid call (see PAID).
+
+## Release
+none
+
+## Ledger
+none
