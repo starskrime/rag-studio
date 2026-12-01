@@ -27,6 +27,14 @@ class ElementPage(BaseModel):
     pages: list[dict]
 
 
+def bbox_frac(box: list[float] | None, page: dict | None) -> list[float] | None:
+    """`bbox_pts` as fractions of the unrotated page; null when it cannot be exact (rotated page, no box)."""
+    if box is None or page is None or page["rotation"]:
+        return None
+    w, h = page["width_pts"], page["height_pts"]
+    return [box[0] / w, box[1] / h, box[2] / w, box[3] / h]
+
+
 def read_json(session: Session, run_id: str, kind: str) -> dict:
     """Parse the run's artifact file of this kind; 404 when the stage has not written it."""
     get_run(session, run_id)
@@ -82,9 +90,11 @@ def list_elements(
             and (page is None or e["page_number"] == page)
         ]
         shown = matching[offset : offset + limit]
+        sizes = {p["page_number"]: p for p in data["pages"]}
         items = [
             {
                 **e,
+                "bbox_frac": bbox_frac(e["bbox_pts"], sizes.get(e["page_number"])),
                 "text": e["text"][:TEXT_PREVIEW_CHARS],
                 "text_truncated": len(e["text"]) > TEXT_PREVIEW_CHARS,
             }
@@ -110,4 +120,12 @@ def read_element(run_id: str, element_id: str) -> dict:
         if element is None:
             raise ApiError("element_not_found", "No such element in this run.", 404)
         raw = read_json(session, run_id, "raw_partition_json")["elements"]
-        return {**with_assets(session, [element])[0], "raw": raw[element["order"]]}
+        page = next(
+            (p for p in data["pages"] if p["page_number"] == element["page_number"]),
+            None,
+        )
+        return {
+            **with_assets(session, [element])[0],
+            "bbox_frac": bbox_frac(element["bbox_pts"], page),
+            "raw": raw[element["order"]],
+        }

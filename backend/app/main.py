@@ -7,12 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.artifacts import router as artifacts_router
 from app.api.chunk_preview import router as chunk_preview_router
+from app.api.chunks import router as chunks_router
 from app.api.config import router as config_router
 from app.api.documents import router as documents_router
 from app.api.elements import router as elements_router
 from app.api.health import router as health_router
 from app.api.index_variants import router as index_variants_router
 from app.api.knowledge_bases import router as knowledge_bases_router
+from app.api.overview import router as overview_router
 from app.api.prompts import router as prompts_router
 from app.api.runs import router as runs_router
 from app.api.search_representations import router as search_representations_router
@@ -68,6 +70,8 @@ api.include_router(chunk_preview_router, prefix="/api/v1")
 api.include_router(elements_router, prefix="/api/v1")
 api.include_router(search_representations_router, prefix="/api/v1")
 api.include_router(index_variants_router, prefix="/api/v1")
+api.include_router(chunks_router, prefix="/api/v1")
+api.include_router(overview_router, prefix="/api/v1")
 api.include_router(settings_router, prefix="/api/v1")
 
 # CORS wraps the whole FastAPI app, outside ServerErrorMiddleware, so 500 responses get
