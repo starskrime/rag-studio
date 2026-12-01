@@ -1,8 +1,17 @@
 # Scratchpad: T13 Vector Explorer and similarity search
 
 ## Card
-user: "Board: pausing (2026-11-30) — after "T13 Vector Explorer and similarity search""
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T13-vector-explorer.md. Depends on T11 (shipped v0.11.0).
+user: "Implement vector database exploration through the UI. Support collection and index inspection, record browsing, metadata filtering, vector identifiers, embedding dimensions, payload inspection, similarity search, similarity scores, and original chunk references. Implement the vector visualization requirements defined in the specification. Clearly distinguish visualization projections from actual high-dimensional similarity calculations."
+Asked 2026-11-29. Size: project. Ticket: docs/tickets/T13-vector-explorer.md. Depends on T12, T11 (shipped).
+Accept (my call): see card line (3 items: explorer list/inspect + 404 isolation; raw search with variant model, metric-labelled distances; PCA label + selection sync + no overflow 1440/1024/390).
+
+## Plan
+- Spec + plan: 1 research agent (sonnet) — verifies langchain-chroma/chromadb 1.5.9 get/query APIs, distance semantics, recharts scatter; writes spec + plan. Lead drift-checks vs verbatim words.
+- Build: 1 sonnet implementer per plan task (TDD, own tests, fake embeddings, no live OpenAI). UI tasks opened in a real browser at 1440 and 390 on the worktree stack before done.
+- Review: 1 opus final_review whole branch vs Accept (risk: >300 lines, isolation/security). At most one fix round, lead checks fixes.
+- QA: lead on worktree compose stack (API_PORT=8100 WEB_PORT=3200): unit, worker integration, Playwright vector-search + affected projects (workers 1), screenshots 1440/1024/390.
+- Live: at most ONE run, 1-2 query embeddings, cheapest embedding model, by the lead only, output folder first.
+- Ship by hand with tag.
 
 ## Branch
 none
@@ -14,13 +23,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — (uncommitted, card line)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +40,11 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Dispatch research agent for spec + plan, then drift check.
 
 ## Decisions
-none
+- my call: Size project — why: 4 endpoints, new page with table/inspector/scatter, e2e spec.
+- my call: Accept = 3 items condensed from ticket criteria 1-11 (criterion 12 is the one live run, Blocked-able).
 
 ## Open findings
 none
