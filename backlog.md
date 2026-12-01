@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running (2026-12-01) — cards left: 1
+Board: pausing (2026-12-01) — after "i see continuesly thsi inlog: redis-1 | 1:M"
 
 ## Doing
 
