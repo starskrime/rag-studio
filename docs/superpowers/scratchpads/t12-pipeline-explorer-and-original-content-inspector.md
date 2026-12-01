@@ -11,10 +11,10 @@ feat/t12-pipeline-explorer-and-original-content-inspector
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t12-pipeline-explorer-and-original-content-inspector
 
 ## Head
-a9116ff004473ec70a0006280745d48866bedde2
+42c0b750aa1fcd53674225465ed5ef06e40c8542
 
 ## Step
-7 Review
+7 QA
 
 ## Steps
 none
@@ -39,7 +39,7 @@ none
 - [x] Task 7 Overview ingestion screen — cf86319
 - [x] Task 8 E2E specs, responsive gate, docs — a9116ff
 - [x] Final whole-branch review (opus): ready after fixes
-- [ ] Fix round (review 1-6, c, V1-V5)
+- [x] Fix round (review 1-6, c, V1-V5) — 42c0b75 (rebased)
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -47,7 +47,7 @@ none
 none
 
 ## Next action
-Fix round implementer running; then lead checks fix, rebase, move qa.
+QA: rebuild worktree stack, worker integration full, then evidence + ship.
 
 ## Decisions
 - my call (review verdicts): a not an issue; b accept + one limitations line; c fix (backend sends a StageMetric per stage, delete STAGE_ORDER); d fix (return cost/currency); e,g,j accept; f fix text; h,i not issues; k accept as limitation; l fix duplication per finding 6.
@@ -55,6 +55,7 @@ Fix round implementer running; then lead checks fix, rebase, move qa.
 - my call: Size project; Accept line = 3 items covering Explorer, Chunk Inspector tabs, PDF boxes/Overview/responsive — why: ticket ACs 1-14 group into these three.
 
 ## Open findings
+- All review findings fixed in 1f84aeb (rebased 42c0b75); lead checked tabs.tsx data-[state=active] (Radix) and explorer-1024 screenshot.
 - Opus review: I1 cost stored (SearchRepresentationRow.cost/currency) but not returned; limitations line wrong. M2 history select keeps item/status. M3 rotated note text. M4 summarize-stage chunk query disabled -> no PDF boxes. M5 TableHtml allows style attr -> FORBID_ATTR style. M6 duplication: router.replace vs useUrlParams (explorer.tsx:100, chunk-inspector.tsx:139), page size 50 hardcoded, two redact functions.
 - Lead visual check (screenshots): V1 Important explorer-390 header crushed (breadcrumb k / /, title D.., subtitle re...) - actions must wrap below title <768. V2 chunk tabs cut at 1440 (Embe...) - tab list must scroll/wrap visibly. V3 chunk header Pages · table with empty page for non-PDF -> unavailable. V4 chunk-ai-input-1440: Search Text tab underlined while AI Input content shown - check active indicator. V5 Prepare documents tile icon squashed by 2-line label.
 - Task 5: tiny.pdf boxed element + two zoom levels unverified (QA in worker). Rotated note fires on any null bbox_frac. Non-PDF caption cannot scroll iframe to range (D23 limitation -> limitations.md).
