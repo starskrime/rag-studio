@@ -15,7 +15,7 @@ feat/t16-evaluation-dataset-management
 dd3443e (build done)
 
 ## Step
-7 Review
+7 Review -> QA
 
 ## Steps
 none
@@ -31,7 +31,7 @@ none
 - [x] Task 5 Frontend: list and import — 2f79440
 - [x] Task 6 Frontend: dataset page, editor, history and diff — bed2fb9
 - [x] Task 7 E2E and docs — dd3443e
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review + at most one fix round — 14581a7, 18fcada
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -39,7 +39,7 @@ none
 none
 
 ## Next action
-Opus final whole-branch review against Accept items; full integration suite running in worker. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
+QA: full worktree stack (start.sh API_PORT=8100 WEB_PORT=3200), Playwright stack-datasets trio + desktop/tablet/mobile + stack-prompts, workers 1. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
 
 ## Decisions
 - my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
@@ -51,9 +51,18 @@ Opus final whole-branch review against Accept items; full integration suite runn
 - Plan: 1 research agent (sonnet) writes spec+plan; 1 sonnet implementer per plan task; 1 opus final review over the branch (risk: >300 lines, DB immutability); one fix round; lead QA on worktree stack.
 
 ## Open findings
+Final review (opus): Accept 1-3 met; 11 seed answers spot-checked vs page text, all match. No Critical. Fix round done (14581a7 by implementer; lead 18fcada: name required only for CSV since JSON may carry its name, comment fixed: archive is one way). Were:
+- I1 datasets.py:376-379 parse_json: source_manifest/rubric/name/description not type-checked -> 500; validate, 422 invalid_import.
+- I2 datasets.py:384 CSV field > 131072 chars -> csv.Error 500; 422 invalid_csv.
+- M1 evaluation_datasets.py:357-362 include=cases calls version_detail 3x per version.
+- M2 page.tsx:87 + evaluation_datasets.py:239 seed button after archived seed -> 409 dataset_archived forever.
+- M3 dataset-view.tsx:90 dirty compares manifest length only.
+- M4 import-form.tsx:139 Import enabled with empty new-dataset name -> 422 name_required.
+Older notes:
 - Task 2: parse_csv calls validate_cases and the route validates again (CSV validated twice) - review whether acceptable. Own Issue model (prompts Issue is prompt-specific). extra_cells issue code not in spec. Task 3 kept the double CSV validation (route revalidates only when parse_csv found no issues); root fix = parse_csv returns typed cases (~8 test lines). Task 5: added VersionOut.answerable_count and Created.created bool (API), FileDropZone accept/multiple/hint props; pills reuse StatusBadge colours; table text 12px not 9px (my call: readability); lead saw import dialog at 1440: Import button half below dialog fold (dialog scrolls?) - check in QA. Task 6: KB-dependent anchor doc select / PDF preview untested (no KB on worktree stack), evidence box not drawn (page size unknown, says so), no single-dataset GET so archived page shows no pill, seed dataset on worktree DB now r4; lead viewed 1440 cases + history diff screenshots: OK. Task 7: CSV double validation root-fixed (parse_csv returns typed cases, validates once vs existing manifest); real-seed API test added; e2e stack-datasets trio 6 passed 3 skipped (empty-state seed test only runs on empty stack); stack-prompts 21 passed (diff extraction); desktop/tablet/mobile UI projects not run (need standalone build on :3100) - run in QA. IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable).
 
 ## Tests
+- Full integration (worker, dd3443e): 528 passed, 5 skipped; 26 errors in test_chat_flow/test_conversations_api = env only (need -e APP_ENV=test; rerun with it + dataset tests on 18fcada: 52 passed); 2 failed pre-existing test_chunk_paper/test_partition_paper need examples/data/spike-results/t08,t09-paper.json which exist nowhere (not T16).
 worktree baseline: arch -arm64 ~/.local/bin/uv run pytest -q -p no:warnings -> 414 passed (8f4e140). Venv synced with --python ~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12. PDF copied to worktree examples/data/.
 
 ## External state
