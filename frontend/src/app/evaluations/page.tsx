@@ -60,7 +60,7 @@ export default function EvaluationsPage() {
       />
       <StatusAnnouncer message={announcement} />
       <Dialog open={importing} onOpenChange={setImporting}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Import dataset</DialogTitle>
             <DialogDescription>Upload a CSV or JSON file. It is checked first; nothing is saved until you import.</DialogDescription>

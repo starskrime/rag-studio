@@ -10,8 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiError } from "@/lib/api";
 import { evalKeys, importFile, type Created, type DryRun } from "@/lib/evaluation-datasets";
+import { SELECT } from "./field";
+import { IssueTable } from "./issue-table";
 
-const SELECT = "h-10 rounded-lg border border-input bg-card px-2.5 md:h-8";
 const NOTE_MAX = 500;
 
 /** Pick a CSV or JSON file, see a dry-run result (valid tile and preview, or the error table), then import it. */
@@ -51,8 +52,10 @@ export function ImportForm({ datasetId, onImported }: { datasetId?: string; onIm
 
   const result = dry.data;
   return (
-    <form onSubmit={submit} className="flex min-w-0 flex-col gap-4">
+    <form onSubmit={submit} className="flex min-h-0 min-w-0 flex-col gap-4">
       <StatusAnnouncer message={announcement} />
+      {/* Only the body scrolls, so the Import button stays visible in the dialog; the padding keeps focus rings unclipped. */}
+      <div className="-m-1 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto p-1">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="import-format">Format</Label>
         <select
@@ -124,30 +127,7 @@ export function ImportForm({ datasetId, onImported }: { datasetId?: string; onIm
           </div>
         )}
         {result && !result.valid && (
-          <div
-            tabIndex={0}
-            aria-label="Import errors"
-            className="max-h-56 overflow-auto rounded-md border border-line bg-panel p-2 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <table className="w-full min-w-md border-separate border-spacing-y-1 text-left text-meta">
-              <thead className="text-fg-muted">
-                <tr>
-                  <th className="px-2 font-medium">Row</th>
-                  <th className="px-2 font-medium">Field</th>
-                  <th className="px-2 font-medium">Message</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.errors.map((e, index) => (
-                  <tr key={index} className="bg-raised">
-                    <td className="rounded-l-sm px-2 py-1.5 text-code-key">{e.row ?? "-"}</td>
-                    <td className="px-2 py-1.5">{e.field ?? "-"}</td>
-                    <td className="rounded-r-sm px-2 py-1.5 text-error">{e.message}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <IssueTable issues={result.errors} />
         )}
       </div>
 
@@ -156,6 +136,7 @@ export function ImportForm({ datasetId, onImported }: { datasetId?: string; onIm
           {save.error.message} (correlation ID {save.error.correlationId})
         </p>
       )}
+      </div>
       <Button type="submit" className="max-md:h-10 md:self-end" disabled={!result?.valid || dry.isPending || save.isPending}>
         Import
       </Button>
