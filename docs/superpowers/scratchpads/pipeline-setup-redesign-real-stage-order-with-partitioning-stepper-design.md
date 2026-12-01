@@ -15,7 +15,7 @@ feat/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 none
 
 ## Step
-6 Build, task 1 of 5
+6 Build, task 2 of 5
 
 ## Steps
 none
@@ -24,7 +24,7 @@ none
 - [x] Size + Accept — project, 3 Accept items (my call)
 - [x] Spec + plan + drift check
 - [x] Isolate worktree — 234a438
-- [ ] Task 1 Backend sample partition, preview fallback, partition override
+- [x] Task 1 Backend sample partition, preview fallback, partition override — bef330c
 - [ ] Task 2 Stepper redesign, order, stage copy, Review and run
 - [ ] Task 3 Partitioning step with real sample, preview wired
 - [ ] Task 4 Run view progress, toasts, stale history fix
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for Task 1 implementer report.
+Wait for Task 2 implementer report.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
@@ -48,12 +48,13 @@ Wait for Task 1 implementer report.
 none
 
 ## Tests
-none yet
+- T1 bef330c: worker integration 470 passed 5 skipped; worker unit 369 passed, 2 failed (test_errors CORS, test_prompt_hash spec path: same 2 failed in-container in v0.13.0, check on main at QA); ruff via uvx clean. Smoke: 4-page PDF hi_res sample 8 s, 2 of 4 pages, 4 elements, preview 200 source sample 2 chunks; TXT 4 s; render_dpi change -> 409 again.
 
 ## External state
 none
 
 ## Notes
+- T1 deviations: sample file at artifacts/{kb}/{doc}/{version}/samples/{hash}/elements.json (existing deletion cleans it); POST takes optional config_version_id; broker down -> 503 + row failed. partition_pdf has no page-range arg (pymupdf slice used). 409 partition_required message text changed: Task 3 checks. Worktree stack up on 8100/3200 with a smoke KB.
 - Board: user moved this card to the top and ran /kanban resume 1 (2026-11-30): this card only, then the board pauses.
 - The user's asks (cover all, add nothing): (a) the stepper boxes at the top of /pipeline look bad: real design work, matching the mockup and tokens; (b) the step order is wrong: it must follow the real ingestion pipeline order Files -> Partitioning -> Chunking -> Profile and prompts -> and continue (the stages that follow in the backend: summarization, embedding, indexing as the user saw them in the run); (c) on the chunking step the chunk preview says it needs a partition with no explanation: partitioning must actually run (or a small real sample of 1-2 partitions) so the preview works, and the UI must say what is happening; (d) the flow must read as a real RAG ingestion pipeline to an expert, not a fake; the run setup must be the same; (e) the note: after Run, the execution view needs a loading indicator, which stage is running, done, waiting, and a notification per change.
 - Real backend stage order (T07 PIPELINE_ORDER): partition, chunk, classify, summarize, prepare_documents, embed, index, validate (check in code). Partition is CPU-heavy (hi_res ~30-40 s on the paper, ~2.2 GB peak); preview partition of a sample must run in the worker, never the API event loop.
