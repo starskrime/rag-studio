@@ -14,15 +14,21 @@ none
 none
 
 ## Step
-4 Spec and plan
+5 Isolate
 
 ## Steps
 none
 
 ## Done
 - [x] Size + Accept (project; Accept line on card, my call)
-- [ ] Spec + plan + drift check
+- [x] Spec + plan + drift check (no drift: filters=T13 typed VectorFilters, strategies=spec §4/§16 set)
 - [ ] Isolate worktree
+- [ ] Task 1 Foundations
+- [ ] Task 2 Pure evidence logic
+- [ ] Task 3 retrieve()
+- [ ] Task 4 API
+- [ ] Task 5 UI Sources tab
+- [ ] Task 6 Docs and live test
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -31,10 +37,12 @@ none
 none
 
 ## Next action
-Research agent (sonnet) writing spec + plan; on return drift-check, commit, gate approval spec.
+Create worktree feat/t14-... and dispatch Task 1 implementer.
 
 ## Decisions
-none
+- my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
+- my call (research): no hybrid/rerank/MMR (spec §13 optional; MMR reorders); no chunk_id dedupe (Chroma ids unique per variant); playground stores only completed runs; sources carry page+bbox_pts not bbox_frac; score_threshold/context_token_budget/max_images top-level request fields; UI Sources tab included (Vector Explorer, matched to Partition output card of pipeline-original.svg).
+- Facts: FakeChatModel lacked plain ainvoke (Task 1 adds); config field is image_budget; score_threshold description fixed to max distance; live_store moves api/vectors.py -> vector_store.py.
 
 ## Open findings
 none
