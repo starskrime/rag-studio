@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const items = [
-  ["Overview", "T12"],
+  ["Overview", null],
   ["Knowledge Bases", undefined],
   ["Documents", null],
   ["Pipeline Explorer", null],
@@ -33,10 +33,10 @@ test("lists 11 items in spec order", async ({ page }) => {
   }
 });
 
-test("root redirects to the first enabled item, /knowledge-bases, and marks it aria-current", async ({ page }) => {
+test("root redirects to the first enabled item, /overview, and marks it aria-current", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/knowledge-bases$/);
-  await expect((await labelledNav(page)).getByRole("link", { name: "Knowledge Bases" })).toHaveAttribute(
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect((await labelledNav(page)).getByRole("link", { name: "Overview" })).toHaveAttribute(
     "aria-current",
     "page",
   );

@@ -1,6 +1,6 @@
 // Purpose: protects the one place that builds nav hrefs so the selected KB survives navigation.
 import { describe, expect, test } from "vitest";
-import { hrefWithKb, navItems } from "@/lib/nav";
+import { homeItem, hrefWithKb, navItems } from "@/lib/nav";
 
 describe("hrefWithKb", () => {
   test("hrefWithKb keeps kb and existing params", () => {
@@ -28,5 +28,12 @@ describe("Prompt Studio", () => {
 describe("Pipeline Explorer", () => {
   test("Pipeline Explorer is enabled at /pipeline once T07 delivers the run wizard", () => {
     expect(navItems.find((entry) => entry.label === "Pipeline Explorer")).toMatchObject({ href: "/pipeline", enabled: true });
+  });
+});
+
+describe("Overview", () => {
+  test("Overview is enabled at /overview and, being first, is the landing screen", () => {
+    expect(navItems.find((entry) => entry.label === "Overview")).toMatchObject({ href: "/overview", enabled: true });
+    expect(homeItem.href).toBe("/overview");
   });
 });

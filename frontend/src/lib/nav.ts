@@ -23,7 +23,7 @@ export type NavItem = {
 };
 
 export const navItems: readonly NavItem[] = [
-  { label: "Overview", href: "/overview", icon: LayoutDashboard, ticket: "T12", enabled: false },
+  { label: "Overview", href: "/overview", icon: LayoutDashboard, ticket: "T12", enabled: true },
   { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: true },
   { label: "Documents", href: "/documents", icon: FileText, ticket: "T04", enabled: true },
   { label: "Pipeline Explorer", href: "/pipeline", icon: Workflow, ticket: "T07", enabled: true },
