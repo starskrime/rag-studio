@@ -31,7 +31,7 @@ none
 none
 
 ## Next action
-Dispatch research agent (sonnet) to write spec + plan.
+Research agent (sonnet) writing spec + plan; on return drift-check, commit, gate approval spec.
 
 ## Decisions
 none
