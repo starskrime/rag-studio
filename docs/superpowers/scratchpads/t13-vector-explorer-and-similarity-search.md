@@ -23,15 +23,21 @@ none
 none
 
 ## Step
-4 Spec and plan
+5 Isolate
 
 ## Steps
 none
 
 ## Done
 - [x] Size + Accept — (uncommitted, card line)
-- [ ] Spec + plan + drift check
+- [x] Spec + plan + drift check — (this commit)
 - [ ] Isolate worktree
+- [ ] Task 1 Backend list and record routes, where builder
+- [ ] Task 2 Backend raw search route
+- [ ] Task 3 Backend projection route
+- [ ] Task 4 Frontend page: summary, filters, table, inspector
+- [ ] Task 5 Search UI, scatter, Playwright vector-search spec
+- [ ] Task 6 Docs, ceilings, final gate
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -40,14 +46,17 @@ none
 none
 
 ## Next action
-Dispatch research agent for spec + plan, then drift check.
+Create worktree feat/t13-vector-explorer-and-similarity-search, then Task 1 implementer.
 
 ## Decisions
+- my call (research): langchain-chroma 1.2.0 similarity_search_by_vector_with_relevance_scores returns raw distances; test pins it equal to collection.query distances.
+- my call (research): UI = Table|Scatter switch over table+inspector split, search a mode of the table; 429 rate_limited via SEARCH_RATE_PER_MINUTE; over-ceiling 422; recharts 3.x pinned (>=2 weeks old) + shadcn chart; document_version_id filter resolves via SQLite to document_id + version int.
+- drift check: plan matches verbatim words, nothing added beyond ticket.
 - my call: Size project — why: 4 endpoints, new page with table/inspector/scatter, e2e spec.
 - my call: Accept = 3 items condensed from ticket criteria 1-11 (criterion 12 is the one live run, Blocked-able).
 
 ## Open findings
-none
+- UNVERIFIED (characterization tests in Task 1/2): k>count clamp, get(limit,offset) order stability, $and with bool+range filters.
 
 ## Tests
 none yet
