@@ -15,7 +15,7 @@ feat/t16-evaluation-dataset-management
 dd3443e (build done)
 
 ## Step
-7 Review -> QA
+8 Ship
 
 ## Steps
 none
@@ -32,14 +32,14 @@ none
 - [x] Task 6 Frontend: dataset page, editor, history and diff — bed2fb9
 - [x] Task 7 E2E and docs — dd3443e
 - [x] Final whole-branch review + at most one fix round — 14581a7, 18fcada
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — 73166f0
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-QA: full worktree stack (start.sh API_PORT=8100 WEB_PORT=3200), Playwright stack-datasets trio + desktop/tablet/mobile + stack-prompts, workers 1. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
+Ship: evidence, retro, board.py ship, then tag/archive/Shipped line/push/cleanup/notify by hand. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
 
 ## Decisions
 - my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
@@ -51,17 +51,10 @@ QA: full worktree stack (start.sh API_PORT=8100 WEB_PORT=3200), Playwright stack
 - Plan: 1 research agent (sonnet) writes spec+plan; 1 sonnet implementer per plan task; 1 opus final review over the branch (risk: >300 lines, DB immutability); one fix round; lead QA on worktree stack.
 
 ## Open findings
-Final review (opus): Accept 1-3 met; 11 seed answers spot-checked vs page text, all match. No Critical. Fix round done (14581a7 by implementer; lead 18fcada: name required only for CSV since JSON may carry its name, comment fixed: archive is one way). Were:
-- I1 datasets.py:376-379 parse_json: source_manifest/rubric/name/description not type-checked -> 500; validate, 422 invalid_import.
-- I2 datasets.py:384 CSV field > 131072 chars -> csv.Error 500; 422 invalid_csv.
-- M1 evaluation_datasets.py:357-362 include=cases calls version_detail 3x per version.
-- M2 page.tsx:87 + evaluation_datasets.py:239 seed button after archived seed -> 409 dataset_archived forever.
-- M3 dataset-view.tsx:90 dirty compares manifest length only.
-- M4 import-form.tsx:139 Import enabled with empty new-dataset name -> 422 name_required.
-Older notes:
-- Task 2: parse_csv calls validate_cases and the route validates again (CSV validated twice) - review whether acceptable. Own Issue model (prompts Issue is prompt-specific). extra_cells issue code not in spec. Task 3 kept the double CSV validation (route revalidates only when parse_csv found no issues); root fix = parse_csv returns typed cases (~8 test lines). Task 5: added VersionOut.answerable_count and Created.created bool (API), FileDropZone accept/multiple/hint props; pills reuse StatusBadge colours; table text 12px not 9px (my call: readability); lead saw import dialog at 1440: Import button half below dialog fold (dialog scrolls?) - check in QA. Task 6: KB-dependent anchor doc select / PDF preview untested (no KB on worktree stack), evidence box not drawn (page size unknown, says so), no single-dataset GET so archived page shows no pill, seed dataset on worktree DB now r4; lead viewed 1440 cases + history diff screenshots: OK. Task 7: CSV double validation root-fixed (parse_csv returns typed cases, validates once vs existing manifest); real-seed API test added; e2e stack-datasets trio 6 passed 3 skipped (empty-state seed test only runs on empty stack); stack-prompts 21 passed (diff extraction); desktop/tablet/mobile UI projects not run (need standalone build on :3100) - run in QA. IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable).
+none open. Fixed in the one fix round (14581a7, 18fcada): parse_json type checks (422), csv.Error -> 422 invalid_csv, include=cases single version_detail, archived seed shows archived list, manifest dirty by content, Import needs a name for CSV. Accepted limits (docs/limitations.md): KB document picker and PDF page preview not covered by e2e; evidence box not drawn when page size unknown; no single-dataset GET so an archived dataset page shows no pill; IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable); oversized CSV header cell still 500 (unlikely).
 
 ## Tests
+- QA on 73166f0 (worktree stack API 8100 WEB 3200): host unit 488 passed, ruff clean, slow verify_dataset 1 passed, verify_dataset.py 24 cases 0 problems; vitest 119 passed, lint 0 errors, typecheck ok; worker integration -k dataset or migrations 63 passed; Playwright stack-datasets trio 7 passed 2 skipped on a fresh DB (after down -v; empty-state seed import ran at 1440), desktop/tablet/mobile 35 passed after nav spec update (73166f0: Evaluations enabled, tooltip check moved to Experiments T17), stack-prompts + mobile 121 passed.
 - Full integration (worker, dd3443e): 528 passed, 5 skipped; 26 errors in test_chat_flow/test_conversations_api = env only (need -e APP_ENV=test; rerun with it + dataset tests on 18fcada: 52 passed); 2 failed pre-existing test_chunk_paper/test_partition_paper need examples/data/spike-results/t08,t09-paper.json which exist nowhere (not T16).
 worktree baseline: arch -arm64 ~/.local/bin/uv run pytest -q -p no:warnings -> 414 passed (8f4e140). Venv synced with --python ~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12. PDF copied to worktree examples/data/.
 
@@ -87,8 +80,30 @@ none
 - Host uv: /usr/local/bin/uv is x86_64 (Rosetta, shell uname x86_64), fails on onnxruntime. ~/.local/bin/uv is arm64: use arch -arm64 ~/.local/bin/uv with an arm64 python (research found arm64 CPython 3.12 in uv cache).
 - Prior: T05 eval_judge prompt purpose seeded; T08/T09 element and chunk ids/pages to reference as expected evidence; T15 chat (v0.17.0) uses react-markdown/remark/katex; the owner's stack once failed to ingest the paper (before the v0.15.2 summarize fix).
 
+## Evidence
+
+- Tests: `host: uv run pytest -q, ruff check, ruff format --check, pytest -m slow -k verify_dataset, verify_dataset.py; worker: pytest tests/integration -m integration (full once, then -k dataset or migrations); vitest, lint, typecheck; playwright stack-datasets(-tablet,-mobile), desktop, tablet, mobile, stack-prompts(-mobile) --workers=1` -> unit 488 passed; integration 63 passed (full run 528 passed, chat errors env-only and passed with APP_ENV=test, 2 pre-existing paper tests need absent spike results); vitest 119 passed; verify_dataset 24 cases 0 problems; playwright 7+35+121 passed (on 73166f0) (on 73166f0)
+- Diff: 45 files changed, 6227 insertions(+), 86 deletions(-)
+- Commits: 73166f0 T16: navigation e2e treats Evaluations as enabled; 5097bc7 T16: name required only for CSV imports, archive comment; 21314da T16: validate import top-level types, csv field limit, review nits; 4a27f85 T16: dataset e2e, docs, single CSV validation, real-seed API test; 181731f T16: dataset page, case editor, history and diff; d4e4e0c T16: evaluations list and import UI; 26f78fb T16: Transformer seed dataset (24 cases) and verify_dataset.py; 15720b8 T16: dataset save, import and routes; +2 more
+- Open findings: none open. Fixed in the one fix round (14581a7, 18fcada): parse_json type checks (422), csv.Error -> 422 invalid_csv, include=cases single version_detail, archived seed shows archived list, manifest dirty by content, Import needs a name for CSV. Accepted limits (docs/limitations.md): KB document picker and PDF page preview not covered by e2e; evidence box not drawn when page size unknown; no single-dataset GET so an archived dataset page shows no pill; IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable); oversized CSV header cell still 500 (unlikely).
+- Note: branch not rebased on main
+- [x] Datasets with questions, expected answers, evidence, category, difficulty and answerable flag are created, imported from CSV or JSON, edited and versioned in the /evaluations UI — test_dataset_api.py create/import CSV and JSON/versions, evaluation-datasets.spec.ts seed import, bad CSV error table then fixed import, edit and save as r2 at 1440, 1024 and 390
+- [x] Saved versions and cases are immutable: SQLite triggers abort UPDATE, DELETE and INSERT OR REPLACE, identical content is a no-op, a stale parent gets 409 and history shows a diff — test_dataset_migration.py 8 immutability probes, test_dataset_api.py identical 200 and stale_parent 409 and v1 rows unchanged, e2e diff shows + and - markers and r1 read only
+- [x] The bundled Transformer dataset has 20+ cases from the real paper with text, diagram, formula, table, cross-section and unanswerable cases, and verify_dataset.py exits 0 on the PDF — 24 cases (text 5, diagram 4, formula 5, table 4, cross_section 3, unanswerable 3), test_dataset_seed.py coverage, verify_dataset.py 0 problems on arXiv 1706.03762v7 sha bdfaa68d, opus review checked 11 answers against page text
+
+## Retro
+
+- Slowed us: The UI e2e navigation spec still pinned Evaluations as disabled (T16) and only failed in QA, since per-task runs did not include the desktop, tablet and mobile projects.
+- Fix waves: 1
+- Open findings at ship: none open. Fixed in the one fix round (14581a7, 18fcada): parse_json type checks (422), csv.Error -> 422 invalid_csv, include=cases single version_detail, archived seed shows archived list, manifest dirty by content, Import needs a name for CSV. Accepted limits (docs/limitations.md): KB document picker and PDF page preview not covered by e2e; evidence box not drawn when page size unknown; no single-dataset GET so an archived dataset page shows no pill; IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable); oversized CSV header cell still 500 (unlikely).
+Lesson candidate: A screen ticket that flips enabled in nav.ts also updates e2e/ui/navigation.spec.ts in the same task.
+
 ## Release
-none
+Evaluations (/evaluations): versioned evaluation datasets managed through the UI.
+- Create, import (CSV or JSON, dry run with a per-row error table, nothing saved until valid), edit and archive datasets; cases carry question, expected answer, answer criteria, evidence anchors (document sha256, page, section, figure/table/equation label, bbox, verbatim quote), category, difficulty, modality and an answerable flag, plus follow-up links.
+- Every save is a new immutable version: SQLite triggers abort UPDATE, DELETE and INSERT OR REPLACE on versions and cases, identical content returns the existing version, a stale parent gets 409, and History compares any two revisions with +/- markers.
+- Bundled Transformer dataset (24 hand-written cases from arXiv 1706.03762v7: text, diagram, formula, table, cross-section, unanswerable), checked against the PDF by backend/scripts/verify_dataset.py.
+- New migration 0013 (evaluation_datasets, dataset_versions, evaluation_cases). No new dependencies. Docs: docs/evaluation-datasets.md.
 
 ## Ledger
 none
