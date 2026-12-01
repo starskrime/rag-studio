@@ -15,7 +15,7 @@ feat/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 none
 
 ## Step
-7 Review (opus final whole-branch review)
+7 Review: QA on rebased tip 4c21b10
 
 ## Steps
 none
@@ -29,7 +29,7 @@ none
 - [x] Task 3 Partitioning step with real sample, preview wired — bae8fa6
 - [x] Task 4 Run view progress, toasts, stale history fix — 01e9872
 - [x] Task 5 Docs — c1f97f4
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review + at most one fix round — fixes 4c21b10 (rebased; was ca8cf54)
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for fix round implementer report.
+Wait for QA script (scratchpad/qa/summary.txt in the session scratch dir); then move qa, evidence, ship.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
@@ -45,7 +45,7 @@ Wait for fix round implementer report.
 - my call: Accept = 3 items (order+design; real sample partition+explanations; run progress+announcements) — why: one per ask group (a,b,d) (c) (e), each <200 chars.
 
 ## Open findings
-Final review (opus): Accept 1-3 met; expert-realism yes with 2 overstatements. Fix round (one sonnet implementer):
+Final review (opus): Accept 1-3 met; ALL 11 FIXED in ca8cf54 (lead checked diff: stage modules register with STAGES.setdefault so fake stages win in any order; sample_elements_file helper; partition_timeout read; waiting prop in StageOutputs). Not browser-checked: item 4 waiting line in run view. expert-realism yes with 2 overstatements. Fix round (one sonnet implementer):
 - I1 worker.py:72-74 import-order trick; root cause circular stage registration (pipeline.py:726-733): apply test stages once after all imports, drop the line.
 - I2 partition-sample.ts:27-30 / read_sample: running row older than partition_timeout_s reported failed so Retry shows.
 - I3 duplicated sample file lookup chunk_preview.py:128-140, partition_samples.py:55-66, partition.py:492 -> one helper; broker error string partition_samples.py:146,154 -> one constant.
@@ -58,6 +58,7 @@ Final review (opus): Accept 1-3 met; expert-realism yes with 2 overstatements. F
 - T2: tiles 56 px tall (label wraps); upcoming mark uses text-fg-muted instead of #64748b (AA contrast, my call: keep); at 390 the stepper scrolls inside its list (current tile centred) instead of fitting 5 tiles: final review judges.
 
 ## Tests
+- Fix ca8cf54: ruff ok; fe lint/typecheck/vitest 87 ok; unit 371 pass, 2 fail (test_download_script no examples/ in image; test_search_text_system_equals_spec_blockquote: spec not in image, pre-existing); partition_sample 12/12; subset 139; Playwright --no-deps stack-runs 24, -mobile 24, stack-partition 5+5, stack-explorer 8. Note: recreate whole stack via start.sh with env, not just worker.
 - T4 01e9872: lint/typecheck/vitest 87 ok; stack-runs run-view+pipeline-live 13/13, stack-runs-mobile 24, stack-explorer(+mobile) 8 each, gallery 11; ruff (uvx) clean. Red stack-runs root cause: T1 sample_partition task imported partition before pipeline so the real partition stage overwrote the test stage; fix imports pipeline first (worker.py:72) - reviewer to judge if registration should be fixed at source. Screens scratchpad/t4/.
 - T3 bae8fa6: lint (1 warning) typecheck vitest 81 ok; stack-partition(+mobile) 10 passed; stack-runs 2 of 152 fail (run-view.spec.ts:15, pipeline-live.spec.ts:17), also without T3 (T2 had 162 passed): Task 4 owns root cause. Worker-stopped check by hand ok. Screens scratchpad/t3/.
 - T2 8ea9e96: lint/typecheck/vitest 81 ok; stack-runs 162 passed, stack-runs-mobile ok, stack-partition(+mobile) 6 passed. Screens scratchpad/t2/ (session scratch dir).
