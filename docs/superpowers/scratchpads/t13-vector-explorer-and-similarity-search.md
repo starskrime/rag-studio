@@ -23,7 +23,7 @@ feat/t13-vector-explorer-and-similarity-search
 none
 
 ## Step
-7 QA
+8 Ship
 
 ## Steps
 none
@@ -40,14 +40,14 @@ none
 - [x] Task 6 Docs, ceilings, final gate — 55da8e9
 - [x] Final whole-branch review (opus: ship, 4 minor)
 - [x] Fix round (4 minor) — 795de37, + test env pin bba391f
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — cc43fc7
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-QA on worktree stack: full backend unit, worker integration, Playwright stack-vectors trio + nav-affected UI projects, screenshots.
+board.py ship, then finish by hand (tag v0.14.0, archive, Shipped line, push, cleanup, notify).
 
 ## Decisions
 - my call (fix): q pre-fills, never auto-runs (spec); Clear search only with results/pending/error. Root cause of 2 integration failures: tests inherited container RAG_FAKE_AI; variant fixture pins it off.
@@ -67,6 +67,7 @@ QA on worktree stack: full backend unit, worker integration, Playwright stack-ve
 none (4 review minors fixed in 795de37)
 
 ## Tests
+QA on rebased tip cc43fc7 (worktree stack, fake AI): backend unit 375 pass; worker integration 460 pass 5 skip; Playwright desktop 27, tablet 14, mobile 13 pass (nav spec updated for enabled Vector Explorer); stack-vectors 7, -tablet 13 (1 skip), -mobile 19 (2 skip) pass; vitest 81; lint+typecheck clean. Logs in session scratchpad t13/qa-*.log, pw*-*.log.
 bba391f (pre-rebase): worker integration -k raw_search/vectors/projection/index_variants/chunks_api 45 pass 1 skip; ruff clean.
 T6 55da8e9: backend pytest 375 pass, ruff clean; frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors 7/7. Compose web service is named frontend.
 T5 aa8ec42: frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors desktop 7/7, tablet 6/6, mobile 6/6 (chroma stop/start desktop only). Overflow 0 at 1440/1024/390. Stack must be up with APP_ENV=test RAG_FAKE_AI=1 (rebuild of web alone reverted env).
@@ -88,8 +89,31 @@ none
 - UI state since v0.13.0 (user feedback card): no Documents nav item (KB name opens its documents), KB selector at top left next to the menu, /pipeline is a phased stepper, Configuration profiles are tabbed. New screens must follow that layout (tabs/phases, not long lists). Prior: T11 index variants page, collections per variant (langchain_chroma), embeddings via OpenAIEmbeddings (fake embeddings in tests), tests use their own Chroma database; T12 Pipeline Explorer + Chunk Inspector (ChromaDB tab).
 - Similarity search needs a query embedding: tests and dev use fake embeddings; any live query embedding counts as a paid call (see PAID).
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q -p no:warnings (unit); docker compose exec -T worker uv run pytest tests/integration -m integration -q; npx playwright test --project=stack-vectors[-tablet|-mobile] --workers=1` -> unit 375 passed; integration 460 passed, 5 skipped; stack-vectors 7, tablet 13, mobile 19 passed (on cc43fc7)
+- Diff: 37 files changed, 2815 insertions(+), 17 deletions(-)
+- Commits: cc43fc7 T13: navigation e2e treats Vector Explorer as enabled; bba391f T13: raw search integration tests pin RAG_FAKE_AI off instead of inheriting the container's; 795de37 T13 review fixes: count search quota after resolve, gate Clear search, query distance in inspector, prune chart.tsx; 957c77d T13: docs, live AC12 test, scatter focus ring and row scroll fixes; 6b6f2d5 T13: similarity search UI, PCA scatter, vector-search Playwright spec; c0c220b T13: Vector Explorer page with summary, filters, records table and record inspector; d76dd12 T13: illustrative PCA projection route, registered before the record route; 6d3e474 T13: raw similarity search route with raw Chroma distances, variant-own query embedding and rate limit; +1 more
+- Open findings: none (4 review minors fixed in 795de37)
+- Note: branch not rebased on main
+- [x] Vector Explorer lists records with typed filters, raw vector, metadata, lineage, chunk link; other-KB variant 404 — test_vectors_api.py list/filter/record/404 tests pass in worker integration; e2e vector-search opens record and follows chunk link
+- [x] Raw search embeds with the variant own model, ranks Chroma distances labelled with the metric — test_raw_search_api.py global-config-change spy + distances equal collection.query; e2e asserts Distance (cosine, lower is closer) and ascending order; vitest copy guard
+- [x] PCA scatter literal label, selection synced, no overflow at 1440/1024/390 — test_projection.py label + determinism; stack-vectors trio asserts label, point-row sync and scrollWidth <= innerWidth at 1440, 1024, 390
+
+## Retro
+
+- Slowed us: Two integration tests passed or failed depending on the worker container's RAG_FAKE_AI, and the nav e2e still listed Vector Explorer as disabled; both surfaced only in QA.
+- Fix waves: 1
+- Open findings at ship: none (4 review minors fixed in 795de37)
+Lesson candidate: Integration tests that patch the embedder pin RAG_FAKE_AI themselves instead of inheriting the container env.
+
 ## Release
-none
+- Vector Explorer page (/vectors): pick a KB index variant, see its Chroma collection, record count, dimensions, metric, model and configuration, browse records with modality, document, page and representation filters.
+- Record inspector: vector id, raw vector values and norm, text, metadata payload, lineage (snapshot, run, prompt version, chunk strategy) and a link to the original chunk.
+- Raw similarity search (POST /retrieval/search, mode raw): the query is embedded with the variant's own model and results are ranked by raw Chroma distance, labelled Distance (metric, lower is closer).
+- Illustrative 2D PCA projection with a literal label saying its distances do not equal retrieval distances; points and table rows share the selection, search hits are highlighted.
+- Cross-KB isolation: every vector read is filtered by KB and variant; another KB's variant is 404, a purged one 410; in-memory search rate limit (429).
+- Not run: the live AC12 check with a real key (needs the paper indexed with real embeddings); recorded as Blocked.
 
 ## Ledger
 none
