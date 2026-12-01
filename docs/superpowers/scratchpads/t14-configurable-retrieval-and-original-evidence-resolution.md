@@ -14,7 +14,7 @@ feat/t14-configurable-retrieval-and-original-evidence-resolution
 none
 
 ## Step
-6 Build, task 4 of 6
+6 Build, task 5 of 6
 
 ## Steps
 none
@@ -26,7 +26,7 @@ none
 - [x] Task 1 Foundations — 4d428dc
 - [x] Task 2 Pure evidence logic — ddc092e
 - [x] Task 3 retrieve() — 1ca879a
-- [ ] Task 4 API
+- [x] Task 4 API — b3357a9
 - [ ] Task 5 UI Sources tab
 - [ ] Task 6 Docs and live test
 - [ ] Final whole-branch review + at most one fix round
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for Task 4 implementer (API).
+Tasks 5 (UI) and 6 (docs) running in parallel; then final opus review.
 
 ## Decisions
 - my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
@@ -45,10 +45,11 @@ Wait for Task 4 implementer (API).
 - Facts: FakeChatModel lacked plain ainvoke (Task 1 adds); config field is image_budget; score_threshold description fixed to max distance; live_store moves api/vectors.py -> vector_store.py.
 
 ## Open findings
+- Unknown rewrite prompt version id -> 422 validation_error (check_config rejects first), not invalid_prompt_version; wrong-purpose prompt version not API-tested.
 - wrap_evidence html.escapes all evidence text (tables reach model as &lt;table&gt;); ticket only requires escaping </evidence. For final review to judge.
 
 ## Tests
-Task 3 (1ca879a): unit 393 passed; integration -k retrieval/isolation/vector/search 78 passed 1 skipped (17 new); ruff clean.
+Task 4 (b3357a9): unit 393 passed; full integration in worker 499 passed 5 skipped; ruff clean; GET /retrieval-runs/<zero uuid> on :8100 -> 404.
 
 ## External state
 Worktree compose stack up (project t14-configurable-retrieval-and-original-evidence-resolution, API 8100, WEB 3200); worktree .env copied from .env.example (no key).
