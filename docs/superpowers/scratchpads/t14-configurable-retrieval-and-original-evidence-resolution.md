@@ -1,8 +1,8 @@
 # Scratchpad: T14 Configurable retrieval and original evidence resolution
 
 ## Card
-user: "Board: pausing (2026-12-01) — after "T14 Configurable retrieval and original evidence resolution""
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T14-retrieval-evidence-resolution.md. Depends on T13 (shipped v0.14.0).
+user: "Implement retrieval based on searchable representations. Support metadata filtering, configurable retrieval parameters, knowledge base isolation, index version selection, and retrieval strategies required by the specification. Resolve retrieved records back to original chunks. Deduplicate evidence, preserve source provenance, and assemble multimodal context within configured limits. Persist retrieval execution details, candidate scores, selected evidence, and effective retrieval configuration."
+Asked 2026-11-29. Size: project (my call: new table, new API mode, retrieval+context modules, 14 ticket ACs). Ticket: docs/tickets/T14-retrieval-evidence-resolution.md. Depends on T13 (shipped v0.14.0).
 
 ## Branch
 none
@@ -14,13 +14,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept (project; Accept line on card, my call)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,7 +31,7 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Dispatch research agent (sonnet) to write spec + plan.
 
 ## Decisions
 none
