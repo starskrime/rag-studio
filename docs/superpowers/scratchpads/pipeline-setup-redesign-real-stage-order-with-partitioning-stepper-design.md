@@ -15,7 +15,7 @@ feat/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 none
 
 ## Step
-6 Build, task 2 of 5
+6 Build, task 3 of 5
 
 ## Steps
 none
@@ -25,7 +25,7 @@ none
 - [x] Spec + plan + drift check
 - [x] Isolate worktree — 234a438
 - [x] Task 1 Backend sample partition, preview fallback, partition override — bef330c
-- [ ] Task 2 Stepper redesign, order, stage copy, Review and run
+- [x] Task 2 Stepper redesign, order, stage copy, Review and run — 8ea9e96
 - [ ] Task 3 Partitioning step with real sample, preview wired
 - [ ] Task 4 Run view progress, toasts, stale history fix
 - [ ] Task 5 Docs
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for Task 2 implementer report.
+Wait for Task 3 implementer report.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
@@ -45,9 +45,10 @@ Wait for Task 2 implementer report.
 - my call: Accept = 3 items (order+design; real sample partition+explanations; run progress+announcements) — why: one per ask group (a,b,d) (c) (e), each <200 chars.
 
 ## Open findings
-none
+- T2: tiles 56 px tall (label wraps); upcoming mark uses text-fg-muted instead of #64748b (AA contrast, my call: keep); at 390 the stepper scrolls inside its list (current tile centred) instead of fitting 5 tiles: final review judges.
 
 ## Tests
+- T2 8ea9e96: lint/typecheck/vitest 81 ok; stack-runs 162 passed, stack-runs-mobile ok, stack-partition(+mobile) 6 passed. Screens scratchpad/t2/ (session scratch dir).
 - T1 bef330c: worker integration 470 passed 5 skipped; worker unit 369 passed, 2 failed (test_errors CORS, test_prompt_hash spec path: same 2 failed in-container in v0.13.0, check on main at QA); ruff via uvx clean. Smoke: 4-page PDF hi_res sample 8 s, 2 of 4 pages, 4 elements, preview 200 source sample 2 chunks; TXT 4 s; render_dpi change -> 409 again.
 
 ## External state
