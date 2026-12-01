@@ -23,7 +23,7 @@ feat/t13-vector-explorer-and-similarity-search
 none
 
 ## Step
-6 Build, task 1 of 6
+7 Review
 
 ## Steps
 none
@@ -32,12 +32,12 @@ none
 - [x] Size + Accept — (uncommitted, card line)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree
-- [ ] Task 1 Backend list and record routes, where builder
-- [ ] Task 2 Backend raw search route
-- [ ] Task 3 Backend projection route
-- [ ] Task 4 Frontend page: summary, filters, table, inspector
-- [ ] Task 5 Search UI, scatter, Playwright vector-search spec
-- [ ] Task 6 Docs, ceilings, final gate
+- [x] Task 1 Backend list and record routes, where builder — 8b3b5fa
+- [x] Task 2 Backend raw search route — c3e225b
+- [x] Task 3 Backend projection route — a20f858
+- [x] Task 4 Frontend page: summary, filters, table, inspector — a27f666
+- [x] Task 5 Search UI, scatter, Playwright vector-search spec — aa8ec42
+- [x] Task 6 Docs, ceilings, final gate — 55da8e9
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -46,9 +46,15 @@ none
 none
 
 ## Next action
-Task 1 implementer.
+Opus final whole-branch review vs Accept.
 
 ## Decisions
+- my call: NO live OpenAI run — why: AC12 needs the paper indexed with real embeddings in the worktree stack (summaries + many embeddings), far over the handful-of-calls budget; test_vectors_live.py written (one search call, writes examples/data/spike-results/t13-live.json first) but not run. AC12 Blocked (D11). 0 live calls.
+- my call (T6): scatter focus ring only on :focus-visible; selected row scrolls into view on switching back to table.
+- my call (T5): recharts 3.10.1 exact; shadcn chart import fixed to @/lib/utils; search disabled only on API 503 openai_not_configured; copy guard allows only the Similarity search heading.
+- my call (T4): modality badge uses bg-raised (no token for #202b3a); search/scatter switch deferred to T5 so no placeholder; nav.test Documents assertion replaced (stale since restructure).
+- my call (T2/T3): ApiError gets optional headers (Retry-After on 429); rate limit per API process (shortcut comment); query embedded with model+dims from the variant ingestion snapshot (embedding_spec); projection truncated via limit+1.
+- my call (T1): missing collection -> 404 collection_not_found (no silent create); ip semantics says unit length, not normalized.
 - my call (research): langchain-chroma 1.2.0 similarity_search_by_vector_with_relevance_scores returns raw distances; test pins it equal to collection.query distances.
 - my call (research): UI = Table|Scatter switch over table+inspector split, search a mode of the table; 429 rate_limited via SEARCH_RATE_PER_MINUTE; over-ceiling 422; recharts 3.x pinned (>=2 weeks old) + shadcn chart; document_version_id filter resolves via SQLite to document_id + version int.
 - drift check: plan matches verbatim words, nothing added beyond ticket.
@@ -56,15 +62,19 @@ Task 1 implementer.
 - my call: Accept = 3 items condensed from ticket criteria 1-11 (criterion 12 is the one live run, Blocked-able).
 
 ## Open findings
-- UNVERIFIED (characterization tests in Task 1/2): k>count clamp, get(limit,offset) order stability, $and with bool+range filters.
+- Confirmed T2: k>count not an error on 1.5.9, returns what exists (no clamp). Confirmed in Task 1: get(limit,offset) order stable on 1.5.9; $and bool + $lte/$gte works.
 
 ## Tests
-none yet
+T6 55da8e9: backend pytest 375 pass, ruff clean; frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors 7/7. Compose web service is named frontend.
+T5 aa8ec42: frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors desktop 7/7, tablet 6/6, mobile 6/6 (chroma stop/start desktop only). Overflow 0 at 1440/1024/390. Stack must be up with APP_ENV=test RAG_FAKE_AI=1 (rebuild of web alone reverted env).
+T2/T3 a20f858: unit 375 pass; worker integration -k vectors/raw_search/projection/index_variants 34 pass.
+T1 8b3b5fa: unit 356 pass; worker integration -k vectors/index_variants/chunks_api 30 pass. Worktree stack (redis, chroma, worker) running; code synced into worker via docker compose cp (no bind mount). Host uv: arch -arm64 ~/.local/.bin/uv.
 
 ## External state
 none
 
 ## Notes
+- Seeding for UI checks: stack with RAG_TEST_STAGES off + fake AI; scratchpad/t13/seed.mjs (session scratchpad dir) creates KB + uploads HTML; shot.mjs takes screenshots. Lead viewed inspect-1440.png: matches SVG panels/rows/badges.
 - Board: user ran /kanban resume 1 (2026-11-30): T13 is the one card (top of Backlog), then the board pauses.
 - Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
 - PAID OPENAI (user, binding): the user pays for OpenAI; keep live calls to the bare minimum. All dev/unit/integration/e2e use mocked/fake AI and fake embeddings (no key). At most ONE final live verification run with a handful of calls (embedding a few chunks with the cheapest embedding model the config allows), run once, never repeated on retries/QA reruns, never inside other subagents; every subagent brief says "no live OpenAI calls". Create any output folder BEFORE the paid run. Record real token usage/cost of those calls from the responses. A real OPENAI_API_KEY is in the main checkout .env (git-ignored): never print, log, commit or snapshot it; copy .env into the worktree only for the run, delete after.
