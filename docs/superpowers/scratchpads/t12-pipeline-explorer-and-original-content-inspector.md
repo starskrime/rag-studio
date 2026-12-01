@@ -5,16 +5,16 @@ user: "Board: pausing (2026-11-30) — after "T12 Pipeline Explorer and original
 Asked 2026-11-29. Size: project (my call: 3 backend read routes + Pipeline Explorer, Chunk Inspector, PdfEvidenceViewer, Overview UI). Ticket: docs/tickets/T12-pipeline-explorer-chunk-inspector.md. Depends on T11 (shipped v0.11.0).
 
 ## Branch
-none
+feat/t12-pipeline-explorer-and-original-content-inspector
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t12-pipeline-explorer-and-original-content-inspector
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 8
 
 ## Steps
 none
@@ -29,7 +29,7 @@ none
 ## Done
 - [x] Size + Accept — (uncommitted)
 - [x] Spec + plan + drift check — (this commit)
-- [ ] Isolate worktree
+- [x] Isolate worktree — 050d650
 - [ ] Task 1 Backend read models: run chunk list, bbox_frac, overview
 - [ ] Task 2 Backend GET /chunks/{id}
 - [ ] Task 3 Explorer shell, live timeline, run actions, history
@@ -46,7 +46,7 @@ none
 none
 
 ## Next action
-Gate, approval spec, create worktree .claude/worktrees/t12-... on feat/t12-..., then Task 1 implementer.
+Task 1 implementer running.
 
 ## Decisions
 - my call: accept spec calls: bbox_frac computed server-side on elements route, null on rotated pages (limitation); /runs/[id] redirects to /pipeline?run= (update stack/run-view spec); PDF pane collapsible under split panes; 9 timeline tiles though SVG draws 6; E2E split fake-AI real-stage vs test-stage projects; fixture tiny.pdf. Drift check: all verbatim items (history, snapshots, image previews, tables, formulas, AI req/resp, LangChain, embedding, skipped vs processed, retry/cancel, artifacts) mapped to tasks; nothing extra beyond ticket.
