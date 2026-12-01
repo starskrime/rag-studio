@@ -5,16 +5,16 @@ user: "Implement multiple persistent conversations, streaming chat, knowledge ba
 Asked 2026-11-29. Size: project. Spec: docs/superpowers/specs/2026-12-01-t15-chat-playground-design.md. Plan: docs/superpowers/plans/2026-12-01-t15-chat-playground.md. Ticket: docs/tickets/T15-chat-playground-citations.md. Depends on T14 (shipped v0.16.0).
 
 ## Branch
-none
+feat/t15-chat-playground-multimodal-generation-and-citations
 
 ## Worktree
-none
+.claude/worktrees/t15-chat-playground-multimodal-generation-and-citations
 
 ## Head
 none
 
 ## Step
-4 Spec and plan
+6 Build, task 1 of 7
 
 ## Steps
 none
@@ -29,7 +29,7 @@ none
 - [ ] Task 5 Frontend foundation: dependencies, Markdown, citations, stream state
 - [ ] Task 6 Chat Playground screen (/chat)
 - [ ] Task 7 E2E, live test and docs
-- [ ] Isolate worktree
+- [x] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -38,7 +38,7 @@ none
 none
 
 ## Next action
-Wait for research agent spec+plan, drift check, commit, approval gate.
+Dispatch Task 1 implementer.
 
 ## Decisions
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
