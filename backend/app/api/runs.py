@@ -1,5 +1,4 @@
-import asyncio
-from collections.abc import AsyncIterable
+from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated
 
@@ -10,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.documents import DocId, get_document_or_404
+from app.api.sse import tail_events
 from app.config import get_settings
 from app.db import get_session, session_scope
 from app.errors import ApiError
@@ -193,28 +193,16 @@ def existing_run(run_id: str) -> str:
 async def stream_events(
     run_id: Annotated[str, Depends(existing_run)],
     last_event_id: Annotated[int | None, Header(ge=0)] = None,
-) -> AsyncIterable[ServerSentEvent]:
-    after = last_event_id or 0
-    while True:
-        # Status first: a terminal status seen before an empty read means nothing is left.
-        status = await asyncio.to_thread(read_status, run_id)
-        rows = await asyncio.to_thread(read_events, run_id, after)
-        for row in rows:
-            after = row.sequence
-            yield ServerSentEvent(
-                data={
-                    "sequence": row.sequence,
-                    "type": row.event_type,
-                    "payload": row.payload,
-                    "created_at": row.created_at.isoformat(),
-                },
-                event=row.event_type,
-                id=str(row.sequence),
-            )
-        if not rows:
-            if status in TERMINAL:
-                return
-            await asyncio.sleep(get_settings().pipeline_sse_poll_s)
+) -> AsyncIterator[ServerSentEvent]:
+    # FastAPI streams only generator endpoints, so the shared tail is re-yielded.
+    async for event in tail_events(
+        lambda: read_status(run_id),
+        lambda after: read_events(run_id, after),
+        TERMINAL,
+        last_event_id or 0,
+        get_settings().pipeline_sse_poll_s,
+    ):
+        yield event
 
 
 @router.post("/pipeline-runs/{run_id}/retry", status_code=202)
