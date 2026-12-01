@@ -5,16 +5,16 @@ user: "Implement retrieval based on searchable representations. Support metadata
 Asked 2026-11-29. Size: project (my call: new table, new API mode, retrieval+context modules, 14 ticket ACs). Ticket: docs/tickets/T14-retrieval-evidence-resolution.md. Depends on T13 (shipped v0.14.0).
 
 ## Branch
-none
+feat/t14-configurable-retrieval-and-original-evidence-resolution
 
 ## Worktree
-none
+.claude/worktrees/t14-configurable-retrieval-and-original-evidence-resolution
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 6
 
 ## Steps
 none
@@ -22,7 +22,7 @@ none
 ## Done
 - [x] Size + Accept (project; Accept line on card, my call)
 - [x] Spec + plan + drift check (no drift: filters=T13 typed VectorFilters, strategies=spec §4/§16 set)
-- [ ] Isolate worktree
+- [x] Isolate worktree
 - [ ] Task 1 Foundations
 - [ ] Task 2 Pure evidence logic
 - [ ] Task 3 retrieve()
@@ -64,6 +64,8 @@ none
 - Worktree QA: own compose project (never -p openrag): API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration via docker compose exec -T worker uv run pytest tests/integration -m integration; stack-runs needs APP_ENV=test RAG_TEST_STAGES=true; stack-partition projects need test stages OFF; Playwright runs with workers: 1. Slow paper tests in the worker via backend/spikes/compose.spikes.yaml (repo at /repo); paper via python3 examples/download_transformer_paper.py. docker compose down -v and delete the worktree .env after.
 - UI layout since v0.13.0-v0.15.0: no Documents nav item (KB name opens its documents), KB selector at top left, /pipeline is a five-step stepper (Files, Partitioning, Chunking, Profile and prompts, Review and run), Configuration profiles are tabbed, run view shows per-stage running/done/waiting. New UI follows tabs/phases, not long lists.
 - Prior: T06 retrieval config group + snapshot (retrieval snapshot needs index_variant_id); T09 chunks with source elements/asset refs/association; T10 summaries (search text for multimodal chunks; a truncated/filtered model reply fails only that chunk since v0.15.2); T11 index variants, one Chroma collection each (langchain_chroma), select variant for chat; T13 Vector Explorer + raw similarity search (Chroma distances labelled with the metric), in-memory 429 rate limit per API process, tests use their own Chroma database. Retrieval queries need query embeddings: fake embeddings in all tests; any live query embedding is a paid call (see PAID). LLM query rewriting (if in scope) is a paid chat call — fake AI in tests.
+
+- Host uv: `arch -arm64 ~/.local/bin/uv` (shell is Rosetta); worktree venv synced with --python-preference managed --python 3.12.
 
 ## Release
 none
