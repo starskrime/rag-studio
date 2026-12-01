@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.0] - 2026-12-01
+
+### Added
+- Evaluations (/evaluations): versioned evaluation datasets managed through the UI.
+- Create, import (CSV or JSON, dry run with a per-row error table, nothing saved until valid), edit and archive datasets; cases carry question, expected answer, answer criteria, evidence anchors (document sha256, page, section, figure/table/equation label, bbox, verbatim quote), category, difficulty, modality and an answerable flag, plus follow-up links.
+- Every save is a new immutable version: SQLite triggers abort UPDATE, DELETE and INSERT OR REPLACE on versions and cases, identical content returns the existing version, a stale parent gets 409, and History compares any two revisions with +/- markers.
+- Bundled Transformer dataset (24 hand-written cases from arXiv 1706.03762v7: text, diagram, formula, table, cross-section, unanswerable), checked against the PDF by backend/scripts/verify_dataset.py.
+- New migration 0013 (evaluation_datasets, dataset_versions, evaluation_cases). No new dependencies. Docs: docs/evaluation-datasets.md.
+
 ## [0.17.0] - 2026-12-01
 
 ### Added
