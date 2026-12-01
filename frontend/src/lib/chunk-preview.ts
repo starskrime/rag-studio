@@ -26,6 +26,8 @@ export type ChunkPreviewResult = {
   visual_elements: { total: number; associated: number; standalone: number; dropped: number };
   /** Element and asset ids of any kind that no chunk carries (the stage fails on any). */
   dropped: number;
+  /** Where the partition came from: a run, or the sample of the first pages. */
+  source: { kind: "run" | "sample"; pages_sampled: number | null; page_count: number | null };
   chunks: ChunkRow[];
   total: number;
   limit: number;

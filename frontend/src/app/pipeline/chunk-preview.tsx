@@ -1,16 +1,16 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useId } from "react";
-import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
 import { binLabel, previewChunks, type ChunkPreviewResult, type ChunkRow } from "@/lib/chunk-preview";
+import { sampleScope, type Sample } from "@/lib/partition-sample";
 import type { LaunchInput } from "@/lib/runs";
+import { Waiting } from "./sample-panel";
 import { previewSrcDoc, sanitizeHtml } from "@/lib/sanitize-html";
 
 const WIDTH = 300;
@@ -81,11 +81,11 @@ function ChunkItem({ chunk, unit }: { chunk: ChunkRow; unit: string }) {
   );
 }
 
-/** Live chunk preview of the stored partition with the wizard's chunking settings; `ready` is false while the inputs are still being typed. */
-export function ChunkPreview({ input, ready }: { input: LaunchInput | null; ready: boolean }) {
+/** Live chunk preview of a run's partition, or of the sample partition when no run matches, with the wizard's chunking settings; `ready` is false while the inputs are still being typed. */
+export function ChunkPreview({ input, ready, sample }: { input: LaunchInput | null; ready: boolean; sample?: Sample }) {
   const heading = useId();
   const query = useInfiniteQuery<ChunkPreviewResult, ApiError>({
-    queryKey: ["chunk-preview", JSON.stringify(input)],
+    queryKey: ["chunk-preview", JSON.stringify(input), sample?.status === "completed"],
     queryFn: ({ pageParam }) => previewChunks(input as LaunchInput, pageParam as number),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.offset + last.limit < last.total ? last.offset + last.limit : undefined),
@@ -99,13 +99,12 @@ export function ChunkPreview({ input, ready }: { input: LaunchInput | null; read
 
   let body;
   if (error?.code === "partition_required") {
-    body = (
-      <EmptyState
-        title="Preview needs a partition"
-        description="Preview is available after a run partitions this document with these partition settings. Start the run, or wait for the upload's automatic partition."
-        action={<Button asChild size="sm" variant="outline" className="max-md:h-10"><Link href="/documents">Open Documents</Link></Button>}
-      />
-    );
+    body =
+      sample?.status === "failed" ? (
+        <p role="alert" className="text-error">The sample partition failed, so there is nothing to chunk. Go back to Partitioning to read the error and retry.</p>
+      ) : (
+        <Waiting>Waiting for the sample partition of the first 2 pages. The preview appears when it finishes.</Waiting>
+      );
   } else if (error?.status === 422) {
     body = <p role="alert" className="text-error">The chunking settings are invalid. Fix the fields marked in the form.</p>;
   } else if (error) {
@@ -115,6 +114,7 @@ export function ChunkPreview({ input, ready }: { input: LaunchInput | null; read
   } else {
     body = (
       <>
+        {first.source.kind === "sample" && <p className="text-meta text-fg-2">Preview of a sample: {sampleScope(first.source)}. Chunk counts are for the sample, not the whole file.</p>}
         <p aria-live="polite" className="text-body">
           <strong className="text-metric font-bold">{first.chunk_count}</strong> chunks with {first.strategy}
           {first.skipped > 0 && `, ${first.skipped} skipped as empty`}

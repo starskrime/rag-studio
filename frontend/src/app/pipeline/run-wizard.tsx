@@ -22,7 +22,9 @@ import { PromptVersionSelect } from "../configuration/prompt-version-select";
 import { Stepper } from "@/components/stepper";
 import { STAGE_DOES } from "@/lib/stages";
 import { ChunkingFields } from "./chunking-fields";
+import { usePartitionSample } from "@/lib/partition-sample";
 import { PartitionFields } from "./partition-fields";
+import { SamplePanel } from "./sample-panel";
 import { ReviewStep } from "./review-step";
 import { ChunkPreview } from "./chunk-preview";
 import { FilesPhase, type Uploaded } from "./files-phase";
@@ -90,6 +92,8 @@ export function RunWizard() {
     return () => clearTimeout(timer);
   }, [inputs]);
   const preview = useQuery<Preview, ApiError>({ queryKey: ["snapshot-preview", settled], queryFn: () => previewSnapshot(JSON.parse(settled) as LaunchInput), enabled: !!input && settled === inputs, retry: false });
+  const settledInput = JSON.parse(settled) as LaunchInput | null;
+  const sample = usePartitionSample(settledInput, step >= 1 && settled === inputs);
   const previewPending = !!input && (settled !== inputs || preview.isFetching);
 
   // Move focus to the phase heading on Back, Next and tile clicks, not on first render.
@@ -143,7 +147,8 @@ export function RunWizard() {
   // Each fields component returns only its own groups, so merge into what the other step set.
   const mergeOverrides = (next: Overrides) => setOverrides((previous) => ({ ...previous, ...next }));
   const fieldErrors = preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : [];
-  const waiting = step === 0 ? (targets.length ? "nothing, a file is ready" : "a file to upload") : preview.error ? "a valid configuration" : previewPending ? "the configuration check" : "nothing, the configuration is valid";
+  const sampleWaiting = !input ? "a file to upload" : sample.sample?.status === "completed" ? "nothing, the sample partition is ready" : sample.sample?.status === "failed" || sample.error ? "a successful sample partition: retry it on the Partitioning step" : "the sample partition of the first 2 pages to finish";
+  const waiting = step === 0 ? (targets.length ? "nothing, a file is ready" : "a file to upload") : step < 3 ? sampleWaiting : preview.error ? "a valid configuration" : previewPending ? "the configuration check" : "nothing, the configuration is valid";
 
   const phases = [
     doc ? (
@@ -277,7 +282,8 @@ export function RunWizard() {
 
   const resolved = (
     <div className="flex min-w-0 flex-col gap-4">
-    {step === 2 && <ChunkPreview input={input} ready={settled === inputs} />}
+    {step === 1 && config && <SamplePanel state={sample} draft={{ ...config.effective, ...overrides }} hasFile={!!input} onUpload={() => goTo(0)} />}
+    {step === 2 && <ChunkPreview input={input} ready={settled === inputs} sample={sample.sample} />}
     {step === 4 && <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
       <h2 id={`${ids}-snapshot`} className="font-semibold">
         Resolved snapshot
@@ -297,7 +303,7 @@ export function RunWizard() {
         <Skeleton aria-busy="true" className="h-48" />
       )}
     </section>}
-    {step < 2 && <p className="text-fg-2">Previews appear as you configure chunking and the profile.</p>}
+    {step === 0 && <p className="text-fg-2">Previews appear as you configure chunking and the profile.</p>}
     </div>
   );
 
