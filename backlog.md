@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running (2026-11-30) — cards left: 1
+Board: pausing (2026-11-30) — after "Pipeline setup redesign: real stage order with partitioning, stepper design"
 
 ## Doing
 
