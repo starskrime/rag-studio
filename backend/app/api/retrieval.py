@@ -66,7 +66,6 @@ async def search(body: SearchBody) -> SearchResponse:
         raise ApiError(
             "validation_error", f"top_k is at most {ceiling}.", 422, {"max": ceiling}
         )
-    check_search_rate()
     started = time.perf_counter()
 
     def load() -> tuple:  # the session closes before any model or Chroma call
@@ -86,6 +85,7 @@ async def search(body: SearchBody) -> SearchResponse:
 
     variant, where, snapshot = await asyncio.to_thread(load)
     store, (_, configuration) = await asyncio.to_thread(live_store, variant)
+    check_search_rate()  # only a resolvable KB and variant uses the quota
     vector = await embed_query(variant, snapshot, body.query)
     embedded = time.perf_counter()
     found = await asyncio.to_thread(

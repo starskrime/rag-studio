@@ -184,6 +184,16 @@ def test_search_errors_use_the_envelope(api, variant, monkeypatch):
     assert int(r.headers["Retry-After"]) >= 1
 
 
+def test_unknown_variant_does_not_use_the_search_quota(api, variant, monkeypatch):
+    """A 404 for an unknown variant is not counted against the per-minute search limit."""
+    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "1")
+    get_settings.cache_clear()
+    search._search_times.clear()
+    ghost = SimpleNamespace(id="missing")
+    assert post(api, ghost).status_code == 404
+    assert post(api, variant).status_code == 200
+
+
 def test_search_logs_lengths_not_text(api, variant, caplog):
     """The log line carries the query length, never the query text."""
     with caplog.at_level(logging.INFO):

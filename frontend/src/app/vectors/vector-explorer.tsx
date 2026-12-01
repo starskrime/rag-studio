@@ -150,7 +150,7 @@ export function VectorExplorer() {
           <Button type="submit" className="max-md:h-10" disabled={search.isPending || !query.trim() || keyMissing} aria-busy={search.isPending} aria-describedby={keyMissing ? "search-reason" : undefined}>
             {search.isPending ? "Searching" : "Search"}
           </Button>
-          {(found || query) && <Button type="button" variant="outline" className="max-md:h-10" onClick={clearSearch}>Clear search</Button>}
+          {(found || search.isPending || search.error) && <Button type="button" variant="outline" className="max-md:h-10" onClick={clearSearch}>Clear search</Button>}
         </form>
         {keyMissing && <p id="search-reason" className="text-meta text-warning">{NO_KEY}</p>}
         {search.error && !keyMissing && <ErrorState error={search.error} onRetry={() => search.mutate(query)} />}
@@ -183,7 +183,7 @@ export function VectorExplorer() {
               {view === "table" && !found && <Pager offset={offset} shown={items.length} total={total} hasMore={has_more} pageSize={PAGE_SIZE} onChange={(next) => url.set({ offset: String(next), record: undefined })} />}
             </div>
           }
-          right={<RecordInspector kb={kbId} id={record || null} variant={variant} />}
+          right={<RecordInspector kb={kbId} id={record || null} variant={variant} ranked={ranked} />}
         />
       </>
     );

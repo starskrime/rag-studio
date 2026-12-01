@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ApiError } from "@/lib/api";
 import { getChunk, type ChunkDetail } from "@/lib/explorer";
-import { getVectorRecord, type VectorRecord, type VectorVariant } from "@/lib/vectors";
+import { getVectorRecord, distanceLabel, type VectorRecord, type VectorVariant } from "@/lib/vectors";
 
 const TEXT_LIMIT = 600;
 const WELL = "max-h-48 overflow-auto rounded-sm bg-canvas p-3 font-mono text-meta text-fg-2";
@@ -57,7 +57,7 @@ function Payload({ record }: { record: VectorRecord }) {
 }
 
 /** The right pane: one stored record read from Chroma, in tabs so the panel stays short. */
-export function RecordInspector({ kb, id, variant }: { kb: string; id: string | null; variant: VectorVariant }) {
+export function RecordInspector({ kb, id, variant, ranked }: { kb: string; id: string | null; variant: VectorVariant; ranked?: { metric: string; distances: Map<string, number> } }) {
   const record = useQuery<VectorRecord, ApiError>({
     queryKey: ["vector-record", kb, variant.id, id],
     queryFn: () => getVectorRecord(kb, id as string, variant.id),
@@ -83,6 +83,9 @@ export function RecordInspector({ kb, id, variant }: { kb: string; id: string | 
             <dt className="text-fg-muted">Dimensions</dt><dd>{r.vector.length}</dd>
             <dt className="text-fg-muted">Vector norm</dt><dd className="font-mono">{r.vector_norm.toFixed(6)}</dd>
             <dt className="text-fg-muted">Collection</dt><dd className="break-all font-mono">{variant.collection_name}</dd>
+            {ranked?.distances.has(r.id) && (
+              <><dt className="text-fg-muted">{distanceLabel(ranked.metric)}</dt><dd className="font-mono text-fg-2">{ranked.distances.get(r.id)}</dd></>
+            )}
             <dt className="text-fg-muted">Chunk</dt>
             <dd><Link className="text-brand underline" href={`${r.chunk_url}?variant=${encodeURIComponent(variant.id)}`}>Open chunk</Link></dd>
           </dl>
