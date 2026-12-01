@@ -15,7 +15,7 @@ from app.ingestion.summarize import (
     ChunkError,
     SearchRepresentation,
     build_job,
-    redact,
+    failure_values,
     run_jobs,
     skip_values,
     summarize_one,
@@ -313,10 +313,11 @@ def test_cache_key_changes_with_each_input(monkeypatch):
         assert same["cache_key"] == base
 
 
-def test_redact_removes_key_material():
-    """Stored error text never carries an API key prefix."""
-    assert "sk-" not in redact("Incorrect API key provided: sk-abc***XYZ")
-    assert len(redact("x" * 1000)) <= 300
+def test_failure_message_has_no_key_material_and_is_capped():
+    """Stored error text never carries an API key prefix and is at most 300 characters."""
+    key = failure_values(ChunkError("empty_output", "bad key sk-abc***XYZ"))["message"]
+    assert "sk-" not in key
+    assert len(failure_values(ChunkError("empty_output", "x" * 1000))["message"]) == 300
 
 
 # ---- Task 4: calling, retry, concurrency, usage and cost (stub model, no network)

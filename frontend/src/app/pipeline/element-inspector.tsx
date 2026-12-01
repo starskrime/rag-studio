@@ -84,7 +84,7 @@ export function ChunkPanel({ runId, chunkId }: { runId: string; chunkId: string 
 /** The original document under the explorer: the selected element's page and box, or all source boxes of the selected chunk. */
 export function EvidencePane({ runId, documentId, kind, itemId }: { runId: string; documentId: string; kind: string; itemId: string | null }) {
   const element = useQuery<ElementDetail, ApiError>({ queryKey: ["element", runId, itemId], queryFn: () => getElement(runId, itemId as string), enabled: kind === "elements" && !!itemId });
-  const chunk = useQuery<ChunkDetail, ApiError>({ queryKey: ["chunk", itemId], queryFn: () => getChunk(itemId as string), enabled: kind === "chunks" && !!itemId });
+  const chunk = useQuery<ChunkDetail, ApiError>({ queryKey: ["chunk", itemId], queryFn: () => getChunk(itemId as string), enabled: kind !== "elements" && kind !== "upload" && !!itemId });
   const sources = element.data
     ? [{ element_id: element.data.element_id, page: element.data.page_number ?? 1, bbox_frac: element.data.bbox_frac, category: element.data.category }]
     : (chunk.data?.provenance.source_elements ?? []);

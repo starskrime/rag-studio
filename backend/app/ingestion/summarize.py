@@ -1,6 +1,5 @@
 import asyncio
 import base64
-import re
 import time
 from datetime import UTC, datetime
 
@@ -22,6 +21,7 @@ from app.ingestion.pipeline import (
     StageResult,
     backoff_delay,
 )
+from app.logging import redact
 from app.models import Artifact, Chunk, SearchRepresentationRow
 from app.pipeline_config import estimate_cost
 from app.prompts import PromptError, render
@@ -74,11 +74,6 @@ class ChunkError(Exception):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
-
-
-def redact(text: str) -> str:
-    """OpenAI error text can echo an API key prefix; strip it and cap the length."""
-    return re.sub(r"sk-[\w*-]+", "[redacted]", text)[:300]
 
 
 def skip_values(chunk, cfg: dict, diagnostic: str | None) -> dict | None:
@@ -190,7 +185,7 @@ def failure_values(exc: Exception) -> dict:
         code = next((c for kind, c in ERROR_CODES if isinstance(exc, kind)), None)
     if code is None:
         raise exc
-    return {"code": code, "message": redact(str(exc))}
+    return {"code": code, "message": redact(str(exc))[:300]}
 
 
 async def summarize_one(job: dict, llm, cfg: dict, snapshot: dict) -> dict:

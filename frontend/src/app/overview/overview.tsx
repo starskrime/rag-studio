@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { hrefWithKb } from "@/lib/nav";
-import { formatMs, getOverview, STAGE_ORDER, type Overview as OverviewData } from "@/lib/overview";
+import { formatMs, getOverview, type Overview as OverviewData } from "@/lib/overview";
 
 const th = "px-2 py-1.5 text-left font-medium text-fg-muted";
 const td = "px-2 py-1.5";
@@ -171,17 +171,14 @@ export function Overview() {
                   </tr>
                 </thead>
                 <tbody>
-                  {STAGE_ORDER.map((stage, index) => {
-                    const metric = data.stage_metrics[index];
-                    return (
-                      <tr key={stage} className="border-t border-line">
-                        <td className={td}>{stage}</td>
-                        <td className={td}>{metric?.runs ?? "unavailable"}</td>
-                        <td className={td}>{formatMs(metric?.p50_ms ?? null)}</td>
-                        <td className={td}>{formatMs(metric?.p95_ms ?? null)}</td>
-                      </tr>
-                    );
-                  })}
+                  {data.stage_metrics.map((metric) => (
+                    <tr key={metric.stage} className="border-t border-line">
+                      <td className={td}>{metric.stage}</td>
+                      <td className={td}>{metric.runs}</td>
+                      <td className={td}>{formatMs(metric.p50_ms)}</td>
+                      <td className={td}>{formatMs(metric.p95_ms)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

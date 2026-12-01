@@ -26,13 +26,13 @@ export function StageTimeline({
               aria-current={selected ? "step" : undefined}
               onClick={() => onSelect(stage.id)}
               className={cn(
-                "flex h-12 w-22 flex-col items-center justify-center gap-0.5 rounded-md border bg-card text-meta transition-colors hover:brightness-125",
+                "flex min-h-12 w-22 flex-col py-1 items-center justify-center gap-0.5 rounded-md border bg-card text-meta transition-colors hover:brightness-125",
                 style,
                 selected && "ring-2 ring-fg ring-offset-2 ring-offset-canvas",
               )}
             >
-              <Icon aria-hidden="true" className="size-3.5" />
-              <span className="text-fg">{stage.label}</span>
+              <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="text-center leading-tight text-fg">{stage.label}</span>
               <span className="sr-only">{text}</span>
             </button>
             {stage.line && <p className="mt-1 w-22 truncate text-center text-meta text-fg-muted">{stage.line}</p>}

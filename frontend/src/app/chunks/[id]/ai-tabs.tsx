@@ -67,7 +67,7 @@ export function AiOutputTab({ chunk }: { chunk: ChunkDetail }) {
         <dt className="text-fg-muted">Cache hit</dt>
         <dd>{ai.cache_hit === null ? "n/a" : ai.cache_hit ? "Yes" : "No"}</dd>
         <dt className="text-fg-muted">Cost</dt>
-        <dd>Cost unavailable</dd>
+        <dd>{ai.cost === null ? "unavailable" : `${ai.cost} ${ai.currency ?? ""}`.trim()}</dd>
       </dl>
       {ai.usage && <JsonViewer value={ai.usage} />}
       {Array.isArray(ai.warnings) && ai.warnings.length > 0 && <JsonViewer value={ai.warnings} />}

@@ -25,8 +25,8 @@ RECENT = 10
 class StageMetric(BaseModel):
     stage: str
     runs: int
-    p50_ms: int
-    p95_ms: int
+    p50_ms: int | None
+    p95_ms: int | None
 
 
 class IngestionOverview(BaseModel):
@@ -34,7 +34,7 @@ class IngestionOverview(BaseModel):
     runs_by_status: dict[str, int]
     recent_runs: list[RunOut]
     recent_failures: list[dict]
-    stage_metrics: list[StageMetric | None]
+    stage_metrics: list[StageMetric]
 
 
 def percentile(values: list[int], q: float) -> int | None:
@@ -120,12 +120,10 @@ def ingestion_overview(knowledge_base_id: str | None = None) -> IngestionOvervie
             stage_metrics=[
                 StageMetric(
                     stage=s,
-                    runs=len(durations[s]),
-                    p50_ms=percentile(durations[s], 0.5),
-                    p95_ms=percentile(durations[s], 0.95),
+                    runs=len(durations.get(s, [])),
+                    p50_ms=percentile(durations.get(s, []), 0.5),
+                    p95_ms=percentile(durations.get(s, []), 0.95),
                 )
-                if s in durations
-                else None
                 for s in PIPELINE_ORDER
             ],
         )

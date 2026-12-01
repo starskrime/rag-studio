@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from fastapi.testclient import TestClient
 
 from app.db import session_scope
+from app.ingestion.pipeline import PIPELINE_ORDER
 from app.main import app
 from app.models import KnowledgeBase, StageExecution
 from tests.integration.test_summarize_stage import llm, seed_run  # noqa: F401 (fixtures)
@@ -13,11 +14,15 @@ URL = "/api/v1/overview/ingestion"
 
 
 def test_overview_empty_returns_zero_counts_and_null_metrics(env):
-    """With no runs, counts are 0 and every stage metric is null."""
+    """With no runs, counts are 0 and every stage is listed with 0 runs and null percentiles."""
     body = TestClient(app).get(URL).json()
     assert body["counts"]["chunks"] == 0 and body["runs_by_status"] == {}
     assert body["recent_runs"] == [] and body["recent_failures"] == []
-    assert len(body["stage_metrics"]) == 9 and set(body["stage_metrics"]) == {None}
+    assert [m["stage"] for m in body["stage_metrics"]] == list(PIPELINE_ORDER)
+    assert all(
+        m == {**m, "runs": 0, "p50_ms": None, "p95_ms": None}
+        for m in body["stage_metrics"]
+    )
 
 
 def test_overview_counts_runs_by_status_failures_and_percentiles(env, llm):  # noqa: F811
@@ -35,7 +40,7 @@ def test_overview_counts_runs_by_status_failures_and_percentiles(env, llm):  # n
         )  # fmt: skip
     body = TestClient(app).get(URL).json()
     assert body["counts"]["chunks"] == 2 and body["runs_by_status"]["completed"] == 1
-    embed = next(m for m in body["stage_metrics"] if m and m["stage"] == "embed")
+    embed = next(m for m in body["stage_metrics"] if m["stage"] == "embed")
     assert embed["runs"] == 3 and embed["p50_ms"] == 20 and embed["p95_ms"] == 30
     assert body["recent_failures"][0]["stage"] == "index"
     assert body["recent_failures"][0]["error"] == error

@@ -116,7 +116,8 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 - **Rotated pages have no boxes.** `bbox_frac` is null for a page with `/Rotate`, so the PDF pane shows the page and says boxes are unavailable. Only the unrotated `tiny.pdf` and the paper were checked.
 - **Non-PDF originals cannot scroll to the range.** DOCX, HTML and TXT previews are sandboxed (D23) and show the selected element's text and character offsets beside the preview, not a highlight in it.
-- **Per-chunk cost is always "Cost unavailable".** The chunk detail carries tokens and duration but no price; run-level cost comes from the summarize counts.
+- **A `variant_id` of the same knowledge base that does not hold the chunk's run shows the Chroma section as `record_missing`.** The variant is looked up by id, not matched to the run.
+- **The Chunk Inspector snapshot link opens the run in the explorer, not the snapshot sheet directly.** The sheet is opened from the explorer header.
 - **Embedding tokens are estimates** (tiktoken), labelled "(estimated)".
 - **Formulas are shown as text,** not typeset (no KaTeX).
 - **Run history is per document.** The history select lists runs of the run's document, not of the whole knowledge base; the Overview lists the knowledge base's recent runs.

@@ -124,7 +124,7 @@ test("chunk inspector eight tabs", async ({ page, request }) => {
   await expect((await tab("AI Input", "ai-input")).locator("pre").first()).not.toBeEmpty();
   await shot(page, "chunk-ai-input");
   const output = await tab("AI Output", "ai-output");
-  await expect(output.getByText("Cost unavailable")).toBeVisible();
+  await expect(output.getByText("Cost", { exact: true })).toBeVisible();
   await expect(output.getByText("Duration")).toBeVisible();
   await shot(page, "chunk-ai-output");
   await expect((await tab("LangChain Document", "langchain")).getByText("page_content")).toBeVisible();

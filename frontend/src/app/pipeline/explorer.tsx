@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
@@ -19,10 +18,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Skeleton } from "@/components/ui/skeleton";
 import { getKb, type ApiError } from "@/lib/api";
 import { getDocument } from "@/lib/documents";
-import { getRunHistory, getSnapshot, stageLine, withParams, type Snapshot } from "@/lib/explorer";
+import { getRunHistory, getSnapshot, stageLine, type Snapshot } from "@/lib/explorer";
 import { hrefWithKb } from "@/lib/nav";
 import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
-import { listSource } from "@/lib/stage-lists";
+import { listSource, useUrlParams } from "@/lib/stage-lists";
 import { ChunkPanel, ElementInspector, EvidencePane } from "./element-inspector";
 import { ErrorLine, StageDetail, stageLabel } from "./stage-detail";
 import { StageOutputs } from "./stage-outputs";
@@ -41,9 +40,7 @@ const SELECT = "h-10 rounded-lg border border-input bg-card px-2.5 md:h-8";
 /** The pipeline explorer for `?run=`: header with status and actions, metrics, the live stage timeline and the selected stage. */
 export function Explorer({ id }: { id: string }) {
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const pathname = usePathname();
-  const search = useSearchParams().toString();
+  const url = useUrlParams();
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [live, setLive] = useState(false);
 
@@ -91,13 +88,12 @@ export function Explorer({ id }: { id: string }) {
   const rows = latestPerStage(stages.data);
   // The stage that needs attention: the first one not finished, else the last.
   const focus = rows.find((row) => row.status !== "completed" && row.status !== "skipped") ?? rows[rows.length - 1];
-  const selected = rows.find((row) => row.stage === new URLSearchParams(search).get("stage")) ?? focus;
-  const itemId = new URLSearchParams(search).get("item");
+  const selected = rows.find((row) => row.stage === url.get("stage")) ?? focus;
+  const itemId = url.get("item");
   const { kind } = listSource(selected.stage, "all");
   const retryable = current.status === "failed" || current.status === "cancelled";
   const doc = document.data;
-  const showPdf = new URLSearchParams(search).get("pdf") === "1";
-  const href = (patch: Record<string, string | undefined>) => `${pathname}?${withParams(search, patch)}`;
+  const showPdf = url.get("pdf") === "1";
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,7 +109,7 @@ export function Explorer({ id }: { id: string }) {
           <>
             <StatusBadge status={current.status} />
             {history.data && history.data.items.length > 1 && (
-              <select aria-label="Run history" className={SELECT} value={id} onChange={(event) => router.push(href({ run: event.target.value }))}>
+              <select aria-label="Run history" className={SELECT} value={id} onChange={(event) => url.set({ run: event.target.value, item: undefined, status: undefined })}>
                 {history.data.items.map((item) => (
                   <option key={item.id} value={item.id}>
                     v{item.version_number} · {new Date(item.created_at).toLocaleString()} · {item.status}
@@ -135,7 +131,7 @@ export function Explorer({ id }: { id: string }) {
                 {snapshot.error ? <ErrorState error={snapshot.error} onRetry={() => void snapshot.refetch()} /> : snapshot.data ? <JsonViewer value={snapshot.data.canonical} /> : <Skeleton aria-busy="true" className="h-40" />}
               </SheetContent>
             </Sheet>
-            <Button variant="outline" size="sm" className="max-md:h-10" aria-pressed={showPdf} onClick={() => router.replace(href({ pdf: showPdf ? undefined : "1" }))}>
+            <Button variant="outline" size="sm" className="max-md:h-10" aria-pressed={showPdf} onClick={() => url.set({ pdf: showPdf ? undefined : "1" })}>
               {showPdf ? "Hide" : "Show"} {doc?.format === "pdf" ? "PDF" : "original"}
             </Button>
             {retryable && (
@@ -180,7 +176,7 @@ export function Explorer({ id }: { id: string }) {
         <StageTimeline
           stages={rows.map((row) => ({ id: row.stage, label: stageLabel(row.stage), status: row.status, line: stageLine(row) }))}
           selectedId={selected.stage}
-          onSelect={(stage) => router.replace(href({ stage, modality: undefined, status: undefined, item: undefined }))}
+          onSelect={(stage) => url.set({ stage, modality: undefined, status: undefined, item: undefined })}
         />
       </section>
       {current.status === "pending" ? (

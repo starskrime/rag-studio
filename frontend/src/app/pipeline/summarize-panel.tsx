@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
 import { getChunk, type ChunkDetail } from "@/lib/explorer";
 import { getSearchRepresentations, type RepresentationItem, type RepresentationPage } from "@/lib/search-representations";
-import { skipLabel, useUrlParams } from "@/lib/stage-lists";
+import { PAGE_SIZE, skipLabel, useUrlParams } from "@/lib/stage-lists";
 import { useState } from "react";
 import { OutcomeBadge, OutputRow } from "./stage-outputs";
 
@@ -84,7 +84,7 @@ export function SummarizeList({ runId, running }: { runId: string; running: bool
               />
             ))}
           </ul>
-          <Pager offset={offset} shown={items.length} total={total} pageSize={50} onChange={setOffset} />
+          <Pager offset={offset} shown={items.length} total={total} pageSize={PAGE_SIZE} onChange={setOffset} />
         </>
       )}
     </div>
@@ -129,7 +129,7 @@ export function SummarizeInspector({ chunkId, onRetry, retrying }: { chunkId: st
           <dt className="text-fg-muted">Duration</dt>
           <dd>{ai.duration_ms === null ? "unavailable" : `${ai.duration_ms} ms`}</dd>
           <dt className="text-fg-muted">Cost</dt>
-          <dd>Cost unavailable</dd>
+          <dd>{ai.cost === null ? "unavailable" : `${ai.cost} ${ai.currency ?? ""}`.trim()}</dd>
           <dt className="text-fg-muted">Cache hit</dt>
           <dd>{ai.cache_hit === null ? "unavailable" : ai.cache_hit ? "Yes" : "No"}</dd>
         </dl>

@@ -25,7 +25,7 @@ export function EvidenceView({ documentId, page, boxes, boxesUnavailable, captio
         page={manual ?? page}
         onPageChange={setManual}
         boxes={boxes}
-        unavailableReason={doc.data.format === "pdf" && boxesUnavailable ? "Boxes unavailable on rotated pages." : undefined}
+        unavailableReason={doc.data.format === "pdf" && boxesUnavailable ? "Some boxes are unavailable (rotated page or no coordinates)." : undefined}
       />
       {doc.data.format !== "pdf" && caption && <p className="whitespace-pre-wrap break-words rounded-md border border-line p-2 text-meta text-fg-2">{caption}</p>}
     </div>

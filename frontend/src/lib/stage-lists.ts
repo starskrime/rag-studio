@@ -66,6 +66,6 @@ export function useUrlParams() {
   const params = new URLSearchParams(search);
   return {
     get: (key: string) => params.get(key),
-    set: (patch: Record<string, string | undefined>) => router.replace(`${pathname}?${withParams(search, patch)}`),
+    set: (patch: Record<string, string | undefined>, defaults?: Record<string, string>) => router.replace(`${pathname}?${withParams(search, patch, defaults)}`),
   };
 }

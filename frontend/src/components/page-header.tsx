@@ -14,7 +14,7 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:basis-full">
         <nav aria-label="Breadcrumb">
           <ol className="flex min-w-0 items-center gap-1.5 text-meta text-fg-muted">
             {trail.map((segment, index) => (
@@ -38,7 +38,7 @@ export function PageHeader({
         </h1>
         {subtitle && <p className="mt-0.5 truncate text-fg-2">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 md:shrink-0">{actions}</div>}
     </header>
   );
 }

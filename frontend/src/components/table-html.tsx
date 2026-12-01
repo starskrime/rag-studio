@@ -5,7 +5,7 @@ export function TableHtml({ html }: { html: string }) {
   return (
     <div
       className="overflow-x-auto"
-      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html, ["style"]) }}
     />
   );
 }

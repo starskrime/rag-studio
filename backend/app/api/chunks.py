@@ -144,6 +144,8 @@ def ai_block(rep: SearchRepresentationRow | None) -> dict | None:
         "input_asset_ids": [i["artifact_id"] for i in ai_input.get("images", [])],
         "output": rep.ai_output,
         "usage": rep.usage,
+        "cost": rep.cost,
+        "currency": rep.currency,
         "duration_ms": rep.duration_ms,
         "cache_hit": rep.cache_hit,
         "error": rep.error,

@@ -59,6 +59,8 @@ export type ChunkDetail = {
     input_asset_ids: string[];
     output: unknown;
     usage: Record<string, unknown> | null;
+    cost: number | null;
+    currency: string | null;
     duration_ms: number | null;
     cache_hit: boolean | null;
     error: { message?: string } | string | null;

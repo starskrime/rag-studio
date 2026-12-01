@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { EvidenceView } from "@/components/evidence-view";
@@ -14,9 +14,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ApiError } from "@/lib/api";
-import { CHUNK_TABS, getChunk, tabFromParam, withParams, type ChunkDetail } from "@/lib/explorer";
+import { CHUNK_TABS, getChunk, tabFromParam, type ChunkDetail } from "@/lib/explorer";
 import { AiInputTab, AiOutputTab } from "./ai-tabs";
 import { EmbeddingTab } from "./embedding-tab";
+import { useUrlParams } from "@/lib/stage-lists";
 import { isUnavailable, UnavailablePanel } from "./unavailable";
 
 const labels = { original: "Original", "search-text": "Search Text", "ai-input": "AI Input", "ai-output": "AI Output", langchain: "LangChain Document", embedding: "Embedding", chroma: "ChromaDB Payload", provenance: "Provenance" };
@@ -69,8 +70,7 @@ function Sources({ chunk }: { chunk: ChunkDetail }) {
 }
 
 export function ChunkInspector({ id }: { id: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
+  const url = useUrlParams();
   const params = useSearchParams();
   const tab = tabFromParam(params.get("tab"));
   const variant = params.get("variant") ?? undefined;
@@ -117,7 +117,7 @@ export function ChunkInspector({ id }: { id: string }) {
       <PageHeader
         trail={[{ label: "Pipeline", href: `/pipeline?run=${encodeURIComponent(runId)}` }, { label: "Chunk" }]}
         title={chunk.section_path.join(" > ") || "Chunk"}
-        subtitle={`Pages ${chunk.pages.join(", ")} · ${(chunk.modalities ?? []).join(", ")}`}
+        subtitle={`${chunk.pages.length ? `Pages ${chunk.pages.join(", ")}` : "Pages unavailable"} · ${(chunk.modalities ?? []).join(", ")}`}
       />
       <SplitPane
         tabLabels={["Source", "Details"]}
@@ -136,8 +136,8 @@ export function ChunkInspector({ id }: { id: string }) {
           </div>
         }
         right={
-          <Tabs value={tab} onValueChange={(value) => router.replace(`${pathname}?${withParams(params.toString(), { tab: value }, { tab: "original" })}`)}>
-            <TabsList className="max-w-full overflow-x-auto">
+          <Tabs value={tab} onValueChange={(value) => url.set({ tab: value }, { tab: "original" })}>
+            <TabsList className="h-auto w-full flex-wrap">
               {CHUNK_TABS.map((t) => (
                 <TabsTrigger key={t} value={t}>{labels[t]}</TabsTrigger>
               ))}

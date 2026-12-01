@@ -1,4 +1,5 @@
 import { apiFetch, toQuery } from "@/lib/api";
+import { PAGE_SIZE } from "@/lib/stage-lists";
 
 export type SummarizeCounts = {
   total: number;
@@ -28,4 +29,4 @@ export type RepresentationItem = {
 export type RepresentationPage = { items: RepresentationItem[]; total: number; limit: number; offset: number; counts: SummarizeCounts };
 
 export const getSearchRepresentations = (runId: string, status?: RepresentationItem["status"], offset = 0) =>
-  apiFetch<RepresentationPage>(`/pipeline-runs/${encodeURIComponent(runId)}/search-representations?${toQuery({ limit: 50, offset, status })}`);
+  apiFetch<RepresentationPage>(`/pipeline-runs/${encodeURIComponent(runId)}/search-representations?${toQuery({ limit: PAGE_SIZE, offset, status })}`);

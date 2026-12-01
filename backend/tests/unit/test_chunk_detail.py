@@ -36,7 +36,7 @@ def test_multimodal_chunk_has_ai_block_with_rendered_messages_and_input_assets()
             "system": "s", "user": "u", "section_path": ["A"],
             "images": [{"artifact_id": "a1", "sha256": "x"}],
         },
-        ai_output={"search_text": "found"}, usage={"total_tokens": 3}, duration_ms=12,
+        ai_output={"search_text": "found"}, usage={"total_tokens": 3}, duration_ms=12, cost=0.002, currency="USD",
     )  # fmt: skip
     ai = ai_block(row)
     assert ai["rendered_messages"] == {
@@ -46,6 +46,7 @@ def test_multimodal_chunk_has_ai_block_with_rendered_messages_and_input_assets()
     }
     assert ai["input_asset_ids"] == ["a1"] and ai["output"] == {"search_text": "found"}
     assert ai["usage"] == {"total_tokens": 3} and ai["duration_ms"] == 12
+    assert ai["cost"] == 0.002 and ai["currency"] == "USD"
 
 
 def test_failed_representation_carries_error_not_output():
