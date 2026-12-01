@@ -37,6 +37,7 @@ export function SamplePanel({ state, draft, hasFile, onUpload }: { state: Sample
   const { sample, error } = state;
   const partition = draft.partition as Record<string, string>;
   const how = partition.strategy === "hi_res" ? `hi_res (layout model ${partition.hi_res_model_name}, OCR)` : partition.strategy;
+  const cropsImages = partition.strategy === "hi_res" && ((draft.partition as { extract_image_block_types?: string[] }).extract_image_block_types?.length ?? 0) > 0;
   const failure = sample?.status === "failed" ? { message: sample.error?.message ?? "The sample partition failed.", correlationId: sample.error?.correlation_id ?? "not recorded" } : error;
 
   let body: ReactNode;
@@ -55,7 +56,7 @@ export function SamplePanel({ state, draft, hasFile, onUpload }: { state: Sample
     body = (
       <>
         <p>
-          <strong className="text-metric font-bold">{sample.counts?.elements ?? 0}</strong> elements from {sampleScope(sample)}. The full run partitions the whole file and also crops images and tables.
+          <strong className="text-metric font-bold">{sample.counts?.elements ?? 0}</strong> elements from {sampleScope(sample)}. The full run partitions the whole file{cropsImages ? " and also crops images and tables" : ""}.
         </p>
         <ul aria-label="Elements by category" className="flex flex-wrap gap-2">
           {Object.entries(sample.counts?.by_category ?? {}).map(([category, count]) => (

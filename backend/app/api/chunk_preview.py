@@ -26,7 +26,7 @@ from app.models import (
     RunSnapshot,
 )
 from app.pipeline_config import not_found, resolve_effective
-from app.storage import safe_path, sample_dir_rel
+from app.storage import sample_elements_file
 
 router = APIRouter(tags=["chunking"])
 
@@ -126,17 +126,8 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
             )
         )
         if run_id is None and sample is not None:
-            document = session.get(DocumentVersion, body.document_version_id).document
-            sample_file = (
-                safe_path(
-                    sample_dir_rel(
-                        document.knowledge_base_id,
-                        document.id,
-                        body.document_version_id,
-                        wanted,
-                    )
-                )
-                / "elements.json"
+            sample_file = sample_elements_file(
+                session.get(DocumentVersion, body.document_version_id), wanted
             )
             source = {
                 "kind": "sample",

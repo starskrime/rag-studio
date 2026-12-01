@@ -12,6 +12,7 @@ import { formatBytes } from "@/lib/documents";
 import { getElements, getRunChunks, listSource, MODALITIES, PAGE_SIZE, skipLabel, useUrlParams, type Modality } from "@/lib/stage-lists";
 import { useState, type ReactNode } from "react";
 import { stageLabel } from "@/lib/stages";
+import { Waiting } from "./sample-panel";
 import { SummarizeList } from "./summarize-panel";
 
 const OUTCOME_STYLE: Record<string, string> = {
@@ -47,7 +48,7 @@ export function OutputRow({ label, text, badge, selected, onSelect }: { label: s
   );
 }
 
-function ElementOrChunkList({ runId, stage }: { runId: string; stage: string }) {
+function ElementOrChunkList({ runId, stage, waiting }: { runId: string; stage: string; waiting: boolean }) {
   const url = useUrlParams();
   const modality = MODALITIES.find((m) => m === url.get("modality")) ?? "all";
   const item = url.get("item");
@@ -87,7 +88,9 @@ function ElementOrChunkList({ runId, stage }: { runId: string; stage: string }) 
           </button>
         ))}
       </div>
-      {list.error ? (
+      {list.error?.code === "partition_not_run" && waiting ? (
+        <Waiting>Waiting for the partition output of this run.</Waiting>
+      ) : list.error ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
         <Skeleton aria-busy="true" className="h-40" />
@@ -125,7 +128,7 @@ function ElementOrChunkList({ runId, stage }: { runId: string; stage: string }) 
 }
 
 /** The left pane: the list of what the selected stage produced, or the document facts for upload. */
-export function StageOutputs({ runId, stage, doc, running }: { runId: string; stage: string; doc?: DocDetail; running: boolean }) {
+export function StageOutputs({ runId, stage, doc, running, waiting }: { runId: string; stage: string; doc?: DocDetail; running: boolean; waiting: boolean }) {
   const { kind } = listSource(stage, "all");
   return (
     <section aria-labelledby="outputs-heading" className="flex flex-col gap-3">
@@ -150,7 +153,7 @@ export function StageOutputs({ runId, stage, doc, running }: { runId: string; st
       ) : kind === "representations" ? (
         <SummarizeList runId={runId} running={running} />
       ) : (
-        <ElementOrChunkList key={stage} runId={runId} stage={stage} />
+        <ElementOrChunkList key={stage} runId={runId} stage={stage} waiting={waiting} />
       )}
     </section>
   );

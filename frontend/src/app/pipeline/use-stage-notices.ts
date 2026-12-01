@@ -21,7 +21,12 @@ export function useStageNotices(runId: string, stages: RunStage[] | undefined) {
     if (!changes.length) return;
     const notices = changes.map(({ stage, to, attempt }) => ({ id: nextId.current++, tone: to, text: `${stageLabel(stage)} ${statuses[to].text.toLowerCase()}${attempt > 1 ? ` (attempt ${attempt})` : ""}` }));
     setAnnouncement(notices.map((notice) => notice.text).join(". "));
-    setToasts((current) => [...current, ...notices].slice(-MAX_TOASTS));
+    setToasts((current) => {
+      const all = [...current, ...notices];
+      // The cap never drops a failed toast: it waits for Dismiss.
+      const recent = new Set(all.filter((toast) => toast.tone !== "failed").slice(-MAX_TOASTS));
+      return all.filter((toast) => toast.tone === "failed" || recent.has(toast));
+    });
   }, [runId, stages]);
 
   return { announcement, toasts, dismiss };

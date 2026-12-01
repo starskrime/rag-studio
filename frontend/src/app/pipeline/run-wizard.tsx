@@ -283,7 +283,7 @@ export function RunWizard() {
   const resolved = (
     <div className="flex min-w-0 flex-col gap-4">
     {step === 1 && config && <SamplePanel state={sample} draft={{ ...config.effective, ...overrides }} hasFile={!!input} onUpload={() => goTo(0)} />}
-    {step === 2 && <ChunkPreview input={input} ready={settled === inputs} sample={sample.sample} />}
+    {step === 2 && <ChunkPreview input={input} ready={settled === inputs} sample={sample.sample} sampleError={sample.error} onRetrySample={sample.restart} />}
     {step === 4 && <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
       <h2 id={`${ids}-snapshot`} className="font-semibold">
         Resolved snapshot

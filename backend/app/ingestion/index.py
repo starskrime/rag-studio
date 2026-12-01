@@ -776,7 +776,7 @@ def validate_stage(ctx: StageContext) -> StageResult:
     )
 
 
-STAGES["prepare_documents"] = prepare_documents_stage
-STAGES["embed"] = embed_stage
-STAGES["index"] = index_stage
-STAGES["validate"] = validate_stage
+STAGES.setdefault("prepare_documents", prepare_documents_stage)
+STAGES.setdefault("embed", embed_stage)
+STAGES.setdefault("index", index_stage)
+STAGES.setdefault("validate", validate_stage)

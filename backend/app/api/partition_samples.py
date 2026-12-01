@@ -13,11 +13,12 @@ from app.errors import ApiError
 from app.ingestion.partition import partition_inputs
 from app.models import DocumentVersion, PartitionSample
 from app.pipeline_config import not_found, resolve_effective
-from app.storage import safe_path, sample_dir_rel
+from app.storage import sample_elements_file
 from app.worker import celery_app
 
 router = APIRouter(tags=["partition samples"])
 
+BROKER_DOWN = "The job queue is unreachable. Check that Redis is up, then retry."
 ELEMENT_ROWS = 8
 TEXT_CHARS = 160
 
@@ -44,6 +45,11 @@ class SampleOut(BaseModel):
     elements: list[dict]
 
 
+def _expired() -> datetime:
+    """A running row is trusted for one partition timeout: older than this, its worker is gone."""
+    return datetime.now(UTC) - timedelta(seconds=get_settings().partition_timeout_s)
+
+
 def read_sample(sample_id: str) -> SampleOut:
     """The row plus the first elements of its file; element text comes from the uploaded document: untrusted data."""
     with session_scope() as session:
@@ -52,17 +58,8 @@ def read_sample(sample_id: str) -> SampleOut:
             raise not_found("The partition sample")
         elements = []
         if row.status == "completed":
-            document = session.get(DocumentVersion, row.document_version_id).document
-            file = (
-                safe_path(
-                    sample_dir_rel(
-                        document.knowledge_base_id,
-                        document.id,
-                        row.document_version_id,
-                        row.inputs_hash,
-                    )
-                )
-                / "elements.json"
+            file = sample_elements_file(
+                session.get(DocumentVersion, row.document_version_id), row.inputs_hash
             )
             elements = [
                 {
@@ -72,10 +69,16 @@ def read_sample(sample_id: str) -> SampleOut:
                 }
                 for e in json.loads(file.read_text())["elements"][:ELEMENT_ROWS]
             ]
-        return SampleOut(
-            **{k: getattr(row, k) for k in SampleOut.model_fields if k != "elements"},
-            elements=elements,
-        )
+        fields = {k: getattr(row, k) for k in SampleOut.model_fields if k != "elements"}
+        if row.status == "running" and row.created_at < _expired():
+            # Its worker is gone: report it failed so the UI offers Retry (the POST re-enqueues it).
+            fields["status"] = "failed"
+            fields["error"] = {
+                "code": "partition_timeout",
+                "message": "The sample partition did not finish in time. Retry it.",
+                "correlation_id": None,
+            }
+        return SampleOut(**fields, elements=elements)
 
 
 @router.post("/partition-samples", status_code=202)
@@ -95,9 +98,7 @@ def start_sample(body: SampleIn) -> SampleOut:
             )
         )
     inputs_hash = canonical_hash(settings)
-    now = datetime.now(UTC)
-    # A running row is trusted for one partition timeout: after that its worker is gone.
-    expired = now - timedelta(seconds=get_settings().partition_timeout_s)
+    now, expired = datetime.now(UTC), _expired()
 
     def upsert(session) -> tuple[str, bool]:
         row = session.scalar(
@@ -143,7 +144,7 @@ def start_sample(body: SampleIn) -> SampleOut:
                         finished_at=datetime.now(UTC),
                         error={
                             "code": "broker_unavailable",
-                            "message": "The job queue is unreachable. Check that Redis is up, then retry.",
+                            "message": BROKER_DOWN,
                             "correlation_id": None,
                         },
                     )
@@ -151,7 +152,7 @@ def start_sample(body: SampleIn) -> SampleOut:
             )
             raise ApiError(
                 "broker_unavailable",
-                "The job queue is unreachable. Check that Redis is up, then retry.",
+                BROKER_DOWN,
                 503,
             ) from None
     return read_sample(sample_id)

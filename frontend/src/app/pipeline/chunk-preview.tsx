@@ -82,7 +82,7 @@ function ChunkItem({ chunk, unit }: { chunk: ChunkRow; unit: string }) {
 }
 
 /** Live chunk preview of a run's partition, or of the sample partition when no run matches, with the wizard's chunking settings; `ready` is false while the inputs are still being typed. */
-export function ChunkPreview({ input, ready, sample }: { input: LaunchInput | null; ready: boolean; sample?: Sample }) {
+export function ChunkPreview({ input, ready, sample, sampleError, onRetrySample }: { input: LaunchInput | null; ready: boolean; sample?: Sample; sampleError?: ApiError | null; onRetrySample: () => void }) {
   const heading = useId();
   const query = useInfiniteQuery<ChunkPreviewResult, ApiError>({
     queryKey: ["chunk-preview", JSON.stringify(input), sample?.status === "completed"],
@@ -99,8 +99,9 @@ export function ChunkPreview({ input, ready, sample }: { input: LaunchInput | nu
 
   let body;
   if (error?.code === "partition_required") {
-    body =
-      sample?.status === "failed" ? (
+    body = sampleError ? (
+      <ErrorState error={sampleError} onRetry={onRetrySample} />
+    ) : sample?.status === "failed" ? (
         <p role="alert" className="text-error">The sample partition failed, so there is nothing to chunk. Go back to Partitioning to read the error and retry.</p>
       ) : (
         <Waiting>Waiting for the sample partition of the first 2 pages. The preview appears when it finishes.</Waiting>

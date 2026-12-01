@@ -47,7 +47,7 @@ PIPELINE_ORDER = (
     "index",
     "validate",
 )
-# T08..T11 register their stage functions here.
+# Stage modules register with setdefault, so a test stage (fake_stages) wins whatever the import order.
 STAGES: dict[str, Callable[["StageContext"], "StageResult"]] = {}
 
 TERMINAL = ("completed", "failed", "cancelled")

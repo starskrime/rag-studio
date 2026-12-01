@@ -28,3 +28,13 @@ def test_fake_stages_import_first_without_a_cycle():
     code = "import app.ingestion.fake_stages as f, app.ingestion.pipeline as p; assert 'embed' in p.STAGES"
     env = {**os.environ, "APP_ENV": "test", "RAG_TEST_STAGES": "1"}
     subprocess.run([sys.executable, "-c", code], check=True, env=env)
+
+
+def test_test_stage_wins_when_a_real_stage_module_is_imported_first():
+    """Importing partition before pipeline still leaves the test stage registered, whatever the import order."""
+    code = (
+        "import app.ingestion.partition, app.ingestion.fake_stages as f, app.ingestion.pipeline as p;"
+        " assert p.STAGES['partition'] is f.FAKE_STAGES['partition']"
+    )
+    env = {**os.environ, "APP_ENV": "test", "RAG_TEST_STAGES": "1"}
+    subprocess.run([sys.executable, "-c", code], check=True, env=env)

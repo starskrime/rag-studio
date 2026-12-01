@@ -196,7 +196,7 @@ export function Explorer({ id }: { id: string }) {
           leftSize={48}
           showRight={!!itemId}
           tabLabels={["Output", "Inspector"]}
-          left={<StageOutputs key={selected.stage} runId={id} stage={selected.stage} doc={doc} running={selected.status === "running"} />}
+          left={<StageOutputs key={selected.stage} runId={id} stage={selected.stage} doc={doc} running={selected.status === "running"} waiting={selected.status === "pending" || selected.status === "running"} />}
           right={
             <StageDetail
               attempts={stages.data.filter((row) => row.stage === selected.stage)}

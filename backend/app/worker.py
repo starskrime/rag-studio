@@ -69,8 +69,6 @@ def run_pipeline(run_id: str) -> None:
 
 @celery_app.task(name="app.sample_partition")
 def sample_partition(sample_id: str) -> None:
-    # Pipeline first: it registers every stage, test stages last. Importing partition first would let its own registration overwrite the test stage.
-    import app.ingestion.pipeline  # noqa: F401
     from app.ingestion.partition import sample_partition as run_sample
 
     run_sample(sample_id)

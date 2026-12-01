@@ -45,7 +45,7 @@ from app.storage import (
     artifact_id,
     remove_tree,
     safe_path,
-    sample_dir_rel,
+    sample_elements_file,
 )
 from app.validation import validate
 
@@ -448,16 +448,12 @@ def sample_partition(sample_id: str) -> None:
     """
     with session_scope() as session:
         sample = session.get(PartitionSample, sample_id)
-        document = session.get(DocumentVersion, sample.document_version_id).document
-        settings, version_id, inputs_hash = (
-            sample.settings,
-            sample.document_version_id,
-            sample.inputs_hash,
-        )
-        fmt, file_path = document.format, document.file_path
-        rel = sample_dir_rel(
-            document.knowledge_base_id, document.id, version_id, inputs_hash
-        )
+        if sample is None:
+            return  # the document was deleted before the task ran
+        version = session.get(DocumentVersion, sample.document_version_id)
+        settings = sample.settings
+        fmt, file_path = version.document.format, version.document.file_path
+        target = sample_elements_file(version, sample.inputs_hash)
     part, pdf = settings["partition"], fmt == "pdf"
     try:
         with (
@@ -489,7 +485,9 @@ def sample_partition(sample_id: str) -> None:
                 raw, doc, fmt, settings["formula_heuristics_enabled"]
             )
             pages_sampled = len(doc) if pdf else None
-        target = safe_path(rel) / "elements.json"
+        with session_scope() as session:
+            if session.get(PartitionSample, sample_id) is None:
+                return  # the document was deleted while the sample ran: write no orphan file
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp_file = target.with_suffix(".part")
         tmp_file.write_text(
@@ -530,7 +528,7 @@ def sample_partition(sample_id: str) -> None:
     )
 
 
-STAGES["partition"] = partition_stage
+STAGES.setdefault("partition", partition_stage)
 
 if __name__ == "__main__":
     partition_child(**json.loads(sys.argv[1]))

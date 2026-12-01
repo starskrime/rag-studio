@@ -1,5 +1,6 @@
 """The setup sample partition: POST/GET, the worker task on a sliced PDF, failures, idempotent enqueue, cleanup."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pymupdf
@@ -163,3 +164,32 @@ def test_deleting_the_document_removes_the_sample_row_and_file(env, child, sent)
     assert list(root.glob(f"artifacts/kb/{DOC}/v0/samples/*/elements.json"))
     assert TestClient(app).delete(f"/api/v1/documents/{DOC}").status_code == 204
     assert sample_rows() == 0 and not (root / f"artifacts/kb/{DOC}").exists()
+
+
+def test_a_running_row_past_the_partition_timeout_reads_as_failed(env, child, sent):
+    """A sample whose worker died is reported failed, so the UI shows Retry; the next POST re-enqueues it."""
+    sample_id = start(env).json()["id"]
+    with session_scope() as s:
+        old = datetime.now(UTC) - timedelta(
+            seconds=get_settings().partition_timeout_s + 1
+        )
+        s.get(PartitionSample, sample_id).created_at = old
+    got = TestClient(app).get(f"{URL}/{sample_id}").json()
+    assert got["status"] == "failed" and got["error"]["code"] == "partition_timeout"
+    assert start(env).json()["status"] == "running" and len(sent) == 2
+
+
+def test_a_sample_of_a_deleted_document_leaves_no_file(env, child, sent, monkeypatch):
+    """If the document is deleted while the sample runs, the worker writes no orphan elements.json."""
+    sample_id = start(env).json()["id"]
+    run_child = partition.run_child
+
+    def delete_then_run(check_cancelled, spec):
+        assert TestClient(app).delete(f"/api/v1/documents/{DOC}").status_code == 204
+        return run_child(check_cancelled, spec)
+
+    monkeypatch.setattr(partition, "run_child", delete_then_run)
+    sample_partition(sample_id)
+    assert not list(
+        Path(get_settings().storage_root).glob("artifacts/kb/**/elements.json")
+    )

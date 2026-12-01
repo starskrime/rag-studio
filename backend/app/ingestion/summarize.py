@@ -553,4 +553,4 @@ def summarize_stage(ctx: StageContext) -> StageResult:
     return StageResult(counts=counts, artifact_refs=[])
 
 
-STAGES["summarize"] = summarize_stage
+STAGES.setdefault("summarize", summarize_stage)

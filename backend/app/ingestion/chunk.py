@@ -690,5 +690,5 @@ def classify_stage(ctx: StageContext) -> StageResult:
     )
 
 
-STAGES["chunk"] = chunk_stage
-STAGES["classify"] = classify_stage
+STAGES.setdefault("chunk", chunk_stage)
+STAGES.setdefault("classify", classify_stage)

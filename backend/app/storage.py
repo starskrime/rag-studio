@@ -15,7 +15,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import session_scope
 from app.errors import ApiError, file_too_large
-from app.models import Document, PipelineRun
+from app.models import Document, DocumentVersion, PipelineRun
 
 log = logging.getLogger(__name__)
 
@@ -121,6 +121,15 @@ def sample_dir_rel(
     """The directory of a partition sample; under the document's artifact tree, so deleting the document removes it."""
     _check_ids(kb_id, document_id, version_id, inputs_hash)
     return f"artifacts/{kb_id}/{document_id}/{version_id}/samples/{inputs_hash}"
+
+
+def sample_elements_file(version: DocumentVersion, inputs_hash: str) -> Path:
+    """The `elements.json` of a document version's partition sample."""
+    document = version.document
+    rel = sample_dir_rel(
+        document.knowledge_base_id, document.id, version.id, inputs_hash
+    )
+    return safe_path(rel) / "elements.json"
 
 
 def artifact_id(run_id: str, kind: str, key: str, sha256: str) -> str:
