@@ -9,6 +9,7 @@ from app import vector_store
 from app.db import session_scope
 from app.main import app
 from app.models import IndexVariant, KbChatSelection
+from app.retrieval.projection import PROJECTION_LABEL
 from tests.integration import test_prepare_embed_stages as prepared
 from tests.integration.test_index_carry_forward import publish
 from tests.integration.test_index_stages import FOUR, drop_collections, variants  # noqa: F401
@@ -234,3 +235,48 @@ def test_chroma_down_returns_503_envelope(api, variant, monkeypatch):
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "vector_store_unavailable"
     assert r.json()["error"]["correlation_id"]
+
+
+def test_projection_returns_points_label_and_repeats(api, variant):
+    """AC8: at most `limit` 2D points with ratios and the literal label, truncated when cut, identical on a repeat call."""
+    url = f"{URL}/projection?variant_id={variant.id}"
+    body = api.get(f"{url}&limit=10").json()
+    assert body["method"] == "pca" and body["components"] == 2
+    assert body["label"] == PROJECTION_LABEL
+    assert body["n_points"] == len(body["points"]) == 10 and body["truncated"] is True
+    assert len(body["explained_variance_ratio"]) == 2
+    point = body["points"][0]
+    assert point["id"] == point["chunk_id"] and point["modality"] in {
+        "text_only",
+        "table",
+    }
+    assert point["document_id"] and {"x", "y"} <= point.keys()
+    assert api.get(f"{url}&limit=10").json() == body
+    whole = api.get(url).json()
+    assert whole["n_points"] == N and whole["truncated"] is False
+    assert {p["modality"] for p in whole["points"]} == {"text_only", "table"}
+
+
+def test_projection_two_records_is_422(api, variant):
+    """Fewer than three records is insufficient_points, not an empty plot."""
+    collection = vector_store.chroma_client().get_collection(variant.collection_name)
+    collection.delete(ids=collection.get()["ids"][2:])
+    r = api.get(f"{URL}/projection")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "insufficient_points"
+
+
+def test_projection_route_does_not_collide_with_record_id(api, variant):
+    """/vectors/projection is the projection and /vectors/<id> the record, in that order."""
+    assert "points" in api.get(f"{URL}/projection").json()
+    first = api.get(URL).json()["items"][0]["id"]
+    assert api.get(f"{URL}/{first}").json()["id"] == first
+
+
+def test_projection_other_kb_is_404_and_limit_above_ceiling_is_422(
+    api, variant, add_variant
+):
+    """Another KB's variant is variant_not_found; a limit above PROJECTION_MAX_POINTS is a 422, never clamped."""
+    other = add_variant("iv-other", kb_id="kb2")
+    assert api.get(f"{URL}/projection?variant_id={other}").status_code == 404
+    assert api.get(f"{URL}/projection?limit=2001").status_code == 422
+    assert api.get(f"{URL}/projection?limit=0").status_code == 422

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 import numpy as np
 from chromadb.errors import NotFoundError
@@ -11,6 +11,7 @@ from app.db import session_scope
 from app.errors import ApiError
 from app.ingestion.index import StoredVectors
 from app.models import Chunk, DocumentVersion, PipelineRun, SearchRepresentationRow
+from app.retrieval.projection import PROJECTION_LABEL, project_2d
 from app.retrieval.search import VectorFilters, resolve_variant, typed_where
 from app.vector_store import chroma_store, collection_info
 
@@ -63,6 +64,26 @@ class Lineage(BaseModel):
     search_text_prompt_version_id: str | None
     chunk_strategy: str
     chunk_params: dict
+
+
+class ProjectionPoint(BaseModel):
+    id: str
+    chunk_id: str
+    x: float
+    y: float
+    modality: str
+    document_id: str
+
+
+class Projection(BaseModel):
+    method: Literal["pca"] = "pca"
+    components: int = 2
+    label: str = PROJECTION_LABEL
+    n_points: int
+    truncated: bool
+    explained_variance_ratio: list[float]
+    note: str | None
+    points: list[ProjectionPoint]
 
 
 class VectorRecord(VectorItem):
@@ -128,6 +149,46 @@ def list_vectors(kb_id: str, query: Annotated[ListQuery, Query()]) -> VectorPage
         has_more=len(got["ids"]) > query.limit,
         limit=query.limit,
         offset=query.offset,
+    )  # fmt: skip
+
+
+@router.get("/knowledge-bases/{kb_id}/vectors/projection")
+def project_vectors(
+    kb_id: str, variant_id: str | None = None, limit: int = Query(500, ge=1)
+) -> Projection:
+    """Registered before `{record_id}`, otherwise "projection" would be read as a record id."""
+    ceiling = get_settings().projection_max_points
+    if limit > ceiling:
+        raise ApiError(
+            "validation_error", f"limit is at most {ceiling}.", 422, {"max": ceiling}
+        )
+    with session_scope() as session:
+        variant = resolve_variant(session, kb_id, variant_id)
+        if variant is None:
+            raise ApiError("variant_not_found", "No such index variant.", 404)
+        where = typed_where(session, kb_id, variant.id, VectorFilters())
+    store, _ = live_store(variant)
+    got = store.get(
+        where=where, limit=limit + 1, include=["embeddings", "metadatas"]
+    )  # the extra record only tells whether the list was cut
+    coords, ratio = project_2d(np.asarray(got["embeddings"][:limit]))
+    return Projection(
+        n_points=len(coords),
+        truncated=len(got["ids"]) > limit,
+        explained_variance_ratio=ratio,
+        note=None
+        if ratio[0] > 0
+        else "All vectors are identical; the projection has no variance.",
+        points=[
+            ProjectionPoint(
+                id=i, chunk_id=i, x=x, y=y, document_id=m["document_id"],
+                modality=next(
+                    (k for k in ("table", "formula", "image") if m.get(f"has_{k}")),
+                    "text_only",
+                ),
+            )
+            for i, (x, y), m in zip(got["ids"], coords, got["metadatas"], strict=False)
+        ],
     )  # fmt: skip
 
 
