@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0] - 2026-11-30
+
+### Added
+- Pipeline Explorer at /pipeline?run=: real metric cards, clickable stage timeline with live SSE updates and a Reconnecting indicator, run history, snapshot sheet, Retry and confirmed Cancel; selections (stage, modality, item, pdf) live in the URL. /runs/{id} redirects here.
+- Stage outputs: element and chunk lists with modality filters, element inspector (category, page, box fractions, table HTML sanitized, image crops, formula uncertainty), summarize panel with skipped (text-only) vs AI processed vs failed, side-by-side original vs generated text, usage and cost, per-chunk retry.
+- Chunk Inspector at /chunks/{id} with eight tabs (Original, Search Text, AI Input, AI Output, LangChain Document, Embedding, ChromaDB Payload, Provenance); Chroma outages degrade only the payload tab.
+- Shared PdfEvidenceViewer with page-fraction bounding-box overlays; non-PDF sources show the original document view.
+- Overview screen with ingestion counts, runs by status, recent runs and failures, per-stage p50/p95.
+- New read APIs: GET /chunks/{id}, GET /pipeline-runs/{id}/chunks, GET /overview/ingestion; elements carry bbox_frac.
+
 ## [0.11.0] - 2026-11-30
 
 ### Added
