@@ -44,7 +44,7 @@ move review, rebase, move qa, host lint/tests, evidence, release, retro, ship.
 - Link to the summarize-failure card: none found.
 
 ## Open findings
-none
+- Resolved: first ship run failed with eslint not found (exit 127): the worktree had no frontend node_modules. Fixed by npm ci in the worktree frontend; lint, typecheck and 376 unit tests then passed.
 
 ## Tests
 Before (worktree stack, 5 s healthcheck, 12:59:58-13:05:28): save `100 changes in 300 seconds` at 13:04:30; 60 changes in the 58 s after it (~300/300 s). After fix (60 s interval, start_interval 5 s): worker healthy in 6 s, start.sh --wait 10 s; 50 changes in 394 s since the 13:09:31 save, 0 save lines 13:11:35-13:16:05 (rdb_saves stayed 2). Worker integration: 475 passed, 5 skipped. Stack down -v, .env deleted.
