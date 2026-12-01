@@ -52,7 +52,7 @@ export const getRun = (id: string) => apiFetch<Run>(runPath(id));
 export const getRunStages = (id: string) => apiFetch<RunStage[]>(`${runPath(id)}/stages`);
 export const retryRun = (id: string) => apiFetch<Run>(`${runPath(id)}/retry`, { method: "POST" });
 /** The only groups a run may override on top of its config version. */
-export type Overrides = { chunking?: Effective; visual_association?: Effective };
+export type Overrides = { partition?: Effective; chunking?: Effective; visual_association?: Effective };
 export type LaunchInput = { documentVersionId: string; configVersionId: string; promptVersionIds?: Record<string, string>; overrides?: Overrides };
 export type Preview = { canonical: Json; hash: string; index_variant_key: string | null };
 

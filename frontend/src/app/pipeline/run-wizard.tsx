@@ -20,15 +20,20 @@ import { hrefWithKb } from "@/lib/nav";
 import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Overrides, type Preview } from "@/lib/runs";
 import { PromptVersionSelect } from "../configuration/prompt-version-select";
 import { Stepper } from "@/components/stepper";
+import { STAGE_DOES } from "@/lib/stages";
 import { ChunkingFields } from "./chunking-fields";
+import { PartitionFields } from "./partition-fields";
+import { ReviewStep } from "./review-step";
 import { ChunkPreview } from "./chunk-preview";
 import { FilesPhase, type Uploaded } from "./files-phase";
 
 const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50 md:h-8";
 const STEPS = [
-  { key: "files", label: "Files" },
-  { key: "chunking", label: "Chunking" },
-  { key: "profile", label: "Profile and prompts" },
+  { key: "files", label: "Files", does: STAGE_DOES.upload },
+  { key: "partition", label: "Partitioning", does: STAGE_DOES.partition },
+  { key: "chunking", label: "Chunking", does: STAGE_DOES.chunk },
+  { key: "profile", label: "Profile and prompts", does: "Chooses the configuration version and the search-text prompt version this run is frozen with." },
+  { key: "review", label: "Review and run", does: "Lists the stages that will run and the resolved snapshot, which is frozen when you start." },
 ];
 type Outcome = { target: Uploaded; runId?: string; error?: ApiError };
 const PURPOSE = "search_text";
@@ -125,16 +130,20 @@ export function RunWizard() {
   if ((!!doc && (status === "loading" || detail.isPending)) || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
 
   const blocked = !input || previewPending || !!preview.error || start.isPending;
-  const fieldErrors = preview.error?.status === 422 ? preview.error : null;
+  const invalid = preview.error?.status === 422 ? preview.error : null;
 
   const goTo = (index: number) => {
     setStep(index);
     setAnnouncement(`Step ${index + 1} of ${STEPS.length}: ${STEPS[index].label}`);
   };
   const resetOverrides = () => {
-    if (overrides) setAnnouncement("Chunking overrides were reset");
+    if (overrides) setAnnouncement("Partition and chunking overrides were reset");
     setOverrides(undefined);
   };
+  // Each fields component returns only its own groups, so merge into what the other step set.
+  const mergeOverrides = (next: Overrides) => setOverrides((previous) => ({ ...previous, ...next }));
+  const fieldErrors = preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : [];
+  const waiting = step === 0 ? (targets.length ? "nothing, a file is ready" : "a file to upload") : preview.error ? "a valid configuration" : previewPending ? "the configuration check" : "nothing, the configuration is valid";
 
   const phases = [
     doc ? (
@@ -157,7 +166,8 @@ export function RunWizard() {
         }}
       />
     ),
-    config && schema.data && <ChunkingFields key="chunking" schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : []} onChange={setOverrides} />,
+    config && schema.data && <PartitionFields key="partition" schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={fieldErrors} onChange={mergeOverrides} />,
+    config && schema.data && <ChunkingFields key="chunking" schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={fieldErrors} onChange={mergeOverrides} />,
     <div key="profile" className="flex flex-col gap-4">
       <Field id={`${ids}-profile`} label="Configuration profile">
         <select id={`${ids}-profile`} className={SELECT} value={profile?.id ?? ""} onChange={(event) => { setPickedProfile(event.target.value); setPickedConfig(""); setPickedPrompt(""); resetOverrides(); }}>
@@ -185,6 +195,10 @@ export function RunWizard() {
       <Field id={`${ids}-prompt`} label="Search-text prompt">
         {prompt ? <PromptVersionSelect id={`${ids}-prompt`} purpose={PURPOSE} value={prompt} disabled={start.isPending} onChange={setPickedPrompt} /> : <Skeleton aria-busy="true" className="h-10" />}
       </Field>
+      <p className="text-meta text-fg-2">Choosing another profile or version resets the partition and chunking settings you edited.</p>
+    </div>,
+    <div key="review" className="flex flex-col gap-4">
+      <ReviewStep canonical={preview.data?.canonical} />
       {start.data && (
         <ul aria-label="Runs" className="flex flex-col gap-1.5">
           {start.data.map(({ target, runId, error }) => {
@@ -213,9 +227,9 @@ export function RunWizard() {
           })}
         </ul>
       )}
-      {fieldErrors && (
+      {invalid && (
         <p role="alert" className="text-error">
-          {fieldErrors.message}
+          {invalid.message}
         </p>
       )}
     </div>,
@@ -234,6 +248,11 @@ export function RunWizard() {
         <h2 id={`${ids}-phase`} ref={heading} tabIndex={-1} className="text-sm font-bold text-fg">
           {step + 1}. {STEPS[step].label}
         </h2>
+        <p className="text-meta text-fg-2">
+          <span className="font-medium">What this step does:</span> {STEPS[step].does}
+          <br />
+          <span className="font-medium">Waiting for:</span> {waiting}
+        </p>
         {phases[step]}
       </section>
       <div className="flex gap-2">
@@ -258,8 +277,8 @@ export function RunWizard() {
 
   const resolved = (
     <div className="flex min-w-0 flex-col gap-4">
-    {step === 1 && <ChunkPreview input={input} ready={settled === inputs} />}
-    {step === 2 && <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
+    {step === 2 && <ChunkPreview input={input} ready={settled === inputs} />}
+    {step === 4 && <section aria-labelledby={`${ids}-snapshot`} aria-busy={previewPending} className="flex flex-col gap-2">
       <h2 id={`${ids}-snapshot`} className="font-semibold">
         Resolved snapshot
       </h2>
@@ -278,7 +297,7 @@ export function RunWizard() {
         <Skeleton aria-busy="true" className="h-48" />
       )}
     </section>}
-    {step === 0 && <p className="text-fg-2">Previews appear as you configure chunking and the profile.</p>}
+    {step < 2 && <p className="text-fg-2">Previews appear as you configure chunking and the profile.</p>}
     </div>
   );
 
@@ -287,7 +306,7 @@ export function RunWizard() {
       <PageHeader
         trail={[{ label: "Knowledge Bases", href: "/knowledge-bases" }, { label: kb?.name ?? "Knowledge base", href: hrefWithKb("/documents", kbId) }, { label: "Pipeline" }]}
         title="Run setup"
-        subtitle="Choose what to process and how; the resolved snapshot is frozen when you start."
+        subtitle="Choose the file and how each ingestion stage runs; the resolved snapshot is frozen when you start."
       />
       <SplitPane left={form} right={resolved} tabLabels={["Setup", "Previews"]} />
       <StatusAnnouncer message={announcement} />

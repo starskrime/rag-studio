@@ -3,7 +3,9 @@ import { cn } from "@/lib/utils";
 
 export type Stage = { id: string; label: string; status: Status; line?: string };
 
-export const TILE = "flex min-h-12 min-w-22 flex-col py-1 items-center justify-center gap-0.5 rounded-md border bg-card text-meta transition-colors";
+// The mockup tile: 88 wide, radius 5, 12px mark; 56 tall so a two-line 12px label fits; shared with the setup stepper so both read as one pipeline.
+export const TILE = "flex min-h-14 w-22 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[5px] border py-1 text-meta transition-colors";
+export const TILE_MARK = "size-3 shrink-0";
 
 // Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.
 export function StageTimeline({
@@ -28,12 +30,12 @@ export function StageTimeline({
               aria-current={selected ? "step" : undefined}
               onClick={() => onSelect(stage.id)}
               className={cn(
-                TILE, "w-22 hover:brightness-125",
+                TILE, "hover:brightness-125",
                 style,
                 selected && "ring-2 ring-fg ring-offset-2 ring-offset-canvas",
               )}
             >
-              <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+              <Icon aria-hidden="true" className={TILE_MARK} />
               <span className="text-center leading-tight text-fg">{stage.label}</span>
               <span className="sr-only">{text}</span>
             </button>

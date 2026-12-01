@@ -3,12 +3,12 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import type { RunStage } from "@/lib/runs";
 import { listSource } from "@/lib/stage-lists";
+import { stageLabel } from "@/lib/stages";
 
 const INSPECTOR_TITLES: Partial<Record<string, string>> = { elements: "Element inspector", chunks: "Chunk inspector" };
 const COUNT_LABELS: Record<string, string> = { formula_candidates: "Formulas", by_category: "By category" };
 const countLabel = (key: string) => COUNT_LABELS[key] ?? stageLabel(key);
 
-export const stageLabel = (stage: string) => (stage.charAt(0).toUpperCase() + stage.slice(1)).replaceAll("_", " ");
 const seconds = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);
 
 export function ErrorLine({ error }: { error: NonNullable<RunStage["error"]> }) {

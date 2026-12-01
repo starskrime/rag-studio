@@ -11,7 +11,7 @@ import type { DocDetail } from "@/lib/documents";
 import { formatBytes } from "@/lib/documents";
 import { getElements, getRunChunks, listSource, MODALITIES, PAGE_SIZE, skipLabel, useUrlParams, type Modality } from "@/lib/stage-lists";
 import { useState, type ReactNode } from "react";
-import { stageLabel } from "./stage-detail";
+import { stageLabel } from "@/lib/stages";
 import { SummarizeList } from "./summarize-panel";
 
 const OUTCOME_STYLE: Record<string, string> = {

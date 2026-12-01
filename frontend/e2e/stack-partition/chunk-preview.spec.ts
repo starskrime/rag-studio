@@ -1,7 +1,7 @@
 // Purpose: the wizard's chunking step against the real partition: strategy switch, live preview, and the 409 empty state; no mocks.
 // Needs a stack with RAG_TEST_STAGES off (`API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait`).
 import { expect, test } from "@playwright/test";
-import { noHorizontalOverflow, waitForRun } from "../stack/runs";
+import { nextSteps, noHorizontalOverflow, waitForRun } from "../stack/runs";
 
 const paragraphs = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1} of the sample document, long enough to be a text element of its own.`);
 const file = { name: "sample.txt", mimeType: "text/plain", buffer: Buffer.from(`Sample title\n\n${paragraphs.join("\n\n")}`) };
@@ -18,7 +18,7 @@ test("strategy switch shows only that strategy's fields and refreshes the previe
     await waitForRun(request, run_id, "completed", 120_000);
 
     await page.goto(`/pipeline?kb=${kb.id}&document=${document.id}`);
-    await page.getByRole("button", { name: "Next" }).click();
+    await nextSteps(page, 2);
     const chunking = page.getByRole("group", { name: "Chunking" });
     const summary = page.getByText(/chunks with /);
     await expect(chunking.getByLabel(/^Max Characters/)).toBeVisible();
@@ -52,7 +52,7 @@ test("strategy switch shows only that strategy's fields and refreshes the previe
     await noHorizontalOverflow(page);
 
     const previewed = await summary.locator("strong").innerText();
-    await page.getByRole("button", { name: "Next" }).click();
+    await nextSteps(page, 2);
     await page.getByRole("button", { name: "Start run" }).click();
     await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}$/);
     const runId = new URL(page.url()).searchParams.get("run")!;
@@ -79,8 +79,7 @@ test("a configuration whose partition settings differ shows the preview empty st
     expect(created.status()).toBe(201);
 
     await page.goto(`/pipeline?kb=${kb.id}&document=${document.id}`);
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
+    await nextSteps(page, 3);
     await page.getByLabel("Configuration profile").selectOption({ label: name });
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page.getByText("Preview is available after a run partitions this document with these partition settings.", { exact: false })).toBeVisible();

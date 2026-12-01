@@ -23,7 +23,8 @@ import { hrefWithKb } from "@/lib/nav";
 import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { listSource, useUrlParams } from "@/lib/stage-lists";
 import { ChunkPanel, ElementInspector, EvidencePane } from "./element-inspector";
-import { ErrorLine, StageDetail, stageLabel } from "./stage-detail";
+import { stageLabel } from "@/lib/stages";
+import { ErrorLine, StageDetail } from "./stage-detail";
 import { StageOutputs } from "./stage-outputs";
 import { SummarizeInspector } from "./summarize-panel";
 

@@ -31,3 +31,8 @@ export async function cleanUp(request: APIRequestContext, kbId: string) {
 
 export const noHorizontalOverflow = (page: import("@playwright/test").Page) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+/** Click the wizard's Next button `count` times. */
+export async function nextSteps(page: import("@playwright/test").Page, count: number) {
+  for (let i = 0; i < count; i++) await page.getByRole("button", { name: "Next" }).click();
+}

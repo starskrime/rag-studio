@@ -1,6 +1,6 @@
 // Purpose: the wizard's file-drop first phase against the real stack: upload several files into a chosen knowledge base, then one run per file.
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { cleanUp, noHorizontalOverflow } from "./runs";
+import { cleanUp, nextSteps, noHorizontalOverflow } from "./runs";
 
 test.describe.configure({ mode: "serial" });
 
@@ -31,11 +31,11 @@ test("upload two files through the phases", async ({ page, request }) => {
   await expect(page.getByRole("button", { name: "Upload and continue" })).toBeDisabled();
   await page.getByLabel("Target knowledge base").selectOption({ label: kbName });
   await page.getByRole("button", { name: "Upload and continue" }).click();
-  await expect(page.getByRole("heading", { name: "2. Chunking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
   const docs = await documents(request);
   expect(docs).toHaveLength(2);
   for (const doc of docs) expect(await runCount(request, doc.id)).toBe(0);
-  await page.getByRole("button", { name: "Next" }).click();
+  await nextSteps(page, 3);
   await expect(page.getByRole("button", { name: "Start run" })).toBeEnabled();
   await page.getByRole("button", { name: "Start run" }).click();
   await expect(page.getByRole("link", { name: "Open run" })).toHaveCount(2);
@@ -48,12 +48,12 @@ test("duplicate file is reused", async ({ page, request }) => {
   await page.goto(`/pipeline?kb=${kbId}`);
   await page.getByLabel("Choose files").setInputFiles(file);
   await page.getByRole("button", { name: "Upload and continue" }).click();
-  await expect(page.getByRole("heading", { name: "2. Chunking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
   await page.getByRole("button", { name: "Files" }).click();
   await page.getByRole("button", { name: "Start over" }).click();
   await page.getByLabel("Choose files").setInputFiles(file);
   await page.getByRole("button", { name: "Upload and continue" }).click();
-  await expect(page.getByRole("heading", { name: "2. Chunking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
   await page.getByRole("button", { name: "Files" }).click();
   await expect(page.getByText("Already in this knowledge base")).toBeVisible();
   expect(await documents(request)).toHaveLength(1);
@@ -82,7 +82,7 @@ test("failed upload can be retried", async ({ page, request }) => {
   await expect(page.getByRole("alert").filter({ hasText: "correlation ID e2e-corr-1" })).toBeVisible();
   await expect(page.getByLabel("Target knowledge base")).toBeDisabled();
   await page.getByRole("button", { name: "Retry" }).click();
-  await expect(page.getByRole("heading", { name: "2. Chunking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
   expect(await documents(request)).toHaveLength(2);
 });
 
