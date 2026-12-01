@@ -93,7 +93,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 - **Image token cost is not estimated before a call.** Image input is billed by the provider's own tile rules and no pinned library exposes them; the stage records tokens and cost only after the call, from `usage`. `cost` is null when the snapshot has no price for the model.
 - **Hosted models are not deterministic.** The same chunk can yield different search text on a rerun; only a cache hit (same key) repeats an earlier result exactly. Temperature null uses the model default.
-- **Invalid-JSON replies carry no usage.** The SDK raises before returning the message, so such a call was billed but shows no tokens. A reply cut by `max_output_tokens` ends the same way.
+- **Invalid-JSON replies carry no usage.** The SDK raises before returning the message, so such a call was billed but shows no tokens. A reply cut by the output limit (`output_truncated`) or the content filter (`content_filter`) also stores no tokens, though it was billed: the failing real run spent 1024 output tokens, all on reasoning.
 - **`ai_input` is stored.** Each completed row keeps the rendered prompts and the image labels (document text, table HTML, section path) in the local SQLite database until the run is deleted; retention is the owner's. The same content, plus the chunk images, is sent to OpenAI on every uncached call.
 - **The fake model proves the stage, not the wire format.** It answers through a tool call; only the live test exercises strict `json_schema` with images.
 - **`duration_ms` is the last attempt's latency**, not the sum over retries.

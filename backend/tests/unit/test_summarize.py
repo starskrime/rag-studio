@@ -1,9 +1,11 @@
 import asyncio
 import json
 
+import httpx
 import openai
 import pytest
 from langchain_core.exceptions import ModelRefusalError, OutputParserException
+from langchain_openai import ChatOpenAI
 from pydantic import ValidationError
 
 from app.config import get_settings
@@ -463,6 +465,52 @@ def test_invalid_json_reply_is_invalid_output():
     values = run_one(job_for(("image",)), llm)
     assert len(llm.calls) == 1
     assert values["error"]["code"] == "invalid_output"
+
+
+@pytest.mark.parametrize(
+    ("finish_reason", "code"),
+    [("length", "output_truncated"), ("content_filter", "content_filter")],
+)
+def test_unusable_finish_reason_is_a_failed_chunk(finish_reason, code):
+    """A 200 reply the SDK refuses to parse (the recorded run: 1024 reasoning tokens) fails one chunk, never the stage."""
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "id": "chatcmpl-rec",
+                "object": "chat.completion",
+                "created": 0,
+                "model": "gpt-x-2026",
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": finish_reason,
+                        "message": {"role": "assistant", "content": ""},
+                    }
+                ],
+                "usage": {
+                    "prompt_tokens": 1739,
+                    "completion_tokens": 1024,
+                    "total_tokens": 2763,
+                    "completion_tokens_details": {"reasoning_tokens": 1024},
+                },
+            },
+        )
+
+    llm = ChatOpenAI(
+        model="gpt-x-2026",
+        api_key="sk-test",
+        max_retries=0,
+        max_completion_tokens=1024,
+        http_async_client=httpx.AsyncClient(transport=httpx.MockTransport(reply)),
+    ).with_structured_output(
+        SearchRepresentation, method="json_schema", include_raw=True, strict=True
+    )
+    values = run_one(job_for(("image",)), llm)
+    assert (values["status"], values["search_text"]) == ("failed", None)
+    assert values["error"]["code"] == code
+    assert "new run" in values["error"]["message"]
 
 
 def test_empty_search_text_is_failed_empty_output():

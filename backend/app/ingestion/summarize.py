@@ -67,6 +67,25 @@ ERROR_CODES = (
     (OutputParserException, "invalid_output"),
 )
 
+# A 200 reply that the SDK refuses to parse. A retry reuses the run's snapshot, so the fix is a new run.
+FINISH_REASON_ERRORS = {
+    openai.LengthFinishReasonError: (
+        "output_truncated",
+        (
+            "The model reached the output limit before finishing its reply (reasoning "
+            "tokens count toward it). Raise Summarization > Output limit per call, "
+            "then start a new run: a retry reuses this run's limit."
+        ),
+    ),
+    openai.ContentFilterFinishReasonError: (
+        "content_filter",
+        (
+            "The provider's content filter stopped the reply. "
+            "Choose another summarization model, then start a new run."
+        ),
+    ),
+}
+
 
 class ChunkError(Exception):
     """A failure of one chunk that becomes a failed row, never a stage crash."""
@@ -177,6 +196,8 @@ def is_transient(exc: Exception) -> bool:
 
 def failure_values(exc: Exception) -> dict:
     """{code, message} for a classified failure; anything else is a bug and is re-raised."""
+    if type(exc) in FINISH_REASON_ERRORS:
+        exc = ChunkError(*FINISH_REASON_ERRORS[type(exc)])
     if isinstance(exc, ChunkError):
         code = exc.code
     elif isinstance(exc, openai.RateLimitError) and not is_transient(exc):
