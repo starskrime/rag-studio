@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-30) — after "T13 Vector Explorer and similarity search"
+Board: paused (2026-11-30)
 
 ## Doing
 
