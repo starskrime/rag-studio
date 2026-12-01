@@ -14,7 +14,7 @@ feat/t15-chat-playground-multimodal-generation-and-citations
 5a41abbc0578ab19e78d124f9f28d41b9db1e14f
 
 ## Step
-7 QA on rebased tip
+8 Ship
 
 ## Steps
 none
@@ -32,16 +32,17 @@ none
 - [x] Isolate worktree
 - [x] Final whole-branch review — opus, no Critical, 1 Important
 - [x] Fix round — ee8de6a (rebased 1f8e054), lead checked diff
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — 4670491 (+ dfbcba5 live run docs)
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Run Playwright stack-chat projects and ui, then the one live run, then ship.
+Approval gates, evidence, retro, board.py ship, finish release by hand.
 
 ## Decisions
+- my call: the one live run uses backend/tests/fixtures/tiny.pdf (text-only, 1 page) on the worktree stack, not the paper — why: the owner stack paper document failed (only gravity-flip doc is indexed), indexing the paper costs many summary and embedding calls; tiny.pdf needs 1 ingestion embedding + 1 query embedding + 1 answer (gpt-6-luna, max_output_tokens 4000, max_retries 0). test_chat_live.py stays for a paper run later.
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
 - my call: Accept = 3 items (SSE+persistence+snapshot, citations+viewer+sanitized render, inspector) — why: covers the verbatim words, each under 200 chars.
 - my call: POST /conversations/{id}/messages returns 202 JSON (200 on replay), stream is GET .../events via native EventSource — why: one stream path, built-in Last-Event-ID resume, no eventsource-parser dependency (research agent).
@@ -53,12 +54,14 @@ Run Playwright stack-chat projects and ui, then the one live run, then ship.
 none. Red run root cause: chat.py run_generation start() set streaming unconditionally, a cancelled task thread could resurrect an interrupted row; fixed 77fe9a4 (conditional UPDATE WHERE status pending). No deterministic regression test for the race (my call accept, 40/40 runs green).
 
 ## Tests
+4670491 QA: Playwright stack-chat(-tablet,-mobile) --workers=1 21 passed (1.1m); desktop 27 passed 8 skipped.
 77fe9a4: worker integration full 528 passed, 7 skipped (318s), unit 414 passed, ruff clean.
 28f800c QA: unit 414 passed, ruff clean, vitest 113 passed, lint 0 errors, typecheck ok; worker integration 1 failed 527 passed 7 skipped.
 c9a3e14: Playwright stack-chat + stack-chat-tablet + stack-chat-mobile --workers=1: 21 passed (54.5s). vitest 113 passed. backend unit 414 passed (4251fa8). worker integration -k conversation|message|stream|chat|run|sse|tail: 133 passed (4251fa8).
 
 ## External state
-none
+- LIVE RUN DONE 2026-12-01 (one shot, never repeat): 3 OpenAI calls: 1 ingestion embedding (text-embedding-3-small, tiny.pdf), 1 query embedding (10 tokens est.), 1 answer gpt-6-luna 187 in / 23 out / 0 reasoning. Cost null (no pricing configured). Recorded in docs/spike.md (dfbcba5).
+- Docker removed: only this worktree compose project (containers, network, volumes chroma_data and the others of project t15-chat-playground-multimodal-generation-and-citations) via docker compose down -v. Owner openrag untouched.
 
 ## Notes
 - Live test written not run: backend/tests/integration/test_chat_live.py, model gpt-6-luna, max_output_tokens 4000, max_retries 0, writes examples/data/spike-results/t15-live.json before asserting. Playwright webServer rebuilds Next if nothing on :3100 (~10 min); Task 7 put a dummy http.server on 3100.
@@ -80,7 +83,12 @@ none
 - Prior: T14 POST /retrieval/search evidence mode (one KB + one index version, query embedded with that version's model), sources S1..Sn with original chunk text/images, distance threshold, dedupe, token/image limits that keep ranking, GET /retrieval-runs/{id}, evidence text only neutralises <evidence tags; T05 answer prompt purpose + resolve_prompt_version; T06 generation config group + snapshot; T10 ChatOpenAI with structured output and LengthFinishReasonError/ContentFilter handling (v0.15.2) — reasoning models need output limits well above 1024; T11 index variant selected for chat; T13 in-memory 429 per API process. Answer generation is a paid chat call: fake AI in all tests and dev.
 
 ## Release
-none
+Chat Playground (/chat): multiple persistent conversations per knowledge base, each pinned to a chosen index variant, with streamed answers over SSE.
+- Answers are generated from the original evidence (text and images) with the selected answer prompt version and generation profile; every answer stores a generation snapshot.
+- Citations [S1] are checked against the sources actually supplied: unknown IDs are rejected and shown as invalid, valid chips open the PDF at the cited page with element boxes.
+- Sanitized Markdown with tables and KaTeX math; retrieval inspector with candidates and distance, selected context, prompt and config versions, model, latency, token usage and cost or unavailable.
+- Idempotent sends, resume with Last-Event-ID, retry of failed or interrupted answers, startup recovery of interrupted streams.
+- New migration 0012 (conversations, messages, message_events, citations). New frontend dependencies: react-markdown, remark-gfm, remark-math, rehype-sanitize, rehype-katex, katex.
 
 ## Ledger
 none
