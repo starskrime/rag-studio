@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.14.0] - 2026-11-30
+
+### Added
+- Vector Explorer page (/vectors): pick a KB index variant, see its Chroma collection, record count, dimensions, metric, model and configuration, browse records with modality, document, page and representation filters.
+- Record inspector: vector id, raw vector values and norm, text, metadata payload, lineage (snapshot, run, prompt version, chunk strategy) and a link to the original chunk.
+- Raw similarity search (POST /retrieval/search, mode raw): the query is embedded with the variant's own model and results are ranked by raw Chroma distance, labelled Distance (metric, lower is closer).
+- Illustrative 2D PCA projection with a literal label saying its distances do not equal retrieval distances; points and table rows share the selection, search hits are highlighted.
+- Cross-KB isolation: every vector read is filtered by KB and variant; another KB's variant is 404, a purged one 410; in-memory search rate limit (429).
+- Not run: the live AC12 check with a real key (needs the paper indexed with real embeddings); recorded as Blocked.
+
 ## [0.13.0] - 2026-11-30
 
 ### Added
