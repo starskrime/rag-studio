@@ -22,21 +22,23 @@ test("summarize counts, failed chunk and retry", async ({ page, request }) => {
 
     await page.goto(`/pipeline?run=${run_id}`);
     await page.getByRole("button", { name: /Summarize/ }).click();
-    const detail = page.getByRole("region", { name: "Summarize" });
-    const metric = (label: string) => detail.getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");
+    const detail = page.getByRole("region", { name: "Summarize", exact: true });
+    const outputs = page.getByRole("region", { name: "Summarize output" });
+    const metric = (label: string) => outputs.getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");
     await expect(metric("AI processed")).toHaveText("1");
     await expect(metric("Failed")).toHaveText("1");
     await expect(metric("Skipped (text only)")).toHaveText(String(before.counts.skipped_text_only));
     await expect(metric("Cost")).toHaveText("Cost unavailable");
-    await expect(detail.getByText(`Chunk ${before.items[0].ordinal} · attempt ${before.items[0].attempt}`)).toBeVisible();
-    await expect(detail.getByText(before.items[0].error!.code, { exact: true })).toBeVisible();
+    await outputs.getByRole("group", { name: "Summarization filter" }).getByRole("button", { name: /^Failed/ }).click();
+    await outputs.getByRole("button", { name: new RegExp(`^Chunk ${before.items[0].ordinal}`) }).click();
+    await expect(detail.getByRole("alert").first()).toBeVisible();
 
     await page.reload();
     await page.getByRole("button", { name: /Summarize/ }).click();
     await expect(metric("Failed")).toHaveText("1");
     await noHorizontalOverflow(page);
 
-    await detail.getByRole("button", { name: "Retry" }).click();
+    await detail.getByRole("button", { name: "Retry" }).first().click();
     await expect.poll(async () => (await read()).items[0].attempt, { timeout: 60_000 }).toBeGreaterThan(before.items[0].attempt);
     expect((await read()).counts.ai_completed).toBe(1);
   } finally {

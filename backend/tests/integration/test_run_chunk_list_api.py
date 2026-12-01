@@ -3,6 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.ingestion import summarize
+from app.ingestion.pipeline import StageResult
 from app.main import app
 from tests.integration.test_summarize_stage import llm, seed_run  # noqa: F401 (fixtures)
 
@@ -50,13 +52,14 @@ def test_chunk_list_unknown_run_is_404(env):
     assert TestClient(app).get(URL.format("nope")).status_code == 404
 
 
-def test_chunk_list_status_null_before_summarize(env):
+def test_chunk_list_status_null_before_summarize(env, monkeypatch):
     """Before summarize ran, status and reason are null."""
-    from app.ingestion import pipeline
-    from tests.integration.test_summarize_stage import seed_run as seed
-
-    pipeline.STAGES.pop("summarize", None)
+    monkeypatch.setattr(
+        summarize,
+        "summarize_stage",
+        lambda ctx: StageResult(counts={}, artifact_refs=[]),
+    )
     client = TestClient(app)
-    run_id = seed(env, SPECS)
+    run_id = seed_run(env, SPECS)
     items = client.get(URL.format(run_id)).json()["items"]
     assert {i["summarization_status"] for i in items} == {None}

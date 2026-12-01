@@ -81,6 +81,11 @@ def with_embedding(env: str, **fields) -> str:
     return write_with_retry(save)
 
 
+def chunk_id(run_id: str, i: int) -> str:
+    """The uuid id `seed_run` gives chunk i, as chunk_id makes them."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{run_id}-c{i}"))
+
+
 def seed_run(
     env, specs, monkeypatch, key="k", version="v0", stages=None, **launch
 ) -> str:
@@ -90,9 +95,7 @@ def seed_run(
         now = datetime.now(UTC)
         rows = []
         for i, (chunk, rep) in enumerate(specs):
-            cid = str(
-                uuid.uuid5(uuid.NAMESPACE_URL, f"{ctx.run_id}-c{i}")
-            )  # uuid ids, as chunk_id makes them
+            cid = chunk_id(ctx.run_id, i)
             rows.append(
                 Chunk(
                     **{
@@ -178,12 +181,12 @@ def test_failed_multimodal_chunk_fails_prepare_and_lists_id(env, embedder, monke
     ]
     run_id = seed_run(env, specs, monkeypatch)
     stage = stage_of(run_id, "prepare_documents")
-    assert stage.status == "failed" and f"{run_id}-c1" in stage.error["message"]
+    assert stage.status == "failed" and chunk_id(run_id, 1) in stage.error["message"]
     assert records(run_id) == []
     with session_scope(write=True) as s:
         rep = s.scalars(
             select(SearchRepresentationRow).where(
-                SearchRepresentationRow.chunk_id == f"{run_id}-c1"
+                SearchRepresentationRow.chunk_id == chunk_id(run_id, 1)
             )
         ).one()
         rep.status, rep.search_text = "completed", "a chart of sales"
@@ -261,10 +264,10 @@ def test_embed_resumes_after_partial_batches(env, embedder, monkeypatch):
     specs = [text_chunk(f"t{i}") for i in range(6)]
     run_id = seed_run(env, specs, monkeypatch, config=cfg)
     assert stage_of(run_id, "embed").status == "completed"
-    sent = [t for b in embedder.batches for t in b]
-    assert len(embedder.batches) == 4 and sorted(sent) == sorted(
-        [f"t{i}" for i in range(6)] + ["t4", "t5"]
-    )
+    batches = embedder.batches
+    sent = {t for b in batches for t in b}
+    assert len(batches) == 4 and batches[2] == batches[3]
+    assert sent == {f"t{i}" for i in range(6)}
     assert {r.status for r in records(run_id)} == {"indexed"}
 
 
@@ -277,7 +280,7 @@ def test_embed_over_context_chunk_fails_without_truncation(env, embedder, monkey
         ("failed", "exceeds_embedding_context"),
     ]
     stage = stage_of(run_id, "embed")
-    assert stage.status == "failed" and f"{run_id}-c1" in stage.error["message"]
+    assert stage.status == "failed" and chunk_id(run_id, 1) in stage.error["message"]
     assert [t for b in embedder.batches for t in b] == ["ok"]
 
 

@@ -45,6 +45,7 @@ export function Explorer({ id }: { id: string }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const [snapshotOpen, setSnapshotOpen] = useState(false);
+  const [live, setLive] = useState(false);
 
   const run = useQuery<Run, ApiError>({
     queryKey: ["run", id],
@@ -52,7 +53,7 @@ export function Explorer({ id }: { id: string }) {
     refetchInterval: (query) => (!live && query.state.data && !isTerminal(query.state.data.status) ? POLL_MS : false),
   });
   const active = !!run.data && !isTerminal(run.data.status);
-  const { progress, live } = useRunStream(id, active);
+  const progress = useRunStream(id, active, setLive);
   const stages = useQuery<RunStage[], ApiError>({
     queryKey: ["run-stages", id],
     queryFn: () => getRunStages(id),

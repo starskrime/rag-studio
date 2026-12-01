@@ -80,7 +80,7 @@ export default function PdfEvidenceViewer({
           error="Could not render this PDF. Download the original instead."
           onLoadSuccess={({ numPages }) => setPages(numPages)}
         >
-          <Page pageNumber={page} scale={ZOOMS[zoom]} renderTextLayer={false} renderAnnotationLayer={false}>
+          <Page pageNumber={page} scale={ZOOMS[zoom]} className="w-fit" renderTextLayer={false} renderAnnotationLayer={false}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
               {boxes
                 .filter((box) => box.page === page)

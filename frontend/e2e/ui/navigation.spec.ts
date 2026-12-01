@@ -77,9 +77,9 @@ test("collapse toggle shrinks the sidebar to 56px", async ({ page }, info) => {
 test("unknown route renders the styled not-found with a link to the first enabled item", async ({ page }) => {
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Knowledge Bases" })).toHaveAttribute(
+  await expect(page.getByRole("main").getByRole("link", { name: "Overview" })).toHaveAttribute(
     "href",
-    "/knowledge-bases",
+    "/overview",
   );
 });
 
@@ -96,8 +96,8 @@ test("tablet rail icons have accessible names and tooltips", async ({ page }, in
   }
   await primary(page).getByRole("link", { name: "Settings" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Settings");
-  await primary(page).getByRole("button", { name: "Overview" }).focus();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Overview: delivered in T12" })).toBeVisible();
+  await primary(page).getByRole("button", { name: "Vector Explorer" }).focus();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Vector Explorer: delivered in T13" })).toBeVisible();
 });
 
 test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({

@@ -1,4 +1,4 @@
-// Purpose: the run view shows the partition stage's real counts and an elements link, against real Unstructured (no mocks).
+// Purpose: the run view shows the partition stage's real counts and its element list, against real Unstructured (no mocks).
 // Needs a stack with RAG_TEST_STAGES off (`API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait`); the fake stage would override the real one.
 import { expect, test } from "@playwright/test";
 import { noHorizontalOverflow, waitForRun } from "../stack/runs";
@@ -10,7 +10,7 @@ const documents = [
 ];
 
 for (const file of documents) {
-  test(`partition counts and elements link for ${file.name}`, async ({ page, request }) => {
+  test(`partition counts and element list for ${file.name}`, async ({ page, request }) => {
     const kb = (await (await request.post("/api/v1/knowledge-bases", { data: { name: `e2e-partition-${Date.now().toString(36)}` } })).json()) as { id: string };
     try {
       const up = await request.post(`/api/v1/knowledge-bases/${kb.id}/documents`, { multipart: { file } });
@@ -25,14 +25,14 @@ for (const file of documents) {
         await expect(page.locator("p", { hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::p[1]")).toHaveText(String(counts[key]));
       }
       await page.getByRole("button", { name: /Partition/ }).click();
-      const detail = page.getByRole("region", { name: "Partition" });
+      const detail = page.getByRole("region", { name: "Element inspector" });
       await expect(detail.getByText("Formulas", { exact: true })).toBeVisible();
       await expect(detail.getByText("Uncertain", { exact: true })).toBeVisible();
 
-      const link = page.getByRole("link", { name: "View elements (JSON)" });
-      const response = await request.get((await link.getAttribute("href"))!);
+      const response = await request.get(`/api/v1/pipeline-runs/${run_id}/elements`);
       expect(response.status()).toBe(200);
       expect(((await response.json()) as { total: number }).total).toBe(counts.elements);
+      await expect(page.getByRole("region", { name: "Partition output" }).locator("li")).toHaveCount(counts.elements);
       await noHorizontalOverflow(page);
     } finally {
       await request.delete(`/api/v1/knowledge-bases/${kb.id}`);

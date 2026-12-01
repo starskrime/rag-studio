@@ -23,7 +23,7 @@ test("wizard preview shows the resolved snapshot and starting navigates to the r
   await expect(page.getByRole("heading", { name: "Resolved snapshot" })).toBeVisible();
   await expect(page.getByText(/Index variant/)).toBeVisible();
   await page.getByRole("button", { name: "Start run" }).click();
-  await expect(page).toHaveURL(/\/runs\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Document ingestion" })).toBeVisible();
   expect(await runsOf(request, up.document.id)).toBe(2);
 });
@@ -37,7 +37,7 @@ test("double click on Start run creates one run", async ({ page, request }) => {
   await page.goto(`/pipeline?kb=${kbId}&document=${up.document.id}`);
   await expect(page.getByRole("button", { name: "Start run" })).toBeEnabled();
   await page.getByRole("button", { name: "Start run" }).dblclick();
-  await expect(page).toHaveURL(/\/runs\//);
+  await expect(page).toHaveURL(/\/pipeline\?run=/);
   expect(await runsOf(request, up.document.id)).toBe(2);
 });
 

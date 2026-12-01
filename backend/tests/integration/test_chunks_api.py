@@ -19,12 +19,11 @@ from app.models import (
     Chunk,
     IndexVariant,
     KnowledgeBase,
-    SearchRepresentationRow,
 )
 from tests.integration import test_prepare_embed_stages as prepared
-from tests.integration.test_index_carry_forward import publish
-from tests.integration.test_index_stages import drop_collections, variants  # noqa: F401
+from tests.integration.test_index_stages import FOUR, drop_collections, variants  # noqa: F401
 from tests.integration.test_index_variants_api import set_status
+from tests.integration.test_prepare_embed_stages import seed_run, text_chunk
 
 embedder = prepared.embedder  # the counting fake embedder fixture
 URL = "/api/v1/chunks/{}"
@@ -55,10 +54,29 @@ def write_artifact(run_id, version, **fields) -> None:
         s.add(Artifact(**row))
 
 
+IMG = "table-img"
+TABLE = (
+    {
+        "modalities": ["text", "table"], "table_html": "<table/>",
+        "source_elements": [{"element_id": "e1"}], "association": [{"method": "own"}],
+        "asset_refs": [{"artifact_id": IMG, "kind": "table_image", "element_id": "e1"}],
+    },
+    {
+        "status": "completed", "skip_reason": None, "representation_type": "ai_search_text",
+        "search_text": "a table", "model": "m",
+        "ai_input": {
+            "system": "s", "user": "u", "section_path": ["Doc"], "images": [{"artifact_id": IMG}],
+        },
+        "ai_output": {"search_text": "a table"}, "usage": {"total_tokens": 5},
+    },
+)  # fmt: skip
+
+
 @pytest.fixture
 def api(env, embedder, monkeypatch):
     """A client and a published variant of run 0: chunk 0 is a table chunk with an AI representation, the rest are text-only."""
-    run_id = publish(env, monkeypatch, 0)
+    specs = [TABLE, text_chunk("doc0 text 1"), text_chunk("doc0 text 2")]
+    run_id = seed_run(env, specs, monkeypatch, key="k0", version="v0", stages=FOUR)
     rel = f"runs/{run_id}/elements_enriched.json"
     path = Path(get_settings().storage_root) / rel
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -66,29 +84,11 @@ def api(env, embedder, monkeypatch):
     write_artifact(
         run_id, "v0", id=f"{run_id}-el", kind="elements_enriched", relative_path=rel
     )
-    write_artifact(run_id, "v0", id=f"{run_id}-img", kind="table_image", relative_path=f"{rel}.png", mime="image/png")  # fmt: skip
-    with session_scope(write=True) as s:
+    write_artifact(run_id, "v0", id=IMG, kind="table_image", relative_path=f"{rel}.png", mime="image/png")  # fmt: skip
+    with session_scope() as s:
         table, text = s.scalars(
             select(Chunk).where(Chunk.run_id == run_id).order_by(Chunk.ordinal)
         ).all()[:2]
-        table.modalities, table.table_html = ["text", "table"], "<table/>"
-        table.source_elements = [{"element_id": "e1"}]
-        table.association = [{"method": "own"}]
-        table.asset_refs = [
-            {"artifact_id": f"{run_id}-img", "kind": "table_image", "element_id": "e1"}
-        ]
-        s.execute(
-            update(SearchRepresentationRow)
-            .where(SearchRepresentationRow.chunk_id == table.id)
-            .values(
-                status="completed", skip_reason=None, representation_type="ai_search_text",
-                model="m", ai_input={
-                    "system": "s", "user": "u", "section_path": ["Doc"],
-                    "images": [{"artifact_id": f"{run_id}-img"}],
-                },
-                ai_output={"search_text": "a table"}, usage={"total_tokens": 5},
-            )
-        )  # fmt: skip
         ids = (table.id, text.id)
     client = TestClient(app)
     client.table_id, client.text_id, client.run_id = *ids, run_id
@@ -122,10 +122,10 @@ def test_chunk_detail_multimodal_ai_block(api):
         "user": "u",
         "section_path": ["Doc"],
     }
-    assert body["ai"]["input_asset_ids"] == [f"{api.run_id}-img"]
+    assert body["ai"]["input_asset_ids"] == [IMG]
     asset = body["original"]["assets"][0]
     assert asset["bbox_frac"] == [0.1, 0.1, 0.5, 0.5] and asset["page"] == 1
-    assert asset["url"] == f"/api/v1/artifacts/{api.run_id}-img"
+    assert asset["url"] == f"/api/v1/artifacts/{IMG}"
     source = body["provenance"]["source_elements"][0]
     assert source["element_id"] == "e1" and source["bbox_frac"] == asset["bbox_frac"]
     assert body["provenance"]["association_method"] == "own"

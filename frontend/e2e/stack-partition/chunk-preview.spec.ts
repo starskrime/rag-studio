@@ -52,8 +52,8 @@ test("strategy switch shows only that strategy's fields and refreshes the previe
 
     const previewed = await summary.locator("strong").innerText();
     await page.getByRole("button", { name: "Start run" }).click();
-    await expect(page).toHaveURL(/\/runs\/[0-9a-f-]{36}$/);
-    const runId = page.url().split("/").pop()!;
+    await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}$/);
+    const runId = new URL(page.url()).searchParams.get("run")!;
     await waitForRun(request, runId, "completed", 120_000);
     const stages = (await (await request.get(`/api/v1/pipeline-runs/${runId}/stages`)).json()) as { stage: string; counts: Record<string, unknown> }[];
     expect(String(stages.find((row) => row.stage === "chunk")!.counts.chunks)).toBe(previewed);

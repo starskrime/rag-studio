@@ -14,7 +14,7 @@ export function StageTimeline({
   onSelect: (id: string) => void;
 }) {
   return (
-    <ol data-slot="stage-timeline" className="flex gap-2 overflow-x-auto p-1">
+    <ol data-slot="stage-timeline" className="relative flex gap-2 overflow-x-auto p-1">
       {stages.map((stage) => {
         const { Icon, text, style } = statuses[stage.status];
         const selected = stage.id === selectedId;

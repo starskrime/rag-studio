@@ -111,3 +111,15 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A `building` variant cannot be purged.** Only `ready` and `failed` variants can; a stuck `building` one becomes `failed` through reconciliation first.
 - **A purge racing a run retry can leave a `building` variant without its collection.** The purge re-checks status in its write and answers 409, but the Chroma delete already ran; the retry then re-creates and refills the collection, or reconciliation marks the variant `failed`.
 - **The live embedding check is one small run** (`docs/spike.md`, "T11 live embedding run"): five short sentences on `text-embedding-3-small`; the estimate matched provider usage there, other texts and models are unverified.
+
+## T12: pipeline explorer and chunk inspector
+
+- **Rotated pages have no boxes.** `bbox_frac` is null for a page with `/Rotate`, so the PDF pane shows the page and says boxes are unavailable. Only the unrotated `tiny.pdf` and the paper were checked.
+- **Non-PDF originals cannot scroll to the range.** DOCX, HTML and TXT previews are sandboxed (D23) and show the selected element's text and character offsets beside the preview, not a highlight in it.
+- **Per-chunk cost is always "Cost unavailable".** The chunk detail carries tokens and duration but no price; run-level cost comes from the summarize counts.
+- **Embedding tokens are estimates** (tiktoken), labelled "(estimated)".
+- **Formulas are shown as text,** not typeset (no KaTeX).
+- **Run history is per document.** The history select lists runs of the run's document, not of the whole knowledge base; the Overview lists the knowledge base's recent runs.
+- **Offline detection depends on the browser.** The Reconnecting badge appeared within about 20 s of `setOffline(true)` in Chromium (not measured in other browsers); native `EventSource` retries by itself and the page polls meanwhile.
+- **The modality filter's `LIKE` on a JSON column** raises a SQLAlchemy deprecation warning; it is not covered by a future-proof operator.
+- **Screenshots for T20** are produced by the explorer projects only; they are git-ignored and are overwritten by the next Playwright run.

@@ -95,14 +95,13 @@ export function applyEvents(state: StreamState, events: RunEvent[]): StreamState
 
 /**
  * Live progress while `active`. Stage, phase and run events refetch the run and its stages (the API rows stay the truth).
- * `live` is false while the stream is down, so the caller polls and shows a reconnect badge only then. Native EventSource
+ * `setLive` reports whether the stream is up, so the caller (which must read it before this hook runs) polls and shows a reconnect badge only when it is down. Native EventSource
  * retries by itself and resends Last-Event-ID; when the browser gives up (readyState CLOSED, e.g. a 5xx) the stream is
  * reopened with a jittered backoff, and every open refetches once because a manual reopen cannot replay missed events.
  */
-export function useRunStream(runId: string, active: boolean) {
+export function useRunStream(runId: string, active: boolean, setLive: (live: boolean) => void) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<StreamState>({ last: 0, progress: {} });
-  const [live, setLive] = useState(false);
 
   useEffect(() => {
     if (!active) return;
@@ -137,7 +136,7 @@ export function useRunStream(runId: string, active: boolean) {
       source.close();
       setLive(false);
     };
-  }, [runId, active, queryClient]);
+  }, [runId, active, queryClient, setLive]);
 
-  return { progress: state.progress, live };
+  return state.progress;
 }
