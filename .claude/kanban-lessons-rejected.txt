@@ -1,0 +1,1 @@
+L141922 Immutability enforced by SQLite triggers must cover INSERT OR REPLACE, which deletes the old row without firing DELETE triggers.
