@@ -2,7 +2,8 @@
 
 ## Card
 user: "Board: pausing (2026-12-01) — after "T16 Evaluation dataset management""
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T16-evaluation-datasets.md. Depends on T04, T02.
+user: "Implement creating, importing, editing, versioning, and managing evaluation datasets through the UI. Support questions, expected answers, expected source evidence, categories, difficulty, and unanswerable questions. Create an initial evaluation dataset using the Transformer research paper. Include text, visual, formula, table, cross-section, and unanswerable questions. Support immutable dataset versions for reproducible experiments."
+Asked 2026-11-29. Size: project. Ticket: docs/tickets/T16-evaluation-datasets.md. Depends on T04, T02.
 
 ## Branch
 none
@@ -14,13 +15,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — (card edit)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +32,14 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Dispatch 1 research agent (sonnet) to write spec + plan, then drift check.
 
 ## Decisions
-none
+- my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
+- my call: Accept = 3 items (CRUD/import/edit/version UI, immutability+no-op+stale+diff, seed 20+ cases verified) — why: covers the verbatim words, each under 200 chars.
+- my call: anchors carry page, section, element kind/label, bbox, quote and document sha256, never element/chunk ids — why: ticket + cross-ticket contract (T16 row) win over the scratchpad note that said cite element ids; the quote is what verify_dataset.py checks on the real PDF.
+- my call: verbatim visual -> modality diagram (ticket vocabulary).
+- Plan: 1 research agent (sonnet) writes spec+plan; 1 sonnet implementer per plan task; 1 opus final review over the branch (risk: >300 lines, DB immutability); one fix round; lead QA on worktree stack.
 
 ## Open findings
 none
