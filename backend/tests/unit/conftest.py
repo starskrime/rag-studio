@@ -1,6 +1,8 @@
 import pytest
 import tiktoken
 
+from app.prompts import encoding_for
+
 
 @pytest.fixture
 def byte_encoding(monkeypatch):
@@ -12,3 +14,6 @@ def byte_encoding(monkeypatch):
         special_tokens={},
     )
     monkeypatch.setattr(tiktoken, "get_encoding", lambda name: encoding)
+    encoding_for.cache_clear()  # encoding_for is lru_cached: drop it before and after
+    yield
+    encoding_for.cache_clear()
