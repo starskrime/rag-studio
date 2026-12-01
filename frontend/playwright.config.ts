@@ -228,5 +228,23 @@ export default defineConfig({
       dependencies: ["stack-vectors-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    {
+      // Chat Playground against the real stack with the fake models (APP_ENV=test RAG_FAKE_AI=1, RAG_TEST_STAGES off) at three widths.
+      name: "stack-chat",
+      testMatch: /stack-chat\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-chat-tablet",
+      testMatch: /stack-chat\/.*\.spec\.ts/,
+      dependencies: ["stack-chat"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-chat-mobile",
+      testMatch: /stack-chat\/.*\.spec\.ts/,
+      dependencies: ["stack-chat-tablet"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
+    },
   ],
 });

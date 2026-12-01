@@ -35,9 +35,10 @@ export function ChatPlayground() {
   const url = useUrlParams();
   const queryClient = useQueryClient();
   const wide = useMediaQuery(WIDE_QUERY);
-  const [tab, setTab] = useState<Tab>("chat");
-  const [drawer, setDrawer] = useState(false);
   const [c, m, source] = ["c", "m", "source"].map((k) => url.get(k) ?? "");
+  // A reload with ?source= below 1280 lands on the Sources tab, where the open evidence is.
+  const [tab, setTab] = useState<Tab>(source ? "sources" : "chat");
+  const [drawer, setDrawer] = useState(false);
 
   const variants = useQuery<VariantPage, ApiError>({ queryKey: ["index-variants", kbId, "picker"], queryFn: () => listVariants(kbId as string, { limit: 50 }), enabled: !!kbId });
   const conversations = useQuery<ConversationPage, ApiError>({ queryKey: ["conversations", kbId], queryFn: () => listConversations(kbId as string, { limit: 100 }), enabled: !!kbId });

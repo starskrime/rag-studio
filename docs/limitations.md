@@ -158,3 +158,14 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 - **An idle stack still snapshots Redis once an hour.** The default `3600 1` rule saves after any change in an hour, and the 60 s worker healthcheck makes a few changes a minute. The 5-minute saves are gone.
 - **A hung worker shows as unhealthy only after about 12 minutes** (60 s interval x 12 retries). Nothing in the stack acts on the worker's health after startup.
+
+## T15: chat (2026-12-01)
+
+- **Claim support is unverified.** A chip only proves the source id was one of the sources sent to the model and resolves to its original page; nothing checks that the cited source supports the sentence. The Sources pane says so.
+- **Generation tasks run in the API process** and are lost when it restarts; on startup the reconciler marks such messages `interrupted` and the user can Retry. Several API processes are unsupported for chat (a task and its events live in one process).
+- **The message list returns the newest 200 messages** (`limit`, max 500); there is no older-page cursor.
+- **`rehype-katex` shows an invalid formula as KaTeX's red error text** (`throwOnError` cannot be set), and an unfinished inline `$x` can flash while streaming; only an open `$$` block is held back.
+- **Images written by the model are not rendered** (`img` is disallowed); only the original assets in Sources are shown.
+- **Image-token cost is not estimated, and an answer's cost covers tokens only.** With no price configured the cost reads "unavailable".
+- **Citation boxes are null on rotated pages,** and a cited element without a stored fraction shows the page without a box.
+- **The live answer test (`tests/integration/test_chat_live.py`) is Blocked: not run.** The owner runs it once with `OPENAI_API_KEY`.
