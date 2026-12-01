@@ -35,6 +35,18 @@ def bbox_frac(box: list[float] | None, page: dict | None) -> list[float] | None:
     return [box[0] / w, box[1] / h, box[2] / w, box[3] / h]
 
 
+def locate_elements(data: dict) -> dict[str, dict]:
+    """element_id -> {page, bbox_frac} for every element of an elements file."""
+    pages = {p["page_number"]: p for p in data["pages"]}
+    return {
+        e["element_id"]: {
+            "page": e["page_number"],
+            "bbox_frac": bbox_frac(e["bbox_pts"], pages.get(e["page_number"])),
+        }
+        for e in data["elements"]
+    }
+
+
 def read_json(session: Session, run_id: str, kind: str) -> dict:
     """Parse the run's artifact file of this kind; 404 when the stage has not written it."""
     get_run(session, run_id)

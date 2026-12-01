@@ -8,7 +8,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from app.api.elements import bbox_frac, read_json
+from app.api.elements import locate_elements, read_json
 from app.db import session_scope
 from app.errors import ApiError
 from app.ingestion.index import StoredVectors, build_document
@@ -240,14 +240,7 @@ def chunk_detail(
 
     data = read_json(session, chunk.run_id, "elements_enriched")
     elements = {e["element_id"]: e for e in data["elements"]}
-    pages = {p["page_number"]: p for p in data["pages"]}
-
-    def located(element_id: str) -> dict:
-        e = elements[element_id]
-        return {
-            "page": e["page_number"],
-            "bbox_frac": bbox_frac(e["bbox_pts"], pages.get(e["page_number"])),
-        }
+    located = locate_elements(data)
 
     if record and record.document_json:
         langchain_document = record.document_json
@@ -278,7 +271,7 @@ def chunk_detail(
                 {
                     "asset_id": a["artifact_id"],
                     "kind": a["kind"],
-                    **located(a["element_id"]),
+                    **located[a["element_id"]],
                     "url": f"/api/v1/artifacts/{a['artifact_id']}",
                 }
                 for a in chunk.asset_refs
@@ -294,7 +287,7 @@ def chunk_detail(
                 {
                     "element_id": i,
                     "category": elements[i]["category"],
-                    **located(i),
+                    **located[i],
                     "order": elements[i]["order"],
                     "parent_id": elements[i]["parent_id"],
                 }

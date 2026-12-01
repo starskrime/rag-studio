@@ -76,13 +76,17 @@ def test_generate_answer_streams_from_rendered_prompt(fake_env, tmp_path, monkey
 
     monkeypatch.setattr(ai.FakeChatModel, "astream", spy)
     deltas: list[str] = []
+
+    async def on_delta(text: str) -> None:
+        deltas.append(text)
+
     out = asyncio.run(
         generate_answer(
             generation_snapshot=SNAPSHOT,
             question="why?",
             history=[{"role": "user", "content": "hi"}],
             evidence=[_item(1, [asset]), _item(2)],
-            on_delta=deltas.append,
+            on_delta=on_delta,
         )
     )
     system, human = seen["messages"]

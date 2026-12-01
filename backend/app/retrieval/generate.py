@@ -3,7 +3,7 @@
 import asyncio
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from decimal import Decimal
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -92,7 +92,7 @@ async def generate_answer(
     question: str,
     history: list[dict],
     evidence: list[EvidenceItem],
-    on_delta: Callable[[str], None] | None = None,
+    on_delta: Callable[[str], Awaitable[None]] | None = None,
 ) -> Generated:
     """Stream one answer from original evidence; images follow the rendered text in the same user message."""
     settings = get_settings()
@@ -142,7 +142,7 @@ async def generate_answer(
         if chunk.text and first is None:
             first = time.perf_counter()
         if chunk.text and on_delta:
-            on_delta(chunk.text)
+            await on_delta(chunk.text)
         aggregate = chunk if aggregate is None else aggregate + chunk
     ended = time.perf_counter()
     return Generated(

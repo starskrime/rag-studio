@@ -22,6 +22,7 @@ from app.api.runs import router as runs_router
 from app.api.search_representations import router as search_representations_router
 from app.api.settings import router as settings_router
 from app.api.vectors import router as vectors_router
+from app.chat import interrupt_streaming
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
 from app.ingestion.pipeline import reconcile
@@ -51,6 +52,7 @@ async def reconcile_forever() -> None:
 async def lifespan(app: FastAPI):
     log_startup_summary(settings)
     sweep()
+    interrupt_streaming()
     seed_prompts()
     seed_default_profile()
     reconciler = asyncio.create_task(reconcile_forever())
