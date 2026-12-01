@@ -4,10 +4,10 @@ Board: pausing (2026-11-30) — after "T13 Vector Explorer and similarity search
 
 ## Doing
 
+## Ready for review
+
 - ~~**T13 Vector Explorer and similarity search**~~ (asked 2026-11-29) — user: "Implement vector database exploration through the UI. Support collection and index inspection, record browsing, metadata filtering, vector identifiers, embedding dimensions, payload inspection, similarity search, similarity scores, and original chunk references. Implement the vector visualization requirements defined in the specification. Clearly distinguish visualization projections from actual high-dimensional similarity calculations.". Size: project. Phase: review. Branch: `feat/t13-vector-explorer-and-similarity-search`. Scratchpad: `docs/superpowers/scratchpads/t13-vector-explorer-and-similarity-search.md`. Spec: `docs/superpowers/specs/2026-11-30-t13-vector-explorer-design.md`. Plan: `docs/superpowers/plans/2026-11-30-t13-vector-explorer.md`. Ticket: `docs/tickets/T13-vector-explorer.md`. Depends on: T12, T11.
   Accept: Vector Explorer lists a KB variant's records with typed filters, raw vector, metadata, lineage and chunk link, and a variant of another KB gives 404; Raw search embeds the query with the variant's own model and ranks Chroma distances labelled with the metric, never as similarity; A PCA scatter shows the literal illustrative label, syncs selection with the table, no horizontal overflow at 1440, 1024 and 390 px
-
-## Ready for review
 
 ## QA
 
