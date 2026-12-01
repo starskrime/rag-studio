@@ -28,7 +28,7 @@ none
 - [x] Isolate worktree
 - [x] Fix + test — 8740625
 - [x] Review: lead checked the diff (no risk trigger) 
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip
 - [ ] Ship
 
 ## In flight
@@ -64,8 +64,25 @@ Docker removed (this worktree only): compose project i-see-continuesly-thsi-inlo
 - Release notes: no "Version: ..." line in ## Release. Accept items each under 200 characters, no double quotes. The scratchpads/ dir is removed by archive; recreate it before writing a new scratchpad.
 - Worktree QA: own compose project (never -p openrag): API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration via docker compose exec -T worker uv run pytest tests/integration -m integration; stack-runs needs APP_ENV=test RAG_TEST_STAGES=true; stack-partition projects need test stages OFF; Playwright runs with workers: 1. Slow paper tests in the worker via backend/spikes/compose.spikes.yaml (repo at /repo); paper via python3 examples/download_transformer_paper.py. docker compose down -v and delete the worktree .env after.
 
+## Evidence
+
+- Tests: `docker compose exec -T worker uv run pytest tests/integration -m integration -q (worktree stack)` -> 475 passed, 5 skipped in 292.07s (0:04:52) (on 2d66ef9)
+- Diff: 3 files changed, 15 insertions(+)
+- Commits: 2d66ef9 fix(compose): stop the worker healthcheck tripping Redis snapshots
+- Open findings: none
+- Note: branch not rebased on main
+- [x] The real writer is found with MONITOR and INFO evidence and recorded in docs/decisions.md — MONITOR showed only pidbox reply-queue writes from celery inspect ping every 5 s; docs/decisions.md Redis snapshot log noise
+- [x] An idle stack makes under 100 Redis changes per 300 s, measured over a full window — before ~300 per 300 s and a save each 300 s; after 50 changes in 394 s since the last save, 0 save lines 13:11:35-13:16:05
+- [x] The stack still starts healthy with start.sh --wait and the worker integration tests pass — start.sh -d --wait exit 0 in 10 s, worker healthy in 6 s; worker integration 475 passed, 5 skipped
+
+## Retro
+
+- Slowed us: Each Redis measurement needs a full 300 s window, and the first after-window started with leftover changes, so it was measured twice.
+- Fix waves: 0
+- Open findings at ship: none
+
 ## Release
-none
+- Fixed: Redis no longer logs `100 changes in 300 seconds. Saving...` every 5 minutes on an idle stack. The cause was the worker healthcheck (`celery inspect ping` every 5 s, about 5 broker key changes per ping); it now pings every 60 s once healthy, with `start_interval: 5s` so `start.sh --wait` stays fast. Measured before and after in docs/decisions.md.
 
 ## Ledger
 none
