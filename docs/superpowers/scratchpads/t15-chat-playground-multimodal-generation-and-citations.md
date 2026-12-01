@@ -82,6 +82,23 @@ c9a3e14: Playwright stack-chat + stack-chat-tablet + stack-chat-mobile --workers
 - Accept items: no semicolons inside an item (the board splits Accept on semicolons; T14 got counted as 8).
 - Prior: T14 POST /retrieval/search evidence mode (one KB + one index version, query embedded with that version's model), sources S1..Sn with original chunk text/images, distance threshold, dedupe, token/image limits that keep ranking, GET /retrieval-runs/{id}, evidence text only neutralises <evidence tags; T05 answer prompt purpose + resolve_prompt_version; T06 generation config group + snapshot; T10 ChatOpenAI with structured output and LengthFinishReasonError/ContentFilter handling (v0.15.2) — reasoning models need output limits well above 1024; T11 index variant selected for chat; T13 in-memory 429 per API process. Answer generation is a paid chat call: fake AI in all tests and dev.
 
+## Evidence
+
+- Tests: `worker: pytest tests/integration -m integration; host: uv run pytest -q, ruff check, ruff format --check, vitest, lint, typecheck; playwright stack-chat(-tablet,-mobile) and desktop --workers=1` -> integration 528 passed, 7 skipped; unit 414 passed; vitest 113 passed; playwright 21 passed and 27 passed 8 skipped (on f2f1aa9)
+- Diff: 52 files changed, 5671 insertions(+), 93 deletions(-)
+- Commits: f2f1aa9 docs/spike.md: T15 live chat run; 90fa704 T15: a cancelled generation's late start write no longer resurrects an interrupted answer; 2d703a9 T15: review fixes (no_chat_variant on empty selection, clean stream close on deleted message, seeded source elements, fail-write logging, docs); 9476e60 T15 task 7: chat e2e (3 widths), live test (not run), docs; f0f9b48 T15 task 6: Chat Playground screen (/chat); 0522dd3 T15 task 4: conversation and message routes, shared SSE tail; abc0b93 T15 task 3: chat generation task, reconciliation, idempotent start; ca33b24 T15: chat frontend foundation (sanitized Markdown, KaTeX, citation chips, stream state); +2 more
+- Open findings: none. Red run root cause: chat.py run_generation start() set streaming unconditionally, a cancelled task thread could resurrect an interrupted row; fixed 77fe9a4 (conditional UPDATE WHERE status pending). No deterministic regression test for the race (my call accept, 40/40 runs green).
+- [x] Chat streams answers over SSE from original evidence with the chosen prompt version and persists conversations, messages, citations and a generation snapshot per answer — test_chat_flow.py full flow (events in order, run.message_id, snapshot with prompt version id and hash) in 528 passed, plus live run dfbcba5 streamed 3 deltas before final
+- [x] Unknown citation IDs are rejected and valid chips open the PDF at the cited page with a box, and Markdown, tables and KaTeX render sanitized — test_citations.py and [fake-cite-unknown] flow, citation-opening.spec.ts S1 page and overlay box and inert invalid chip at 3 widths, markdown.test.tsx XSS corpus
+- [x] The retrieval inspector shows candidates with distance, selected context, prompt version, model, latency, token usage and cost or unavailable — inspector-pane.tsx, citation-opening.spec.ts inspector case at 1440, 1024 and 390, opus review verdict pass
+
+## Retro
+
+- Slowed us: A cancelled generation's late status write raced the interrupt and failed only in the full integration suite, which cost one QA round.
+- Fix waves: 1
+- Open findings at ship: none. Red run root cause: chat.py run_generation start() set streaming unconditionally, a cancelled task thread could resurrect an interrupted row; fixed 77fe9a4 (conditional UPDATE WHERE status pending). No deterministic regression test for the race (my call accept, 40/40 runs green).
+Lesson candidate: Run the full integration suite once before review, since order and timing races do not show in the per-task subsets.
+
 ## Release
 Chat Playground (/chat): multiple persistent conversations per knowledge base, each pinned to a chosen index variant, with streamed answers over SSE.
 - Answers are generated from the original evidence (text and images) with the selected answer prompt version and generation profile; every answer stores a generation snapshot.
