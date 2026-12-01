@@ -2,7 +2,7 @@
 
 ## Card
 user: "Okay, so several things. I'm testing UI right now. I see menu documents and menu knowledge bases. So first of all, we don't need menu documents. That view of the documents should be on knowledge base when after I'm clicking to the knowledge base name. So basically when I will click knowledge base name, inside it should open what documents inside of this. That's the first thing. And in Pipeline Explorer, I see drop down documents. That is wrong. In Pipeline Explorer, it should be, instead of document, it should be like a big box of, like a select files or drop files, where user can upload multiple files through, that box. It's a normal regular box which is everybody uses in web to upload. And we don't need a document version also, because we're just uploading document and that's it. So basically the idea is we have knowledge base. Inside knowledge base we have documents in UI representation. And in pipeline I will select multiple files. Then I will select to which knowledge base to upload. First of all, I don't like that knowledge base drop down on top right. That we don't need. Instead of top right, we can move it to the top left, basically the right side of menu. It will be there. And that's how it will be. Third thing, in Pipeline Explorer, I see so many menus, all same color, same thing. We should have a section. The pipeline should be like a phase. Like a first phase, I'm selecting files, uploading. Second phase, I'm configuring chunking. I don't know, and I'm third phase, I'm configuring profile, prompts, blah blah, which is good. So basically I wanted to review this Pipeline Explorer, the menus at the Explorer screen, which opens a lot of menus. It's not like that. It's a pipeline. It should be like a phase. So user select one thing, opens another group of page, and configures that another group of things. So that's how it should be. And I'm expecting same thing in all environment. Not like, for example, if I go to, configuration, click to, for example, default, I see long, configuration. Instead of long configuration, that should be had tabs on top, like a partitioning, chunking, multimodal summarization. So user know what is there and where to click to know, not just a long list. So have a ticket for this and work on it."
-Asked 2026-11-30. Size: ? (to size). No ticket file: the user's words are the spec source. User pressed Start on this card on the web board.
+Asked 2026-11-30. Size: project. Spec/plan: docs/superpowers/specs/2026-11-30-ui-restructure-design.md, docs/superpowers/plans/2026-11-30-ui-restructure.md (to write). No ticket file: the user's words are the spec source. User pressed Start on this card on the web board.
 
 ## Branch
 none
@@ -14,13 +14,13 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — project, 3 Accept items (my call)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +31,18 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Wait for research agent (spec + plan), then drift check against the verbatim words.
 
 ## Decisions
-none
+- my call: Size project — why: four asks across shell, KB, documents, pipeline wizard, config screens and e2e specs.
+- my call: Accept = 3 items (shell/KB docs; phased pipeline with upload box; tabbed config + e2e green) — why: one per ask group, under 200 chars.
+
+## Plan (who does what)
+- Spec + plan: 1 research agent (sonnet) from card words + current UI code.
+- Drift check: lead.
+- Build: 1 implementer (sonnet) per plan task, each opens its screen at 1440 and 390 on the worktree stack.
+- Review: 1 final_review (opus) whole-branch against Accept; at most one fix round.
+- QA: lead on worktree compose stack, Playwright projects one at a time, screenshots 1440/1024/390.
 
 ## Open findings
 none
