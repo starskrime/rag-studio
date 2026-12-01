@@ -68,13 +68,14 @@ export function VectorExplorer() {
   const runSearch = (event: React.FormEvent) => {
     event.preventDefault();
     url.set({ q: query, record: undefined });
-    search.mutate(query);
+    search.mutate(query, { onSuccess: (data) => "sources" in data && url.set({ view: "sources" }) });
   };
   const keyMissing = search.error?.code === "openai_not_configured";
   const found = search.data && "results" in search.data ? search.data : undefined;
   const evidence = search.data && "sources" in search.data ? search.data : undefined;
-  // A fresh evidence result opens the Sources tab; the URL view overrides once the user picks a tab.
-  const view = urlView === "scatter" || urlView === "sources" ? urlView : urlView === "table" || !evidence ? "table" : "sources";
+  // The URL is the one source of truth; a successful evidence search sets it to sources, and without evidence sources falls back to table.
+  const tabs = evidence || (search.isPending && resolve) ? ["table", "scatter", "sources"] : ["table", "scatter"];
+  const view = tabs.includes(urlView ?? "") ? (urlView as string) : "table";
   const variant = list.data?.variant ?? null;
   const filenames = new Map((documents.data?.items ?? []).map((d) => [d.id, d.filename]));
 
@@ -182,7 +183,7 @@ export function VectorExplorer() {
             <div className="flex min-w-0 flex-col gap-3">
               <Tabs value={view} onValueChange={(v) => url.set({ view: v })}>
                 <TabsList className="border-0">
-                  {(evidence || search.isPending && resolve ? ["table", "scatter", "sources"] : ["table", "scatter"]).map((v) => (
+                  {tabs.map((v) => (
                     <TabsTrigger key={v} value={v} className="rounded-md border-0 capitalize max-md:min-h-10 data-[state=active]:bg-nav-active data-[state=active]:text-on-nav-active">{v}</TabsTrigger>
                   ))}
                 </TabsList>

@@ -1,6 +1,7 @@
 """Pure evidence logic: history bounding, candidate selection under budgets, wrapper and content blocks."""
 
 import html
+import re
 
 from pydantic import BaseModel, Field
 
@@ -57,8 +58,13 @@ def bound_history(history: list[dict], turns: int, max_tokens: int) -> list[dict
     return kept
 
 
+def neutralize_wrapper_tags(text: str) -> str:
+    """Turn `<evidence` / `</evidence` in content into `&lt;...` so it cannot close or forge a wrapper; all else is verbatim."""
+    return re.sub(r"<(/?evidence)", r"&lt;\1", text, flags=re.IGNORECASE)
+
+
 def wrap_evidence(item: EvidenceItem) -> str:
-    """The code-enforced wrapper; every value is HTML-escaped so content cannot close or forge a wrapper."""
+    """The code-enforced wrapper; attribute values are HTML-escaped, content only has wrapper tags neutralized."""
     attrs = {
         "id": item.source_id,
         "document": item.document["filename"],
@@ -66,9 +72,9 @@ def wrap_evidence(item: EvidenceItem) -> str:
         "section": " > ".join(item.section_path),
     }
     head = " ".join(f'{k}="{html.escape(v, quote=True)}"' for k, v in attrs.items())
-    body = [html.escape(item.text, quote=True)]
+    body = [neutralize_wrapper_tags(item.text)]
     if item.table_html:
-        body.append(html.escape(item.table_html, quote=True))
+        body.append(neutralize_wrapper_tags(item.table_html))
     if item.images_dropped:
         reasons = ", ".join(sorted({d["reason"] for d in item.images_dropped}))
         body.append(f"[{len(item.images_dropped)} image(s) omitted: {reasons}]")
@@ -106,7 +112,11 @@ def select_evidence(
             continue
         after_dedupe += 1
         tokens = len(
-            encoding.encode(chunk["original_text"] + (chunk["table_html"] or ""))
+            encoding.encode(
+                neutralize_wrapper_tags(
+                    chunk["original_text"] + (chunk["table_html"] or "")
+                )
+            )
         )
         if tokens_used + tokens > token_budget:
             cand["dropped_reason"] = "token_budget"

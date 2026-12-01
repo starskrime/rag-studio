@@ -215,7 +215,7 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **Order: threshold, resolve to chunk rows, scope check, `content_hash` dedupe, text budget, image slots.** A `chunk_id` dedupe is dropped: ids are unique in a collection, so it could never fire.
 - **Budgets never reorder.** Candidates are walked in rank order; a chunk that does not fit the text budget is skipped (`token_budget`) and a later, smaller one may still fit. `used <= limit` always holds.
 - **The token budget is an o200k_base estimate** of the original text plus table HTML, recorded as `estimated: true`. The image budget is a count of image slots; an image beyond it is dropped and the chunk's text stays.
-- **The evidence wrapper uses full `html.escape`** on every value, so chunk content cannot close or forge a wrapper.
+- **The evidence wrapper HTML-escapes attribute values only.** In the body just `<evidence` and `</evidence` (case-insensitive) become `&lt;...`, so chunk content cannot close or forge a wrapper while original text and table HTML reach the model verbatim. The token budget counts that neutralized body, so `used <= limit` holds for what is sent (the wrapper lines and the image-omitted note are not counted).
 - **The request field `max_images` maps to the config key `image_budget`;** the other overrides keep their config names. Evidence-only fields in a `raw` request are a 422.
 - **Assets expose `bbox_pts`, not `bbox_frac`.**
 - **No hybrid search, rerank or MMR.** The spec keeps the retrieval rank as the evidence order (section 13).

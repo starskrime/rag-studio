@@ -83,13 +83,13 @@ def test_embed_query_dimension_mismatch_is_409(recorded):
 
 
 def test_missing_key_is_503_openai_not_configured(monkeypatch):
-    """Without a key and without the fake switch no embedder is built and the answer is a 503."""
+    """Without a key and without the fake switch the preflight is a 503 and spends no rate quota."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
-    monkeypatch.setattr(search, "embedding_model", lambda *a, **k: 1 / 0)
+    monkeypatch.setenv("RAG_FAKE_AI", "0")
+    before = len(search._search_times)
     with pytest.raises(ApiError) as e:
-        asyncio.run(
-            search.embed_query(SimpleNamespace(embedding_dimensions=3), snapshot(), "q")
-        )
+        search.check_search_rate()
+    assert len(search._search_times) == before
     assert e.value.status_code == 503 and e.value.code == "openai_not_configured"
 
 
@@ -118,6 +118,7 @@ def test_rate_limit_returns_429_with_retry_after(monkeypatch):
     now = [100.0]
     monkeypatch.setattr(search, "time", SimpleNamespace(monotonic=lambda: now[0]))
     monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "2")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-x")
     for _ in range(2):
         search.check_search_rate()
     with pytest.raises(ApiError) as e:

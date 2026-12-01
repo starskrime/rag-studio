@@ -137,11 +137,17 @@ _search_times: deque[float] = deque()
 
 def check_search_rate() -> None:
     """Allow SEARCH_RATE_PER_MINUTE searches per rolling minute, since each one is a paid embedding call.
+    A missing OPENAI_API_KEY is a 503 first, so it never spends quota.
     shortcut: the window is per API process, so several workers multiply the limit; a shared store is the upgrade."""
+    settings = get_settings()
+    if not settings.rag_fake_ai and not settings.openai_api_key.get_secret_value():
+        raise ApiError(
+            "openai_not_configured", "OPENAI_API_KEY is not configured.", 503
+        )
     now = time.monotonic()
     while _search_times and now - _search_times[0] >= 60:
         _search_times.popleft()
-    if len(_search_times) >= get_settings().search_rate_per_minute:
+    if len(_search_times) >= settings.search_rate_per_minute:
         wait = ceil(60 - (now - _search_times[0]))
         raise ApiError(
             "rate_limited",
@@ -156,11 +162,6 @@ def check_search_rate() -> None:
 async def embed_query(variant: IndexVariant, snapshot: dict, query: str) -> list[float]:
     """The query vector from the variant's own embedding model and dimensions (its ingestion snapshot), never the
     current global setting, so it lives in the same space as the stored vectors."""
-    settings = get_settings()
-    if not settings.rag_fake_ai and not settings.openai_api_key.get_secret_value():
-        raise ApiError(
-            "openai_not_configured", "OPENAI_API_KEY is not configured.", 503
-        )
     model, dimensions = embedding_spec(snapshot)
     cfg = snapshot["config"]["effective"]["embedding"]
     embedder = embedding_model(
@@ -356,6 +357,7 @@ async def retrieve(
     chunks, select evidence under the budgets and persist the run. No DB transaction is open during a model,
     Chroma or file call; a failure raises its HTTP error and writes no run."""
     started = time.perf_counter()
+    check_search_rate()
 
     def load(session: Session) -> tuple:
         variant = resolve_variant(session, kb_id, variant_id)
@@ -392,7 +394,6 @@ async def retrieve(
         write_with_retry, load
     )
     cfg = canonical["config"]["effective"]["retrieval"]
-    check_search_rate()
 
     t = {"start": time.perf_counter()}
     bounded = (
