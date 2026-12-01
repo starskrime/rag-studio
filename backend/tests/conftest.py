@@ -14,6 +14,14 @@ def _clear_settings_cache():
 
 
 @pytest.fixture(autouse=True)
+def _clear_search_rate():
+    """The search rate window is process state; no test inherits another's searches."""
+    from app.retrieval import search
+
+    search._search_times.clear()
+
+
+@pytest.fixture(autouse=True)
 def _registry(monkeypatch):
     """Give every test its own empty stage registry: importing fake_stages registers the fake ones."""
     monkeypatch.setattr(pipeline, "STAGES", {})

@@ -30,8 +30,10 @@ class ApiError(Exception):
         message: str,
         status_code: int = 400,
         details: object | None = None,
+        headers: dict[str, str] | None = None,
     ):
         super().__init__(message)
+        self.headers = headers
         self.code = code
         self.message = message
         self.status_code = status_code
@@ -107,7 +109,9 @@ def install_error_handling(app: FastAPI) -> None:
 
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError):
-        return _respond(request, exc.status_code, exc.code, exc.message, exc.details)
+        return _respond(
+            request, exc.status_code, exc.code, exc.message, exc.details, exc.headers
+        )
 
     @app.exception_handler(DatabaseBusy)
     async def _database_busy(request: Request, exc: DatabaseBusy):

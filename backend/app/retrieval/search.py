@@ -1,11 +1,18 @@
+import time
+from collections import deque
+from math import ceil
 from typing import Literal
 
+import openai
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai import embedding_model
 from app.api.knowledge_bases import get_kb_or_404
+from app.config import get_settings
 from app.errors import ApiError
+from app.ingestion.index import embedding_spec
 from app.models import DocumentVersion, IndexVariant, KbChatSelection
 
 
@@ -98,3 +105,59 @@ def resolve_variant(
     if variant is not None and variant.status == "purged":
         raise ApiError("variant_purged", "This variant's vectors were purged.", 410)
     return variant
+
+
+_search_times: deque[float] = deque()
+
+
+def check_search_rate() -> None:
+    """Allow SEARCH_RATE_PER_MINUTE searches per rolling minute, since each one is a paid embedding call.
+    shortcut: the window is per API process, so several workers multiply the limit; a shared store is the upgrade."""
+    now = time.monotonic()
+    while _search_times and now - _search_times[0] >= 60:
+        _search_times.popleft()
+    if len(_search_times) >= get_settings().search_rate_per_minute:
+        wait = ceil(60 - (now - _search_times[0]))
+        raise ApiError(
+            "rate_limited",
+            "Too many searches, retry shortly.",
+            429,
+            {"retry_after_s": wait},
+            {"Retry-After": str(wait)},
+        )
+    _search_times.append(now)
+
+
+async def embed_query(variant: IndexVariant, snapshot: dict, query: str) -> list[float]:
+    """The query vector from the variant's own embedding model and dimensions (its ingestion snapshot), never the
+    current global setting, so it lives in the same space as the stored vectors."""
+    settings = get_settings()
+    if not settings.rag_fake_ai and not settings.openai_api_key.get_secret_value():
+        raise ApiError(
+            "openai_not_configured", "OPENAI_API_KEY is not configured.", 503
+        )
+    model, dimensions = embedding_spec(snapshot)
+    cfg = snapshot["config"]["effective"]["embedding"]
+    embedder = embedding_model(
+        model,
+        dimensions,
+        batch_size=1,
+        timeout_s=cfg["timeout_s"],
+        max_retries=cfg["max_retries"],
+    )
+    try:
+        vector = await embedder.aembed_query(query)
+    except (
+        openai.OpenAIError
+    ) as exc:  # the message may echo the request, so it is not forwarded
+        raise ApiError(
+            "embedding_failed", "The embedding provider failed.", 502
+        ) from exc
+    if len(vector) != variant.embedding_dimensions:
+        raise ApiError(
+            "dimension_mismatch",
+            "The query vector does not match the index dimensions.",
+            409,
+            {"expected": variant.embedding_dimensions, "got": len(vector)},
+        )
+    return vector
