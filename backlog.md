@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running (2026-12-01) — cards left: 1
+Board: pausing (2026-12-01) — after "worker-1 | {time: 2026-12-01 03:15:13,748, level: INFO, logger:"
 
 ## Doing
 
