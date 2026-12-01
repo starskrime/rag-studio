@@ -9,7 +9,7 @@ const items = [
   ["Configuration", null],
   ["Vector Explorer", null],
   ["Chat Playground", null],
-  ["Evaluations", "T16"],
+  ["Evaluations", null],
   ["Experiments", "T17"],
   ["Settings", undefined],
 ] as const;
@@ -95,8 +95,8 @@ test("tablet rail icons have accessible names and tooltips", async ({ page }, in
   }
   await primary(page).getByRole("link", { name: "Settings" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Settings");
-  await primary(page).getByRole("button", { name: "Evaluations" }).focus();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Evaluations: delivered in T16" })).toBeVisible();
+  await primary(page).getByRole("button", { name: "Experiments" }).focus();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Experiments: delivered in T17" })).toBeVisible();
 });
 
 test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({
