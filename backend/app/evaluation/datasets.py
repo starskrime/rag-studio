@@ -1,9 +1,10 @@
-"""Evaluation dataset schema, validation, hash, diff and import parsing. Pure: no DB, no file I/O."""
+"""Evaluation dataset schema, validation, hash, diff, import parsing and the version store (the write functions take a Session)."""
 
 import csv
 import io
 import json
 import re
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -15,11 +16,20 @@ from pydantic import (
     model_validator,
 )
 from pydantic_core import PydanticCustomError
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.canonical import canonical_hash
 from app.config import get_settings
 from app.errors import ApiError
-from app.models import DIFFICULTIES, MODALITIES
+from app.models import (
+    DIFFICULTIES,
+    MODALITIES,
+    DatasetVersion,
+    EvaluationCase,
+    EvaluationDataset,
+)
 
 SHA_RE = r"^[0-9a-f]{64}$"
 Sha = Annotated[
@@ -558,3 +568,129 @@ def parse_csv(raw: bytes) -> tuple[list[dict], list[dict], list[Issue]]:
     for i in issues:
         unique.setdefault((i.row, i.field, None if i.row else i.code), i)
     return cases, manifest, sorted(unique.values(), key=lambda i: i.row or 0)
+
+
+def get_dataset(session: Session, dataset_id: str) -> EvaluationDataset:
+    dataset = session.get(EvaluationDataset, dataset_id)
+    if dataset is None:
+        raise ApiError("dataset_not_found", "No such evaluation dataset.", 404)
+    return dataset
+
+
+def latest_version(session: Session, dataset_id: str) -> DatasetVersion | None:
+    return session.scalar(
+        select(DatasetVersion)
+        .where(DatasetVersion.dataset_id == dataset_id)
+        .order_by(DatasetVersion.revision.desc())
+        .limit(1)
+    )
+
+
+def case_counts(session: Session, version_ids: list[str]) -> dict[str, int]:
+    rows = session.execute(
+        select(EvaluationCase.version_id, func.count())
+        .where(EvaluationCase.version_id.in_(version_ids))
+        .group_by(EvaluationCase.version_id)
+    )
+    return dict(rows.tuples().all())
+
+
+def version_detail(session: Session, version: DatasetVersion) -> dict:
+    """The importable JSON of a version: the ten case fields only, position is the array index."""
+    dataset = get_dataset(session, version.dataset_id)
+    rows = session.scalars(
+        select(EvaluationCase)
+        .where(EvaluationCase.version_id == version.id)
+        .order_by(EvaluationCase.position)
+    )
+    return {
+        "id": version.id,
+        "dataset_id": version.dataset_id,
+        "revision": version.revision,
+        "parent_version_id": version.parent_version_id,
+        "content_hash": version.content_hash,
+        "note": version.note,
+        "created_at": version.created_at,
+        "name": dataset.name,
+        "description": dataset.description,
+        "source_manifest": version.source_manifest,
+        "rubric": version.rubric,
+        "cases": [{f: getattr(r, f) for f in Case.model_fields} for r in rows],
+    }
+
+
+def save_version(
+    session: Session,
+    dataset_id: str,
+    *,
+    parent_version_id: str | None,
+    cases: list[Case],
+    manifest: list[ManifestEntry],
+    rubric: Rubric,
+    note: str,
+) -> tuple[DatasetVersion, bool]:
+    """Append a version built from validated models; returns (version, created). Run inside write_with_retry."""
+    if get_dataset(session, dataset_id).archived_at is not None:
+        raise ApiError("dataset_archived", "The dataset is archived.", 409)
+    latest = latest_version(session, dataset_id)
+    stale = ApiError(
+        "stale_parent",
+        "The dataset has a newer version; reload and retry.",
+        409,
+        {"latest_version_id": latest.id if latest else None},
+    )
+    if parent_version_id != (latest.id if latest else None):
+        raise stale
+    digest = content_hash(cases, manifest, rubric)
+    known = session.scalar(
+        select(DatasetVersion).where(
+            DatasetVersion.dataset_id == dataset_id,
+            DatasetVersion.content_hash == digest,
+        )
+    )
+    if known is not None:
+        return known, False
+    version = DatasetVersion(
+        dataset_id=dataset_id,
+        revision=latest.revision + 1 if latest else 1,
+        parent_version_id=parent_version_id,
+        content_hash=digest,
+        source_manifest=[m.model_dump(mode="json") for m in manifest],
+        rubric=rubric.model_dump(),
+        note=note,
+        created_at=datetime.now(UTC),
+    )
+    session.add(version)
+    try:
+        session.flush()
+    except IntegrityError as error:
+        if "dataset_versions.revision" not in str(error.orig):
+            raise
+        raise stale from error
+    session.add_all(
+        EvaluationCase(version_id=version.id, position=i, **c.model_dump(mode="json"))
+        for i, c in enumerate(cases)
+    )
+    session.flush()
+    return version, True
+
+
+def create_dataset(
+    session: Session, name: str, description: str, version: dict | None
+) -> tuple[EvaluationDataset, DatasetVersion | None]:
+    """A new dataset; `version` (cases, manifest, rubric, note) becomes its revision 1."""
+    dataset = EvaluationDataset(
+        name=name, description=description, created_at=datetime.now(UTC)
+    )
+    session.add(dataset)
+    try:
+        session.flush()
+    except IntegrityError as error:
+        raise ApiError(
+            "dataset_name_taken", f"A dataset named {name} exists.", 409
+        ) from error
+    if version is None:
+        return dataset, None
+    return dataset, save_version(
+        session, dataset.id, parent_version_id=None, **version
+    )[0]
