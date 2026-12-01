@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-30) — after "T12 Pipeline Explorer and original content inspector"
+Board: paused (2026-11-30)
 
 ## Doing
 
