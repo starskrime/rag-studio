@@ -150,6 +150,8 @@ def add_assistant(session: Session, user: Message) -> Message:
         raise ApiError(
             "conversation_busy", "This conversation is still generating.", 409
         )
+    # shortcut: checked here in a worker thread before launch registers the task, so concurrent requests can
+    # overshoot the cap by a few; upgrade by reserving the slot under a lock when exactness matters.
     if len(tasks) >= get_settings().chat_max_concurrent_generations:
         raise ApiError(
             "too_many_generations",
@@ -543,7 +545,11 @@ async def run_generation(assistant_id: str) -> None:
                 {**error, "correlation_id": correlation_id_var.get()},
             )
 
-        await asyncio.to_thread(write_with_retry, fail)
+        try:
+            await asyncio.to_thread(write_with_retry, fail)
+        except Exception:
+            # startup reconciliation interrupts the row; log the id only, never content
+            log.exception("chat failure could not be recorded message=%s", assistant_id)
 
 
 def interrupt_streaming() -> None:

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app import chat
+from app.api.conversations import read_status
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.main import app
@@ -82,7 +83,6 @@ def test_create_pins_the_chat_selection_and_rejects_bad_variants(api, variant):
 
     def no_selection(s):
         s.delete(s.get(KbChatSelection, "kb"))
-        s.delete(s.get(IndexVariant, variant.id))
 
     write_with_retry(no_selection)
     assert api.post(KB, json={}).json()["error"]["code"] == "no_chat_variant"
@@ -168,6 +168,14 @@ def test_unknown_and_foreign_messages_are_404(api):
             api.get(f"/api/v1/conversations/{cid}/messages/{m}/events").status_code
             == 404
         )
+
+
+def test_stream_of_a_deleted_message_closes_cleanly(api):
+    """Deleting a conversation under an open stream makes the tail terminal, not a 500."""
+    cid = new(api)["id"]
+    mid = send(api, cid).json()["assistant_message"]["id"]
+    assert api.delete(f"/api/v1/conversations/{cid}").status_code == 204
+    assert read_status(mid) == "completed"
 
 
 def test_wrong_purpose_and_unknown_versions(api):

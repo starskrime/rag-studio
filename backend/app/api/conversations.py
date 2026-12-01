@@ -16,7 +16,7 @@ from app.api.sse import tail_events
 from app.config import get_settings
 from app.db import get_session, session_scope, write_with_retry
 from app.errors import ApiError
-from app.models import Conversation, Message, MessageEvent
+from app.models import Conversation, KbChatSelection, Message, MessageEvent
 from app.retrieval.search import resolve_variant
 
 router = APIRouter(tags=["chat"])
@@ -144,11 +144,19 @@ def list_conversations(
 @router.post("/knowledge-bases/{kb_id}/conversations", status_code=201)
 def create_conversation(kb_id: str, body: ConversationIn) -> ConversationOut:
     def create(s: Session) -> Conversation:
-        variant = resolve_variant(s, kb_id, body.index_variant_id)
-        if variant is None:
-            raise ApiError(
-                "no_chat_variant", "This knowledge base has no index to chat with.", 409
+        get_kb_or_404(s, kb_id)
+        variant_id = body.index_variant_id or s.scalar(
+            select(KbChatSelection.index_variant_id).where(
+                KbChatSelection.knowledge_base_id == kb_id
             )
+        )
+        if variant_id is None:
+            raise ApiError(
+                "no_chat_variant",
+                "This knowledge base has no chat index selected.",
+                409,
+            )
+        variant = resolve_variant(s, kb_id, variant_id)
         if variant.status != "ready":
             raise ApiError("index_unavailable", "The index is not ready.", 409)
         now = datetime.now(UTC)
@@ -237,8 +245,10 @@ async def retry_message(conversation_id: str, message_id: str) -> dict:
 
 
 def read_status(message_id: str) -> str:
+    """A deleted message reads as terminal, so an open stream closes instead of failing."""
     with session_scope() as session:
-        return session.get(Message, message_id).status
+        message = session.get(Message, message_id)
+        return message.status if message else "completed"
 
 
 def read_events(message_id: str, after: int) -> list[MessageEvent]:

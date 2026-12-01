@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 
 from app import chat, vector_store
 from app.ai import FAKE_USAGE, FakeEmbeddings
@@ -101,7 +101,7 @@ def count(model) -> int:
 
 
 def locate_elements_for_all_chunks(storage_root: Path) -> None:
-    """Every chunk gets source element e1 of a one-page elements file, so citations have a box."""
+    """The variant's chunks all cite source element e1; this stores a one-page elements file for it, so citations have a box."""
     with session_scope() as s:
         run_id = s.scalar(select(Chunk.run_id))
         version = s.scalar(select(Chunk.document_version_id))
@@ -117,14 +117,11 @@ def locate_elements_for_all_chunks(storage_root: Path) -> None:
                 created_at=datetime.now(UTC),
             )
         )  # fmt: skip
-        s.execute(
-            text("DROP TRIGGER chunks_original_immutable")
-        )  # temp test DB: the fixture chunks have no elements
-        s.execute(update(Chunk).values(source_elements=[{"element_id": "e1"}]))
 
     write_with_retry(write)
 
 
+@pytest.mark.parametrize("variant", ["e1"], indirect=True)
 def test_full_flow_persists_events_citations_usage_and_snapshot(conv, storage_root):
     """AC1: events come in order, the stored text equals the deltas, the run is linked and citations carry boxes."""
     locate_elements_for_all_chunks(storage_root)

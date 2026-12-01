@@ -91,14 +91,18 @@ def snapshot_canonical(snapshot_id: str) -> dict:
 
 
 @pytest.fixture
-def variant(env, embedder, monkeypatch, storage_root):
+def variant(request, env, embedder, monkeypatch, storage_root):
     """A ready variant of 25 records indexed by the fake embedder; chunk 7 has an image file, chunk 6 an image row
-    whose file is gone."""
+    whose file is gone. Indirect param `"e1"`: every chunk cites source element e1 (chunks are immutable afterwards)."""
     monkeypatch.setenv("RAG_FAKE_AI", "0")  # the module patches the embedder itself
     get_settings.cache_clear()
     monkeypatch.setattr(index, "embedding_model", raw.fake_embedding)
     monkeypatch.setattr(search, "embedding_model", raw.fake_embedding)
     specs = [paged(i) for i in range(25)]
+    for chunk, _ in specs:
+        chunk["source_elements"] = (
+            [{"element_id": request.param}] if hasattr(request, "param") else []
+        )
     for i, artifact_id in ((7, PRESENT), (6, MISSING)):
         specs[i][0]["asset_refs"] = [
             {"artifact_id": artifact_id, "kind": "image", "role": "own"}
