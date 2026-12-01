@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.2] - 2026-12-01
+
+### Fixed
+- Summarize: a model reply cut by the output limit (finish_reason length, e.g. a reasoning model spending the whole limit on reasoning) is now a failed chunk with code output_truncated and a cause-and-fix message, instead of crashing the whole summarize stage with LengthFinishReasonError.
+- Summarize: a reply stopped by the provider content filter is a failed chunk with code content_filter.
+- Docs: decisions.md corrected (truncation raises LengthFinishReasonError, not ValidationError); limitations.md notes such failed calls store no tokens.
+
 ## [0.15.1] - 2026-12-01
 
 ### Fixed
