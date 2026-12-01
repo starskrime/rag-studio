@@ -210,5 +210,23 @@ export default defineConfig({
       dependencies: ["stack-explorer-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    {
+      // Vector Explorer, raw search and PCA scatter against real Chroma with the fake models (APP_ENV=test RAG_FAKE_AI=1); stops and starts the chroma service in the desktop run.
+      name: "stack-vectors",
+      testMatch: /stack-vectors\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-vectors-tablet",
+      testMatch: /stack-vectors\/.*\.spec\.ts/,
+      dependencies: ["stack-vectors"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-vectors-mobile",
+      testMatch: /stack-vectors\/.*\.spec\.ts/,
+      dependencies: ["stack-vectors-tablet"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
+    },
   ],
 });

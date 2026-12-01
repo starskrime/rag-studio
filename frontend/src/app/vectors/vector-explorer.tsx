@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { JsonViewer } from "@/components/json-viewer";
@@ -11,21 +12,25 @@ import { Pager } from "@/components/pager";
 import { SplitPane } from "@/components/split-pane";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { StatusBadge, type Status } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { listDocuments, type DocPage } from "@/lib/documents";
 import { listVariants, type VariantPage } from "@/lib/index-variants";
 import { hrefWithKb } from "@/lib/nav";
 import { useUrlParams } from "@/lib/stage-lists";
-import { MODALITY_FILTERS, REPRESENTATIONS, listVectors, type VectorPage } from "@/lib/vectors";
+import { MODALITY_FILTERS, REPRESENTATIONS, listVectors, searchVectors, type SearchResponse, type VectorItem, type VectorPage } from "@/lib/vectors";
 import { RecordInspector } from "./record-inspector";
 import { RecordsTable } from "./records-table";
+import { VectorScatter } from "./vector-scatter";
 
 const PAGE_SIZE = 25;
 const SELECT = "h-10 rounded-lg border border-input bg-card px-2.5 md:h-8";
 const FIELD = ["variant", "modality", "document", "page", "representation"] as const;
 // Variant status to the shared badge: the vector store lists a building variant as running.
+const NO_KEY = "Search needs an OpenAI API key. Add OPENAI_API_KEY in .env and restart.";
 const BADGE: Record<string, Status> = { ready: "completed", building: "running", failed: "failed", purged: "cancelled" };
 
 export function VectorExplorer() {
@@ -37,6 +42,10 @@ export function VectorExplorer() {
 
   const variants = useQuery<VariantPage, ApiError>({ queryKey: ["index-variants", kbId, "picker"], queryFn: () => listVariants(kbId as string, { limit: 50 }), enabled: !!kbId });
   const documents = useQuery<DocPage, ApiError>({ queryKey: ["documents", kbId, "filter"], queryFn: () => listDocuments(kbId as string, { limit: 200 }), enabled: !!kbId });
+  const view = url.get("view") === "scatter" ? "scatter" : "table";
+  const [query, setQuery] = useState(url.get("q") ?? "");
+  const [limit, setLimit] = useState(500);
+  const search = useMutation<SearchResponse, ApiError, string>({ mutationFn: (q) => searchVectors(kbId as string, list.data?.variant?.id ?? "", q, filters) });
   const list = useQuery<VectorPage, ApiError>({
     queryKey: ["vectors", kbId, variantParam, filters, offset],
     queryFn: () => listVectors(kbId as string, { ...filters, variant_id: variantParam || undefined, limit: PAGE_SIZE, offset }),
@@ -45,11 +54,26 @@ export function VectorExplorer() {
   });
 
   // Any filter change returns to the first page and closes the open record.
-  const setFilter = (patch: Record<string, string>) => url.set({ ...patch, offset: undefined, record: undefined });
+  const setFilter = (patch: Record<string, string>) => {
+    search.reset();
+    url.set({ ...patch, offset: undefined, record: undefined, q: undefined });
+  };
+  const clearSearch = () => {
+    search.reset();
+    setQuery("");
+    url.set({ q: undefined, record: undefined });
+  };
+  const runSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    url.set({ q: query, record: undefined });
+    search.mutate(query);
+  };
+  const keyMissing = search.error?.code === "openai_not_configured";
+  const found = search.data;
   const variant = list.data?.variant ?? null;
   const filenames = new Map((documents.data?.items ?? []).map((d) => [d.id, d.filename]));
 
-  const status = list.isPending ? "Loading vector records" : list.data ? `${list.data.items.length} records shown` : "";
+  const status = search.isPending ? "Searching" : found ? `${found.results.length} nearest records found` : list.isPending ? "Loading vector records" : list.data ? `${list.data.items.length} records shown` : "";
   const header = <PageHeader trail={[{ label: "Vector Explorer" }]} title="Vector Explorer" subtitle={variant?.collection_name ?? "Browse the vectors stored for a knowledge base"} />;
 
   let body;
@@ -64,7 +88,11 @@ export function VectorExplorer() {
   } else if (!variant) {
     body = <EmptyState title="No index variant yet" description="Vectors appear once a pipeline run reaches the index stage." action={<Link className="text-brand underline" href={hrefWithKb("/pipeline", kbId)}>Open the pipeline</Link>} />;
   } else {
-    const { items, total, has_more } = list.data;
+    const { total, has_more } = list.data;
+    const ranked = found && { metric: found.metric.name, distances: new Map(found.results.map((r) => [r.record_id, r.distance])) };
+    const items: VectorItem[] = found
+      ? found.results.map((r) => ({ id: r.record_id, chunk_id: r.chunk_id, document: r.document, metadata: r.metadata, dimensions: variant.dimensions, chunk_url: r.chunk_url }))
+      : list.data.items;
     body = (
       <>
         {variant.status !== "ready" && (
@@ -114,19 +142,45 @@ export function VectorExplorer() {
             </select>
           </label>
         </div>
+        <form aria-label="Similarity search" onSubmit={runSearch} className="flex flex-wrap items-end gap-3">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-meta text-fg-muted">
+            Search query
+            <input className={`${SELECT} w-full`} value={query} onChange={(e) => setQuery(e.target.value)} maxLength={4000} />
+          </label>
+          <Button type="submit" className="max-md:h-10" disabled={search.isPending || !query.trim() || keyMissing} aria-busy={search.isPending} aria-describedby={keyMissing ? "search-reason" : undefined}>
+            {search.isPending ? "Searching" : "Search"}
+          </Button>
+          {(found || query) && <Button type="button" variant="outline" className="max-md:h-10" onClick={clearSearch}>Clear search</Button>}
+        </form>
+        {keyMissing && <p id="search-reason" className="text-meta text-warning">{NO_KEY}</p>}
+        {search.error && !keyMissing && <ErrorState error={search.error} onRetry={() => search.mutate(query)} />}
+        {found && (
+          <p className="text-meta text-fg-muted">
+            Embedded with {variant.embedding_model} ({variant.dimensions} dimensions): embedding {found.latency_ms.embed} ms, search {found.latency_ms.search} ms; query about {found.embedding.tokens_estimated} tokens (estimated). {found.metric.semantics}.
+          </p>
+        )}
         <SplitPane
           tabLabels={["Records", "Inspector"]}
           showRight={!!record}
           leftSize={60}
           left={
             <div className="flex min-w-0 flex-col gap-3">
-              <h2 className="text-body font-bold text-fg">Records</h2>
-              {items.length === 0 ? (
+              <Tabs value={view} onValueChange={(v) => url.set({ view: v === "scatter" ? "scatter" : undefined })}>
+                <TabsList className="border-0">
+                  {["table", "scatter"].map((v) => (
+                    <TabsTrigger key={v} value={v} className="rounded-md border-0 capitalize data-[state=active]:bg-nav-active data-[state=active]:text-on-nav-active">{v}</TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              <h2 className="text-body font-bold text-fg">{view === "scatter" ? "Scatter" : found ? "Nearest records" : "Records"}</h2>
+              {view === "scatter" ? (
+                <VectorScatter kb={kbId} variantId={variant.id} limit={limit} onLimit={setLimit} selected={record || null} hits={new Set(found?.results.map((r) => r.record_id))} onSelect={(id) => url.set({ record: id })} />
+              ) : items.length === 0 ? (
                 <EmptyState title="No records match" description="Clear a filter, or check the index variants if the collection is empty." action={<Link className="text-brand underline" href={hrefWithKb("/pipeline", kbId)}>Open the pipeline</Link>} />
               ) : (
-                <RecordsTable items={items} filenames={filenames} selected={record || null} onSelect={(id) => url.set({ record: id })} />
+                <RecordsTable items={items} filenames={filenames} selected={record || null} onSelect={(id) => url.set({ record: id })} ranked={ranked} />
               )}
-              <Pager offset={offset} shown={items.length} total={total} hasMore={has_more} pageSize={PAGE_SIZE} onChange={(next) => url.set({ offset: String(next), record: undefined })} />
+              {view === "table" && !found && <Pager offset={offset} shown={items.length} total={total} hasMore={has_more} pageSize={PAGE_SIZE} onChange={(next) => url.set({ offset: String(next), record: undefined })} />}
             </div>
           }
           right={<RecordInspector kb={kbId} id={record || null} variant={variant} />}

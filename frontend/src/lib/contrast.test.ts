@@ -57,6 +57,11 @@ describe("contrast guard", () => {
     }
   });
 
+  test("scatter and result pairs meet AA", () => {
+    expect(ratio(token("warning"), token("canvas")), "search hit on plot well").toBeGreaterThanOrEqual(AA);
+    expect(ratio(token("code-key"), token("raised")), "modality badge on row").toBeGreaterThanOrEqual(AA);
+  });
+
   test("ratio rejects a known failing pair", () => {
     expect(ratio("#334155", token("canvas"))).toBeLessThan(AA);
   });

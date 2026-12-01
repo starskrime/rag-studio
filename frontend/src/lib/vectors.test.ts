@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { modalitiesOf } from "@/lib/vectors";
+import { barWidth, distanceLabel, modalitiesOf } from "@/lib/vectors";
 
 describe("modalitiesOf", () => {
   test("names every flagged modality and nothing else", () => {
@@ -11,10 +11,24 @@ describe("modalitiesOf", () => {
   });
 });
 
+describe("distance wording and bar scale", () => {
+  test("the label is built from the metric name the server reports", () => {
+    expect(distanceLabel("cosine")).toBe("Distance (cosine, lower is closer)");
+    expect(distanceLabel("l2")).toBe("Distance (l2, lower is closer)");
+  });
+  test("bars are relative to the largest distance shown", () => {
+    expect(barWidth(0, 0.8)).toBe(0);
+    expect(barWidth(0.8, 0.8)).toBe(1);
+    expect(barWidth(0.4, 0.8)).toBe(0.5);
+    expect(barWidth(0, 0)).toBe(0);
+  });
+});
+
 describe("vector screens copy", () => {
-  test("no normalized, similarity or score wording next to distances", () => {
+  test("no normalized, score or relevance wording, and similarity only in the Similarity search heading", () => {
     const dir = join(__dirname, "../app/vectors");
     const files = [...readdirSync(dir).map((f) => join(dir, f)), join(__dirname, "vectors.ts")];
-    for (const file of files) expect(readFileSync(file, "utf8"), file).not.toMatch(/normalized|similarity|score|relevance/i);
+    for (const file of files) expect(readFileSync(file, "utf8"), file).not.toMatch(/normalized|similarity score|score %|relevance|\bscores?\b/i);
+    for (const file of files) expect(readFileSync(file, "utf8").replaceAll("Similarity search", ""), file).not.toMatch(/similarity/i);
   });
 });
