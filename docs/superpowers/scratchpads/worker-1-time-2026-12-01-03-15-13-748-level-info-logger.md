@@ -47,7 +47,7 @@ Old: read the failed run's stored error and the worker log on the owner's stack 
 - my call: Kind bug -> fix/ branch and a patch version.
 
 ## Open findings
-none
+none (ship try 1 failed: eslint not installed in worktree frontend; fixed by npm ci there, no code change)
 
 ## Tests
 cd backend && uv run pytest -q (arm64 uv ~/.local/bin/uv): 378 passed, ruff clean, on 100d0ac
