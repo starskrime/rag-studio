@@ -12,10 +12,10 @@ feat/t16-evaluation-dataset-management
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t16-evaluation-dataset-management
 
 ## Head
-none
+dd3443e (build done)
 
 ## Step
-6 Build, task 7 of 7
+7 Review
 
 ## Steps
 none
@@ -30,7 +30,7 @@ none
 - [x] Task 4 Seed dataset and verify_dataset.py — 7814389
 - [x] Task 5 Frontend: list and import — 2f79440
 - [x] Task 6 Frontend: dataset page, editor, history and diff — bed2fb9
-- [ ] Task 7 E2E and docs
+- [x] Task 7 E2E and docs — dd3443e
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -39,7 +39,7 @@ none
 none
 
 ## Next action
-Task 7 (e2e, docs, real-seed API test, CSV single validation) dispatched. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
+Opus final whole-branch review against Accept items; full integration suite running in worker. Task 7 brief must also add the real-seed API test, record unanswerable search terms in docs, and fix the CSV double validation (parse_csv returns typed cases).
 
 ## Decisions
 - my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
@@ -51,7 +51,7 @@ Task 7 (e2e, docs, real-seed API test, CSV single validation) dispatched. Task 7
 - Plan: 1 research agent (sonnet) writes spec+plan; 1 sonnet implementer per plan task; 1 opus final review over the branch (risk: >300 lines, DB immutability); one fix round; lead QA on worktree stack.
 
 ## Open findings
-- Task 2: parse_csv calls validate_cases and the route validates again (CSV validated twice) - review whether acceptable. Own Issue model (prompts Issue is prompt-specific). extra_cells issue code not in spec. Task 3 kept the double CSV validation (route revalidates only when parse_csv found no issues); root fix = parse_csv returns typed cases (~8 test lines). Task 5: added VersionOut.answerable_count and Created.created bool (API), FileDropZone accept/multiple/hint props; pills reuse StatusBadge colours; table text 12px not 9px (my call: readability); lead saw import dialog at 1440: Import button half below dialog fold (dialog scrolls?) - check in QA. Task 6: KB-dependent anchor doc select / PDF preview untested (no KB on worktree stack), evidence box not drawn (page size unknown, says so), no single-dataset GET so archived page shows no pill, seed dataset on worktree DB now r4; lead viewed 1440 cases + history diff screenshots: OK. IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable).
+- Task 2: parse_csv calls validate_cases and the route validates again (CSV validated twice) - review whether acceptable. Own Issue model (prompts Issue is prompt-specific). extra_cells issue code not in spec. Task 3 kept the double CSV validation (route revalidates only when parse_csv found no issues); root fix = parse_csv returns typed cases (~8 test lines). Task 5: added VersionOut.answerable_count and Created.created bool (API), FileDropZone accept/multiple/hint props; pills reuse StatusBadge colours; table text 12px not 9px (my call: readability); lead saw import dialog at 1440: Import button half below dialog fold (dialog scrolls?) - check in QA. Task 6: KB-dependent anchor doc select / PDF preview untested (no KB on worktree stack), evidence box not drawn (page size unknown, says so), no single-dataset GET so archived page shows no pill, seed dataset on worktree DB now r4; lead viewed 1440 cases + history diff screenshots: OK. Task 7: CSV double validation root-fixed (parse_csv returns typed cases, validates once vs existing manifest); real-seed API test added; e2e stack-datasets trio 6 passed 3 skipped (empty-state seed test only runs on empty stack); stack-prompts 21 passed (diff extraction); desktop/tablet/mobile UI projects not run (need standalone build on :3100) - run in QA. IntegrityError->stale_parent backstop untested (BEGIN IMMEDIATE makes it unreachable).
 
 ## Tests
 worktree baseline: arch -arm64 ~/.local/bin/uv run pytest -q -p no:warnings -> 414 passed (8f4e140). Venv synced with --python ~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12. PDF copied to worktree examples/data/.
