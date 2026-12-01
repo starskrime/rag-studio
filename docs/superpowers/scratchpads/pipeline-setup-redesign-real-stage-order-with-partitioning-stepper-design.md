@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for opus final review report.
+Wait for fix round implementer report.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
@@ -45,6 +45,13 @@ Wait for opus final review report.
 - my call: Accept = 3 items (order+design; real sample partition+explanations; run progress+announcements) — why: one per ask group (a,b,d) (c) (e), each <200 chars.
 
 ## Open findings
+Final review (opus): Accept 1-3 met; expert-realism yes with 2 overstatements. Fix round (one sonnet implementer):
+- I1 worker.py:72-74 import-order trick; root cause circular stage registration (pipeline.py:726-733): apply test stages once after all imports, drop the line.
+- I2 partition-sample.ts:27-30 / read_sample: running row older than partition_timeout_s reported failed so Retry shows.
+- I3 duplicated sample file lookup chunk_preview.py:128-140, partition_samples.py:55-66, partition.py:492 -> one helper; broker error string partition_samples.py:146,154 -> one constant.
+- I4 stage-outputs.tsx:90 red no-partition-output error while partition pending/running -> Waiting line.
+- Text: stages.ts:11 prepare_documents wording; sample-panel.tsx:58 crops only with hi_res + extract_image_block_types.
+- M toasts.tsx:37 drop live region (announcer speaks); use-stage-notices.ts:24 cap non-failed only; chunk-preview.tsx:103 sample POST error; partition.py:493 delete race orphan; RAG_STUDIO_SPEC.md:397 add partition-samples endpoints. Accepted as is (my call): 390 stepper scroll inside list, no page overflow.
 - T5: RAG_STUDIO_SPEC.md:181 section 16 mapping says preview uses auto-ingest partition (D16), omits sample fallback; spike.md entry lacks exact command.
 - T4: reduced motion shows static Loader2 not the mock mark; failed toast + live region may double-announce; failed toast dropped past cap 3; batched stages in one announcement; stack-explorer-tablet not run; KB selector shows Select knowledge base on a run view (pre-existing?).
 - T3: 390 screenshots miss the Previews tab (click did not register); counts shown as chips, not mockup metric cards; lint warning unchecked.
