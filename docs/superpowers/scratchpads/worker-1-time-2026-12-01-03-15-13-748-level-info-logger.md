@@ -11,10 +11,10 @@ fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 .claude/worktrees/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 
 ## Head
-none
+100d0ac
 
 ## Step
-6 Build
+7 Review/QA
 
 ## Steps
 none
@@ -22,9 +22,9 @@ none
 ## Done
 - [x] Size + Accept — small, lead
 - [x] Find root cause — LengthFinishReasonError (see Notes)
-- [ ] Isolate worktree
-- [ ] Fix + test
-- [ ] Review (if a risk trigger applies) + at most one fix round
+- [x] Isolate worktree — fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
+- [x] Fix + test (red then green: 2 failed, then 378 unit passed) — 100d0ac
+- [x] Review: no risk trigger, lead checked the diff (summarize.py +21, test +48, decisions/limitations)
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Isolate worktree, write the red test.
+QA on the worktree compose stack (worker integration, fake AI).
 Old: read the failed run's stored error and the worker log on the owner's stack (read-only), find the exception the cut-off traceback ends in, then size.
 
 ## Decisions
@@ -50,7 +50,7 @@ Old: read the failed run's stored error and the worker log on the owner's stack 
 none
 
 ## Tests
-none yet
+cd backend && uv run pytest -q (arm64 uv ~/.local/bin/uv): 378 passed, ruff clean, on 100d0ac
 
 ## External state
 none
