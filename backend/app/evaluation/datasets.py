@@ -392,6 +392,14 @@ def parse_json(raw: bytes) -> dict:
         raise ApiError(
             "invalid_import", "The file must be a JSON object with a cases list.", 422
         )
+    for key, kind in (
+        ("name", str),
+        ("description", str),
+        ("source_manifest", list),
+        ("rubric", dict),
+    ):
+        if key in body and not isinstance(body[key], kind):
+            raise ApiError("invalid_import", f"{key} must be a {kind.__name__}.", 422)
     unknown = sorted(set(body) - _METADATA_KEYS - _CONTENT_KEYS)
     if unknown:
         raise ApiError(
@@ -437,7 +445,13 @@ def parse_csv(
     cases: list[dict] = []
     rows: list[int] = []
     json_rows: set[int] = set()
-    for record, line in enumerate(reader):
+    try:
+        lines = list(reader)
+    except csv.Error as error:
+        raise ApiError(
+            "invalid_csv", f"The file is not valid CSV: {error}.", 422
+        ) from error
+    for record, line in enumerate(lines):
         row = record + 2
         if None in line:
             issues.append(

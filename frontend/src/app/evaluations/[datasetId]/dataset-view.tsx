@@ -85,7 +85,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   const readOnly = !!version && version.id !== latest?.id;
   const draft = version && (edit?.base === version.id ? edit : { base: version.id, cases: version.cases, manifest: version.source_manifest });
   const changes = version && draft ? summarizeDraft(version.cases, draft.cases) : { added: 0, removed: 0, changed: 0 };
-  const dirty = !!version && !!draft && (changes.added + changes.removed + changes.changed > 0 || draft.manifest.length !== version.source_manifest.length);
+  const dirty = !!version && !!draft && (changes.added + changes.removed + changes.changed > 0 || JSON.stringify(draft.manifest) !== JSON.stringify(version.source_manifest));
   const draftChanges = changes.added + changes.removed + changes.changed + (draft ? draft.manifest.length - (version?.source_manifest.length ?? 0) : 0);
   useUnsavedWarning(dirty);
 

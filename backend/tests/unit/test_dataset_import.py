@@ -196,3 +196,20 @@ def test_csv_validates_against_the_base_manifest_plus_its_own_documents() -> Non
     _, _, entries, issues = parse_csv(csv_bytes(good()), [old])
     assert issues == []
     assert [e.document_sha256 for e in entries] == ["b" * 64, SHA]
+
+
+@pytest.mark.parametrize(
+    "body", ['{"cases": [], "source_manifest": 5}', '{"cases": [], "name": 3}']
+)
+def test_parse_json_rejects_mistyped_top_level_keys(body):
+    """A wrongly typed name or manifest is a 422, not a 500."""
+    with pytest.raises(ApiError) as error:
+        parse_json(body.encode())
+    assert error.value.status_code == 422
+
+
+def test_parse_csv_oversized_field_is_422():
+    """A cell over the csv module's field limit is a 422 invalid_csv, not a 500."""
+    with pytest.raises(ApiError) as error:
+        parse_csv(csv_bytes(good(question="x" * 140000)))
+    assert error.value.code == "invalid_csv"

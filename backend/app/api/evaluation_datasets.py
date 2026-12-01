@@ -350,14 +350,12 @@ def list_versions(
     ).all()
     items = version_outs(session, list(versions))
     if include:
+        details = [version_detail(session, v) for v in versions]
         items = [
             o.model_copy(
-                update={
-                    k: version_detail(session, v)[k]
-                    for k in ("cases", "source_manifest", "rubric")
-                }
+                update={k: d[k] for k in ("cases", "source_manifest", "rubric")}
             )
-            for o, v in zip(items, versions, strict=True)
+            for o, d in zip(items, details, strict=True)
         ]
     total = session.scalar(
         select(func.count()).select_from(DatasetVersion).where(where)

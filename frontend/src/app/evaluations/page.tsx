@@ -38,6 +38,8 @@ export default function EvaluationsPage() {
   const open = (created: Created) => router.push(`/evaluations/${created.dataset.id}`);
   const seed = useMutation<Created, ApiError>({
     mutationFn: importSeed,
+    // The seed name is taken by an archived dataset: show the archived list, where it can be restored.
+    onError: (error) => error.code === "dataset_archived" && setIncludeArchived(true),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: evalKeys.all });
       setAnnouncement(created.created ? "Imported the Transformer dataset" : `Already imported: revision ${created.version.revision}`);
