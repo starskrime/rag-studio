@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.17.0] - 2026-12-01
+
+### Added
+- Chat Playground (/chat): multiple persistent conversations per knowledge base, each pinned to a chosen index variant, with streamed answers over SSE.
+- Answers are generated from the original evidence (text and images) with the selected answer prompt version and generation profile; every answer stores a generation snapshot.
+- Citations [S1] are checked against the sources actually supplied: unknown IDs are rejected and shown as invalid, valid chips open the PDF at the cited page with element boxes.
+- Sanitized Markdown with tables and KaTeX math; retrieval inspector with candidates and distance, selected context, prompt and config versions, model, latency, token usage and cost or unavailable.
+- Idempotent sends, resume with Last-Event-ID, retry of failed or interrupted answers, startup recovery of interrupted streams.
+- New migration 0012 (conversations, messages, message_events, citations). New frontend dependencies: react-markdown, remark-gfm, remark-math, rehype-sanitize, rehype-katex, katex.
+
 ## [0.16.0] - 2026-12-01
 
 ### Added
