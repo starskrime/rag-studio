@@ -14,7 +14,7 @@ feat/t12-pipeline-explorer-and-original-content-inspector
 none
 
 ## Step
-6 Build, task 1 of 8
+6 Build, task 8 of 8
 
 ## Steps
 none
@@ -30,13 +30,13 @@ none
 - [x] Size + Accept — (uncommitted)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree — 050d650
-- [ ] Task 1 Backend read models: run chunk list, bbox_frac, overview
-- [ ] Task 2 Backend GET /chunks/{id}
-- [ ] Task 3 Explorer shell, live timeline, run actions, history
-- [ ] Task 4 Stage output list, modality filter, inspectors, summarize panel
-- [ ] Task 5 PdfEvidenceViewer and PDF pane
-- [ ] Task 6 Chunk Inspector /chunks/[id]
-- [ ] Task 7 Overview ingestion screen
+- [x] Task 1 Backend read models: run chunk list, bbox_frac, overview — 393e477
+- [x] Task 2 Backend GET /chunks/{id} — 428f1ae
+- [x] Task 3 Explorer shell, live timeline, run actions, history — f891e93
+- [x] Task 4 Stage output list, modality filter, inspectors, summarize panel — 52a943d (+8e5ad3a table-html)
+- [x] Task 5 PdfEvidenceViewer and PDF pane — c88fa3b
+- [x] Task 6 Chunk Inspector /chunks/[id] — 872d2eb
+- [x] Task 7 Overview ingestion screen — cf86319
 - [ ] Task 8 E2E specs, responsive gate, docs
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
@@ -46,13 +46,20 @@ none
 none
 
 ## Next action
-Task 1 implementer running.
+Task 8 (e2e+docs, worktree stack up) running; then move review + opus final review.
 
 ## Decisions
 - my call: accept spec calls: bbox_frac computed server-side on elements route, null on rotated pages (limitation); /runs/[id] redirects to /pipeline?run= (update stack/run-view spec); PDF pane collapsible under split panes; 9 timeline tiles though SVG draws 6; E2E split fake-AI real-stage vs test-stage projects; fixture tiny.pdf. Drift check: all verbatim items (history, snapshots, image previews, tables, formulas, AI req/resp, LangChain, embedding, skipped vs processed, retry/cancel, artifacts) mapped to tasks; nothing extra beyond ticket.
 - my call: Size project; Accept line = 3 items covering Explorer, Chunk Inspector tabs, PDF boxes/Overview/responsive — why: ticket ACs 1-14 group into these three.
 
 ## Open findings
+- Task 5: tiny.pdf boxed element + two zoom levels unverified (QA in worker). Rotated note fires on any null bbox_frac. Non-PDF caption cannot scroll iframe to range (D23 limitation -> limitations.md).
+- Task 4: summarize inspector Cost row always Cost unavailable (GET /chunks/{id} ai.usage has no cost; T10 stores per-chunk cost? verify). Stage artifact refs shown as text (no id).
+- Task 7: frontend lib/overview.ts STAGE_ORDER duplicates backend PIPELINE_ORDER to name positional null slots of stage_metrics (review verdict: return stage name in each slot instead?). / now redirects to /overview; e2e/ui/navigation.spec.ts updated, not run.
+- Task 6: chunk-inspector left pane is a stand-in (assets + source element list) until Task 5 PdfEvidenceViewer; snapshot link points to /pipeline?run= (not the snapshot sheet).
+- Task 3: /runs/[id] redirect; StageTimeline got optional line prop; stageCount returns unavailable; timeline renders API stage rows (9 real = PIPELINE_ORDER, 6 in test stages). Playwright not yet run.
+- Integration tests not run on host (no chroma): test_run_chunk_list_api, test_overview_api, test_chunks_api -> run in worker in QA. (overview lambda tidied in 428f1ae.)
+- Task 2: chunk_detail calls read_json(elements_enriched) unconditionally -> 404 partition_not_run if missing (review verdict). variant_id only KB-checked; foreign-run variant gives chroma record_missing. Seed in test_prepare_embed_stages.py changed to uuid5 chunk ids.
 - risks from research: hi_res on tiny.pdf may yield no boxed element (Task 5 verifies first); rendered_messages keys and code_revision source unverified (Task 2 reads first); offline toggle vs EventSource timing; Chroma.get on missing id (chromadb 1.5.9).
 
 ## Tests
@@ -62,6 +69,8 @@ none yet
 none
 
 ## Notes
+- Chunk detail reasons: no_ready_variant, chunk_not_indexed, variant_purged, variant_failed, chroma_unreachable, record_missing. rendered_messages keys system,user,section_path; code_revision = snapshot.canonical.code.git_revision; logging.redact() public.
+- Host uv: use `arch -arm64 ~/.local/bin/uv` (default uv cannot install onnxruntime).
 - Board: user ran /kanban resume 1 (2026-11-30): T12 is the one card, then the board pauses.
 - PAID OPENAI (user, binding): the user pays for OpenAI; keep live calls to the bare minimum. All dev/unit/integration/e2e use mocked/fake AI and fake embeddings (no key). At most ONE final live verification run with a handful of calls (embedding a few chunks with the cheapest embedding model the config allows), run once, never repeated on retries/QA reruns, never inside other subagents; every subagent brief says "no live OpenAI calls". Create any output folder BEFORE the paid run. Record real token usage/cost of those calls from the responses. A real OPENAI_API_KEY is in the main checkout .env (git-ignored): never print, log, commit or snapshot it; copy .env into the worktree only for the run, delete after.
 - DOCKER DISK: Docker VM disk is limited (was 100% full in T10). Never prune or delete anything of the owner's openrag compose project (containers; volumes openrag_app_data, openrag_chroma_data, openrag_hf_cache) or other projects (stackowl). If space is needed, only this worktree's compose project (docker compose down -v from the worktree) and Total:	0B. Report exactly what was removed.
