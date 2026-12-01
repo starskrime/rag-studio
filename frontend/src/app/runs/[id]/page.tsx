@@ -1,8 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useParams } from "next/navigation";
-import { RunView } from "./run-view";
-
-export default function RunPage() {
-  return <RunView id={useParams<{ id: string }>().id} />;
+// T07 links and bookmarks keep working; the explorer is the only run view.
+export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
+  redirect(`/pipeline?run=${encodeURIComponent((await params).id)}`);
 }

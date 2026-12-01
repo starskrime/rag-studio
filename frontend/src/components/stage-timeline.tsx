@@ -1,7 +1,7 @@
 import { statuses, type Status } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
 
-export type Stage = { id: string; label: string; status: Status };
+export type Stage = { id: string; label: string; status: Status; line?: string };
 
 // Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.
 export function StageTimeline({
@@ -35,6 +35,7 @@ export function StageTimeline({
               <span className="text-fg">{stage.label}</span>
               <span className="sr-only">{text}</span>
             </button>
+            {stage.line && <p className="mt-1 w-22 truncate text-center text-meta text-fg-muted">{stage.line}</p>}
           </li>
         );
       })}

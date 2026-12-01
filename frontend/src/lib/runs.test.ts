@@ -56,11 +56,11 @@ describe("stageCount", () => {
     expect(stageCount(rows, "chunk", "chunks")).toBe(4);
   });
 
-  test("shows - for object-valued, missing or unreported counts", () => {
+  test("shows unavailable for object-valued, missing or unreported counts", () => {
     const rows = [withCounts("partition", { by_category: { Title: 1 } }), row("chunk", 1)];
-    expect(stageCount(rows, "partition", "by_category")).toBe("-");
-    expect(stageCount(rows, "partition", "images")).toBe("-");
-    expect(stageCount(rows, "chunk", "chunks")).toBe("-");
-    expect(stageCount(rows, "embed", "chunks")).toBe("-");
+    expect(stageCount(rows, "partition", "by_category")).toBe("unavailable");
+    expect(stageCount(rows, "partition", "images")).toBe("unavailable");
+    expect(stageCount(rows, "chunk", "chunks")).toBe("unavailable");
+    expect(stageCount(rows, "embed", "chunks")).toBe("unavailable");
   });
 });

@@ -82,7 +82,7 @@ export function RunWizard() {
     },
     onSuccess: ({ run_id }) => {
       setAnnouncement("Run started");
-      router.push(`/runs/${run_id}`);
+      router.push(`/pipeline?run=${run_id}`);
     },
   });
 
@@ -164,7 +164,7 @@ export function RunWizard() {
       {conflict && (
         <p role="alert" className="text-error">
           This version already has a run in progress.{" "}
-          <Link href={`/runs/${conflict}`} className="underline">
+          <Link href={`/pipeline?run=${conflict}`} className="underline">
             Open the running run
           </Link>
         </p>

@@ -16,7 +16,7 @@ test("upload auto-starts a run and the timeline updates from the stream", async 
   const up = await uploadDocument(request, { items: 8, sleep_s: 0.5 });
   kbId = up.kbId;
   const stream = page.waitForRequest(/pipeline-runs\/.*\/events/);
-  await page.goto(`/runs/${up.run_id}`);
+  await page.goto(`/pipeline?run=${up.run_id}`);
   await stream;
   await expect(page.getByText(/\d+ items processed so far/)).toBeVisible();
   await expect(page.locator('[data-slot="stage-timeline"] [data-status="running"]')).toHaveCount(1);
@@ -30,7 +30,7 @@ test("reload shows the same state", async ({ page, request }) => {
   const up = await uploadDocument(request, { items: 2 });
   kbId = up.kbId;
   await waitForRun(request, up.run_id, "completed");
-  await page.goto(`/runs/${up.run_id}`);
+  await page.goto(`/pipeline?run=${up.run_id}`);
   const timeline = page.locator('[data-slot="stage-timeline"] [data-status="completed"]');
   await expect(timeline).toHaveCount(6);
   await page.reload();
@@ -43,7 +43,7 @@ test("a failing stage shows its error, correlation id and Retry, and Retry compl
   const up = await uploadDocument(request, { fail: true });
   kbId = up.kbId;
   await waitForRun(request, up.run_id, "failed");
-  await page.goto(`/runs/${up.run_id}`);
+  await page.goto(`/pipeline?run=${up.run_id}`);
   await expect(page.getByRole("alert").first()).toContainText("correlation ID");
   setStage("chunk", null);
   await page.getByRole("button", { name: "Retry" }).first().click();
@@ -57,7 +57,7 @@ test("a failing stage shows its error, correlation id and Retry, and Retry compl
 test("Cancel asks for confirmation then ends the run cancelled", async ({ page, request }) => {
   const up = await uploadDocument(request, { items: 60, sleep_s: 0.5 });
   kbId = up.kbId;
-  await page.goto(`/runs/${up.run_id}`);
+  await page.goto(`/pipeline?run=${up.run_id}`);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Cancel this run?");
@@ -77,7 +77,7 @@ test("Documents shows Upload and Ingestion as separate statuses", async ({ page,
   const row = page.getByRole("row", { name: new RegExp(up.document.filename) });
   await expect(row.getByRole("link", { name: "Completed" })).toBeVisible();
   await row.getByRole("link", { name: "Completed" }).click();
-  await expect(page).toHaveURL(new RegExp(`/runs/${up.run_id}$`));
+  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${up.run_id}$`));
 });
 
 // Purpose: killing the worker mid-stage leaves the run to the reconciler, which requeues it so it still completes (stale window 60 s, scan every 15 s).
@@ -85,7 +85,7 @@ test("restarting the worker mid-run still completes the run", async ({ page, req
   test.setTimeout(240_000);
   const up = await uploadDocument(request, { items: 40, sleep_s: 0.5 });
   kbId = up.kbId;
-  await page.goto(`/runs/${up.run_id}`);
+  await page.goto(`/pipeline?run=${up.run_id}`);
   await expect(page.getByText(/\d+ items processed so far/)).toBeVisible();
   compose("restart", "worker");
   setStage("chunk", { items: 4, sleep_s: 0.2 });
@@ -97,7 +97,7 @@ test("layout at 1440 and 390 has no horizontal overflow", async ({ page, request
   const up = await uploadDocument(request);
   kbId = up.kbId;
   await waitForRun(request, up.run_id, "completed");
-  await page.goto(`/runs/${up.run_id}`);
+  await page.goto(`/pipeline?run=${up.run_id}`);
   await expect(page.getByRole("heading", { name: "Pipeline execution" })).toBeVisible();
   await noHorizontalOverflow(page);
 });

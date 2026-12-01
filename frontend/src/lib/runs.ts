@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { apiFetch, json } from "@/lib/api";
+import { nextDelay } from "@/lib/explorer";
 import type { Effective, Json } from "@/lib/config";
 import type { Status } from "@/components/status-badge";
 
@@ -35,16 +36,16 @@ export type RunStage = {
 export type RunEvent = { sequence: number; type: string; payload: Record<string, unknown>; created_at: string };
 export type StreamState = { last: number; progress: Record<string, number> };
 
-/** One numeric count of one stage ("-" when that stage did not report it), so a key shared by two stages cannot mix. */
+/** One numeric count of one stage ("unavailable" when that stage did not report it), so a key shared by two stages cannot mix. */
 export function stageCount(stages: RunStage[], stage: string, key: string) {
   const value = stages.find((row) => row.stage === stage)?.counts?.[key];
-  return typeof value === "number" ? value : "-";
+  return typeof value === "number" ? value : "unavailable";
 }
 
 const TERMINAL: Status[] = ["completed", "failed", "cancelled"];
 export const isTerminal = (status: Status) => TERMINAL.includes(status);
 
-const EVENT_TYPES = ["run.created", "stage.updated", "chunk.progress", "run.retrying", "run.completed", "run.failed", "run.cancelled"];
+const EVENT_TYPES = ["run.created", "stage.updated", "chunk.progress", "partition.phase", "run.retrying", "run.completed", "run.failed", "run.cancelled"];
 
 const runPath = (id: string) => `/pipeline-runs/${encodeURIComponent(id)}`;
 export const getRun = (id: string) => apiFetch<Run>(runPath(id));
@@ -93,32 +94,50 @@ export function applyEvents(state: StreamState, events: RunEvent[]): StreamState
 }
 
 /**
- * Live progress while `active`. Stage and run events refetch the run and its stages (the API rows stay the truth);
- * `onOpenChange` tells the caller whether the stream is up, so it polls only while it is not.
+ * Live progress while `active`. Stage, phase and run events refetch the run and its stages (the API rows stay the truth).
+ * `live` is false while the stream is down, so the caller polls and shows a reconnect badge only then. Native EventSource
+ * retries by itself and resends Last-Event-ID; when the browser gives up (readyState CLOSED, e.g. a 5xx) the stream is
+ * reopened with a jittered backoff, and every open refetches once because a manual reopen cannot replay missed events.
  */
-export function useRunStream(runId: string, active: boolean, onOpenChange: (open: boolean) => void) {
+export function useRunStream(runId: string, active: boolean) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<StreamState>({ last: 0, progress: {} });
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     if (!active) return;
-    const source = new EventSource(`/api/v1${runPath(runId)}/events`);
+    let source: EventSource;
+    let timer: ReturnType<typeof setTimeout>;
+    let attempt = 0;
+    const refetch = () => {
+      void queryClient.invalidateQueries({ queryKey: ["run", runId] });
+      void queryClient.invalidateQueries({ queryKey: ["run-stages", runId] });
+    };
     const onEvent = (message: MessageEvent<string>) => {
       const event = JSON.parse(message.data) as RunEvent;
       setState((current) => applyEvents(current, [event]));
-      if (event.type !== "chunk.progress") {
-        void queryClient.invalidateQueries({ queryKey: ["run", runId] });
-        void queryClient.invalidateQueries({ queryKey: ["run-stages", runId] });
-      }
+      if (event.type !== "chunk.progress") refetch();
     };
-    for (const type of EVENT_TYPES) source.addEventListener(type, onEvent as EventListener);
-    source.onopen = () => onOpenChange(true);
-    source.onerror = () => onOpenChange(false);
+    const open = () => {
+      source = new EventSource(`/api/v1${runPath(runId)}/events`);
+      for (const type of EVENT_TYPES) source.addEventListener(type, onEvent as EventListener);
+      source.onopen = () => {
+        attempt = 0;
+        setLive(true);
+        refetch();
+      };
+      source.onerror = () => {
+        setLive(false);
+        if (source.readyState === EventSource.CLOSED) timer = setTimeout(open, nextDelay(attempt++, Math.random()));
+      };
+    };
+    open();
     return () => {
+      clearTimeout(timer);
       source.close();
-      onOpenChange(false);
+      setLive(false);
     };
-  }, [runId, active, queryClient, onOpenChange]);
+  }, [runId, active, queryClient]);
 
-  return state.progress;
+  return { progress: state.progress, live };
 }

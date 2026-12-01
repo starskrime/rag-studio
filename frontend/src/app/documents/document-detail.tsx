@@ -71,7 +71,7 @@ export function DocumentDetail({
     [
       "Ingestion",
       doc.latest_run ? (
-        <Link key="run" href={`/runs/${doc.latest_run.id}`} className="inline-flex">
+        <Link key="run" href={`/pipeline?run=${doc.latest_run.id}`} className="inline-flex">
           <StatusBadge status={doc.latest_run.status} />
         </Link>
       ) : (

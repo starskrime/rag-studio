@@ -49,7 +49,7 @@ test("409 run_in_progress links to the existing run", async ({ page, request }) 
   await expect(page.getByRole("button", { name: "Start run" })).toBeEnabled();
   await page.getByRole("button", { name: "Start run" }).click();
   await page.getByRole("link", { name: "Open the running run" }).click();
-  await expect(page).toHaveURL(new RegExp(`/runs/${up.run_id}$`));
+  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${up.run_id}$`));
 });
 
 // Purpose: Reprocess creates the next version and opens the wizard with that document and version preselected.

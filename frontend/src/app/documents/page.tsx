@@ -185,7 +185,7 @@ function Documents() {
                 </td>
                 <td className="px-3 py-2.5 whitespace-nowrap">
                   {doc.latest_run ? (
-                    <Link href={`/runs/${doc.latest_run.id}`} className="inline-flex max-md:min-h-10 max-md:items-center">
+                    <Link href={`/pipeline?run=${doc.latest_run.id}`} className="inline-flex max-md:min-h-10 max-md:items-center">
                       <StatusBadge status={doc.latest_run.status} />
                     </Link>
                   ) : (

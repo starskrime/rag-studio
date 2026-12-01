@@ -16,7 +16,7 @@ for (const file of documents) {
       const up = await request.post(`/api/v1/knowledge-bases/${kb.id}/documents`, { multipart: { file } });
       expect(up.status()).toBe(202);
       const { run_id } = (await up.json()) as { run_id: string };
-      await page.goto(`/runs/${run_id}`);
+      await page.goto(`/pipeline?run=${run_id}`);
       await waitForRun(request, run_id, "completed", 120_000);
 
       const stages = (await (await request.get(`/api/v1/pipeline-runs/${run_id}/stages`)).json()) as { stage: string; counts: Record<string, number> }[];

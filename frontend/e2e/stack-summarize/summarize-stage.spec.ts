@@ -20,7 +20,7 @@ test("summarize counts, failed chunk and retry", async ({ page, request }) => {
     expect(before.counts.ai_completed).toBe(1);
     expect(before.counts.failed).toBe(1);
 
-    await page.goto(`/runs/${run_id}`);
+    await page.goto(`/pipeline?run=${run_id}`);
     await page.getByRole("button", { name: /Summarize/ }).click();
     const detail = page.getByRole("region", { name: "Summarize" });
     const metric = (label: string) => detail.getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");
