@@ -1,5 +1,5 @@
 import { statuses } from "@/components/status-badge";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, toQuery } from "@/lib/api";
 import type { Run, RunStage } from "@/lib/runs";
 
 export type Snapshot = { id: string; kind: string; canonical: unknown; hash: string; created_at: string };
@@ -27,3 +27,57 @@ export function stageLine(row: RunStage) {
   if (typeof done === "number" && typeof total === "number") return `${done}/${total}`;
   return row.duration_ms === null ? statuses[row.status].text : `${(row.duration_ms / 1000).toFixed(1)} s`;
 }
+
+export const CHUNK_TABS = ["original", "search-text", "ai-input", "ai-output", "langchain", "embedding", "chroma", "provenance"] as const;
+export type ChunkTab = (typeof CHUNK_TABS)[number];
+export const tabFromParam = (value: string | null): ChunkTab => CHUNK_TABS.find((t) => t === value) ?? "original";
+
+/** The first vector values as fixed-precision strings, for the embedding preview. */
+export const previewValues = (vector: number[]) => vector.map((v) => v.toFixed(4));
+
+export type Unavailable = { available: false; reason: string };
+export type ChunkAsset = { asset_id: string; kind: string; page: number; bbox_frac: number[] | null; url: string };
+export type ChunkEmbedding =
+  | Unavailable
+  | { model: string; dimensions: number; token_estimate: number | null; vector_preview: number[]; norm: number; vector?: number[] };
+export type ChunkDetail = {
+  chunk_id: string;
+  document_id: string;
+  document_version_id: string;
+  knowledge_base_id: string;
+  run_id: string;
+  section_path: string[];
+  pages: number[];
+  modalities: string[] | null;
+  original: { text: string; table_html: string | null; content_hash: string; assets: ChunkAsset[] };
+  search: { representation_type: string; search_text: string | null; skipped: boolean; skipped_reason: string | null; status: string } | null;
+  ai: {
+    status: string;
+    model: string | null;
+    prompt_version_id: string | null;
+    rendered_messages: Record<string, unknown> | null;
+    input_asset_ids: string[];
+    output: unknown;
+    usage: Record<string, unknown> | null;
+    duration_ms: number | null;
+    cache_hit: boolean | null;
+    error: { message?: string } | string | null;
+    warnings: unknown;
+  } | null;
+  langchain_document: unknown;
+  embedding: ChunkEmbedding;
+  chroma: Unavailable | Record<string, unknown>;
+  provenance: {
+    source_elements: { element_id: string; category: string; page: number; bbox_frac: number[] | null; order: number; parent_id: string | null }[];
+    association_method: string;
+    pipeline_version: unknown;
+    snapshot_id: string;
+    run_id: string;
+    code_revision: string | null;
+  };
+};
+
+export const getChunk = (id: string, opts: { variantId?: string; includeVector?: boolean } = {}) =>
+  apiFetch<ChunkDetail>(
+    `/chunks/${encodeURIComponent(id)}?${toQuery({ variant_id: opts.variantId, include_vector: opts.includeVector ? "true" : undefined })}`,
+  );
