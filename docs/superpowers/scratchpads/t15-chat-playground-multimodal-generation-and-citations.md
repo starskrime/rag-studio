@@ -21,7 +21,14 @@ none
 
 ## Done
 - [x] Size + Accept — (card edit)
-- [ ] Spec + plan + drift check
+- [x] Spec + plan + drift check
+- [ ] Task 1 Data model, settings, fake streaming
+- [ ] Task 2 Pure generation: citation parser, cost, generate_answer
+- [ ] Task 3 Generation task, reconciliation, idempotent start
+- [ ] Task 4 Routes and the shared SSE tail
+- [ ] Task 5 Frontend foundation: dependencies, Markdown, citations, stream state
+- [ ] Task 6 Chat Playground screen (/chat)
+- [ ] Task 7 E2E, live test and docs
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
@@ -36,6 +43,9 @@ Wait for research agent spec+plan, drift check, commit, approval gate.
 ## Decisions
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
 - my call: Accept = 3 items (SSE+persistence+snapshot, citations+viewer+sanitized render, inspector) — why: covers the verbatim words, each under 200 chars.
+- my call: POST /conversations/{id}/messages returns 202 JSON (200 on replay), stream is GET .../events via native EventSource — why: one stream path, built-in Last-Event-ID resume, no eventsource-parser dependency (research agent).
+- my call: new frontend deps react-markdown 10.1.0, remark-gfm 4.0.1, remark-math 6.0.0, rehype-sanitize 6.0.0, rehype-katex 7.0.1, katex 0.16.47 — why: ticket names them, Markdown+math+tables required by the user words, katex 0.16 line required by rehype-katex.
+- my call: images inside answer Markdown not rendered — why: prompt-injected image URLs could exfiltrate, visual evidence is shown as original asset thumbnails on source cards.
 - my call: Plan = 1 research agent writes spec+plan, 1 sonnet implementer per plan task, 1 opus whole-branch review (risk: >300 lines, security/XSS, concurrency), 1 fix round, lead runs QA on worktree stack.
 
 ## Open findings
@@ -48,6 +58,7 @@ none yet
 none
 
 ## Notes
+- Research risks: FakeChatModel had only _generate (Task 1 adds _stream); integration tests need `with TestClient(app)` so the background task survives; remark-math class names unverified; element_boxes extraction from api/chunks.py:243-251 must not change T12.
 - Board: user ran /kanban resume 2 (2026-12-01): T15 then T16, then the board pauses.
 - PAID: the user paid for that failing call. Reproduce with a recorded/fake response (unit/integration with a stubbed transport returning the same kind of body), never by calling OpenAI again. At most one live verification call at the very end, only if nothing else can prove the fix, run once.
 - Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
