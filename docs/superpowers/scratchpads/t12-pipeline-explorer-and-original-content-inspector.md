@@ -14,7 +14,7 @@ feat/t12-pipeline-explorer-and-original-content-inspector
 42c0b750aa1fcd53674225465ed5ef06e40c8542
 
 ## Step
-7 QA
+8 Ship
 
 ## Steps
 none
@@ -40,14 +40,14 @@ none
 - [x] Task 8 E2E specs, responsive gate, docs — a9116ff
 - [x] Final whole-branch review (opus): ready after fixes
 - [x] Fix round (review 1-6, c, V1-V5) — 42c0b75 (rebased)
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — 42c0b75
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-QA: rebuild worktree stack, worker integration full, then evidence + ship.
+board.py ship, then finish by hand (tag, archive, Shipped line, push, cleanup, notify).
 
 ## Decisions
 - my call (review verdicts): a not an issue; b accept + one limitations line; c fix (backend sends a StageMetric per stage, delete STAGE_ORDER); d fix (return cost/currency); e,g,j accept; f fix text; h,i not issues; k accept as limitation; l fix duplication per finding 6.
@@ -68,6 +68,7 @@ QA: rebuild worktree stack, worker integration full, then evidence + ship.
 - risks from research: hi_res on tiny.pdf may yield no boxed element (Task 5 verifies first); rendered_messages keys and code_revision source unverified (Task 2 reads first); offline toggle vs EventSource timing; Chroma.get on missing id (chromadb 1.5.9).
 
 ## Tests
+QA at 42c0b75: unit 342 passed; ruff clean; worker integration 432 passed 4 skipped; vitest 76; lint/typecheck clean; playwright stack-explorer 8, -tablet 16, -mobile 24 passed; stack-documents 82 passed 52 skipped; desktop 27 passed.
 Task 8 at a9116ff: stack-explorer(+tablet,mobile) 24 passed (48 screenshots frontend/test-results/screenshots); stack-runs 15+15; stack-partition 4+4; stack-summarize 1+1; stack-documents 9+9 (1 skipped); ui nav 35 passed; worker integration -k chunk/overview/elements/prepare_embed 37 passed; unit 342 passed; vitest 76; ruff/lint/typecheck clean.
 
 ## External state
@@ -86,8 +87,31 @@ Task 8 at a9116ff: stack-explorer(+tablet,mobile) 24 passed (48 screenshots fron
 - Lessons proposed (none accepted): INSERT OR REPLACE blocked by immutability triggers; worktree compose own project; concurrency tests use real processes; UI briefs name the exact SVG element; spike numbers written to JSON by the measuring script; snapshot hash fields derive from the stored resolved config; browser specs sharing stack-global test controls run in one Playwright worker; create the output folder before a paid one-shot test; tests set the env switches they depend on.
 - Prior: T07 /pipeline is the run wizard and /runs/[id] the live run view; T08 elements list/detail API + GET /artifacts/{id} (raw/enriched JSON, crops), element items are plain dicts (type them in T12); T09 chunks with source elements, offsets, bboxes, asset_refs, association, POST /chunk-preview; T10 summaries per chunk (AI input/output, search text, model, tokens, cost, status) + read API; T11 index variants page, LangChain documents, embeddings, collections. The run view links elements as raw JSON — T12 owns the full inspector, PDF viewer and bounding-box overlay.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q (342 passed) && ruff check/format; worker: uv run pytest tests/integration -m integration (432 passed, 4 skipped); frontend lint, typecheck, vitest (76 passed); playwright stack-explorer/-tablet/-mobile, stack-documents, desktop --workers=1` -> 432 passed, 4 skipped in 277.63s; playwright stack-explorer-mobile 24 passed (on 42c0b75)
+- Diff: 65 files changed, 3010 insertions(+), 322 deletions(-)
+- Commits: 42c0b75 fix(t12): review fixes; 54a0e1c test(t12): explorer and live e2e specs, responsive gate, docs; fix explorer crash, PDF box offset, timeline overflow; 1a8c10e feat(t12): PdfEvidenceViewer with bbox overlays, PDF pane in explorer and chunk inspector; 712aee6 feat(t12): stage output list, modality filter, element/chunk/summarize inspectors; 0eb9fac feat(t12): overview ingestion screen and nav flip; bbc215d feat(t12): chunk inspector with eight tabs; 2ec1228 feat(t12): TableHtml sanitized table renderer; 9b5eff5 feat(t12): pipeline explorer shell, live timeline, run history and actions; +2 more
+- Open findings: - All review findings fixed in 1f84aeb (rebased 42c0b75); lead checked tabs.tsx data-[state=active] (Radix) and explorer-1024 screenshot. - Opus review: I1 cost stored (SearchRepresentationRow.cost/currency) but not returned; limitations line wrong. M2 history select keeps item/status. M3 rotated note text. M4 summarize-stage chunk query disabled -> no PDF boxes. M5 TableHtml allows style attr -> FORBID_ATTR style. M6 duplication: router.replace vs useUrlParams (explorer.tsx:100, chunk-inspector.tsx:139), page size 50 hardcoded, two redact functions. - Lead visual check (screenshots): V1 Important explorer-390 header crushed (breadcrumb k / /, title D.., subtitle re...) - actions must wrap below title <768. V2 chunk tabs cut at 1440 (Embe...) - tab list must scroll/wrap visibly. V3 chunk header Pages · table with empty page for non-PDF -> unavailable. V4 chunk-ai-input-1440: Search Text tab underlined while AI Input content shown - check active indicator. V5 Prepare documents tile icon squashed by 2-line label. - Task 5: tiny.pdf boxed element + two zoom levels unverified (QA in worker). Rotated note fires on any null bbox_frac. Non-PDF caption cannot scroll iframe to range (D23 limitation -> limitations.md). - Task 4: summarize inspector Cost row always Cost unavailable (GET /chunks/{id} ai.usage has no cost; T10 stores per-chunk cost? verify). Stage artifact refs shown as text (no id). - Task 7: frontend lib/overview.ts STAGE_ORDER duplicates backend PIPELINE_ORDER to name positional null slots of stage_metrics (review verdict: return stage name in each slot instead?). / now redirects to /overview; e2e/ui/navigation.spec.ts updated, not run. - Task 6: chunk-inspector left pane is a stand-in (assets + source element list) until Task 5 PdfEvidenceViewer; snapshot link points to /pipeline?run= (not the snapshot sheet). - Task 3: /runs/[id] redirect; StageTimeline got optional line prop; stageCount returns unavailable; timeline renders API stage rows (9 real = PIPELINE_ORDER, 6 in test stages). Playwright not yet run. - Integration tests not run on host (no chroma): test_run_chunk_list_api, test_overview_api, test_chunks_api -> run in worker in QA. (overview lambda tidied in 428f1ae.) - Task 2: chunk_detail calls read_json(elements_enriched) unconditionally -> 404 partition_not_run if missing (review verdict). variant_id only KB-checked; foreign-run variant gives chroma record_missing. Seed in test_prepare_embed_stages.py changed to uuid5 chunk ids. - risks from research: hi_res on tiny.pdf may yield no boxed element (Task 5 verifies first); rendered_messages keys and code_revision source unverified (Task 2 reads first); offline toggle vs EventSource timing; Chroma.get on missing id (chromadb 1.5.9).
+- Note: branch not rebased on main
+- [x] /pipeline real counts, 9-stage timeline, live SSE reconnect, modality filter, retry, cancel, history, URL state — e2e stack-explorer/pipeline-stage-drilldown.spec.ts 8 passed at 42c0b75; test_run_chunk_list_api; screenshots explorer-*.png
+- [x] /chunks/<id> eight tabs from GET /chunks/{id} incl. skipped reason and Chroma-down 200 — drilldown spec switches all 8 tabs + reload; unit test_chunk_detail; integration test_chunks_api (404/422, cross-KB 404, chroma down)
+- [x] PDF boxes on the right page, Overview real counts and p50/p95, no overflow at 1440/1024/390 — spec pdf boxes at two zoom levels on tiny.pdf; test_overview_metrics + test_overview_api; scrollWidth<=clientWidth in stack-explorer, -tablet, -mobile (24 passed)
+
+## Retro
+
+- Slowed us: UI tasks 3-7 passed lint, typecheck and vitest but three real bugs (explorer crash, 63 px box offset, mobile overflow) surfaced only in the Task 8 browser run; the Docker daemon also restarted once mid-run.
+- Fix waves: 1
+- Open findings at ship: - All review findings fixed in 1f84aeb (rebased 42c0b75); lead checked tabs.tsx data-[state=active] (Radix) and explorer-1024 screenshot. - Opus review: I1 cost stored (SearchRepresentationRow.cost/currency) but not returned; limitations line wrong. M2 history select keeps item/status. M3 rotated note text. M4 summarize-stage chunk query disabled -> no PDF boxes. M5 TableHtml allows style attr -> FORBID_ATTR style. M6 duplication: router.replace vs useUrlParams (explorer.tsx:100, chunk-inspector.tsx:139), page size 50 hardcoded, two redact functions. - Lead visual check (screenshots): V1 Important explorer-390 header crushed (breadcrumb k / /, title D.., subtitle re...) - actions must wrap below title <768. V2 chunk tabs cut at 1440 (Embe...) - tab list must scroll/wrap visibly. V3 chunk header Pages · table with empty page for non-PDF -> unavailable. V4 chunk-ai-input-1440: Search Text tab underlined while AI Input content shown - check active indicator. V5 Prepare documents tile icon squashed by 2-line label. - Task 5: tiny.pdf boxed element + two zoom levels unverified (QA in worker). Rotated note fires on any null bbox_frac. Non-PDF caption cannot scroll iframe to range (D23 limitation -> limitations.md). - Task 4: summarize inspector Cost row always Cost unavailable (GET /chunks/{id} ai.usage has no cost; T10 stores per-chunk cost? verify). Stage artifact refs shown as text (no id). - Task 7: frontend lib/overview.ts STAGE_ORDER duplicates backend PIPELINE_ORDER to name positional null slots of stage_metrics (review verdict: return stage name in each slot instead?). / now redirects to /overview; e2e/ui/navigation.spec.ts updated, not run. - Task 6: chunk-inspector left pane is a stand-in (assets + source element list) until Task 5 PdfEvidenceViewer; snapshot link points to /pipeline?run= (not the snapshot sheet). - Task 3: /runs/[id] redirect; StageTimeline got optional line prop; stageCount returns unavailable; timeline renders API stage rows (9 real = PIPELINE_ORDER, 6 in test stages). Playwright not yet run. - Integration tests not run on host (no chroma): test_run_chunk_list_api, test_overview_api, test_chunks_api -> run in worker in QA. (overview lambda tidied in 428f1ae.) - Task 2: chunk_detail calls read_json(elements_enriched) unconditionally -> 404 partition_not_run if missing (review verdict). variant_id only KB-checked; foreign-run variant gives chroma record_missing. Seed in test_prepare_embed_stages.py changed to uuid5 chunk ids. - risks from research: hi_res on tiny.pdf may yield no boxed element (Task 5 verifies first); rendered_messages keys and code_revision source unverified (Task 2 reads first); offline toggle vs EventSource timing; Chroma.get on missing id (chromadb 1.5.9).
+Lesson candidate: A UI task is not done until its screen has been opened on the worktree stack in a browser at one desktop and one mobile width.
+
 ## Release
-none
+- Pipeline Explorer at /pipeline?run=: real metric cards, clickable stage timeline with live SSE updates and a Reconnecting indicator, run history, snapshot sheet, Retry and confirmed Cancel; selections (stage, modality, item, pdf) live in the URL. /runs/{id} redirects here.
+- Stage outputs: element and chunk lists with modality filters, element inspector (category, page, box fractions, table HTML sanitized, image crops, formula uncertainty), summarize panel with skipped (text-only) vs AI processed vs failed, side-by-side original vs generated text, usage and cost, per-chunk retry.
+- Chunk Inspector at /chunks/{id} with eight tabs (Original, Search Text, AI Input, AI Output, LangChain Document, Embedding, ChromaDB Payload, Provenance); Chroma outages degrade only the payload tab.
+- Shared PdfEvidenceViewer with page-fraction bounding-box overlays; non-PDF sources show the original document view.
+- Overview screen with ingestion counts, runs by status, recent runs and failures, per-stage p50/p95.
+- New read APIs: GET /chunks/{id}, GET /pipeline-runs/{id}/chunks, GET /overview/ingestion; elements carry bbox_frac.
 
 ## Ledger
 none
