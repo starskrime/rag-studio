@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-30) — after "Pipeline setup redesign: real stage order with partitioning, stepper design"
+Board: paused (2026-12-01)
 
 ## Doing
 
