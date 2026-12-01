@@ -5,16 +5,16 @@ user: "Okay, so several things. I'm testing UI right now. I see menu documents a
 Asked 2026-11-30. Size: project. Spec/plan: docs/superpowers/specs/2026-11-30-ui-restructure-design.md, docs/superpowers/plans/2026-11-30-ui-restructure.md  No ticket file: the user's words are the spec source. User pressed Start on this card on the web board.
 
 ## Branch
-none
+feat/ui-restructure-kb-documents-phased-pipeline-tabbed-configuration
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/ui-restructure-kb-documents-phased-pipeline-tabbed-configuration
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 5
 
 ## Steps
 none
@@ -22,7 +22,7 @@ none
 ## Done
 - [x] Size + Accept — project, 3 Accept items (my call)
 - [x] Spec + plan + drift check
-- [ ] Isolate worktree
+- [x] Isolate worktree — a3c62d8
 - [ ] Task 1 Shell: nav, KB selector left, KB name opens documents
 - [ ] Task 2 Configuration profile as tabs
 - [ ] Task 3 Pipeline wizard as phases
@@ -36,7 +36,7 @@ none
 none
 
 ## Next action
-Isolate: worktree .claude/worktrees/<slug> on feat/<slug>, then Task 1.
+Task 1 implementer (sonnet).
 
 ## Decisions
 - my call: Size project — why: four asks across shell, KB, documents, pipeline wizard, config screens and e2e specs.
