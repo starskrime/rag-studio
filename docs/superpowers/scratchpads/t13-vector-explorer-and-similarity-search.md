@@ -23,7 +23,7 @@ feat/t13-vector-explorer-and-similarity-search
 none
 
 ## Step
-7 Review
+7 QA
 
 ## Steps
 none
@@ -38,7 +38,8 @@ none
 - [x] Task 4 Frontend page: summary, filters, table, inspector — a27f666
 - [x] Task 5 Search UI, scatter, Playwright vector-search spec — aa8ec42
 - [x] Task 6 Docs, ceilings, final gate — 55da8e9
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review (opus: ship, 4 minor)
+- [x] Fix round (4 minor) — 795de37, + test env pin bba391f
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -46,9 +47,10 @@ none
 none
 
 ## Next action
-Opus final whole-branch review vs Accept.
+QA on worktree stack: full backend unit, worker integration, Playwright stack-vectors trio + nav-affected UI projects, screenshots.
 
 ## Decisions
+- my call (fix): q pre-fills, never auto-runs (spec); Clear search only with results/pending/error. Root cause of 2 integration failures: tests inherited container RAG_FAKE_AI; variant fixture pins it off.
 - my call: NO live OpenAI run — why: AC12 needs the paper indexed with real embeddings in the worktree stack (summaries + many embeddings), far over the handful-of-calls budget; test_vectors_live.py written (one search call, writes examples/data/spike-results/t13-live.json first) but not run. AC12 Blocked (D11). 0 live calls.
 - my call (T6): scatter focus ring only on :focus-visible; selected row scrolls into view on switching back to table.
 - my call (T5): recharts 3.10.1 exact; shadcn chart import fixed to @/lib/utils; search disabled only on API 503 openai_not_configured; copy guard allows only the Similarity search heading.
@@ -62,9 +64,10 @@ Opus final whole-branch review vs Accept.
 - my call: Accept = 3 items condensed from ticket criteria 1-11 (criterion 12 is the one live run, Blocked-able).
 
 ## Open findings
-- Confirmed T2: k>count not an error on 1.5.9, returns what exists (no clamp). Confirmed in Task 1: get(limit,offset) order stable on 1.5.9; $and bool + $lte/$gte works.
+none (4 review minors fixed in 795de37)
 
 ## Tests
+bba391f (pre-rebase): worker integration -k raw_search/vectors/projection/index_variants/chunks_api 45 pass 1 skip; ruff clean.
 T6 55da8e9: backend pytest 375 pass, ruff clean; frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors 7/7. Compose web service is named frontend.
 T5 aa8ec42: frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors desktop 7/7, tablet 6/6, mobile 6/6 (chroma stop/start desktop only). Overflow 0 at 1440/1024/390. Stack must be up with APP_ENV=test RAG_FAKE_AI=1 (rebuild of web alone reverted env).
 T2/T3 a20f858: unit 375 pass; worker integration -k vectors/raw_search/projection/index_variants 34 pass.
