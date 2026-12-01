@@ -4,7 +4,7 @@ Board: pausing (2026-12-01) — after "i see continuesly thsi inlog: redis-1 | 1
 
 ## Doing
 
-- **i see continuesly thsi inlog: redis-1 | 1:M** (asked 2026-11-30) — user: "i see continuesly thsi inlog: redis-1 | 1:M 01 Dec 2026 03:42:25.068 * 100 changes in 300 seconds. Saving... redis-1 | 1:M 01 Dec 2026 03:42:25.068 * Background saving started by pid 2549 redis-1 | 2549:C 01 Dec 2026 03:42:25.069 * BGSAVE done, 5 keys saved, 0 keys skipped, 594 bytes written. redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * DB saved on disk redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB redis-1 | 1:M 01 Dec 2026 03:42:25.169 * Background saving terminated with success, it continuesly saving these 100 records which is architetural bug". Size: ?. Phase: intake.
+- **i see continuesly thsi inlog: redis-1 | 1:M** (asked 2026-11-30) — user: "i see continuesly thsi inlog: redis-1 | 1:M 01 Dec 2026 03:42:25.068 * 100 changes in 300 seconds. Saving... redis-1 | 1:M 01 Dec 2026 03:42:25.068 * Background saving started by pid 2549 redis-1 | 2549:C 01 Dec 2026 03:42:25.069 * BGSAVE done, 5 keys saved, 0 keys skipped, 594 bytes written. redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * DB saved on disk redis-1 | 2549:C 01 Dec 2026 03:42:25.070 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB redis-1 | 1:M 01 Dec 2026 03:42:25.169 * Background saving terminated with success, it continuesly saving these 100 records which is architetural bug". Size: ?. Phase: size. Scratchpad: `docs/superpowers/scratchpads/i-see-continuesly-thsi-inlog-redis-1-1-m.md`. Kind: bug.
 
 ## Ready for review
 
