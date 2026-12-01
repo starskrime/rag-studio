@@ -125,6 +125,16 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The modality filter's `LIKE` on a JSON column** raises a SQLAlchemy deprecation warning; it is not covered by a future-proof operator.
 - **Screenshots for T20** are produced by the explorer projects only; they are git-ignored and are overwritten by the next Playwright run.
 
+## T13: vector explorer
+
+- **The scatter is illustrative.** 2D PCA distances are not retrieval distances; only the Chroma distance in the search results is the real high-dimensional calculation.
+- **A filtered list has an unknown total** (`total: null`): Chroma `get` with a `where` has no count, so the pager only knows whether another page exists.
+- **The search rate limit is per API process;** several API workers multiply it.
+- **Large-offset listing performance is unverified.**
+- **Render time of a 2000-point scatter was not measured.**
+- **The `document_version_id` filter** resolves to `document_id` plus the version number through SQLite, so it needs the document row to exist.
+- **Live check AC12** (real query embedding) is opt-in and reports Blocked without `OPENAI_API_KEY`.
+
 ## UI restructure (2026-11-30)
 
 - **Wizard previews use the first uploaded file only;** the chosen settings apply to every file.

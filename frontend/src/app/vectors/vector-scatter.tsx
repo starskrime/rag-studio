@@ -55,7 +55,7 @@ export function VectorScatter({ kb, variantId, limit, onLimit, selected, hits, o
         </select>
       </label>
       <div role="img" aria-label={`Scatter plot of ${data.n_points} records projected to two dimensions`} className="rounded-md border border-line bg-panel p-3">
-        <ChartContainer config={{}} className="aspect-auto h-80 w-full rounded-sm bg-canvas">
+        <ChartContainer config={{}} className="aspect-auto h-80 w-full rounded-sm bg-canvas [&_g:focus:not(:focus-visible)]:outline-none">
           <ScatterChart accessibilityLayer margin={{ top: 12, right: 16, bottom: 12, left: 4 }}>
             <CartesianGrid stroke="var(--color-line)" strokeOpacity={0.5} />
             <XAxis type="number" dataKey="x" name="PC1" tick={TICK} tickFormatter={(v: number) => v.toFixed(2)} label={{ value: "PC1", position: "insideBottom", offset: -4, fill: "var(--color-fg-muted)" }} height={40} />

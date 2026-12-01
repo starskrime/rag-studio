@@ -196,6 +196,16 @@ Offline facts, checked against the locked pins (langchain-openai 1.8.5, langchai
 - **E2E layout.** The real-stage fake-AI project `stack-explorer` (1440, then `-tablet` 1024 and `-mobile` 390) holds `pipeline-stage-drilldown`; the live behaviours that need controllable stages (`pipeline-live`: offline, failed retry, cancel) run in `stack-runs` with `RAG_TEST_STAGES=true`. The explorer projects run last in one go because Playwright empties `test-results/` (the T20 screenshots) at the start of every run.
 - **Stale specs fixed with the repoint.** Run specs asserted six timeline tiles and `/runs/<id>` URLs; they now assert that no tile is unfinished and the `/pipeline?run=` URL, so a stage added later does not break them.
 
+## T13: vector explorer and similarity search
+
+- **Distances are Chroma's raw values, per metric** (`chromadb/utils/distance_functions.py`, 1.5.9): cosine is `1 - cos` (0 identical, 2 opposite), inner product is `1 - dot`, l2 is the squared Euclidean distance. The UI labels each one (`Distance (cosine, lower is closer)`) and never calls it a similarity or percentage. The metric comes from the collection's own configuration, not the variant column.
+- **`similarity_search_by_vector_with_relevance_scores` (langchain-chroma 1.2.0) returns the raw distances,** not a normalised relevance score; `test_distances_equal_collection_query_distances` pins it against `collection.query`, so a library upgrade that rescales fails a test.
+- **Projection is PCA by `numpy` SVD** of the centred vectors (float64, no randomness). Each component's sign is fixed so its largest-magnitude loading is positive. It is recomputed per request over the first N records (no cache), because the vectors are immutable per variant and 2000 x 1536 is cheap next to the Chroma read. The server sends the label verbatim (`Illustrative 2D projection (PCA)...`).
+- **`recharts` is pinned to the exact `3.10.1`** (shadcn `chart` wrapper added; `ScatterChart`, `ZAxis`, `Cell` and the `accessibilityLayer` prop were checked in `node_modules/recharts/types`). Recharts focuses a `g[tabindex=-1]` layer on click and Chromium draws its default ring there; it is hidden unless the element is `:focus-visible`, the keyboard stop is the SVG surface.
+- **Search rate limit: 429 `rate_limited` with `Retry-After`** after `SEARCH_RATE_PER_MINUTE` searches in a rolling minute, held in memory, because every search is a paid embedding call.
+- **The query is embedded with the variant's own model and dimensions** from its ingestion snapshot, never the current global setting; `top_k` above `SEARCH_TOP_K_MAX` is a 422.
+- **`document_version_id` filter** is resolved to `document_id` plus the version number through SQLite before building the Chroma `where`.
+
 ## UI restructure (2026-11-30)
 
 - **my call: no Documents nav item; `/documents` stays as the KB documents route** (`?kb=&doc=`). Why: user feedback 2026-11-30. The KB name opens it; moving to `/knowledge-bases/[id]` would break links and specs for no visible gain.

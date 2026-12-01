@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { barWidth, distanceLabel, modalitiesOf, type VectorItem } from "@/lib/vectors";
@@ -22,6 +23,11 @@ export function RecordsTable({
   onSelect: (id: string) => void;
   ranked?: { metric: string; distances: Map<string, number> };
 }) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  // A point clicked in the scatter selects a row that may be off-screen.
+  useEffect(() => {
+    body.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const max = ranked ? Math.max(...ranked.distances.values()) : 0;
   const stop = items.some((i) => i.id === selected) ? selected : items[0]?.id;
   function onKeyDown(event: React.KeyboardEvent<HTMLTableRowElement>, id: string) {
@@ -57,7 +63,7 @@ export function RecordsTable({
             <th scope="col" className={TH}>Text</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {items.map((item, index) => {
             const isSelected = item.id === selected;
             const distance = ranked?.distances.get(item.id) ?? 0;
