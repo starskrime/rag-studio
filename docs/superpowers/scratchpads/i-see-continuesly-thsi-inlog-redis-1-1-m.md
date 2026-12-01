@@ -14,7 +14,10 @@ none
 none
 
 ## Step
-3 Size
+5 Isolate
+
+## Plan
+Small (compose.yaml worker healthcheck + docs). Lead does it alone (a few lines): no implementer. No separate review (my call): no persistence change, no security, under 300 lines; the lead checks the diff. QA on the worktree stack: before/after Redis measurement over full 300 s windows, worker integration tests.
 
 ## Steps
 none
@@ -32,10 +35,13 @@ none
 none
 
 ## Next action
-Card lead: find out what writes ~100 Redis keys every 300 s in the owner's idle stack (read-only inspection), then size.
+Worktree fix/<slug>; measure before on own stack; change worker healthcheck; measure after.
 
 ## Decisions
 - my call: Kind bug -> fix/ branch and a patch version.
+- Root cause (owner stack, read-only, 2026-12-01): Redis save policy is the image default `3600 1 300 100 60 10000`, appendonly no. Only 6 keys, all kombu bindings. rdb_changes_since_last_save grew 124 -> 190 in 60 s (~66/min, ~330 per 300 s) and rdb_saves=100 in 8 h (one per 5 min). MONITOR 6 s: the writes are SADD/ZADD/SREM/LPUSH/DEL of `<uuid>.reply.celery.pidbox` + `_kombu.binding.reply.celery.pidbox` from a new connection each 5 s = the worker healthcheck `celery -A app.worker inspect ping` (compose.yaml worker healthcheck, x-health interval 5s). Worker heartbeats are PUBLISH (no key change); BRPOP reads. So our healthcheck is the writer.
+- my call: fix the writer, not the persistence. Disabling RDB would lose queued messages on a Redis restart and the reconciler does not re-send a run whose outbox is `sent` but never claimed (pipeline.py reconcile L330). Fix: worker healthcheck `interval` up, `start_interval: 5s` keeps --wait fast (Docker 29.10.1, Compose 5.8.1 support it; moby uses start_interval while status is starting).
+- Link to the summarize-failure card: none found.
 
 ## Open findings
 none
