@@ -5,7 +5,7 @@ import logging
 import time
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.elements import locate_elements, read_json
@@ -359,7 +359,12 @@ async def run_generation(assistant_id: str) -> None:
         ) = await asyncio.to_thread(load)
 
         def start(s: Session) -> None:
-            s.get(Message, assistant_id).status = "streaming"
+            # a cancelled task's thread can still land here after the row was interrupted; never resurrect it
+            s.execute(
+                update(Message)
+                .where(Message.id == assistant_id, Message.status == "pending")
+                .values(status="streaming")
+            )
 
         await asyncio.to_thread(write_with_retry, start)
         run = await retrieve(
