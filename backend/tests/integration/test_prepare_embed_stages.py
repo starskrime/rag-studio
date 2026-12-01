@@ -1,6 +1,7 @@
 """The `prepare_documents` and `embed` stages over canned chunks and representations. No network, counting embedders."""
 
 import asyncio
+import uuid
 from datetime import UTC, datetime
 
 import httpx
@@ -89,7 +90,9 @@ def seed_run(
         now = datetime.now(UTC)
         rows = []
         for i, (chunk, rep) in enumerate(specs):
-            cid = f"{ctx.run_id}-c{i}"
+            cid = str(
+                uuid.uuid5(uuid.NAMESPACE_URL, f"{ctx.run_id}-c{i}")
+            )  # uuid ids, as chunk_id makes them
             rows.append(
                 Chunk(
                     **{

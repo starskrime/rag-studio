@@ -9,6 +9,10 @@ correlation_id_var: ContextVar[str] = ContextVar("correlation_id", default="-")
 _KEY = re.compile(r"sk-[A-Za-z0-9_-]+")
 
 
+def redact(text: str) -> str:
+    return _KEY.sub("[REDACTED]", text)
+
+
 class _Json(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         entry = {
@@ -20,7 +24,7 @@ class _Json(logging.Formatter):
         }
         if record.exc_info:
             entry["exc"] = self.formatException(record.exc_info)
-        return _KEY.sub("[REDACTED]", json.dumps(entry))
+        return redact(json.dumps(entry))
 
 
 def configure_logging(level: str) -> None:

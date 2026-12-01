@@ -57,9 +57,10 @@ def ingestion_overview(knowledge_base_id: str | None = None) -> IngestionOvervie
         .where(*in_kb)
     )
     with session_scope() as session:
-        count = lambda table, *where: session.scalar(
-            select(func.count()).select_from(table).where(*where)
-        )
+
+        def count(table, *where) -> int:
+            return session.scalar(select(func.count()).select_from(table).where(*where))
+
         counts = {
             "knowledge_bases": count(
                 KnowledgeBase,
