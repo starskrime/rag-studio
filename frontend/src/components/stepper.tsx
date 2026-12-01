@@ -26,7 +26,7 @@ export function Stepper({ steps, current, onSelect }: { steps: { key: string; la
           </>
         );
         return (
-          <li key={step.key} className="flex shrink-0 items-center md:flex-1">
+          <li key={step.key} className={cn("flex shrink-0 items-center", index > 0 && "md:flex-1")}>
             {index > 0 && <span aria-hidden="true" className={cn("h-px w-2 shrink-0 md:flex-1", index <= current ? "bg-success-line" : "bg-line")} />}
             {status === "completed" ? (
               <button type="button" data-status={status} onClick={() => onSelect(index)} className={cn(TILE, style, "cursor-pointer hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand")}>
