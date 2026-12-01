@@ -272,6 +272,7 @@ def test_archive_hides_the_dataset_and_blocks_saves(api):
     listed = api.get(URL, params={"include_archived": "true"}).json()["items"]
     assert [i["id"] for i in listed] == [ds]
     assert listed[0]["latest_version"]["case_count"] == 1
+    assert listed[0]["latest_version"]["answerable_count"] == 1
     assert error(save(api, ds, v1, case("c9"))) == (409, "dataset_archived")
 
 
@@ -333,6 +334,8 @@ def test_seed_import_is_created_once_then_a_no_op(api, tmp_path, monkeypatch):
     assert (first.status_code, again.status_code) == (201, 200)
     assert first.json()["version"]["id"] == again.json()["version"]["id"]
     assert first.json()["dataset"]["name"] == "Tiny"
+    assert (first.json()["created"], again.json()["created"]) == (True, False)
+    assert first.json()["version"]["answerable_count"] == 1
     assert error(api.post(f"{URL}/import", data={"seed": "nope"})) == (
         404,
         "unknown_seed",

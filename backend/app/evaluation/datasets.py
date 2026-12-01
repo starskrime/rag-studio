@@ -586,13 +586,18 @@ def latest_version(session: Session, dataset_id: str) -> DatasetVersion | None:
     )
 
 
-def case_counts(session: Session, version_ids: list[str]) -> dict[str, int]:
+def case_counts(session: Session, version_ids: list[str]) -> dict[str, tuple[int, int]]:
+    """Per version: (cases, answerable cases)."""
     rows = session.execute(
-        select(EvaluationCase.version_id, func.count())
+        select(
+            EvaluationCase.version_id,
+            func.count(),
+            func.count().filter(EvaluationCase.answerable),
+        )
         .where(EvaluationCase.version_id.in_(version_ids))
         .group_by(EvaluationCase.version_id)
     )
-    return dict(rows.tuples().all())
+    return {v: (total, answerable) for v, total, answerable in rows}
 
 
 def version_detail(session: Session, version: DatasetVersion) -> dict:

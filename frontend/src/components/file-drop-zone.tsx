@@ -6,8 +6,20 @@ import { buttonVariants } from "@/components/ui/button";
 import { ACCEPT } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 
-/** Select-or-drop box for several files; the visible label is the drop target, the hidden input the keyboard path. */
-export function FileDropZone({ onFiles, disabled }: { onFiles: (files: File[]) => void; disabled?: boolean }) {
+/** Select-or-drop box (document files by default); the visible label is the drop target, the hidden input the keyboard path. */
+export function FileDropZone({
+  onFiles,
+  disabled,
+  accept = ACCEPT,
+  multiple = true,
+  hint = "PDF, DOCX, HTML or TXT",
+}: {
+  onFiles: (files: File[]) => void;
+  disabled?: boolean;
+  accept?: string;
+  multiple?: boolean;
+  hint?: string;
+}) {
   const id = useId();
   const [dragging, setDragging] = useState(false);
   return (
@@ -15,9 +27,9 @@ export function FileDropZone({ onFiles, disabled }: { onFiles: (files: File[]) =
       <input
         id={id}
         type="file"
-        multiple
-        aria-label="Choose files"
-        accept={ACCEPT}
+        multiple={multiple}
+        aria-label={multiple ? "Choose files" : "Choose file"}
+        accept={accept}
         disabled={disabled}
         className="peer sr-only"
         onChange={(event) => {
@@ -43,9 +55,9 @@ export function FileDropZone({ onFiles, disabled }: { onFiles: (files: File[]) =
         )}
       >
         <FileUp aria-hidden="true" className="size-6 text-fg-muted" />
-        <span>{dragging ? "Drop to add the files" : "Drag files here, or"}</span>
-        <span className={cn(buttonVariants({ variant: "outline" }), "max-md:h-10")}>Choose files</span>
-        <span className="text-meta text-fg-muted">PDF, DOCX, HTML or TXT</span>
+        <span>{dragging ? "Drop to add the files" : multiple ? "Drag files here, or" : "Drag a file here, or"}</span>
+        <span className={cn(buttonVariants({ variant: "outline" }), "max-md:h-10")}>{multiple ? "Choose files" : "Choose file"}</span>
+        <span className="text-meta text-fg-muted">{hint}</span>
       </label>
     </>
   );

@@ -37,3 +37,9 @@ describe("Overview", () => {
     expect(homeItem.href).toBe("/overview");
   });
 });
+
+describe("Evaluations", () => {
+  test("Evaluations is enabled at /evaluations once T16 delivers the dataset screens", () => {
+    expect(navItems.find((entry) => entry.label === "Evaluations")).toMatchObject({ href: "/evaluations", enabled: true });
+  });
+});

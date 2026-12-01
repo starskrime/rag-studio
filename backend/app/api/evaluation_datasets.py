@@ -59,6 +59,7 @@ class VersionOut(BaseModel):
     note: str
     created_at: datetime
     case_count: int = 0
+    answerable_count: int = 0
     source_manifest: list | None = None
     rubric: dict | None = None
     cases: list | None = None
@@ -71,6 +72,7 @@ class DatasetListItem(DatasetOut):
 class Created(BaseModel):
     dataset: DatasetOut
     version: VersionOut | None
+    created: bool = True  # False: the import matched an existing revision
 
 
 class DryRunOut(BaseModel):
@@ -102,7 +104,10 @@ def version_outs(session: Session, versions: list[DatasetVersion]) -> list[Versi
     counts = case_counts(session, [v.id for v in versions])
     return [
         VersionOut.model_validate(v).model_copy(
-            update={"case_count": counts.get(v.id, 0)}
+            update={
+                "case_count": counts.get(v.id, (0, 0))[0],
+                "answerable_count": counts.get(v.id, (0, 0))[1],
+            }
         )
         for v in versions
     ]
@@ -314,6 +319,7 @@ def import_dataset(
         return Created(
             dataset=DatasetOut.model_validate(dataset),
             version=version_outs(session, [version])[0],
+            created=created,
         )
 
     return write_with_retry(write)
