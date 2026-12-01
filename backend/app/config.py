@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     projection_max_points: int = 2000
     search_top_k_max: int = 50
     search_rate_per_minute: int = 30
+    dataset_max_cases: int = 500
+    dataset_import_max_bytes: int = 2_097_152
     max_render_dpi: int = 300
     pipeline_stage_max_attempts: int = 3
     pipeline_backoff_base_s: float = 2

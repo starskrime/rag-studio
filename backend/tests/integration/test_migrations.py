@@ -451,11 +451,10 @@ def _chat_rows(conn):
     conn.execute("PRAGMA foreign_keys=ON")
 
 
-def test_0012_chat_tables_roundtrip_and_head(alembic, tmp_path, migration_head):
-    """0012 creates the four chat tables, reverses cleanly and reapplies without drift."""
+def test_0012_chat_tables_roundtrip(alembic, tmp_path):
+    """0012 creates the four chat tables, reverses cleanly and reapplies."""
     db = tmp_path / "app.db"
     assert alembic(db, "upgrade", "head").returncode == 0
-    assert migration_head == "0012_conversations"
     assert _CHAT_TABLES <= _tables(db)
     assert alembic(db, "downgrade", "0011_retrieval_runs").returncode == 0
     assert not _CHAT_TABLES & _tables(db)

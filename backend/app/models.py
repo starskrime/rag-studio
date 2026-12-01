@@ -820,3 +820,86 @@ class Citation(Base):
     reference_status: Mapped[str] = mapped_column(String)
     support_status: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+MODALITIES = ("text", "diagram", "formula", "table", "cross_section", "mixed", "none")
+DIFFICULTIES = ("easy", "medium", "hard")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class EvaluationDataset(Base):
+    """Only archived_at is ever updated; versions hold the content."""
+
+    __tablename__ = "evaluation_datasets"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    name: Mapped[str] = mapped_column(String, unique=True)
+    description: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class DatasetVersion(Base):
+    """Write-once: SQLite triggers (migration 0013) abort every UPDATE, DELETE and replace."""
+
+    __tablename__ = "dataset_versions"
+    __table_args__ = (
+        CheckConstraint("revision >= 1", name="revision"),
+        UniqueConstraint(
+            "dataset_id", "revision", name="uq_dataset_versions_dataset_id_revision"
+        ),
+        UniqueConstraint(
+            "dataset_id",
+            "content_hash",
+            name="uq_dataset_versions_dataset_id_content_hash",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    dataset_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluation_datasets.id", ondelete="RESTRICT"), index=True
+    )
+    revision: Mapped[int]
+    parent_version_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="RESTRICT")
+    )
+    content_hash: Mapped[str] = mapped_column(String(64))
+    source_manifest: Mapped[list] = mapped_column(JSON)
+    rubric: Mapped[dict] = mapped_column(JSON)
+    note: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class EvaluationCase(Base):
+    """Write-once like DatasetVersion; parent_case_id is a stable case_id, not a row id."""
+
+    __tablename__ = "evaluation_cases"
+    __table_args__ = (
+        CheckConstraint(_in("modality", MODALITIES), name="modality"),
+        CheckConstraint(_in("difficulty", DIFFICULTIES), name="difficulty"),
+        UniqueConstraint(
+            "version_id", "case_id", name="uq_evaluation_cases_version_id_case_id"
+        ),
+        UniqueConstraint(
+            "version_id", "position", name="uq_evaluation_cases_version_id_position"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    version_id: Mapped[str] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="RESTRICT"), index=True
+    )
+    case_id: Mapped[str] = mapped_column(String)
+    position: Mapped[int]
+    question: Mapped[str] = mapped_column(String)
+    expected_answer: Mapped[str] = mapped_column(String, default="")
+    answer_criteria: Mapped[list] = mapped_column(JSON)
+    evidence_anchors: Mapped[list] = mapped_column(JSON)
+    modality: Mapped[str] = mapped_column(String)
+    category: Mapped[str] = mapped_column(String)
+    difficulty: Mapped[str] = mapped_column(String)
+    answerable: Mapped[bool] = mapped_column(Boolean)
+    parent_case_id: Mapped[str | None] = mapped_column(String)

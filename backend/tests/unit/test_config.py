@@ -96,3 +96,10 @@ def test_chat_settings_defaults():
     s = Settings()
     assert (s.chat_delta_flush_ms, s.chat_max_message_chars) == (100, 4000)
     assert s.chat_max_concurrent_generations == 4
+
+
+def test_dataset_limits_defaults():
+    """The dataset case cap and import size cap have their documented defaults."""
+    settings = Settings(_env_file=None)
+    assert settings.dataset_max_cases == 500
+    assert settings.dataset_import_max_bytes == 2_097_152
