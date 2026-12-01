@@ -14,7 +14,7 @@ feat/t15-chat-playground-multimodal-generation-and-citations
 none
 
 ## Step
-6 Build, task 1 of 7
+6 Build, task 6 of 7
 
 ## Steps
 none
@@ -22,11 +22,11 @@ none
 ## Done
 - [x] Size + Accept — (card edit)
 - [x] Spec + plan + drift check
-- [ ] Task 1 Data model, settings, fake streaming
-- [ ] Task 2 Pure generation: citation parser, cost, generate_answer
-- [ ] Task 3 Generation task, reconciliation, idempotent start
-- [ ] Task 4 Routes and the shared SSE tail
-- [ ] Task 5 Frontend foundation: dependencies, Markdown, citations, stream state
+- [x] Task 1 Data model, settings, fake streaming — 1dcf943
+- [x] Task 2 Pure generation: citation parser, cost, generate_answer — 5e2f5e4
+- [x] Task 3 Generation task, reconciliation, idempotent start — 92a1977
+- [x] Task 4 Routes and the shared SSE tail — 4251fa8
+- [x] Task 5 Frontend foundation: dependencies, Markdown, citations, stream state — e0c9995
 - [ ] Task 6 Chat Playground screen (/chat)
 - [ ] Task 7 E2E, live test and docs
 - [x] Isolate worktree
@@ -38,7 +38,7 @@ none
 none
 
 ## Next action
-Dispatch Task 1 implementer.
+Wait for Task 6 report.
 
 ## Decisions
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
@@ -49,7 +49,10 @@ Dispatch Task 1 implementer.
 - my call: Plan = 1 research agent writes spec+plan, 1 sonnet implementer per plan task, 1 opus whole-branch review (risk: >300 lines, security/XSS, concurrency), 1 fix round, lead runs QA on worktree stack.
 
 ## Open findings
-none
+- POST /conversations without index_variant_id reuses resolve_variant, which falls back to a building/ready variant when no chat selection: ticket AC1 wants 409 no_chat_variant, and a building variant must never be pinned. Fix in fix round (Task 4 report).
+- Wrong-purpose prompt gives 422 validation_error detail purpose_mismatch, not invalid_prompt_version: my call accept (existing validation, same status).
+- For review: test_chat_flow.py drops chunks_original_immutable trigger in temp DB to give chunks source elements (fixture workaround, check it is not a patch). chat.py has one broad catch (internal_error, noqa BLE001) so a message never stays streaming.
+- Integration tests needing Chroma (test_index_variants_api.py, test_vector_lifecycle.py, test_migrations full run) not yet run: run in QA on worktree stack (Task 1 report). FakeChatModel tags: [fake-slow], [fake-fail-once], [fake-cite-unknown], [fake-markdown].
 
 ## Tests
 none yet
@@ -58,6 +61,10 @@ none yet
 none
 
 ## Notes
+- Worktree stack with fake AI: APP_ENV=test RAG_FAKE_AI=true API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait (compose reads these env vars). Worker does not bind-mount tests/: docker compose cp new test files in, and pass -e APP_ENV=test to exec.
+- Task 3: chat.py exposes message_out, launch, delete_conversation, cancel_generation, start_message -> (user, assistant, replayed) ORM rows, retry_message; on_delta async; shared locate_elements in api/elements.py used by chunk_detail; integration in worker: 42 passed (-k conversation or message or stream or chat or chunks_api).
+- Task 5: remark-math 6 classes language-math + math-inline/math-display, schema extends code className. KaTeX trust false maxSize 20 maxExpand 1000. Invalid chip uses text-fg-muted (mockup #64748b fails AA, my call) and bg-raised. Task 6 must recheck KaTeX CSS/fonts bundle (Markdown not imported yet). useMessageStream invalidates [conversations] prefix.
+- Task 2 contracts: usage {answer:{input_tokens,output_tokens}, rewrite:same, query_embedding:{tokens,estimated}}; message_cost -> {currency, components:{name:{model,amount}}, amount} decimal strings, amount null if any used component unpriced or no usage; generate_answer reads config.effective.retrieval.image_detail, config.effective.generation timeout/retries, models.generation.
 - Research risks: FakeChatModel had only _generate (Task 1 adds _stream); integration tests need `with TestClient(app)` so the background task survives; remark-math class names unverified; element_boxes extraction from api/chunks.py:243-251 must not change T12.
 - Board: user ran /kanban resume 2 (2026-12-01): T15 then T16, then the board pauses.
 - PAID: the user paid for that failing call. Reproduce with a recorded/fake response (unit/integration with a stubbed transport returning the same kind of body), never by calling OpenAI again. At most one live verification call at the very end, only if nothing else can prove the fix, run once.
