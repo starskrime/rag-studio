@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.1] - 2026-12-01
+
+### Fixed
+- Fixed: Redis no longer logs `100 changes in 300 seconds. Saving...` every 5 minutes on an idle stack. The cause was the worker healthcheck (`celery inspect ping` every 5 s, about 5 broker key changes per ping); it now pings every 60 s once healthy, with `start_interval: 5s` so `start.sh --wait` stays fast. Measured before and after in docs/decisions.md.
+
 ## [0.15.0] - 2026-12-01
 
 ### Added
