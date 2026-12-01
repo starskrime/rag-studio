@@ -107,6 +107,10 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD-SHELL", "celery -A app.worker inspect ping -d celery@$$HOSTNAME"]
+      # Each ping writes ~5 broker keys (a pidbox reply queue); every 5 s that tripped
+      # Redis's "100 changes in 300 s" snapshot nonstop. Fast only until healthy.
+      interval: 60s
+      start_interval: 5s
       start_period: 30s
     depends_on:
       redis: {condition: service_healthy}

@@ -140,3 +140,8 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Wizard previews use the first uploaded file only;** the chosen settings apply to every file.
 - **A file uploaded in phase 1 stays in the knowledge base with no run if the wizard is abandoned.** Reprocess on its detail page runs it.
 - **Uploads are sequential, one request per file;** there is no batch endpoint.
+
+## Redis snapshot log noise (2026-12-01)
+
+- **An idle stack still snapshots Redis once an hour.** The default `3600 1` rule saves after any change in an hour, and the 60 s worker healthcheck makes a few changes a minute. The 5-minute saves are gone.
+- **A hung worker shows as unhealthy only after about 12 minutes** (60 s interval x 12 retries). Nothing in the stack acts on the worker's health after startup.
