@@ -21,9 +21,10 @@ import { listDocuments, type DocPage } from "@/lib/documents";
 import { listVariants, type VariantPage } from "@/lib/index-variants";
 import { hrefWithKb } from "@/lib/nav";
 import { useUrlParams } from "@/lib/stage-lists";
-import { MODALITY_FILTERS, REPRESENTATIONS, listVectors, searchVectors, type SearchResponse, type VectorItem, type VectorPage } from "@/lib/vectors";
+import { MODALITY_FILTERS, REPRESENTATIONS, listVectors, searchEvidence, searchVectors, type EvidenceResponse, type SearchResponse, type VectorItem, type VectorPage } from "@/lib/vectors";
 import { RecordInspector } from "./record-inspector";
 import { RecordsTable } from "./records-table";
+import { SourcesPanel } from "./sources-panel";
 import { VectorScatter } from "./vector-scatter";
 
 const PAGE_SIZE = 25;
@@ -42,10 +43,11 @@ export function VectorExplorer() {
 
   const variants = useQuery<VariantPage, ApiError>({ queryKey: ["index-variants", kbId, "picker"], queryFn: () => listVariants(kbId as string, { limit: 50 }), enabled: !!kbId });
   const documents = useQuery<DocPage, ApiError>({ queryKey: ["documents", kbId, "filter"], queryFn: () => listDocuments(kbId as string, { limit: 200 }), enabled: !!kbId });
-  const view = url.get("view") === "scatter" ? "scatter" : "table";
+  const urlView = url.get("view");
+  const [resolve, setResolve] = useState(false);
   const [query, setQuery] = useState(url.get("q") ?? "");
   const [limit, setLimit] = useState(500);
-  const search = useMutation<SearchResponse, ApiError, string>({ mutationFn: (q) => searchVectors(kbId as string, list.data?.variant?.id ?? "", q, filters) });
+  const search = useMutation<SearchResponse | EvidenceResponse, ApiError, string>({ mutationFn: (q) => (resolve ? searchEvidence : searchVectors)(kbId as string, list.data?.variant?.id ?? "", q, filters) });
   const list = useQuery<VectorPage, ApiError>({
     queryKey: ["vectors", kbId, variantParam, filters, offset],
     queryFn: () => listVectors(kbId as string, { ...filters, variant_id: variantParam || undefined, limit: PAGE_SIZE, offset }),
@@ -61,7 +63,7 @@ export function VectorExplorer() {
   const clearSearch = () => {
     search.reset();
     setQuery("");
-    url.set({ q: undefined, record: undefined });
+    url.set({ q: undefined, record: undefined, view: undefined });
   };
   const runSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -69,11 +71,14 @@ export function VectorExplorer() {
     search.mutate(query);
   };
   const keyMissing = search.error?.code === "openai_not_configured";
-  const found = search.data;
+  const found = search.data && "results" in search.data ? search.data : undefined;
+  const evidence = search.data && "sources" in search.data ? search.data : undefined;
+  // A fresh evidence result opens the Sources tab; the URL view overrides once the user picks a tab.
+  const view = urlView === "scatter" || urlView === "sources" ? urlView : urlView === "table" || !evidence ? "table" : "sources";
   const variant = list.data?.variant ?? null;
   const filenames = new Map((documents.data?.items ?? []).map((d) => [d.id, d.filename]));
 
-  const status = search.isPending ? "Searching" : found ? `${found.results.length} nearest records found` : list.isPending ? "Loading vector records" : list.data ? `${list.data.items.length} records shown` : "";
+  const status = search.isPending ? "Searching" : evidence ? `${evidence.sources.length} sources resolved` : found ? `${found.results.length} nearest records found` : list.isPending ? "Loading vector records" : list.data ? `${list.data.items.length} records shown` : "";
   const header = <PageHeader trail={[{ label: "Vector Explorer" }]} title="Vector Explorer" subtitle={variant?.collection_name ?? "Browse the vectors stored for a knowledge base"} />;
 
   let body;
@@ -143,17 +148,27 @@ export function VectorExplorer() {
           </label>
         </div>
         <form aria-label="Similarity search" onSubmit={runSearch} className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-meta text-fg-muted">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-meta text-fg-muted max-md:basis-full">
             Search query
             <input className={`${SELECT} w-full`} value={query} onChange={(e) => setQuery(e.target.value)} maxLength={4000} />
           </label>
           <Button type="submit" className="max-md:h-10" disabled={search.isPending || !query.trim() || keyMissing} aria-busy={search.isPending} aria-describedby={keyMissing ? "search-reason" : undefined}>
             {search.isPending ? "Searching" : "Search"}
           </Button>
-          {(found || search.isPending || search.error) && <Button type="button" variant="outline" className="max-md:h-10" onClick={clearSearch}>Clear search</Button>}
+          <label className="flex items-center gap-2 text-meta text-fg-muted max-md:h-10">
+            <input type="checkbox" className="size-4 accent-brand" checked={resolve} onChange={(e) => setResolve(e.target.checked)} />
+            Resolve evidence
+          </label>
+          {(found || evidence || search.isPending || search.error) && <Button type="button" variant="outline" className="max-md:h-10" onClick={clearSearch}>Clear search</Button>}
         </form>
         {keyMissing && <p id="search-reason" className="text-meta text-warning">{NO_KEY}</p>}
         {search.error && !keyMissing && <ErrorState error={search.error} onRetry={() => search.mutate(query)} />}
+        {evidence && (
+          <p className="text-meta text-fg-muted">
+            Run {evidence.retrieval_run_id.slice(0, 8)} - {evidence.sources.length} sources of {evidence.candidates.length} candidates.{" "}
+            <a className="text-brand underline focus-visible:outline-2 focus-visible:outline-brand" href={`/api/v1/retrieval-runs/${evidence.retrieval_run_id}`} target="_blank" rel="noreferrer">Run JSON</a>
+          </p>
+        )}
         {found && (
           <p className="text-meta text-fg-muted">
             Embedded with {variant.embedding_model} ({variant.dimensions} dimensions): embedding {found.latency_ms.embed} ms, search {found.latency_ms.search} ms; query about {found.embedding.tokens_estimated} tokens (estimated). {found.metric.semantics}.
@@ -165,16 +180,18 @@ export function VectorExplorer() {
           leftSize={60}
           left={
             <div className="flex min-w-0 flex-col gap-3">
-              <Tabs value={view} onValueChange={(v) => url.set({ view: v === "scatter" ? "scatter" : undefined })}>
+              <Tabs value={view} onValueChange={(v) => url.set({ view: v })}>
                 <TabsList className="border-0">
-                  {["table", "scatter"].map((v) => (
-                    <TabsTrigger key={v} value={v} className="rounded-md border-0 capitalize data-[state=active]:bg-nav-active data-[state=active]:text-on-nav-active">{v}</TabsTrigger>
+                  {(evidence || search.isPending && resolve ? ["table", "scatter", "sources"] : ["table", "scatter"]).map((v) => (
+                    <TabsTrigger key={v} value={v} className="rounded-md border-0 capitalize max-md:min-h-10 data-[state=active]:bg-nav-active data-[state=active]:text-on-nav-active">{v}</TabsTrigger>
                   ))}
                 </TabsList>
               </Tabs>
-              <h2 className="text-body font-bold text-fg">{view === "scatter" ? "Scatter" : found ? "Nearest records" : "Records"}</h2>
+              <h2 className="text-body font-bold text-fg">{view === "scatter" ? "Scatter" : view === "sources" ? "Sources" : found ? "Nearest records" : "Records"}</h2>
               {view === "scatter" ? (
                 <VectorScatter kb={kbId} variantId={variant.id} limit={limit} onLimit={setLimit} selected={record || null} hits={new Set(found?.results.map((r) => r.record_id))} onSelect={(id) => url.set({ record: id })} />
+              ) : view === "sources" ? (
+                <SourcesPanel kb={kbId} evidence={evidence} pending={search.isPending} />
               ) : items.length === 0 ? (
                 <EmptyState title="No records match" description="Clear a filter, or check the index variants if the collection is empty." action={<Link className="text-brand underline" href={hrefWithKb("/pipeline", kbId)}>Open the pipeline</Link>} />
               ) : (

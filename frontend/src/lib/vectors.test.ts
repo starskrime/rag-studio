@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { barWidth, distanceLabel, modalitiesOf } from "@/lib/vectors";
+import { barWidth, distanceLabel, modalitiesOf, pagesLabel } from "@/lib/vectors";
 
 describe("modalitiesOf", () => {
   test("names every flagged modality and nothing else", () => {
@@ -21,6 +21,14 @@ describe("distance wording and bar scale", () => {
     expect(barWidth(0.8, 0.8)).toBe(1);
     expect(barWidth(0.4, 0.8)).toBe(0.5);
     expect(barWidth(0, 0)).toBe(0);
+  });
+});
+
+describe("pagesLabel", () => {
+  test("one page, a range, and none", () => {
+    expect(pagesLabel([3])).toBe("p.3");
+    expect(pagesLabel([3, 4])).toBe("p.3-4");
+    expect(pagesLabel([])).toBe("");
   });
 });
 

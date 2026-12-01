@@ -49,24 +49,53 @@ export type Projection = { label: string; n_points: number; truncated: boolean; 
 
 export const TOP_K = 8;
 
+const searchBody = (kb: string, variantId: string, query: string, filters: VectorFilters, mode: "raw" | "evidence") =>
+  json("POST", {
+    knowledge_base_id: kb,
+    index_variant_id: variantId,
+    query,
+    top_k: TOP_K,
+    mode,
+    filters: {
+      modality: filters.modality || undefined,
+      document_id: filters.document_id || undefined,
+      page: filters.page ? Number(filters.page) : undefined,
+      representation_type: filters.representation_type || undefined,
+    },
+  });
+
 /** Raw nearest-neighbour search of one variant: distances come straight from Chroma. */
 export const searchVectors = (kb: string, variantId: string, query: string, filters: VectorFilters) =>
-  apiFetch<SearchResponse>(
-    "/retrieval/search",
-    json("POST", {
-      knowledge_base_id: kb,
-      index_variant_id: variantId,
-      query,
-      top_k: TOP_K,
-      mode: "raw",
-      filters: {
-        modality: filters.modality || undefined,
-        document_id: filters.document_id || undefined,
-        page: filters.page ? Number(filters.page) : undefined,
-        representation_type: filters.representation_type || undefined,
-      },
-    }),
-  );
+  apiFetch<SearchResponse>("/retrieval/search", searchBody(kb, variantId, query, filters, "raw"));
+
+export type EvidenceSource = {
+  source_id: string;
+  chunk_id: string;
+  rank: number;
+  distance: number;
+  document: { id: string; filename: string; version_id: string };
+  section_path: string[];
+  pages: number[];
+  text_tokens_estimated: number;
+  assets: { asset_id: string; kind: string; available: boolean }[];
+  images_dropped: { asset_id: string; reason: string }[];
+  shared_asset_refs: { asset_id: string; source_id: string }[];
+};
+export type EvidenceResponse = {
+  retrieval_run_id: string;
+  query: string;
+  metric: { name: string; semantics: string };
+  top_k: number;
+  candidates: { chunk_id: string; selected: boolean; dropped_reason: string | null }[];
+  sources: EvidenceSource[];
+};
+
+/** Evidence search: the same hits resolved to original chunks, deduplicated and fitted to the context budgets. */
+export const searchEvidence = (kb: string, variantId: string, query: string, filters: VectorFilters) =>
+  apiFetch<EvidenceResponse>("/retrieval/search", searchBody(kb, variantId, query, filters, "evidence"));
+
+/** "p.3" or "p.3-4" for a chunk's pages; empty when the chunk has none. */
+export const pagesLabel = (pages: number[]) => (pages.length === 0 ? "" : pages.length === 1 || pages[0] === pages.at(-1) ? `p.${pages[0]}` : `p.${pages[0]}-${pages.at(-1)}`);
 
 export const getProjection = (kb: string, variantId: string, limit: number) =>
   apiFetch<Projection>(`${base(kb)}/projection?${toQuery({ variant_id: variantId, limit })}`);
