@@ -18,6 +18,7 @@ from tests.integration.test_chunk_stage import (  # noqa: F401  (fixtures)
 )
 from tests.integration.test_classify_stage import classify_counts
 from tests.integration.test_classify_stage import run_chunk as run_classify
+from tests.integration.test_partition_sample import finished_sample
 
 pytestmark = pytest.mark.usefixtures("child")
 
@@ -50,6 +51,28 @@ def test_without_a_matching_partition_is_409_with_the_hash(env):
     assert error["code"] == "partition_required"
     assert error["details"]["document_version_id"] == "v0"
     assert error["details"]["partition_config_hash"]
+
+
+def test_a_finished_sample_serves_the_preview_and_says_so(env, sent):
+    """A completed sample with equal partition inputs gives 200 with source.kind sample and its page counts."""
+    finished_sample(env)
+    r = preview(env)
+    assert r.status_code == 200
+    assert r.json()["source"] == {"kind": "sample", "pages_sampled": 1, "page_count": 1}
+    assert r.json()["chunk_count"] > 0
+
+
+def test_a_sample_for_other_partition_settings_does_not_serve_the_preview(env, sent):
+    """The sample is matched on the partition inputs hash, so a changed render_dpi is 409 again."""
+    finished_sample(env)
+    assert preview(env, partition={"render_dpi": 300}).status_code == 409
+
+
+def test_a_finished_run_beats_a_sample(env, sent):
+    """The full run is the real partition: its source wins when both exist."""
+    finished_sample(env)
+    run_chunk(env)
+    assert preview(env).json()["source"]["kind"] == "run"
 
 
 def test_a_different_render_dpi_needs_its_own_partition(env):

@@ -65,3 +65,10 @@ def run_pipeline(run_id: str) -> None:
     from app.ingestion.pipeline import run_pipeline_task
 
     run_pipeline_task(run_id)
+
+
+@celery_app.task(name="app.sample_partition")
+def sample_partition(sample_id: str) -> None:
+    from app.ingestion.partition import sample_partition as run_sample
+
+    run_sample(sample_id)

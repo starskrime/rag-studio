@@ -417,6 +417,30 @@ class Artifact(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class PartitionSample(Base):
+    """A real partition of a document's first pages for one set of partition inputs (setup preview, not a run)."""
+
+    __tablename__ = "partition_samples"
+    __table_args__ = (
+        CheckConstraint("status IN ('running', 'completed', 'failed')", name="status"),
+        UniqueConstraint("document_version_id", "inputs_hash"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    document_version_id: Mapped[str] = mapped_column(
+        ForeignKey("document_versions.id", ondelete="CASCADE")
+    )
+    inputs_hash: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    settings: Mapped[dict] = mapped_column(JSON)
+    pages_sampled: Mapped[int | None]
+    page_count: Mapped[int | None]
+    counts: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
 class Chunk(Base):
     """One original chunk of a run; `classify` fills the nullable columns, nothing else changes."""
 

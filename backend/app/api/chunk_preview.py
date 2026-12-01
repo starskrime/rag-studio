@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 
 import tiktoken
@@ -19,12 +20,13 @@ from app.ingestion.chunk import (
 from app.ingestion.partition import partition_inputs
 from app.models import (
     Artifact,
-    ConfigVersion,
     DocumentVersion,
+    PartitionSample,
     PipelineRun,
     RunSnapshot,
 )
-from app.pipeline_config import check_config, default_config, not_found, overlay
+from app.pipeline_config import not_found, resolve_effective
+from app.storage import safe_path, sample_dir_rel
 
 router = APIRouter(tags=["chunking"])
 
@@ -37,6 +39,7 @@ class PreviewIn(BaseModel):
 
     document_version_id: str
     config_version_id: str | None = None
+    partition: dict | None = None
     chunking: dict | None = None
     visual_association: dict | None = None
     limit: int = Field(20, ge=1, le=100)
@@ -72,6 +75,7 @@ class PreviewOut(BaseModel):
     modality_counts: dict
     visual_elements: dict
     dropped: int
+    source: dict
     chunks: list[ChunkOut]
     total: int
     limit: int
@@ -84,27 +88,15 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
     with session_scope() as session:
         if session.get(DocumentVersion, body.document_version_id) is None:
             raise not_found("The document version")
-        if body.config_version_id is None:
-            base = default_config(session)
-        elif (version := session.get(ConfigVersion, body.config_version_id)) is None:
-            raise not_found("The config version")
-        else:
-            base = version.effective
-        groups = {
-            "chunking": body.chunking,
-            "visual_association": body.visual_association,
-        }
-        check = check_config(
-            session, overlay(base, {k: v for k, v in groups.items() if v is not None})
+        effective = resolve_effective(
+            session,
+            body.config_version_id,
+            {
+                "partition": body.partition,
+                "chunking": body.chunking,
+                "visual_association": body.visual_association,
+            },
         )
-        if not check.valid:
-            raise ApiError(
-                "validation_error",
-                "The chunking settings are invalid.",
-                422,
-                check.errors,
-            )
-        effective = check.resolved
         wanted = canonical_hash(partition_inputs(effective))
         candidates = session.execute(
             select(PipelineRun.id, RunSnapshot.canonical)
@@ -116,19 +108,50 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
             )
             .order_by(Artifact.created_at.desc())
         ).all()
-    run_id = next(
-        (
-            rid
-            for rid, canonical in candidates
-            if canonical_hash(partition_inputs(canonical["config"]["effective"]))
-            == wanted
-        ),
-        None,
-    )
-    if run_id is None:
+        run_id = next(
+            (
+                rid
+                for rid, canonical in candidates
+                if canonical_hash(partition_inputs(canonical["config"]["effective"]))
+                == wanted
+            ),
+            None,
+        )
+        # A full run is the real partition and wins; a finished sample is the fallback.
+        sample = session.scalar(
+            select(PartitionSample).where(
+                PartitionSample.document_version_id == body.document_version_id,
+                PartitionSample.inputs_hash == wanted,
+                PartitionSample.status == "completed",
+            )
+        )
+        if run_id is None and sample is not None:
+            document = session.get(DocumentVersion, body.document_version_id).document
+            sample_file = (
+                safe_path(
+                    sample_dir_rel(
+                        document.knowledge_base_id,
+                        document.id,
+                        body.document_version_id,
+                        wanted,
+                    )
+                )
+                / "elements.json"
+            )
+            source = {
+                "kind": "sample",
+                "pages_sampled": sample.pages_sampled,
+                "page_count": sample.page_count,
+            }
+    if run_id is not None:
+        artifacts, _, elements = load_enriched(run_id)
+        source = {"kind": "run", "pages_sampled": None, "page_count": None}
+    elif sample is not None:
+        artifacts, elements = [], json.loads(sample_file.read_text())["elements"]
+    else:
         raise ApiError(
             "partition_required",
-            "Preview available after the first run partitions this document with these partition settings",
+            "Preview needs a partition: start a sample partition or a run with these partition settings",
             409,
             {
                 "document_version_id": body.document_version_id,
@@ -137,7 +160,6 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
         )
 
     chunking, visual = effective["chunking"], effective["visual_association"]
-    artifacts, _, elements = load_enriched(run_id)
     drafts = build_chunks(elements, asset_map(artifacts), chunking, visual)
     report = coverage(elements, drafts)
     by_id = {e["element_id"]: e for e in elements}
@@ -205,6 +227,7 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
         modality_counts=dict(Counter(m for c in live for m in c.modalities)),
         visual_elements=report["visual_elements"],
         dropped=len(report["dropped_ids"]),
+        source=source,
         chunks=chunks[body.offset : body.offset + body.limit],
         total=len(chunks),
         limit=body.limit,

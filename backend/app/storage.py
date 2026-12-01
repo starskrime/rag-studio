@@ -115,6 +115,14 @@ def artifact_dir_rel(kb_id: str, document_id: str, version_id: str, run_id: str)
     return f"artifacts/{kb_id}/{document_id}/{version_id}/{run_id}/partition"
 
 
+def sample_dir_rel(
+    kb_id: str, document_id: str, version_id: str, inputs_hash: str
+) -> str:
+    """The directory of a partition sample; under the document's artifact tree, so deleting the document removes it."""
+    _check_ids(kb_id, document_id, version_id, inputs_hash)
+    return f"artifacts/{kb_id}/{document_id}/{version_id}/samples/{inputs_hash}"
+
+
 def artifact_id(run_id: str, kind: str, key: str, sha256: str) -> str:
     """Same run, kind, element key and bytes give the same id; another run gives another."""
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{run_id}|{kind}|{key}|{sha256}"))

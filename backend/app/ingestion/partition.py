@@ -7,12 +7,16 @@ directory just before the rows are written (spec 4.3).
 
 import hashlib
 import json
+import logging
 import os
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+import uuid
+from collections.abc import Callable
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from functools import partial
@@ -21,10 +25,10 @@ from pathlib import Path
 
 import pymupdf
 from pydantic import SecretStr
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 
 from app.config import Settings, get_settings
-from app.db import session_scope
+from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.ingestion.elements import counts, enrich
 from app.ingestion.pipeline import (
@@ -35,10 +39,18 @@ from app.ingestion.pipeline import (
     TransientStageError,
 )
 from app.ingestion.render import page_infos, render_clip
-from app.models import Artifact, DocumentVersion
-from app.storage import artifact_dir_rel, artifact_id, remove_tree, safe_path
+from app.models import Artifact, DocumentVersion, PartitionSample
+from app.storage import (
+    artifact_dir_rel,
+    artifact_id,
+    remove_tree,
+    safe_path,
+    sample_dir_rel,
+)
 from app.validation import validate
 
+log = logging.getLogger(__name__)
+SAMPLE_PAGES = 2  # pages a setup sample partitions
 POLL_S = 2  # how often a running child is checked for cancel and timeout
 FORMATS = ("pdf", "docx", "html", "txt")
 CROP_KINDS = {"Image": "image", "Table": "table_image"}
@@ -97,7 +109,7 @@ def partition_child(
     (out / "child.json").write_text(json.dumps(info))
 
 
-def run_child(ctx: StageContext, spec: dict) -> None:
+def run_child(check_cancelled: Callable[[], None], spec: dict) -> None:
     """Run `partition_child` as a subprocess (multiprocessing cannot spawn from a Celery child, spike S12)."""
     missing = [b for b in ("pdftoppm", "tesseract") if not shutil.which(b)]
     if missing and spec["fmt"] == "pdf" and spec["params"]["strategy"] != "fast":
@@ -121,7 +133,7 @@ def run_child(ctx: StageContext, spec: dict) -> None:
                 proc.wait(timeout=POLL_S)
                 break
             except subprocess.TimeoutExpired:
-                ctx.check_cancelled()
+                check_cancelled()
                 if time.monotonic() > deadline:
                     raise StageError(
                         f"Partitioning ran longer than {timeout} s and was stopped. "
@@ -187,6 +199,35 @@ def _flag(element: dict, reason: str) -> None:
     element["uncertain"] = True
 
 
+def enriched_elements(
+    raw: list[dict], doc: pymupdf.Document | None, fmt: str, heuristics: bool
+) -> tuple[list[dict], list[dict]]:
+    """The page infos (with the layout size Unstructured used) and the enriched elements of a raw partition."""
+    pages = page_infos(doc) if fmt == "pdf" else []
+    layouts = {
+        e["metadata"]["page_number"]: e["metadata"]["coordinates"]
+        for e in reversed(raw)
+        if e["metadata"].get("coordinates")
+    }
+    for page in pages:
+        c = layouts.get(page["page_number"])
+        page["layout_width"] = c["layout_width"] if c else None
+        page["layout_height"] = c["layout_height"] if c else None
+    return pages, enrich(raw, pages, fmt, heuristics)
+
+
+def pdf_params(part: dict, crops: Path) -> dict:
+    """The `partition_pdf` keyword arguments of a partition config; DOCX, HTML and TXT take none (spike S12)."""
+    return {
+        "strategy": part["strategy"],
+        "infer_table_structure": part["infer_table_structure"],
+        "extract_image_block_types": part["extract_image_block_types"],
+        "languages": part["languages"],
+        "hi_res_model_name": part["hi_res_model_name"],
+        "extract_image_block_output_dir": str(crops),
+    }
+
+
 def partition_stage(ctx: StageContext) -> StageResult:
     """Partition one PDF, derive the enriched elements, store crops and register the artifacts."""
     cfg = ctx.snapshot["config"]["effective"]
@@ -217,25 +258,13 @@ def partition_stage(ctx: StageContext) -> StageResult:
         "raw_sha256": hashlib.sha256(raw_file.read_bytes()).hexdigest(),
     }
     pdf = fmt == "pdf"
-    # DOCX, HTML and TXT take no hi_res parameters (spike S12)
-    params = (
-        {
-            "strategy": part["strategy"],
-            "infer_table_structure": part["infer_table_structure"],
-            "extract_image_block_types": part["extract_image_block_types"],
-            "languages": part["languages"],
-            "hi_res_model_name": part["hi_res_model_name"],
-            "extract_image_block_output_dir": str(crops),
-        }
-        if pdf
-        else {}
-    )
+    params = pdf_params(part, crops) if pdf else {}
     if not reusable:
         ctx.check_cancelled()  # a superseded attempt must not delete the shared work dir
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         run_child(
-            ctx,
+            ctx.check_cancelled,
             {
                 "path": str(safe_path(file_path)),
                 "fmt": fmt,
@@ -264,17 +293,9 @@ def partition_stage(ctx: StageContext) -> StageResult:
     build.mkdir()
     store = partial(_store, build, rel, ctx.run_id)
     with pymupdf.open(safe_path(file_path)) if pdf else nullcontext() as doc:
-        pages = page_infos(doc) if pdf else []
-        layouts = {
-            e["metadata"]["page_number"]: e["metadata"]["coordinates"]
-            for e in reversed(raw)
-            if e["metadata"].get("coordinates")
-        }
-        for page in pages:
-            c = layouts.get(page["page_number"])
-            page["layout_width"] = c["layout_width"] if c else None
-            page["layout_height"] = c["layout_height"] if c else None
-        enriched = enrich(raw, pages, fmt, visual["formula_heuristics_enabled"])
+        pages, enriched = enriched_elements(
+            raw, doc, fmt, visual["formula_heuristics_enabled"]
+        )
         wrapper = {
             "schema_version": 1,
             "partitioner": {
@@ -416,6 +437,96 @@ def partition_stage(ctx: StageContext) -> StageResult:
             }
             for r in rows
         ],
+    )
+
+
+def sample_partition(sample_id: str) -> None:
+    """Partition the first `SAMPLE_PAGES` pages of a document for a `PartitionSample` row and store the enriched elements.
+
+    A real Unstructured run with the row's settings, minus image crops (spec 4(c)); it is not a pipeline run.
+    A failure is recorded on the row, never raised, so the setup screen can show it.
+    """
+    with session_scope() as session:
+        sample = session.get(PartitionSample, sample_id)
+        document = session.get(DocumentVersion, sample.document_version_id).document
+        settings, version_id, inputs_hash = (
+            sample.settings,
+            sample.document_version_id,
+            sample.inputs_hash,
+        )
+        fmt, file_path = document.format, document.file_path
+        rel = sample_dir_rel(
+            document.knowledge_base_id, document.id, version_id, inputs_hash
+        )
+    part, pdf = settings["partition"], fmt == "pdf"
+    try:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            pymupdf.open(safe_path(file_path)) if pdf else nullcontext() as doc,
+        ):
+            path, page_count = safe_path(file_path), None
+            if pdf:
+                page_count = len(doc)
+                doc.select(range(min(SAMPLE_PAGES, page_count)))
+                path = Path(tmp) / "sample.pdf"
+                doc.save(path)
+            run_child(
+                lambda: None,
+                {
+                    "path": str(path),
+                    "fmt": fmt,
+                    "params": pdf_params(
+                        {**part, "extract_image_block_types": []}, Path(tmp) / "crops"
+                    )
+                    if pdf
+                    else {},
+                    "out_dir": tmp,
+                    "render_dpi": part["render_dpi"],
+                },
+            )
+            raw = json.loads((Path(tmp) / "elements_raw_unstructured.json").read_text())
+            pages, enriched = enriched_elements(
+                raw, doc, fmt, settings["formula_heuristics_enabled"]
+            )
+            pages_sampled = len(doc) if pdf else None
+        target = safe_path(rel) / "elements.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_file = target.with_suffix(".part")
+        tmp_file.write_text(
+            json.dumps(
+                {"schema_version": 1, "pages": pages, "elements": enriched},
+                ensure_ascii=False,
+            )
+        )
+        os.replace(tmp_file, target)
+        outcome = {
+            "status": "completed",
+            "counts": counts(enriched),
+            "pages_sampled": pages_sampled,
+            "page_count": page_count,
+        }
+    except Exception as exc:
+        correlation_id = uuid.uuid4().hex
+        log.exception("sample partition failed correlation_id=%s", correlation_id)
+        shown = (
+            str(exc)
+            if isinstance(exc, StageError)
+            else "The sample partition failed unexpectedly. The worker log has the error."
+        )
+        outcome = {
+            "status": "failed",
+            "error": {
+                "code": "partition_failed",
+                "message": shown,
+                "correlation_id": correlation_id,
+            },
+        }
+    write_with_retry(
+        lambda s: s.execute(
+            update(PartitionSample)
+            .where(PartitionSample.id == sample_id)
+            .values(**outcome, finished_at=datetime.now(UTC))
+        )
     )
 
 

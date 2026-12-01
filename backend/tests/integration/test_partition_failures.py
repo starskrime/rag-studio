@@ -137,9 +137,8 @@ def test_child_env_has_no_secrets_and_a_timeout_kills_the_whole_group(
         "Popen",
         lambda argv, **kw: real([sys.executable, "-c", script], **kw),
     )
-    ctx = type("Ctx", (), {"check_cancelled": lambda self: None})()
     with pytest.raises(pipeline.StageError, match="longer than"):
-        run_child(ctx, {"fmt": "txt", "params": {}})
+        run_child(lambda: None, {"fmt": "txt", "params": {}})
     assert seen.read_text() == "absent"
     # a killed orphan may linger as a zombie until init reaps it; that is dead
     stat = Path(f"/proc/{grandchild.read_text()}/stat")

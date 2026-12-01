@@ -24,7 +24,7 @@ from app.models import (
     StageExecution,
 )
 from app.pipeline_config import not_found
-from app.snapshots import ChunkingOverrides
+from app.snapshots import SetupOverrides
 
 router = APIRouter(tags=["pipeline runs"])
 
@@ -35,7 +35,7 @@ class IngestIn(BaseModel):
     document_version_id: str | None = None
     config_version_id: str
     prompt_version_ids: dict[str, str] | None = None
-    overrides: ChunkingOverrides | None = None
+    overrides: SetupOverrides | None = None
 
 
 class RunAccepted(BaseModel):

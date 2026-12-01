@@ -102,11 +102,12 @@ def dependency_versions() -> dict[str, str | None]:
     return versions
 
 
-class ChunkingOverrides(BaseModel):
+class SetupOverrides(BaseModel):
     """The only config groups a run or a preview may override; values are checked by `check_config`."""
 
     model_config = ConfigDict(extra="forbid")
 
+    partition: dict | None = None
     chunking: dict | None = None
     visual_association: dict | None = None
 

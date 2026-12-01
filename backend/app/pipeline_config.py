@@ -650,6 +650,26 @@ def default_config(session: Session) -> dict:
     return PipelineConfig.model_validate(data).model_dump(mode="json")
 
 
+def resolve_effective(
+    session: Session, config_version_id: str | None, groups: dict
+) -> dict:
+    """The validated effective config: the version (or the defaults) with the given group overrides on top."""
+    if config_version_id is None:
+        base = default_config(session)
+    elif (version := session.get(ConfigVersion, config_version_id)) is None:
+        raise not_found("The config version")
+    else:
+        base = version.effective
+    check = check_config(
+        session, overlay(base, {k: v for k, v in groups.items() if v is not None})
+    )
+    if not check.valid:
+        raise ApiError(
+            "validation_error", "The settings are invalid.", 422, check.errors
+        )
+    return check.resolved
+
+
 def not_found(what: str) -> ApiError:
     return ApiError("not_found", f"{what} does not exist.", 404)
 

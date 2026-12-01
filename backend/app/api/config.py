@@ -24,7 +24,7 @@ from app.pipeline_config import (
     reset_profile,
     save_version,
 )
-from app.snapshots import ChunkingOverrides, Kind, build_snapshot
+from app.snapshots import Kind, SetupOverrides, build_snapshot
 
 router = APIRouter(tags=["configuration"])
 
@@ -310,7 +310,7 @@ class PreviewIn(BaseModel):
     prompt_version_ids: dict[str, str] | None = None
     document_version_id: str | None = None
     index_variant_id: str | None = None
-    overrides: ChunkingOverrides | None = None
+    overrides: SetupOverrides | None = None
 
 
 @router.post("/snapshots/preview")

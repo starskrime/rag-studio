@@ -10,8 +10,6 @@ import pytest
 from app.ingestion import partition
 from app.ingestion.pipeline import StageError, TransientStageError
 
-CTX = SimpleNamespace(check_cancelled=lambda: None)
-
 
 def run_script(monkeypatch, tmp_path, script: str, timeout_s: int = 60) -> None:
     """Run `run_child` with the child command replaced by `python -c script` (argv: out_dir)."""
@@ -27,7 +25,7 @@ def run_script(monkeypatch, tmp_path, script: str, timeout_s: int = 60) -> None:
         lambda: SimpleNamespace(partition_timeout_s=timeout_s),
     )
     monkeypatch.setattr(partition, "POLL_S", 0.1)
-    partition.run_child(CTX, {"out_dir": str(tmp_path), "fmt": "txt"})
+    partition.run_child(lambda: None, {"out_dir": str(tmp_path), "fmt": "txt"})
 
 
 def fails_with(error: str) -> str:

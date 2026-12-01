@@ -76,7 +76,7 @@ def child(monkeypatch, pdf, sent):
     """Replace the subprocess seam by a function writing the canned child output; returns its call list."""
     calls = []
 
-    def fake(ctx, spec):
+    def fake(check_cancelled, spec):
         calls.append(spec)
         out, crops = (
             Path(spec["out_dir"]),
@@ -202,8 +202,8 @@ def test_cancel_before_the_swap_leaves_no_final_directory_and_no_rows(
     """The swap and the rows come only after the last cancel check."""
     inner = partition.run_child
 
-    def cancelling(ctx, spec):
-        inner(ctx, spec)
+    def cancelling(check_cancelled, spec):
+        inner(check_cancelled, spec)
         write_with_retry(
             lambda s: s.execute(update(PipelineRun).values(cancel_requested=True))
         )
@@ -219,8 +219,8 @@ def test_a_stale_attempt_writes_no_rows(env, child, monkeypatch):
     """A newer attempt owns the run: ctx.write is a no-op for this one."""
     inner = partition.run_child
 
-    def superseded(ctx, spec):
-        inner(ctx, spec)
+    def superseded(check_cancelled, spec):
+        inner(check_cancelled, spec)
         write_with_retry(
             lambda s: s.execute(
                 update(PipelineRun).values(attempt=PipelineRun.attempt + 1)

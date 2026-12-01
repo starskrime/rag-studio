@@ -15,6 +15,7 @@ from app.api.health import router as health_router
 from app.api.index_variants import router as index_variants_router
 from app.api.knowledge_bases import router as knowledge_bases_router
 from app.api.overview import router as overview_router
+from app.api.partition_samples import router as partition_samples_router
 from app.api.prompts import router as prompts_router
 from app.api.retrieval import router as retrieval_router
 from app.api.runs import router as runs_router
@@ -69,6 +70,7 @@ api.include_router(config_router, prefix="/api/v1")
 api.include_router(runs_router, prefix="/api/v1")
 api.include_router(artifacts_router, prefix="/api/v1")
 api.include_router(chunk_preview_router, prefix="/api/v1")
+api.include_router(partition_samples_router, prefix="/api/v1")
 api.include_router(elements_router, prefix="/api/v1")
 api.include_router(search_representations_router, prefix="/api/v1")
 api.include_router(index_variants_router, prefix="/api/v1")
