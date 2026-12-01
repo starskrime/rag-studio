@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running (2026-12-01) — cards left: 1
+Board: pausing (2026-12-01) — after "T14 Configurable retrieval and original evidence resolution"
 
 ## Doing
 
