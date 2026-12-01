@@ -191,11 +191,12 @@ export function RunWizard() {
           </Button>
         )}
         {step < STEPS.length - 1 ? (
-          <Button type="button" className="max-md:h-10" onClick={() => goTo(step + 1)}>
+          <Button key="next" type="button" className="max-md:h-10" onClick={() => goTo(step + 1)}>
             Next
           </Button>
         ) : (
-          <Button type="submit" className="max-md:h-10" disabled={blocked}>
+          // Distinct keys keep Next and Start run separate elements: a shared one flips to type=submit mid-click and submits the form.
+          <Button key="start" type="submit" className="max-md:h-10" disabled={blocked}>
             {start.isPending ? "Starting run" : "Start run"}
           </Button>
         )}
