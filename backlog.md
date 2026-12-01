@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-11-30) — after "UI restructure: KB documents, phased pipeline, tabbed configuration"
+Board: paused (2026-11-30)
 
 ## Doing
 
