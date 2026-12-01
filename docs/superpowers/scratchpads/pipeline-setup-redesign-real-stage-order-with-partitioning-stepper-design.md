@@ -15,15 +15,20 @@ none
 none
 
 ## Step
-3 Size
+5 Isolate
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
-- [ ] Spec + plan + drift check
+- [x] Size + Accept — project, 3 Accept items (my call)
+- [x] Spec + plan + drift check
 - [ ] Isolate worktree
+- [ ] Task 1 Backend sample partition, preview fallback, partition override
+- [ ] Task 2 Stepper redesign, order, stage copy, Review and run
+- [ ] Task 3 Partitioning step with real sample, preview wired
+- [ ] Task 4 Run view progress, toasts, stale history fix
+- [ ] Task 5 Docs
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -32,10 +37,12 @@ none
 none
 
 ## Next action
-Card lead: read the v0.13.0 UI restructure story, size the card (step 3), write Accept, then spec + plan.
+Isolate worktree, then Task 1 implementer.
 
 ## Decisions
-none
+- my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
+- my call: Size project — why: new backend sample-partition path in the worker, stepper redesign, new Partitioning step, run progress view; several screens + e2e.
+- my call: Accept = 3 items (order+design; real sample partition+explanations; run progress+announcements) — why: one per ask group (a,b,d) (c) (e), each <200 chars.
 
 ## Open findings
 none
