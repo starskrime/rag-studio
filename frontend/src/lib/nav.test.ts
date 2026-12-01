@@ -13,8 +13,8 @@ describe("hrefWithKb", () => {
 });
 
 describe("navItems", () => {
-  test("Documents is enabled once T04 delivers it", () => {
-    expect(navItems.find((item) => item.label === "Documents")?.enabled).toBe(true);
+  test("Vector Explorer is enabled at /vectors once T13 delivers it", () => {
+    expect(navItems.find((item) => item.label === "Vector Explorer")).toMatchObject({ href: "/vectors", enabled: true });
   });
 });
 
