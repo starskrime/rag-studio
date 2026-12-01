@@ -2,7 +2,7 @@
 
 ## Card
 user: "Board: pausing (2026-11-30) — after "T12 Pipeline Explorer and original content inspector""
-Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T12-pipeline-explorer-chunk-inspector.md. Depends on T11 (shipped v0.11.0).
+Asked 2026-11-29. Size: project (my call: 3 backend read routes + Pipeline Explorer, Chunk Inspector, PdfEvidenceViewer, Overview UI). Ticket: docs/tickets/T12-pipeline-explorer-chunk-inspector.md. Depends on T11 (shipped v0.11.0).
 
 ## Branch
 none
@@ -14,13 +14,20 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
+## Plan
+- Spec + plan: 1 research agent (sonnet): verify react-pdf / react-resizable-panels against frontend/package.json pins, existing read routes T07-T11.
+- Lead drift-checks against the verbatim words.
+- Build: 1 implementer (sonnet) per plan task, TDD, no live OpenAI.
+- Review: 1 final_review (opus) whole branch (risk: >300 lines, sanitization/security), one fix round.
+- QA: lead on worktree compose stack (worker integration, Playwright one project at a time, screenshots 1440/1024/390).
+
 ## Done
-- [ ] Size + Accept
+- [x] Size + Accept — (uncommitted)
 - [ ] Spec + plan + drift check
 - [ ] Isolate worktree
 - [ ] Final whole-branch review + at most one fix round
@@ -31,10 +38,10 @@ none
 none
 
 ## Next action
-Card lead: size the card (step 3), write Accept, then spec + plan.
+Dispatch research agent for spec + plan.
 
 ## Decisions
-none
+- my call: Size project; Accept line = 3 items covering Explorer, Chunk Inspector tabs, PDF boxes/Overview/responsive — why: ticket ACs 1-14 group into these three.
 
 ## Open findings
 none
