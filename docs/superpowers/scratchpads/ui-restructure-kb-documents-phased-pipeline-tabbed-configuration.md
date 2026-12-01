@@ -14,7 +14,7 @@ feat/ui-restructure-kb-documents-phased-pipeline-tabbed-configuration
 none
 
 ## Step
-6 Build, task 1 of 5
+7 Review
 
 ## Steps
 none
@@ -23,11 +23,11 @@ none
 - [x] Size + Accept — project, 3 Accept items (my call)
 - [x] Spec + plan + drift check
 - [x] Isolate worktree — a3c62d8
-- [ ] Task 1 Shell: nav, KB selector left, KB name opens documents
-- [ ] Task 2 Configuration profile as tabs
-- [ ] Task 3 Pipeline wizard as phases
-- [ ] Task 4 Phase 1: multi-file upload box and target KB
-- [ ] Task 5 Docs: spec, decisions, limitations
+- [x] Task 1 Shell: nav, KB selector left, KB name opens documents — 62e4d05
+- [x] Task 2 Configuration profile as tabs — dce970d
+- [x] Task 3 Pipeline wizard as phases — 45d8189, fix c272d61 (Next/Start shared DOM button, keys)
+- [x] Task 4 Phase 1: multi-file upload box and target KB — 1c0816b
+- [x] Task 5 Docs: spec, decisions, limitations — 5e1632d
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -36,7 +36,7 @@ none
 none
 
 ## Next action
-Task 1 implementer (sonnet).
+Final whole-branch review (opus) against Accept.
 
 ## Decisions
 - my call: Size project — why: four asks across shell, KB, documents, pipeline wizard, config screens and e2e specs.
@@ -53,10 +53,15 @@ Task 1 implementer (sonnet).
 - QA: lead on worktree compose stack, Playwright projects one at a time, screenshots 1440/1024/390.
 
 ## Open findings
-none
+- T2: tab content unmounts on switch, so unapplied invalid JSON text in a list field is lost on tab switch (valid edits kept). For final review to judge.
+- Run view: Run history dropdown label stays running after the run completes (stale list entry; likely pre-existing T12, not in scope). For final review to judge.
 
 ## Tests
-none yet
+- T1 62e4d05: lint/typecheck/build green; ui nav desktop/tablet/mobile 35 passed; stack-kb/mobile/documents/documents-mobile 95 passed. Worktree stack up on 8100/3200.
+- T3 45d8189: stack-runs(+mobile) 166 passed. stack-partition needs APP_ENV=test RAG_FAKE_AI=true (fake AI, real stages): lead run 3 passed, chunk-preview.spec.ts:11 times out at 90s deterministically (run shown running after Start run; worker task succeeded).
+- c272d61: Next click submitted the form (React reused button, type flipped to submit); keys fix. stack-partition(+mobile) 8 passed with APP_ENV=test RAG_FAKE_AI=true.
+- T4 1c0816b: lint/typecheck/build green; worker integration -k upload 15 passed; stack-runs(+mobile) 38 passed; stack-partition(+mobile) 8 passed. Host uv is x86_64 (onnxruntime) so unit ran in worker: 336 passed, 2 failed (test_errors CORS, test_prompt_hash spec path) - check on main at QA. playwright.config stack-runs testMatch now run-(setup|view|upload).
+- T2 dce970d: lint/typecheck/build green; stack-config + stack-config-mobile 136 passed.
 
 ## External state
 none
