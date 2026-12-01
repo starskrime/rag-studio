@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.16.0] - 2026-12-01
+
+### Added
+- Evidence mode for POST /retrieval/search: variant-scoped search with mandatory KB and variant filters, typed metadata filters, optional history-based query rewrite with a recorded prompt version and visible fallback.
+- Retrieved records resolve to original chunks (text, table HTML, assets); distance threshold, content-hash dedupe, shared-asset reuse and rank-preserving token and image budgets; sources S1..Sn.
+- Every run is persisted in retrieval_runs with candidates, distances, selected evidence, budgets, latencies and a retrieval snapshot; GET /retrieval-runs/{id}.
+- build_evidence_content for T15: escaped <evidence> wrappers and image blocks.
+- Vector Explorer: Resolve evidence toggle and a Sources tab with a link to the run JSON.
+- Live check (AC14) not run: needs a paid ingestion of the paper; Blocked per D11.
+
 ## [0.15.2] - 2026-12-01
 
 ### Fixed
