@@ -5,16 +5,38 @@ import { useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { boxStyle, type PdfBox } from "@/lib/explorer";
 
 // Must live in the module that renders <Document>; the bundler emits the worker from the pinned pdfjs-dist.
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-/** Canvas PDF viewer with page navigation and zoom; page 1 first. */
-export default function PdfViewer({ url }: { url: string }) {
+/**
+ * The one PDF component, for the documents preview, the pipeline explorer and the Chunk Inspector (later screens reuse it).
+ * Load it with next/dynamic({ ssr: false }). `page` + `onPageChange` make the page controlled (otherwise it is internal);
+ * `boxes` are page-fraction rectangles drawn as percentage overlays on their page; `unavailableReason` is shown when boxes cannot be drawn.
+ */
+export default function PdfEvidenceViewer({
+  url,
+  page: controlled,
+  onPageChange,
+  boxes = [],
+  unavailableReason,
+}: {
+  url: string;
+  page?: number;
+  onPageChange?: (page: number) => void;
+  boxes?: PdfBox[];
+  unavailableReason?: string;
+}) {
   const [pages, setPages] = useState(0);
-  const [page, setPage] = useState(1);
+  const [own, setOwn] = useState(1);
+  const page = controlled ?? own;
+  const setPage = (to: number) => {
+    setOwn(to);
+    onPageChange?.(to);
+  };
   const [zoom, setZoom] = useState(2);
   const go = (to: number) => setPage(Math.max(1, Math.min(to, pages)));
   const zoomBy = (step: number) => setZoom((z) => Math.min(Math.max(0, z + step), ZOOMS.length - 1));
@@ -49,6 +71,7 @@ export default function PdfViewer({ url }: { url: string }) {
           <Plus aria-hidden="true" />
         </Button>
       </div>
+      {unavailableReason && <p className="text-meta text-fg-muted">{unavailableReason}</p>}
       <div className="max-h-[70vh] overflow-auto rounded-lg border border-line bg-card">
         <Document
           file={url}
@@ -57,7 +80,22 @@ export default function PdfViewer({ url }: { url: string }) {
           error="Could not render this PDF. Download the original instead."
           onLoadSuccess={({ numPages }) => setPages(numPages)}
         >
-          <Page pageNumber={page} scale={ZOOMS[zoom]} renderTextLayer={false} renderAnnotationLayer={false} />
+          <Page pageNumber={page} scale={ZOOMS[zoom]} renderTextLayer={false} renderAnnotationLayer={false}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+              {boxes
+                .filter((box) => box.page === page)
+                .map((box) => (
+                  <div
+                    key={box.id}
+                    data-testid="bbox"
+                    style={boxStyle(box.frac)}
+                    className={`absolute border-brand bg-brand/10 ${box.selected ? "border-[3px]" : "border"}`}
+                  >
+                    {box.label && <span className="absolute -top-5 left-0 bg-brand px-1 text-meta text-canvas">{box.label}</span>}
+                  </div>
+                ))}
+            </div>
+          </Page>
         </Document>
       </div>
     </div>

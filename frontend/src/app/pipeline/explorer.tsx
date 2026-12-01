@@ -23,7 +23,7 @@ import { getRunHistory, getSnapshot, stageLine, withParams, type Snapshot } from
 import { hrefWithKb } from "@/lib/nav";
 import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { listSource } from "@/lib/stage-lists";
-import { ChunkPanel, ElementInspector } from "./element-inspector";
+import { ChunkPanel, ElementInspector, EvidencePane } from "./element-inspector";
 import { ErrorLine, StageDetail, stageLabel } from "./stage-detail";
 import { StageOutputs } from "./stage-outputs";
 import { SummarizeInspector } from "./summarize-panel";
@@ -95,6 +95,7 @@ export function Explorer({ id }: { id: string }) {
   const { kind } = listSource(selected.stage, "all");
   const retryable = current.status === "failed" || current.status === "cancelled";
   const doc = document.data;
+  const showPdf = new URLSearchParams(search).get("pdf") === "1";
   const href = (patch: Record<string, string | undefined>) => `${pathname}?${withParams(search, patch)}`;
 
   return (
@@ -133,6 +134,9 @@ export function Explorer({ id }: { id: string }) {
                 {snapshot.error ? <ErrorState error={snapshot.error} onRetry={() => void snapshot.refetch()} /> : snapshot.data ? <JsonViewer value={snapshot.data.canonical} /> : <Skeleton aria-busy="true" className="h-40" />}
               </SheetContent>
             </Sheet>
+            <Button variant="outline" size="sm" className="max-md:h-10" aria-pressed={showPdf} onClick={() => router.replace(href({ pdf: showPdf ? undefined : "1" }))}>
+              {showPdf ? "Hide" : "Show"} {doc?.format === "pdf" ? "PDF" : "original"}
+            </Button>
             {retryable && (
               <Button size="sm" className="max-md:h-10" disabled={retry.isPending} onClick={() => retry.mutate()}>
                 Retry
@@ -205,6 +209,11 @@ export function Explorer({ id }: { id: string }) {
             </StageDetail>
           }
         />
+      )}
+      {showPdf && current.document_id && (
+        <section aria-label="Original document" className="rounded-lg border border-line p-4">
+          <EvidencePane runId={id} documentId={current.document_id} kind={kind} itemId={itemId} />
+        </section>
       )}
     </div>
   );

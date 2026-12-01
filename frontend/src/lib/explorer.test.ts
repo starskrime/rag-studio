@@ -1,6 +1,6 @@
 // Purpose: protects the URL-state helper, the reconnect backoff bounds and the tile sub-line rule (no invented percentages).
 import { describe, expect, test } from "vitest";
-import { nextDelay, stageLine, withParams } from "@/lib/explorer";
+import { boxStyle, nextDelay, stageLine, withParams } from "@/lib/explorer";
 import type { RunStage } from "@/lib/runs";
 
 const row = (counts: RunStage["counts"], duration_ms: number | null = null, status: RunStage["status"] = "running"): RunStage => ({
@@ -41,5 +41,15 @@ describe("stageLine", () => {
   test("falls back to the status text and never emits a percent sign", () => {
     expect(stageLine(row(null, null, "pending"))).toBe("Pending");
     expect(stageLine(row({ done: 1, total: 2 }))).not.toContain("%");
+  });
+});
+
+describe("boxStyle", () => {
+  test("maps page fractions to percentage strings", () => {
+    expect(boxStyle([0.1, 0.2, 0.6, 0.45])).toEqual({ left: "10%", top: "20%", width: "50%", height: "25%" });
+  });
+
+  test("clamps a box that leaves the page", () => {
+    expect(boxStyle([-0.1, 0.5, 1.2, 1.5])).toEqual({ left: "0%", top: "50%", width: "100%", height: "50%" });
   });
 });

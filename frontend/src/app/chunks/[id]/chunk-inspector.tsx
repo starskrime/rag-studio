@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { EvidenceView } from "@/components/evidence-view";
 import { JsonViewer } from "@/components/json-viewer";
 import { PageHeader } from "@/components/page-header";
 import { SplitPane } from "@/components/split-pane";
@@ -83,6 +84,7 @@ export function ChunkInspector({ id }: { id: string }) {
   const multimodal = chunk.modalities?.some((m) => m !== "text") ?? false;
   const runId = run ?? chunk.run_id;
   const original = <OriginalContent chunk={chunk} />;
+  const sources = chunk.provenance.source_elements;
   const body: Record<(typeof CHUNK_TABS)[number], React.ReactNode> = {
     original: multimodal && chunk.search ? (
       <div className="grid gap-4 md:grid-cols-2">
@@ -120,7 +122,19 @@ export function ChunkInspector({ id }: { id: string }) {
       <SplitPane
         tabLabels={["Source", "Details"]}
         showRight
-        left={<div className="flex flex-col gap-4">{chunk.original.assets.length > 0 && original}<Sources chunk={chunk} /></div>}
+        left={
+          <div className="flex flex-col gap-4">
+            <EvidenceView
+              documentId={chunk.document_id}
+              page={sources[0]?.page}
+              boxes={sources.flatMap((e) => (e.bbox_frac ? [{ id: e.element_id, page: e.page, frac: e.bbox_frac, label: e.category }] : []))}
+              boxesUnavailable={sources.some((e) => !e.bbox_frac)}
+              caption={chunk.original.text}
+            />
+            {chunk.original.assets.length > 0 && original}
+            <Sources chunk={chunk} />
+          </div>
+        }
         right={
           <Tabs value={tab} onValueChange={(value) => router.replace(`${pathname}?${withParams(params.toString(), { tab: value }, { tab: "original" })}`)}>
             <TabsList className="max-w-full overflow-x-auto">

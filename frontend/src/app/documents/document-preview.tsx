@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, parseJson, toApiError } from "@/lib/api";
 import { documentFileUrl, formatBytes, type Doc } from "@/lib/documents";
+import type { PdfBox } from "@/lib/explorer";
 import { previewSrcDoc, sanitizeHtml } from "@/lib/sanitize-html";
 
 // react-pdf touches browser-only APIs at import time, so it never renders on the server.
-const PdfViewer = dynamic(() => import("./pdf-viewer"), { ssr: false, loading: () => <Skeleton className="h-64" /> });
+const PdfEvidenceViewer = dynamic(() => import("@/components/pdf-evidence-viewer"), { ssr: false, loading: () => <Skeleton className="h-64" /> });
 
 export const TXT_CAP = 20_000;
 
@@ -23,7 +24,7 @@ async function fetchText(doc: Doc): Promise<string> {
 }
 
 /** The original file shown by format: PDF canvas, sandboxed HTML, plain text, or a DOCX placeholder (T08 owns DOCX text). */
-export function DocumentPreview({ doc }: { doc: Doc }) {
+export function DocumentPreview({ doc, ...pdf }: { doc: Doc; page?: number; onPageChange?: (page: number) => void; boxes?: PdfBox[]; unavailableReason?: string }) {
   const [showAll, setShowAll] = useState(false);
   const isText = doc.format === "html" || doc.format === "txt";
   const { data: text, error, refetch } = useQuery<string, ApiError>({
@@ -32,7 +33,7 @@ export function DocumentPreview({ doc }: { doc: Doc }) {
     enabled: isText,
   });
 
-  if (doc.format === "pdf") return <PdfViewer url={documentFileUrl(doc.id)} />;
+  if (doc.format === "pdf") return <PdfEvidenceViewer url={documentFileUrl(doc.id)} {...pdf} />;
   if (doc.format === "docx") {
     return (
       <div className="rounded-lg border border-line p-4 text-fg-2">

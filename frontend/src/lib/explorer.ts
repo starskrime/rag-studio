@@ -81,3 +81,12 @@ export const getChunk = (id: string, opts: { variantId?: string; includeVector?:
   apiFetch<ChunkDetail>(
     `/chunks/${encodeURIComponent(id)}?${toQuery({ variant_id: opts.variantId, include_vector: opts.includeVector ? "true" : undefined })}`,
   );
+
+/** A page-fraction box on a PDF page: `frac` is [x0, y0, x1, y1] in 0..1 of the page size. */
+export type PdfBox = { id: string; page: number; frac: number[]; label?: string; selected?: boolean };
+
+/** CSS percentages for a box so the overlay follows the page at any zoom; values clamp to the page. */
+export function boxStyle([x0, y0, x1, y1]: number[]) {
+  const pct = (v: number) => `${Math.min(100, Math.max(0, v * 100))}%`;
+  return { left: pct(x0), top: pct(y0), width: pct(Math.min(x1, 1) - Math.max(x0, 0)), height: pct(Math.min(y1, 1) - Math.max(y0, 0)) };
+}

@@ -42,6 +42,7 @@ export const getElement = (runId: string, elementId: string) =>
 export type ElementDetail = ElementItem & {
   text_as_html: string | null;
   bbox_frac: number[] | null;
+  char_offset: number[] | null;
   modality: Record<"text" | "image" | "table" | "formula", boolean>;
   uncertain: boolean;
   uncertain_reasons: string[];

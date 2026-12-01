@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { EvidenceView } from "@/components/evidence-view";
 import { ErrorState } from "@/components/error-state";
 import { JsonViewer } from "@/components/json-viewer";
 import { TableHtml } from "@/components/table-html";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
-import { getChunk, type ChunkDetail } from "@/lib/explorer";
+import { getChunk, type ChunkDetail, type PdfBox } from "@/lib/explorer";
 import { getElement, type ElementDetail } from "@/lib/stage-lists";
 import { OutcomeBadge } from "./stage-outputs";
 
@@ -77,5 +78,26 @@ export function ChunkPanel({ runId, chunkId }: { runId: string; chunkId: string 
         Open Chunk Inspector
       </Link>
     </div>
+  );
+}
+
+/** The original document under the explorer: the selected element's page and box, or all source boxes of the selected chunk. */
+export function EvidencePane({ runId, documentId, kind, itemId }: { runId: string; documentId: string; kind: string; itemId: string | null }) {
+  const element = useQuery<ElementDetail, ApiError>({ queryKey: ["element", runId, itemId], queryFn: () => getElement(runId, itemId as string), enabled: kind === "elements" && !!itemId });
+  const chunk = useQuery<ChunkDetail, ApiError>({ queryKey: ["chunk", itemId], queryFn: () => getChunk(itemId as string), enabled: kind === "chunks" && !!itemId });
+  const sources = element.data
+    ? [{ element_id: element.data.element_id, page: element.data.page_number ?? 1, bbox_frac: element.data.bbox_frac, category: element.data.category }]
+    : (chunk.data?.provenance.source_elements ?? []);
+  const boxes: PdfBox[] = sources.flatMap((e) => (e.bbox_frac ? [{ id: e.element_id, page: e.page, frac: e.bbox_frac, label: e.category, selected: !!element.data }] : []));
+  const offset = element.data?.char_offset;
+  return (
+    <EvidenceView
+      key={itemId}
+      documentId={documentId}
+      page={sources[0]?.page}
+      boxes={boxes}
+      boxesUnavailable={sources.some((e) => !e.bbox_frac)}
+      caption={element.data && `${offset ? `Characters ${offset[0]}-${offset[1]}\n` : ""}${element.data.text}`}
+    />
   );
 }
