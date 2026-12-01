@@ -5,16 +5,16 @@ user: "Board: pausing (2026-12-01) — after "i see continuesly thsi inlog: redi
 Asked 2026-11-30 (added on the web board). Kind: bug (my call: the user calls it an architectural bug). Size: ? (to size). No ticket file.
 
 ## Branch
-none
+fix/i-see-continuesly-thsi-inlog-redis-1-1-m
 
 ## Worktree
-none
+.claude/worktrees/i-see-continuesly-thsi-inlog-redis-1-1-m (own compose stack up on 8100/3200, .env copied from .env.example, no key)
 
 ## Head
 none
 
 ## Step
-5 Isolate
+7 Review/QA
 
 ## Plan
 Small (compose.yaml worker healthcheck + docs). Lead does it alone (a few lines): no implementer. No separate review (my call): no persistence change, no security, under 300 lines; the lead checks the diff. QA on the worktree stack: before/after Redis measurement over full 300 s windows, worker integration tests.
@@ -23,11 +23,11 @@ Small (compose.yaml worker healthcheck + docs). Lead does it alone (a few lines)
 none
 
 ## Done
-- [ ] Size + Accept
-- [ ] Find root cause
-- [ ] Isolate worktree
-- [ ] Fix + test
-- [ ] Review (if a risk trigger applies) + at most one fix round
+- [x] Size + Accept — 9071d8f
+- [x] Find root cause — 9071d8f
+- [x] Isolate worktree
+- [x] Fix + test — 8740625
+- [x] Review: lead checked the diff (no risk trigger) 
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -35,7 +35,7 @@ none
 none
 
 ## Next action
-Worktree fix/<slug>; measure before on own stack; change worker healthcheck; measure after.
+move review, rebase, move qa, host lint/tests, evidence, release, retro, ship.
 
 ## Decisions
 - my call: Kind bug -> fix/ branch and a patch version.
@@ -47,10 +47,10 @@ Worktree fix/<slug>; measure before on own stack; change worker healthcheck; mea
 none
 
 ## Tests
-none yet
+Before (worktree stack, 5 s healthcheck, 12:59:58-13:05:28): save `100 changes in 300 seconds` at 13:04:30; 60 changes in the 58 s after it (~300/300 s). After fix (60 s interval, start_interval 5 s): worker healthy in 6 s, start.sh --wait 10 s; 50 changes in 394 s since the 13:09:31 save, 0 save lines 13:11:35-13:16:05 (rdb_saves stayed 2). Worker integration: 475 passed, 5 skipped. Stack down -v, .env deleted.
 
 ## External state
-none
+Docker removed (this worktree only): compose project i-see-continuesly-thsi-inlog-redis-1-1-m containers, network, volumes (chroma_data + anonymous redis), images frontend/migrate/worker/api; docker builder prune -f reclaimed 1.016GB.
 
 ## Notes
 - Board: user ran /kanban resume 1 (2026-12-01): this card only, then the board pauses.
