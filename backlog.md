@@ -8,8 +8,6 @@ Board: running (2026-12-01) — cards left: 1
 
 ## QA
 
-- ~~**T15 Chat Playground, multimodal generation and citations**~~ (asked 2026-11-29) — user: "Implement multiple persistent conversations, streaming chat, knowledge base and index selection, and configurable answer generation. Use selected prompt versions and original source evidence to generate answers. Implement clickable citations referencing verified document pages, sections, and source elements. Support Markdown, mathematical equations, tables, and relevant visual evidence. Implement retrieval debugging, including retrieved candidates, similarity scores, selected context, prompt version, model, latency, and token usage. Persist a complete execution snapshot for each generated answer.". Size: project. Phase: qa. Branch: `feat/t15-chat-playground-multimodal-generation-and-citations`. Scratchpad: `docs/superpowers/scratchpads/t15-chat-playground-multimodal-generation-and-citations.md`. Spec: `docs/superpowers/specs/2026-12-01-t15-chat-playground-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t15-chat-playground.md`. Ticket: `docs/tickets/T15-chat-playground-citations.md`. Depends on: T14, T12.
-  Accept: Chat streams answers over SSE from original evidence with the chosen prompt version and persists conversations, messages, citations and a generation snapshot per answer; Unknown citation IDs are rejected and valid chips open the PDF at the cited page with a box, and Markdown, tables and KaTeX render sanitized; The retrieval inspector shows candidates with distance, selected context, prompt version, model, latency, token usage and cost or unavailable
 
 ## Backlog
 
@@ -25,6 +23,7 @@ Board: running (2026-12-01) — cards left: 1
 
 ## Shipped
 
+- **T15 Chat Playground, multimodal generation and citations** — v0.17.0 (2026-12-01): a Chat Playground with persistent conversations per knowledge base pinned to an index variant, streamed answers from original evidence with the chosen prompt version, verified clickable citations that open the PDF at the cited page and box, sanitized Markdown, tables and KaTeX, a retrieval inspector, and a generation snapshot per answer. Story: `docs/superpowers/cards/t15-chat-playground-multimodal-generation-and-citations.md`.
 - **T14 Configurable retrieval and original evidence resolution** — v0.16.0 (2026-12-01): evidence-mode retrieval scoped to KB and index variant, original-chunk resolution with dedupe and rank-preserving token and image budgets, persisted retrieval runs with snapshots, and a Sources tab in the Vector Explorer. Story: `docs/superpowers/cards/t14-configurable-retrieval-and-original-evidence-resolution.md`.
 - **worker-1 | {time: 2026-12-01 03:15:13,748, level: INFO, logger:** — v0.15.2 (2026-12-01): a summarize reply cut by the output limit (a reasoning model spending it all on reasoning) or by the content filter now fails only that chunk, with a cause-and-fix message, instead of crashing the stage. Story: `docs/superpowers/cards/worker-1-time-2026-12-01-03-15-13-748-level-info-logger.md`.
 - **i see continuesly thsi inlog: redis-1 | 1:M** — v0.15.1 (2026-12-01): an idle stack no longer snapshots Redis every 5 minutes; the worker healthcheck pings every 60 s once healthy (it was the writer). Story: `docs/superpowers/cards/i-see-continuesly-thsi-inlog-redis-1-1-m.md`.

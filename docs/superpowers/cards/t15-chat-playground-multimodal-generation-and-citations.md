@@ -1,25 +1,21 @@
 # Scratchpad: T15 Chat Playground, multimodal generation and citations
 
+## Card line
+
+- ~~**T15 Chat Playground, multimodal generation and citations**~~ (asked 2026-11-29) — user: "Implement multiple persistent conversations, streaming chat, knowledge base and index selection, and configurable answer generation. Use selected prompt versions and original source evidence to generate answers. Implement clickable citations referencing verified document pages, sections, and source elements. Support Markdown, mathematical equations, tables, and relevant visual evidence. Implement retrieval debugging, including retrieved candidates, similarity scores, selected context, prompt version, model, latency, and token usage. Persist a complete execution snapshot for each generated answer.". Size: project. Phase: qa. Branch: `feat/t15-chat-playground-multimodal-generation-and-citations`. Scratchpad: `docs/superpowers/scratchpads/t15-chat-playground-multimodal-generation-and-citations.md`. Spec: `docs/superpowers/specs/2026-12-01-t15-chat-playground-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t15-chat-playground.md`. Ticket: `docs/tickets/T15-chat-playground-citations.md`. Depends on: T14, T12.
+  Accept: Chat streams answers over SSE from original evidence with the chosen prompt version and persists conversations, messages, citations and a generation snapshot per answer; Unknown citation IDs are rejected and valid chips open the PDF at the cited page with a box, and Markdown, tables and KaTeX render sanitized; The retrieval inspector shows candidates with distance, selected context, prompt version, model, latency, token usage and cost or unavailable
+
 ## Card
+
 user: "Implement multiple persistent conversations, streaming chat, knowledge base and index selection, and configurable answer generation. Use selected prompt versions and original source evidence to generate answers. Implement clickable citations referencing verified document pages, sections, and source elements. Support Markdown, mathematical equations, tables, and relevant visual evidence. Implement retrieval debugging, including retrieved candidates, similarity scores, selected context, prompt version, model, latency, and token usage. Persist a complete execution snapshot for each generated answer."
 Asked 2026-11-29. Size: project. Spec: docs/superpowers/specs/2026-12-01-t15-chat-playground-design.md. Plan: docs/superpowers/plans/2026-12-01-t15-chat-playground.md. Ticket: docs/tickets/T15-chat-playground-citations.md. Depends on T14 (shipped v0.16.0).
 
-## Branch
-feat/t15-chat-playground-multimodal-generation-and-citations
-
-## Worktree
-.claude/worktrees/t15-chat-playground-multimodal-generation-and-citations
-
-## Head
-5a41abbc0578ab19e78d124f9f28d41b9db1e14f
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — (card edit)
 - [x] Spec + plan + drift check
 - [x] Task 1 Data model, settings, fake streaming — 1dcf943
@@ -35,13 +31,8 @@ none
 - [x] QA tests on rebased tip — 4670491 (+ dfbcba5 live run docs)
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Approval gates, evidence, retro, board.py ship, finish release by hand.
-
 ## Decisions
+
 - my call: the one live run uses backend/tests/fixtures/tiny.pdf (text-only, 1 page) on the worktree stack, not the paper — why: the owner stack paper document failed (only gravity-flip doc is indexed), indexing the paper costs many summary and embedding calls; tiny.pdf needs 1 ingestion embedding + 1 query embedding + 1 answer (gpt-6-luna, max_output_tokens 4000, max_retries 0). test_chat_live.py stays for a paper run later.
 - my call: Size project — why: 4 tables + migration, SSE generation tasks, citations, chat UI with Markdown/KaTeX, inspector; far beyond a few files.
 - my call: Accept = 3 items (SSE+persistence+snapshot, citations+viewer+sanitized render, inspector) — why: covers the verbatim words, each under 200 chars.
@@ -51,19 +42,23 @@ Approval gates, evidence, retro, board.py ship, finish release by hand.
 - my call: Plan = 1 research agent writes spec+plan, 1 sonnet implementer per plan task, 1 opus whole-branch review (risk: >300 lines, security/XSS, concurrency), 1 fix round, lead runs QA on worktree stack.
 
 ## Open findings
+
 none. Red run root cause: chat.py run_generation start() set streaming unconditionally, a cancelled task thread could resurrect an interrupted row; fixed 77fe9a4 (conditional UPDATE WHERE status pending). No deterministic regression test for the race (my call accept, 40/40 runs green).
 
 ## Tests
+
 4670491 QA: Playwright stack-chat(-tablet,-mobile) --workers=1 21 passed (1.1m); desktop 27 passed 8 skipped.
 77fe9a4: worker integration full 528 passed, 7 skipped (318s), unit 414 passed, ruff clean.
 28f800c QA: unit 414 passed, ruff clean, vitest 113 passed, lint 0 errors, typecheck ok; worker integration 1 failed 527 passed 7 skipped.
 c9a3e14: Playwright stack-chat + stack-chat-tablet + stack-chat-mobile --workers=1: 21 passed (54.5s). vitest 113 passed. backend unit 414 passed (4251fa8). worker integration -k conversation|message|stream|chat|run|sse|tail: 133 passed (4251fa8).
 
 ## External state
+
 - LIVE RUN DONE 2026-12-01 (one shot, never repeat): 3 OpenAI calls: 1 ingestion embedding (text-embedding-3-small, tiny.pdf), 1 query embedding (10 tokens est.), 1 answer gpt-6-luna 187 in / 23 out / 0 reasoning. Cost null (no pricing configured). Recorded in docs/spike.md (dfbcba5).
 - Docker removed: only this worktree compose project (containers, network, volumes chroma_data and the others of project t15-chat-playground-multimodal-generation-and-citations) via docker compose down -v. Owner openrag untouched.
 
 ## Notes
+
 - Live test written not run: backend/tests/integration/test_chat_live.py, model gpt-6-luna, max_output_tokens 4000, max_retries 0, writes examples/data/spike-results/t15-live.json before asserting. Playwright webServer rebuilds Next if nothing on :3100 (~10 min); Task 7 put a dummy http.server on 3100.
 - Worktree stack with fake AI: APP_ENV=test RAG_FAKE_AI=true API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait (compose reads these env vars). Worker does not bind-mount tests/: docker compose cp new test files in, and pass -e APP_ENV=test to exec.
 - Task 3: chat.py exposes message_out, launch, delete_conversation, cancel_generation, start_message -> (user, assistant, replayed) ORM rows, retry_message; on_delta async; shared locate_elements in api/elements.py used by chunk_detail; integration in worker: 42 passed (-k conversation or message or stream or chat or chunks_api).
@@ -100,12 +95,10 @@ c9a3e14: Playwright stack-chat + stack-chat-tablet + stack-chat-mobile --workers
 Lesson candidate: Run the full integration suite once before review, since order and timing races do not show in the per-task subsets.
 
 ## Release
+
 Chat Playground (/chat): multiple persistent conversations per knowledge base, each pinned to a chosen index variant, with streamed answers over SSE.
 - Answers are generated from the original evidence (text and images) with the selected answer prompt version and generation profile; every answer stores a generation snapshot.
 - Citations [S1] are checked against the sources actually supplied: unknown IDs are rejected and shown as invalid, valid chips open the PDF at the cited page with element boxes.
 - Sanitized Markdown with tables and KaTeX math; retrieval inspector with candidates and distance, selected context, prompt and config versions, model, latency, token usage and cost or unavailable.
 - Idempotent sends, resume with Last-Event-ID, retry of failed or interrupted answers, startup recovery of interrupted streams.
 - New migration 0012 (conversations, messages, message_events, citations). New frontend dependencies: react-markdown, remark-gfm, remark-math, rehype-sanitize, rehype-katex, katex.
-
-## Ledger
-none
