@@ -69,6 +69,23 @@ test("invalid file shows its error and blocks Continue", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Unsupported file type" })).toHaveCount(0);
 });
 
+// Purpose: a failed upload shows its error with the correlation ID and Retry, keeps the knowledge base fixed once a file is in, and the flow continues after Retry.
+test("failed upload can be retried", async ({ page, request }) => {
+  let posts = 0;
+  await page.route(/\/knowledge-bases\/[^/]+\/documents(\?|$)/, (route) => {
+    if (route.request().method() !== "POST" || ++posts !== 2) return route.fallback();
+    return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal_error", message: "Upload failed", correlation_id: "e2e-corr-1" } }) });
+  });
+  await page.goto(`/pipeline?kb=${kbId}`);
+  await page.getByLabel("Choose files").setInputFiles([text("one.txt", "first body\n".repeat(20)), text("two.txt", "second body\n".repeat(20))]);
+  await page.getByRole("button", { name: "Upload and continue" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "correlation ID e2e-corr-1" })).toBeVisible();
+  await expect(page.getByLabel("Target knowledge base")).toBeDisabled();
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("heading", { name: "2. Chunking" })).toBeVisible();
+  expect(await documents(request)).toHaveLength(2);
+});
+
 // Purpose: phase 1 has no horizontal page overflow, empty or with files, at the project's viewport (1440 and 390).
 test("phase 1 has no horizontal overflow", async ({ page }) => {
   await page.goto(`/pipeline?kb=${kbId}`);

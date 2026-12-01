@@ -186,7 +186,8 @@ export function ConfigForm({
           ))}
         </TabsList>
         {groups.map(({ group, fields }) => (
-          <TabsContent key={group.key} value={group.key} aria-label={group.title} className="rounded-md border border-line bg-panel p-4">
+          // forceMount keeps every tab's controls alive, so unapplied JSON text survives a tab switch.
+          <TabsContent key={group.key} value={group.key} forceMount aria-label={group.title} className="rounded-md border border-line bg-panel p-4 data-[state=inactive]:hidden">
             <div role="group" aria-label={group.title} className="flex min-w-0 flex-col gap-4">
               {fields.map((field) => (
                 <FieldRow key={field.path} field={field} draft={draft} schema={schema} errors={errors[field.path]} warnings={warnings[field.path]} serverReason={disabledByServer.get(field.path)} onChange={onChange} />

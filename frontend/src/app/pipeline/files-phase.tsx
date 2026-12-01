@@ -154,7 +154,7 @@ export function FilesPhase({ kbId, onSelectKb, uploaded, onUploaded, onReset }: 
                 </Button>
               )}
               {row.state !== "uploading" && row.state !== "uploaded" && (
-                <Button type="button" variant="outline" size="sm" className="max-md:h-10" aria-label={`Remove ${row.file.name}`} onClick={() => setRows(rows.filter((_, i) => i !== index))}>
+                <Button type="button" variant="outline" size="sm" className="max-md:h-10" aria-label={`Remove ${row.file.name}`} disabled={busy} onClick={() => setRows(rows.filter((_, i) => i !== index))}>
                   Remove
                 </Button>
               )}
@@ -166,7 +166,7 @@ export function FilesPhase({ kbId, onSelectKb, uploaded, onUploaded, onReset }: 
         <label htmlFor={`${id}-kb`} className="font-medium">
           Target knowledge base
         </label>
-        <select id={`${id}-kb`} className={SELECT} value={kbId ?? ""} disabled={busy} onChange={(event) => onSelectKb(event.target.value)}>
+        <select id={`${id}-kb`} className={SELECT} value={kbId ?? ""} disabled={busy || rows.some((row) => row.state === "uploaded")} onChange={(event) => onSelectKb(event.target.value)}>
           {!kbId && <option value="">Choose a knowledge base</option>}
           {kbs.data.items.map((kb) => (
             <option key={kb.id} value={kb.id}>

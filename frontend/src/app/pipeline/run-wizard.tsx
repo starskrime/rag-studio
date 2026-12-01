@@ -124,7 +124,7 @@ export function RunWizard() {
   // Phase 1 changes ?kb= itself, so the knowledge base loading must not unmount the file list.
   if ((!!doc && (status === "loading" || detail.isPending)) || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
 
-  const blocked = !input || previewPending || !!preview.error || start.isPending || start.isSuccess;
+  const blocked = !input || previewPending || !!preview.error || start.isPending;
   const fieldErrors = preview.error?.status === 422 ? preview.error : null;
 
   const goTo = (index: number) => {
@@ -151,7 +151,10 @@ export function RunWizard() {
           setUploaded(files);
           goTo(1);
         }}
-        onReset={() => setUploaded([])}
+        onReset={() => {
+          setUploaded([]);
+          start.reset();
+        }}
       />
     ),
     config && schema.data && <ChunkingFields key="chunking" schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : []} onChange={setOverrides} />,

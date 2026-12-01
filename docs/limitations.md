@@ -130,4 +130,3 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Wizard previews use the first uploaded file only;** the chosen settings apply to every file.
 - **A file uploaded in phase 1 stays in the knowledge base with no run if the wizard is abandoned.** Reprocess on its detail page runs it.
 - **Uploads are sequential, one request per file;** there is no batch endpoint.
-- **Configuration tab content unmounts on switch,** so unapplied invalid JSON text in a list field is lost; valid edits are kept.
