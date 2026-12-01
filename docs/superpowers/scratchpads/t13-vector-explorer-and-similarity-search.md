@@ -14,16 +14,16 @@ Accept (my call): see card line (3 items: explorer list/inspect + 404 isolation;
 - Ship by hand with tag.
 
 ## Branch
-none
+feat/t13-vector-explorer-and-similarity-search
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t13-vector-explorer-and-similarity-search
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 6
 
 ## Steps
 none
@@ -31,7 +31,7 @@ none
 ## Done
 - [x] Size + Accept — (uncommitted, card line)
 - [x] Spec + plan + drift check — (this commit)
-- [ ] Isolate worktree
+- [x] Isolate worktree
 - [ ] Task 1 Backend list and record routes, where builder
 - [ ] Task 2 Backend raw search route
 - [ ] Task 3 Backend projection route
@@ -46,7 +46,7 @@ none
 none
 
 ## Next action
-Create worktree feat/t13-vector-explorer-and-similarity-search, then Task 1 implementer.
+Task 1 implementer.
 
 ## Decisions
 - my call (research): langchain-chroma 1.2.0 similarity_search_by_vector_with_relevance_scores returns raw distances; test pins it equal to collection.query distances.
