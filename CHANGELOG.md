@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0] - 2026-12-01
+
+### Added
+- Pipeline setup follows the real ingestion order and shows real work.
+- Run setup has five steps drawn like the mockup tiles: Files, Partitioning, Chunking, Profile and prompts, Review and run; each says what the stage does and what it waits for.
+- Partitioning runs a real sample partition of the first 2 pages in the worker (pymupdf slice, same partition code as a run); the chunk preview uses it and says it is a sample of pages 1-2 of N.
+- Review and run lists the real backend stages in PIPELINE_ORDER with their key settings.
+- Run view: spinner on the running stage, Waiting, done with time, failed; progress line; a toast and a screen-reader announcement on each stage change; Run history no longer stays at running.
+- Backend: POST/GET /partition-samples, partition_samples table (migration 0010), partition as a run override; stage modules register with setdefault so test stages win in any import order.
+
 ## [0.14.0] - 2026-11-30
 
 ### Added
