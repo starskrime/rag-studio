@@ -14,7 +14,7 @@ feat/t14-configurable-retrieval-and-original-evidence-resolution
 none
 
 ## Step
-7 Review
+7 Review (rebase + QA)
 
 ## Steps
 none
@@ -29,7 +29,7 @@ none
 - [x] Task 4 API — b3357a9
 - [x] Task 5 UI Sources tab — 157287b
 - [x] Task 6 Docs and live test — c4cfa34
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review + one fix round — 3cb9316
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for final opus whole-branch review; then one fix round.
+Rebase onto main, move qa, targeted tests on rebased tip.
 
 ## Decisions
 - my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
@@ -45,10 +45,13 @@ Wait for final opus whole-branch review; then one fix round.
 - Facts: FakeChatModel lacked plain ainvoke (Task 1 adds); config field is image_budget; score_threshold description fixed to max distance; live_store moves api/vectors.py -> vector_store.py.
 
 ## Open findings
-- UI (lead saw screenshots): Sources content shows while the Table tab stays highlighted (1440); at 390 Table and Sources both highlighted. Tab active state bug in vector-explorer.tsx.
-- AC14 live: worktree stack has no indexed paper with real embeddings; a live run needs paid ingestion of the paper (many embedding calls) -> my call: no live run, AC14 Blocked as before (D11), 0 paid calls.
-- Unknown rewrite prompt version id -> 422 validation_error (check_config rejects first), not invalid_prompt_version; wrong-purpose prompt version not API-tested.
-- wrap_evidence html.escapes all evidence text (tables reach model as &lt;table&gt;); ticket only requires escaping </evidence. For final review to judge.
+Final review (opus): Accept 1-3 pass. Fixed in 3cb9316 (lead checked diff + 1440 screenshot):
+- Important context.py:68-71 wrap_evidence html.escapes all text/table HTML (not verbatim, tokens counted unescaped -> sent text may exceed budget). Fix: escape only <evidence / </evidence case-insensitive; count tokens on sent text.
+- Minor vector-explorer.tsx:77,:185 tab state from URL + evidence presence (Sources content with Table highlighted). Fix: set view=sources on evidence success, view = urlView ?? table, fallback table w/o evidence.
+- Minor search.py:366-395 snapshot written before rate check / missing-key 503. Fix: check first.
+- Minor bbox_pts vs ticket bbox_frac: already recorded in decisions.md (my call, no change).
+- Left (minor): check_search_rate now runs before KB/variant resolution in search_evidence, so unknown-KB requests spend rate quota.
+- AC14 live: my call no live run (needs paid ingestion of the paper), Blocked per D11, 0 paid calls.
 
 ## Tests
 Task 5 (157287b): frontend lint 0 errors, typecheck, build, vitest 88 passed; screenshots scratchpad t14-ui-1440.png / t14-ui-390.png (session scratch dir), no h-overflow at 1440/1024/390. Task 6 (c4cfa34): live test collects 1, not run.
