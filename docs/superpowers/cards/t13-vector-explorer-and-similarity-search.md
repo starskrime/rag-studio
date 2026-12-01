@@ -1,34 +1,22 @@
 # Scratchpad: T13 Vector Explorer and similarity search
 
+## Card line
+
+- ~~**T13 Vector Explorer and similarity search**~~ (asked 2026-11-29) — user: "Implement vector database exploration through the UI. Support collection and index inspection, record browsing, metadata filtering, vector identifiers, embedding dimensions, payload inspection, similarity search, similarity scores, and original chunk references. Implement the vector visualization requirements defined in the specification. Clearly distinguish visualization projections from actual high-dimensional similarity calculations.". Size: project. Phase: qa. Branch: `feat/t13-vector-explorer-and-similarity-search`. Scratchpad: `docs/superpowers/scratchpads/t13-vector-explorer-and-similarity-search.md`. Spec: `docs/superpowers/specs/2026-11-30-t13-vector-explorer-design.md`. Plan: `docs/superpowers/plans/2026-11-30-t13-vector-explorer.md`. Ticket: `docs/tickets/T13-vector-explorer.md`. Depends on: T12, T11.
+  Accept: Vector Explorer lists a KB variant's records with typed filters, raw vector, metadata, lineage and chunk link, and a variant of another KB gives 404; Raw search embeds the query with the variant's own model and ranks Chroma distances labelled with the metric, never as similarity; A PCA scatter shows the literal illustrative label, syncs selection with the table, no horizontal overflow at 1440, 1024 and 390 px
+
 ## Card
+
 user: "Implement vector database exploration through the UI. Support collection and index inspection, record browsing, metadata filtering, vector identifiers, embedding dimensions, payload inspection, similarity search, similarity scores, and original chunk references. Implement the vector visualization requirements defined in the specification. Clearly distinguish visualization projections from actual high-dimensional similarity calculations."
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T13-vector-explorer.md. Depends on T12, T11 (shipped).
 Accept (my call): see card line (3 items: explorer list/inspect + 404 isolation; raw search with variant model, metric-labelled distances; PCA label + selection sync + no overflow 1440/1024/390).
 
-## Plan
-- Spec + plan: 1 research agent (sonnet) — verifies langchain-chroma/chromadb 1.5.9 get/query APIs, distance semantics, recharts scatter; writes spec + plan. Lead drift-checks vs verbatim words.
-- Build: 1 sonnet implementer per plan task (TDD, own tests, fake embeddings, no live OpenAI). UI tasks opened in a real browser at 1440 and 390 on the worktree stack before done.
-- Review: 1 opus final_review whole branch vs Accept (risk: >300 lines, isolation/security). At most one fix round, lead checks fixes.
-- QA: lead on worktree compose stack (API_PORT=8100 WEB_PORT=3200): unit, worker integration, Playwright vector-search + affected projects (workers 1), screenshots 1440/1024/390.
-- Live: at most ONE run, 1-2 query embeddings, cheapest embedding model, by the lead only, output folder first.
-- Ship by hand with tag.
-
-## Branch
-feat/t13-vector-explorer-and-similarity-search
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t13-vector-explorer-and-similarity-search
-
-## Head
-none
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size + Accept — (uncommitted, card line)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree
@@ -43,13 +31,8 @@ none
 - [x] QA tests on rebased tip — cc43fc7
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-board.py ship, then finish by hand (tag v0.14.0, archive, Shipped line, push, cleanup, notify).
-
 ## Decisions
+
 - my call (fix): q pre-fills, never auto-runs (spec); Clear search only with results/pending/error. Root cause of 2 integration failures: tests inherited container RAG_FAKE_AI; variant fixture pins it off.
 - my call: NO live OpenAI run — why: AC12 needs the paper indexed with real embeddings in the worktree stack (summaries + many embeddings), far over the handful-of-calls budget; test_vectors_live.py written (one search call, writes examples/data/spike-results/t13-live.json first) but not run. AC12 Blocked (D11). 0 live calls.
 - my call (T6): scatter focus ring only on :focus-visible; selected row scrolls into view on switching back to table.
@@ -64,9 +47,11 @@ board.py ship, then finish by hand (tag v0.14.0, archive, Shipped line, push, cl
 - my call: Accept = 3 items condensed from ticket criteria 1-11 (criterion 12 is the one live run, Blocked-able).
 
 ## Open findings
+
 none (4 review minors fixed in 795de37)
 
 ## Tests
+
 QA on rebased tip cc43fc7 (worktree stack, fake AI): backend unit 375 pass; worker integration 460 pass 5 skip; Playwright desktop 27, tablet 14, mobile 13 pass (nav spec updated for enabled Vector Explorer); stack-vectors 7, -tablet 13 (1 skip), -mobile 19 (2 skip) pass; vitest 81; lint+typecheck clean. Logs in session scratchpad t13/qa-*.log, pw*-*.log.
 bba391f (pre-rebase): worker integration -k raw_search/vectors/projection/index_variants/chunks_api 45 pass 1 skip; ruff clean.
 T6 55da8e9: backend pytest 375 pass, ruff clean; frontend lint/typecheck/vitest 81/build pass; Playwright stack-vectors 7/7. Compose web service is named frontend.
@@ -75,9 +60,11 @@ T2/T3 a20f858: unit 375 pass; worker integration -k vectors/raw_search/projectio
 T1 8b3b5fa: unit 356 pass; worker integration -k vectors/index_variants/chunks_api 30 pass. Worktree stack (redis, chroma, worker) running; code synced into worker via docker compose cp (no bind mount). Host uv: arch -arm64 ~/.local/.bin/uv.
 
 ## External state
+
 none
 
 ## Notes
+
 - Seeding for UI checks: stack with RAG_TEST_STAGES off + fake AI; scratchpad/t13/seed.mjs (session scratchpad dir) creates KB + uploads HTML; shot.mjs takes screenshots. Lead viewed inspect-1440.png: matches SVG panels/rows/badges.
 - Board: user ran /kanban resume 1 (2026-11-30): T13 is the one card (top of Backlog), then the board pauses.
 - Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
@@ -108,12 +95,10 @@ none
 Lesson candidate: Tests that depend on an env switch set it themselves (monkeypatch), never inherit the stack env.
 
 ## Release
+
 - Vector Explorer page (/vectors): pick a KB index variant, see its Chroma collection, record count, dimensions, metric, model and configuration, browse records with modality, document, page and representation filters.
 - Record inspector: vector id, raw vector values and norm, text, metadata payload, lineage (snapshot, run, prompt version, chunk strategy) and a link to the original chunk.
 - Raw similarity search (POST /retrieval/search, mode raw): the query is embedded with the variant's own model and results are ranked by raw Chroma distance, labelled Distance (metric, lower is closer).
 - Illustrative 2D PCA projection with a literal label saying its distances do not equal retrieval distances; points and table rows share the selection, search hits are highlighted.
 - Cross-KB isolation: every vector read is filtered by KB and variant; another KB's variant is 404, a purged one 410; in-memory search rate limit (429).
 - Not run: the live AC12 check with a real key (needs the paper indexed with real embeddings); recorded as Blocked.
-
-## Ledger
-none
