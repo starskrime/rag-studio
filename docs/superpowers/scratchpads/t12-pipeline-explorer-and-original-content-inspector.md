@@ -38,7 +38,8 @@ none
 - [x] Task 6 Chunk Inspector /chunks/[id] — 872d2eb
 - [x] Task 7 Overview ingestion screen — cf86319
 - [x] Task 8 E2E specs, responsive gate, docs — a9116ff
-- [ ] Final whole-branch review + at most one fix round
+- [x] Final whole-branch review (opus): ready after fixes
+- [ ] Fix round (review 1-6, c, V1-V5)
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
@@ -46,13 +47,16 @@ none
 none
 
 ## Next action
-Opus final review running; then one fix round, rebase, move qa.
+Fix round implementer running; then lead checks fix, rebase, move qa.
 
 ## Decisions
+- my call (review verdicts): a not an issue; b accept + one limitations line; c fix (backend sends a StageMetric per stage, delete STAGE_ORDER); d fix (return cost/currency); e,g,j accept; f fix text; h,i not issues; k accept as limitation; l fix duplication per finding 6.
 - my call: accept spec calls: bbox_frac computed server-side on elements route, null on rotated pages (limitation); /runs/[id] redirects to /pipeline?run= (update stack/run-view spec); PDF pane collapsible under split panes; 9 timeline tiles though SVG draws 6; E2E split fake-AI real-stage vs test-stage projects; fixture tiny.pdf. Drift check: all verbatim items (history, snapshots, image previews, tables, formulas, AI req/resp, LangChain, embedding, skipped vs processed, retry/cancel, artifacts) mapped to tasks; nothing extra beyond ticket.
 - my call: Size project; Accept line = 3 items covering Explorer, Chunk Inspector tabs, PDF boxes/Overview/responsive — why: ticket ACs 1-14 group into these three.
 
 ## Open findings
+- Opus review: I1 cost stored (SearchRepresentationRow.cost/currency) but not returned; limitations line wrong. M2 history select keeps item/status. M3 rotated note text. M4 summarize-stage chunk query disabled -> no PDF boxes. M5 TableHtml allows style attr -> FORBID_ATTR style. M6 duplication: router.replace vs useUrlParams (explorer.tsx:100, chunk-inspector.tsx:139), page size 50 hardcoded, two redact functions.
+- Lead visual check (screenshots): V1 Important explorer-390 header crushed (breadcrumb k / /, title D.., subtitle re...) - actions must wrap below title <768. V2 chunk tabs cut at 1440 (Embe...) - tab list must scroll/wrap visibly. V3 chunk header Pages · table with empty page for non-PDF -> unavailable. V4 chunk-ai-input-1440: Search Text tab underlined while AI Input content shown - check active indicator. V5 Prepare documents tile icon squashed by 2-line label.
 - Task 5: tiny.pdf boxed element + two zoom levels unverified (QA in worker). Rotated note fires on any null bbox_frac. Non-PDF caption cannot scroll iframe to range (D23 limitation -> limitations.md).
 - Task 4: summarize inspector Cost row always Cost unavailable (GET /chunks/{id} ai.usage has no cost; T10 stores per-chunk cost? verify). Stage artifact refs shown as text (no id).
 - Task 7: frontend lib/overview.ts STAGE_ORDER duplicates backend PIPELINE_ORDER to name positional null slots of stage_metrics (review verdict: return stage name in each slot instead?). / now redirects to /overview; e2e/ui/navigation.spec.ts updated, not run.
