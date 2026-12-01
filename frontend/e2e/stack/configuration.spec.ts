@@ -50,7 +50,8 @@ async function show(page: Page, name: "Form" | "History" | "Compare") {
 
 // Labels carry a unit and a badge, so fields are found by the id the form derives from the config path.
 /** The form shows one group at a time; open the tab of the group a field lives in. */
-const showGroup = (page: Page, title: string) => page.getByRole("tab", { name: title, exact: true }).click();
+// A tab with issues is named "<title> N to fix", so match the title at the start.
+const showGroup = (page: Page, title: string) => page.getByRole("tab", { name: new RegExp(`^${title}( |$)`) }).click();
 const field = (page: Page, path: string) => page.locator(`[id="cfg-${path}"]`);
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save new revision" });
 
