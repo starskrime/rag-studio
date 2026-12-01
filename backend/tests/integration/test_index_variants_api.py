@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app import vector_store
-from app.api import index_variants
 from app.db import session_scope
 from app.main import app
 from app.models import IndexVariant
@@ -162,7 +161,7 @@ def test_vector_store_down_is_503(api, env, embedder, monkeypatch):
     def refuse():
         raise httpx.ConnectError("down")
 
-    monkeypatch.setattr(index_variants, "chroma_client", refuse)
+    monkeypatch.setattr(vector_store, "chroma_client", refuse)
     r = api.get(f"{URL}/index-variants/{a.id}", headers={"X-Correlation-ID": "cid-1"})
     error = r.json()["error"]
     assert (r.status_code, error["code"], error["correlation_id"]) == (

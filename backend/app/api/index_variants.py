@@ -16,7 +16,7 @@ from app.models import (
     IndexVariantDocument,
     KbChatSelection,
 )
-from app.vector_store import chroma_client, purge_variant, variant_references
+from app.vector_store import collection_info, purge_variant, variant_references
 
 router = APIRouter(tags=["index-variants"])
 
@@ -115,12 +115,10 @@ def _detail(variant_id: str) -> VariantDetail:
         }
         fields["run_id"] = v.created_by_run_id
         live = v.status in ("ready", "building")
-        name = v.collection_name
     count = configuration = None
     if live:
         try:
-            collection = chroma_client().get_collection(name)
-            count, configuration = collection.count(), dict(collection.configuration)
+            count, configuration = collection_info(v)
         except NotFoundError:
             pass
     return VariantDetail(

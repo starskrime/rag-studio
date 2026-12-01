@@ -57,6 +57,12 @@ def chroma_store(variant: IndexVariant, embedding: Embeddings) -> Chroma:
     )
 
 
+def collection_info(variant: IndexVariant) -> tuple[int, dict]:
+    """The live Chroma count and configuration of the variant's collection; NotFoundError when it is gone."""
+    collection = chroma_client().get_collection(variant.collection_name)
+    return collection.count(), dict(collection.configuration)
+
+
 def variant_references(variant_id: str) -> dict:
     """What depends on a variant: informational in T11 (the purge acknowledgement covers it)."""
     with session_scope() as s:

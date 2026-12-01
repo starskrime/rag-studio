@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     max_pdf_pages: int = 200
     prompt_template_max_chars: int = 20000
     max_concurrency: int = 16
+    vector_list_max_limit: int = 200
     max_render_dpi: int = 300
     pipeline_stage_max_attempts: int = 3
     pipeline_backoff_base_s: float = 2
