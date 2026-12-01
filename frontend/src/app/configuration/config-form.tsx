@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   controlKind,
@@ -153,6 +154,15 @@ export function ConfigForm({
   const warnings = messagesByPath(check?.warnings ?? [], known);
   const disabledByServer = new Map((check?.disabled_fields ?? []).map((item) => [item.path, item.reason]));
 
+  const groups = [...schema.groups]
+    .sort((a, b) => a.order - b.order)
+    .map((group) => {
+      const fields = visibleFields(schema.ui_fields, draft, group.key);
+      const issues = fields.reduce((sum, { path }) => sum + (errors[path]?.length ?? 0) + (warnings[path]?.length ?? 0), 0);
+      return { group, fields, issues };
+    });
+  const [tab, setTab] = useState(groups[0].group.key);
+
   return (
     <div className="flex flex-col gap-6">
       {errors[""] && (
@@ -162,19 +172,29 @@ export function ConfigForm({
           ))}
         </ul>
       )}
-      {[...schema.groups]
-        .sort((a, b) => a.order - b.order)
-        .map((group) => {
-          const fields = visibleFields(schema.ui_fields, draft, group.key);
-          return (
-            <fieldset key={group.key} className="flex min-w-0 flex-col gap-4 rounded-lg border border-line p-3">
-              <legend className="px-1 font-semibold">{group.title}</legend>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="max-w-full justify-start overflow-x-auto">
+          {groups.map(({ group, issues }) => (
+            <TabsTrigger key={group.key} value={group.key} className="rounded-[5px] border-b-0 text-[#b6c2d1] data-[state=active]:bg-[#28465b] data-[state=active]:text-[#e0f2fe]">
+              {group.title}
+              {issues > 0 && (
+                <Badge variant="outline" className="border-error text-error" aria-label={`${issues} to fix`}>
+                  {issues}
+                </Badge>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {groups.map(({ group, fields }) => (
+          <TabsContent key={group.key} value={group.key} aria-label={group.title} className="rounded-md border border-line bg-panel p-4">
+            <div role="group" aria-label={group.title} className="flex min-w-0 flex-col gap-4">
               {fields.map((field) => (
                 <FieldRow key={field.path} field={field} draft={draft} schema={schema} errors={errors[field.path]} warnings={warnings[field.path]} serverReason={disabledByServer.get(field.path)} onChange={onChange} />
               ))}
-            </fieldset>
-          );
-        })}
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }

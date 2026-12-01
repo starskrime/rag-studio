@@ -49,6 +49,8 @@ async function show(page: Page, name: "Form" | "History" | "Compare") {
 }
 
 // Labels carry a unit and a badge, so fields are found by the id the form derives from the config path.
+/** The form shows one group at a time; open the tab of the group a field lives in. */
+const showGroup = (page: Page, title: string) => page.getByRole("tab", { name: title, exact: true }).click();
 const field = (page: Page, path: string) => page.locator(`[id="cfg-${path}"]`);
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save new revision" });
 
@@ -57,8 +59,10 @@ test("schema form shows effective defaults for every group", async ({ page, requ
   const profile = await makeProfile(request, "defaults");
   await open(page, profile);
   for (const group of schema.groups) {
+    await showGroup(page, group.title);
     await expect(page.getByRole("group", { name: group.title, exact: true })).toBeVisible();
   }
+  await showGroup(page, "Chunking");
   await expect(field(page, "chunking.max_characters")).toHaveValue(String(schema.defaults.chunking.max_characters));
   await expect(field(page, "chunking.new_after_n_chars")).toHaveValue(String(schema.defaults.chunking.new_after_n_chars));
 });
@@ -66,9 +70,11 @@ test("schema form shows effective defaults for every group", async ({ page, requ
 test("an invalid value shows an inline error and disables Save", async ({ page, request }) => {
   const profile = await makeProfile(request, "invalid");
   await open(page, profile);
+  await showGroup(page, "Chunking");
   await field(page, "chunking.max_characters").fill("0");
   await expect(page.getByRole("main").locator('[id^="cfg-chunking."][id$="-hint"]').getByRole("alert").first()).toBeVisible();
   await expect(saveButton(page)).toBeDisabled();
+  await expect(page.getByRole("tab", { name: /^Chunking/ }).getByLabel(/to fix/)).toBeVisible();
   await field(page, "chunking.max_characters").fill("4500");
   await expect(saveButton(page)).toBeEnabled();
 });
@@ -76,6 +82,7 @@ test("an invalid value shows an inline error and disables Save", async ({ page, 
 test("editing chunk size, saving with a note, reload and API restart keep the new revision", async ({ page, request }) => {
   const profile = await makeProfile(request, "save");
   await open(page, profile);
+  await showGroup(page, "Chunking");
   await field(page, "chunking.new_after_n_chars").fill("1000");
   await field(page, "chunking.max_characters").fill("2000");
   await page.getByLabel("Note").fill("smaller chunks");
@@ -92,6 +99,7 @@ test("editing chunk size, saving with a note, reload and API restart keep the ne
   await waitForApi(request);
   await page.reload();
   await expect(page.getByRole("heading", { name: `${profile.name} · revision 2` })).toBeVisible();
+  await showGroup(page, "Chunking");
   await expect(field(page, "chunking.max_characters")).toHaveValue("2000");
 });
 
@@ -130,10 +138,21 @@ test("clone and reset append or create versions without changing history", async
   expect((await versionsOf(request, profile.id)).length).toBe(3);
 });
 
+test("an edit survives switching to another tab and back", async ({ page, request }) => {
+  const profile = await makeProfile(request, "tabs");
+  await open(page, profile);
+  await showGroup(page, "Chunking");
+  await field(page, "chunking.max_characters").fill("3000");
+  await showGroup(page, "Embedding");
+  await showGroup(page, "Chunking");
+  await expect(field(page, "chunking.max_characters")).toHaveValue("3000");
+});
+
 test("a stale save shows the conflict message", async ({ page, request }) => {
   const profile = await makeProfile(request, "conflict");
   await open(page, profile);
   await saveMax(request, profile, 3500, 1, "someone else");
+  await showGroup(page, "Chunking");
   await field(page, "chunking.max_characters").fill("3600");
   await saveButton(page).click();
   await expect(page.getByRole("alert").filter({ hasText: "This profile changed since you loaded it" })).toBeVisible();
@@ -147,6 +166,7 @@ test("a prompt version picked in the form is saved into the configuration", asyn
   const prompt = (await created.json()) as { latest_version: { id: string } };
   const profile = await makeProfile(request, "prompt");
   await open(page, profile);
+  await showGroup(page, "Generation");
   const generation = page.getByRole("group", { name: "Generation", exact: true });
   await generation.getByLabel("Prompt", { exact: true }).selectOption({ label: promptName });
   await saveButton(page).click();
