@@ -14,7 +14,7 @@ feat/t14-configurable-retrieval-and-original-evidence-resolution
 none
 
 ## Step
-7 Review (rebase + QA)
+8 Ship
 
 ## Steps
 none
@@ -30,14 +30,14 @@ none
 - [x] Task 5 UI Sources tab — 157287b
 - [x] Task 6 Docs and live test — c4cfa34
 - [x] Final whole-branch review + one fix round — 3cb9316
-- [ ] QA tests on rebased tip
+- [x] QA tests on rebased tip — 78bc9a8
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Rebase onto main, move qa, targeted tests on rebased tip.
+board.py ship, then finish release by hand (tag, archive, Shipped line, push, cleanup, notify).
 
 ## Decisions
 - my call: size project — new table, API mode, retrieval+context modules, 14 ticket ACs.
@@ -54,7 +54,7 @@ Final review (opus): Accept 1-3 pass. Fixed in 3cb9316 (lead checked diff + 1440
 - AC14 live: my call no live run (needs paid ingestion of the paper), Blocked per D11, 0 paid calls.
 
 ## Tests
-Task 5 (157287b): frontend lint 0 errors, typecheck, build, vitest 88 passed; screenshots scratchpad t14-ui-1440.png / t14-ui-390.png (session scratch dir), no h-overflow at 1440/1024/390. Task 6 (c4cfa34): live test collects 1, not run.
+Rebased tip 78bc9a8: unit 393 passed, ruff clean; worker integration 499 passed 6 skipped; frontend lint 0 errors, typecheck, build, vitest 88; Playwright stack-vectors/-tablet/-mobile workers 1: 19 passed 2 skipped.
 
 ## External state
 Worktree compose stack up (project t14-configurable-retrieval-and-original-evidence-resolution, API 8100, WEB 3200, now APP_ENV=test RAG_FAKE_AI=1, seeded KB t14-ui-check); worktree .env copied from .env.example (no key).
@@ -73,8 +73,36 @@ Worktree compose stack up (project t14-configurable-retrieval-and-original-evide
 
 - Host uv: `arch -arm64 ~/.local/bin/uv` (shell is Rosetta); worktree venv synced with --python-preference managed --python 3.12.
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q && ruff check/format; worker: pytest tests/integration -m integration; frontend lint, typecheck, build, vitest; playwright stack-vectors(+tablet,+mobile) workers 1` -> unit 393 passed; integration 499 passed, 6 skipped; vitest 88 passed; playwright 19 passed, 2 skipped (on 78bc9a8)
+- Diff: 27 files changed, 1780 insertions(+), 84 deletions(-)
+- Commits: 78bc9a8 fix(retrieval): T14 review fixes; 3c56820 feat(ui): T14 task 5 resolve evidence sources tab; f944dca docs(retrieval): T14 decisions, limitations, live test; 817e872 feat(retrieval): T14 task 4 API; 55fc11f feat(retrieval): T14 task 3 retrieve; 2fe557a feat(retrieval): T14 task 2 evidence logic; 986b0aa feat(retrieval): T14 task 1 foundations
+- Open findings: Final review (opus): Accept 1-3 pass. Fixed in 3cb9316 (lead checked diff + 1440 screenshot): - Important context.py:68-71 wrap_evidence html.escapes all text/table HTML (not verbatim, tokens counted unescaped -> sent text may exceed budget). Fix: escape only <evidence / </evidence case-insensitive; count tokens on sent text. - Minor vector-explorer.tsx:77,:185 tab state from URL + evidence presence (Sources content with Table highlighted). Fix: set view=sources on evidence success, view = urlView ?? table, fallback table w/o evidence. - Minor search.py:366-395 snapshot written before rate check / missing-key 503. Fix: check first. - Minor bbox_pts vs ticket bbox_frac: already recorded in decisions.md (my call, no change). - Left (minor): check_search_rate now runs before KB/variant resolution in search_evidence, so unknown-KB requests spend rate quota. - AC14 live: my call no live run (needs paid ingestion of the paper), Blocked per D11, 0 paid calls.
+- Note: branch not rebased on main
+- [x] Evidence-mode search returns ranked candidates and S1..Sn sources with original text and assets — test_retrieval_evidence.py + test_retrieval_evidence_api.py green in worker; api/retrieval.py:96-112
+- [x] Run persisted and served by GET /retrieval-runs/{id} — search.py run write + api/retrieval.py:187-210; API tests incl. 404 unknown; curl :8100 zero uuid -> 404
+- [x] Scoped to KB and variant, other-KB variant 404, poisoned record never selected — search.py:87 mandatory $and, :296-309 scope_mismatch re-check; isolation integration tests green
+- [x] Embeds with the variant model — search.py:164,181 variant model/dims, 409 on mismatch; integration test after global config change
+- [x] Threshold, dedupe and token/image budgets keep rank order — context.py select_evidence unit tests (test_evidence_select.py) green; opus review pass
+- [x] Effective config snapshot with top_k override and rewrite prompt version — create_snapshot kind retrieval, overrides.retrieval top_k; snapshot reuse test green
+- [x] Rewrite failure falls back visibly; evidence wrapper escaped — failed_fallback test green; test_evidence_wrapper.py injection string gives one wrapper per source (3cb9316)
+- [x] Tests use fake AI only — all runs with RAG_FAKE_AI / fake embeddings, 0 live OpenAI calls; live test only collected
+
+## Retro
+
+- Slowed us: Accept items written with inner semicolons were counted as 8 items by the ship gate; one fix round (evidence wrapper over-escaping, tab state, snapshot before rate check).
+- Fix waves: 1
+- Open findings at ship: Final review (opus): Accept 1-3 pass. Fixed in 3cb9316 (lead checked diff + 1440 screenshot): - Important context.py:68-71 wrap_evidence html.escapes all text/table HTML (not verbatim, tokens counted unescaped -> sent text may exceed budget). Fix: escape only <evidence / </evidence case-insensitive; count tokens on sent text. - Minor vector-explorer.tsx:77,:185 tab state from URL + evidence presence (Sources content with Table highlighted). Fix: set view=sources on evidence success, view = urlView ?? table, fallback table w/o evidence. - Minor search.py:366-395 snapshot written before rate check / missing-key 503. Fix: check first. - Minor bbox_pts vs ticket bbox_frac: already recorded in decisions.md (my call, no change). - Left (minor): check_search_rate now runs before KB/variant resolution in search_evidence, so unknown-KB requests spend rate quota. - AC14 live: my call no live run (needs paid ingestion of the paper), Blocked per D11, 0 paid calls.
+Lesson candidate: Write each Accept item without semicolons inside it, since the board splits Accept items on semicolons.
+
 ## Release
-none
+- Evidence mode for POST /retrieval/search: variant-scoped search with mandatory KB and variant filters, typed metadata filters, optional history-based query rewrite with a recorded prompt version and visible fallback.
+- Retrieved records resolve to original chunks (text, table HTML, assets); distance threshold, content-hash dedupe, shared-asset reuse and rank-preserving token and image budgets; sources S1..Sn.
+- Every run is persisted in retrieval_runs with candidates, distances, selected evidence, budgets, latencies and a retrieval snapshot; GET /retrieval-runs/{id}.
+- build_evidence_content for T15: escaped <evidence> wrappers and image blocks.
+- Vector Explorer: Resolve evidence toggle and a Sources tab with a link to the run JSON.
+- Live check (AC14) not run: needs a paid ingestion of the paper; Blocked per D11.
 
 ## Ledger
 none
