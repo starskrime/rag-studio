@@ -135,7 +135,7 @@ class DocumentDetail(DocumentOut):
 class DocumentCreated(BaseModel):
     document: DocumentOut
     version: VersionOut
-    run_id: str
+    run_id: str | None
 
 
 class DocumentPage(BaseModel):
@@ -161,8 +161,10 @@ def add_document(
     size: int,
     page_count: int | None,
     source_uri: str | None,
+    start_run: bool = True,
 ) -> DocumentCreated:
-    """Move a validated temp file into place and record it with version 1 and its first run.
+    """Move a validated temp file into place and record it with version 1 and, unless
+    `start_run` is false, its first run.
 
     On any failure no document directory is left behind.
     """
@@ -189,23 +191,26 @@ def add_document(
     def insert(session: Session) -> DocumentCreated:
         session.add(doc)
         session.flush()
-        run, _ = create_run(
-            session,
-            document_version_id=doc.versions[0].id,
-            config_version_id=latest_default_version(session).id,
-            idempotency_key=f"upload:{doc.versions[0].id}",
-        )
+        run = None
+        if start_run:
+            run, _ = create_run(
+                session,
+                document_version_id=doc.versions[0].id,
+                config_version_id=latest_default_version(session).id,
+                idempotency_key=f"upload:{doc.versions[0].id}",
+            )
         return DocumentCreated(
             document=DocumentOut.model_validate(doc),
             version=VersionOut.model_validate(doc.versions[0]),
-            run_id=run.id,
+            run_id=run.id if run else None,
         )
 
     try:
         place(tmp_path, doc.file_path)
         result = write_with_retry(insert)
         committed = True
-        dispatch_new(result.run_id)
+        if result.run_id:
+            dispatch_new(result.run_id)
         return result
     except IntegrityError as exc:
         # SQLite names the violated columns, not the constraint.
@@ -234,7 +239,9 @@ def add_document(
 
 
 @router.post("/knowledge-bases/{kb_id}/documents", status_code=202)
-def upload_document(kb_id: str, file: UploadFile) -> DocumentCreated:
+def upload_document(
+    kb_id: str, file: UploadFile, start_run: bool = True
+) -> DocumentCreated:
     with session_scope() as session:
         get_kb_or_404(session, kb_id)
     raw_name = file.filename or ""
@@ -251,6 +258,7 @@ def upload_document(kb_id: str, file: UploadFile) -> DocumentCreated:
             size,
             page_count,
             None,
+            start_run,
         )
 
 

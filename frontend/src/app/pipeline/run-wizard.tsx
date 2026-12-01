@@ -22,6 +22,7 @@ import { PromptVersionSelect } from "../configuration/prompt-version-select";
 import { Stepper } from "@/components/stepper";
 import { ChunkingFields } from "./chunking-fields";
 import { ChunkPreview } from "./chunk-preview";
+import { FilesPhase, type Uploaded } from "./files-phase";
 
 const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50 md:h-8";
 const STEPS = [
@@ -29,6 +30,7 @@ const STEPS = [
   { key: "chunking", label: "Chunking" },
   { key: "profile", label: "Profile and prompts" },
 ];
+type Outcome = { target: Uploaded; runId?: string; error?: ApiError };
 const PURPOSE = "search_text";
 const DEBOUNCE_MS = 400;
 
@@ -43,12 +45,12 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-/** Run setup: pick the document version, configuration version and prompt, preview the resolved snapshot, start the run. */
+/** Run setup: upload files into a knowledge base (or reprocess one document), set chunking, pick the profile and prompt, preview the resolved snapshot, start one run per file. */
 export function RunWizard() {
   const router = useRouter();
   const ids = useId();
   const params = useSearchParams();
-  const { kbId, kb, status } = useSelectedKb();
+  const { kbId, kb, status, select } = useSelectedKb();
   const doc = params.get("document") ?? "";
   const pickedVersion = params.get("version") ?? "";
   const [step, setStep] = useState(0);
@@ -58,7 +60,9 @@ export function RunWizard() {
   const [pickedPrompt, setPickedPrompt] = useState("");
   const [overrides, setOverrides] = useState<Overrides | undefined>();
   const [announcement, setAnnouncement] = useState("");
-  const key = useRef<ReturnType<typeof keyFor> | null>(null);
+  const [uploaded, setUploaded] = useState<Uploaded[]>([]);
+  // One idempotency key per document version, so a retried Start run reaches the server as the same request.
+  const keys = useRef(new Map<string, ReturnType<typeof keyFor>>());
 
   const detail = useQuery({ queryKey: ["document", doc], queryFn: () => getDocument(doc), enabled: !!doc });
   const profiles = useQuery({ queryKey: configKeys.profiles, queryFn: listProfiles });
@@ -72,7 +76,8 @@ export function RunWizard() {
   const selector = schema.data?.ui_fields.find((field) => field.prompt_purpose === PURPOSE)?.path;
   const prompt = pickedPrompt || (config && selector ? (getPath(config.effective, selector) as string) : "");
 
-  const input: LaunchInput | null = version && config ? { documentVersionId: version.id, configVersionId: config.id, promptVersionIds: pickedPrompt ? { [PURPOSE]: pickedPrompt } : undefined, overrides } : null;
+  const targets: Uploaded[] = doc ? (detail.data && version ? [{ documentId: doc, versionId: version.id, filename: detail.data.filename, size: detail.data.size_bytes }] : []) : uploaded;
+  const input: LaunchInput | null = targets.length && config ? { documentVersionId: targets[0].versionId, configVersionId: config.id, promptVersionIds: pickedPrompt ? { [PURPOSE]: pickedPrompt } : undefined, overrides } : null;
   const inputs = JSON.stringify(input);
   const [settled, setSettled] = useState(inputs);
   useEffect(() => {
@@ -89,27 +94,38 @@ export function RunWizard() {
     mounted.current = true;
   }, [step]);
 
-  const start = useMutation<{ run_id: string }, ApiError, LaunchInput>({
-    mutationFn: (value) => {
-      key.current = keyFor(key.current, value);
-      return launchRun(doc, value, key.current.key);
+  const start = useMutation<Outcome[], ApiError, LaunchInput>({
+    mutationFn: async (value) => {
+      const outcomes: Outcome[] = [];
+      for (const target of targets) {
+        const own = { ...value, documentVersionId: target.versionId };
+        const key = keyFor(keys.current.get(target.versionId) ?? null, own);
+        keys.current.set(target.versionId, key);
+        try {
+          outcomes.push({ target, runId: (await launchRun(target.documentId, own, key.key)).run_id });
+        } catch (error) {
+          outcomes.push({ target, error: error as ApiError });
+        }
+      }
+      return outcomes;
     },
-    onSuccess: ({ run_id }) => {
-      setAnnouncement("Run started");
-      router.push(`/pipeline?run=${run_id}`);
+    onSuccess: (outcomes) => {
+      const started = outcomes.filter((outcome) => outcome.runId);
+      setAnnouncement(`${started.length} of ${outcomes.length} runs started`);
+      if (outcomes.length === 1 && started.length === 1) router.push(`/pipeline?run=${started[0].runId}`);
     },
   });
 
-  if (status === "none" || status === "missing") {
+  if (status === "missing" || (status === "none" && doc)) {
     return <EmptyState title="Select a knowledge base" description="Pick a knowledge base to process a document." action={<Button asChild size="sm" className="max-md:h-10"><Link href="/knowledge-bases">Open Knowledge Bases</Link></Button>} />;
   }
   const failed = [detail, profiles, configs, schema].find((query) => query.error);
   if (failed?.error) return <ErrorState error={failed.error as ApiError} onRetry={() => void failed.refetch()} />;
-  if (status === "loading" || detail.isPending || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
+  // Phase 1 changes ?kb= itself, so the knowledge base loading must not unmount the file list.
+  if ((!!doc && (status === "loading" || detail.isPending)) || profiles.isPending || schema.isPending) return <Skeleton aria-busy="true" className="h-64" />;
 
-  const blocked = !input || previewPending || !!preview.error || start.isPending;
-  const conflict = start.error?.code === "run_in_progress" ? (start.error.details as { run_id?: string } | null)?.run_id : undefined;
-  const fieldErrors = start.error?.status === 422 ? start.error : preview.error?.status === 422 ? preview.error : null;
+  const blocked = !input || previewPending || !!preview.error || start.isPending || start.isSuccess;
+  const fieldErrors = preview.error?.status === 422 ? preview.error : null;
 
   const goTo = (index: number) => {
     setStep(index);
@@ -121,9 +137,23 @@ export function RunWizard() {
   };
 
   const phases = [
-    <p key="files" className="rounded-md bg-raised px-3 py-2">
-      Reprocessing <span className="font-medium">{detail.data?.filename}</span>, version {version?.version_number}
-    </p>,
+    doc ? (
+      <p key="files" className="rounded-md bg-raised px-3 py-2">
+        Reprocessing <span className="font-medium">{detail.data?.filename}</span>, version {version?.version_number}
+      </p>
+    ) : (
+      <FilesPhase
+        key="files"
+        kbId={kbId}
+        onSelectKb={select}
+        uploaded={uploaded}
+        onUploaded={(files) => {
+          setUploaded(files);
+          goTo(1);
+        }}
+        onReset={() => setUploaded([])}
+      />
+    ),
     config && schema.data && <ChunkingFields key="chunking" schema={schema.data} draft={{ ...config.effective, ...overrides }} errors={preview.error?.status === 422 && Array.isArray(preview.error.details) ? preview.error.details : []} onChange={setOverrides} />,
     <div key="profile" className="flex flex-col gap-4">
       <Field id={`${ids}-profile`} label="Configuration profile">
@@ -152,15 +182,34 @@ export function RunWizard() {
       <Field id={`${ids}-prompt`} label="Search-text prompt">
         {prompt ? <PromptVersionSelect id={`${ids}-prompt`} purpose={PURPOSE} value={prompt} disabled={start.isPending} onChange={setPickedPrompt} /> : <Skeleton aria-busy="true" className="h-10" />}
       </Field>
-      {conflict && (
-        <p role="alert" className="text-error">
-          This version already has a run in progress.{" "}
-          <Link href={`/pipeline?run=${conflict}`} className="underline">
-            Open the running run
-          </Link>
-        </p>
+      {start.data && (
+        <ul aria-label="Runs" className="flex flex-col gap-1.5">
+          {start.data.map(({ target, runId, error }) => {
+            const running = error?.code === "run_in_progress" ? (error.details as { run_id?: string } | null)?.run_id : undefined;
+            return (
+              <li key={target.versionId} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-raised px-3 py-2">
+                <span className="min-w-0 flex-1 truncate text-[#cbd5e1]">{target.filename}</span>
+                {runId ? (
+                  <Link href={`/pipeline?run=${runId}`} className="text-brand underline">
+                    Open run
+                  </Link>
+                ) : running ? (
+                  <span role="alert" className="text-error">
+                    This version already has a run in progress.{" "}
+                    <Link href={`/pipeline?run=${running}`} className="underline">
+                      Open the running run
+                    </Link>
+                  </span>
+                ) : (
+                  <span role="alert" className="text-error">
+                    {error?.message} (correlation ID {error?.correlationId}). Start run again to retry.
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
-      {start.error && !conflict && !fieldErrors && <ErrorState error={start.error} onRetry={() => input && start.mutate(input)} />}
       {fieldErrors && (
         <p role="alert" className="text-error">
           {fieldErrors.message}
@@ -190,7 +239,7 @@ export function RunWizard() {
             Back
           </Button>
         )}
-        {step < STEPS.length - 1 ? (
+        {step === 0 && !targets.length ? null : step < STEPS.length - 1 ? (
           <Button key="next" type="button" className="max-md:h-10" onClick={() => goTo(step + 1)}>
             Next
           </Button>

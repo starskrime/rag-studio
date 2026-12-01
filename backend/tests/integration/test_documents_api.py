@@ -53,6 +53,21 @@ def test_upload_each_format(kb_client, make_kb, storage_root, make_pdf, make_doc
     assert _debris(storage_root)[0] == []
 
 
+def test_upload_without_run_creates_document_only(kb_client, make_kb, make_pdf):
+    """The wizard uploads with start_run=false: version 1 exists and no run is created."""
+    kb = make_kb()
+    r = kb_client.post(
+        f"{KBS}/{kb}/documents",
+        params={"start_run": "false"},
+        files={"file": ("a.pdf", make_pdf(1), PDF)},
+    )
+    assert r.status_code == 202, r.text
+    body = r.json()
+    assert body["run_id"] is None
+    assert body["version"]["version_number"] == 1
+    assert kb_client.get(f"{DOCS}/{body['document']['id']}/runs").json()["items"] == []
+
+
 def test_duplicate_same_kb_409_other_kb_202(kb_client, make_kb, storage_root, make_pdf):
     """AC2: identical bytes conflict inside one KB (naming the original) but not across KBs."""
     a, b = make_kb("A"), make_kb("B")

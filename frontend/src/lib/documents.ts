@@ -23,7 +23,7 @@ export type Doc = {
 };
 export type DocDetail = Doc & { versions: DocVersion[] };
 export type DocPage = { items: Doc[]; total: number; limit: number; offset: number };
-export type DocCreated = { document: Doc; version: DocVersion; run_id: string };
+export type DocCreated = { document: Doc; version: DocVersion; run_id: string | null };
 
 export const listDocuments = (
   kb: string,
@@ -78,6 +78,7 @@ export function uploadDocument(
   kb: string,
   file: File,
   on: { progress: (loaded: number, total: number) => void; sent: () => void },
+  startRun = true,
 ): { promise: Promise<DocCreated>; abort: () => void } {
   const clientId = crypto.randomUUID();
   const xhr = new XMLHttpRequest();
@@ -91,7 +92,7 @@ export function uploadDocument(
     };
     xhr.onerror = () => reject(new ApiError("Cannot reach the API", 0, "network_error", clientId));
     xhr.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
-    xhr.open("POST", `/api/v1/knowledge-bases/${encodeURIComponent(kb)}/documents`);
+    xhr.open("POST", `/api/v1/knowledge-bases/${encodeURIComponent(kb)}/documents${startRun ? "" : "?start_run=false"}`);
     xhr.setRequestHeader("Accept", "application/json");
     xhr.setRequestHeader("X-Correlation-ID", clientId);
     const form = new FormData();

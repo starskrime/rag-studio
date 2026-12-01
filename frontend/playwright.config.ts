@@ -122,13 +122,13 @@ export default defineConfig({
     {
       // Needs the worker's test stages (APP_ENV=test RAG_TEST_STAGES=true) and restarts the worker, so it runs last.
       name: "stack-runs",
-      testMatch: /stack\/(run-(setup|view)|pipeline-live)\.spec\.ts/,
+      testMatch: /stack\/(run-(setup|view|upload)|pipeline-live)\.spec\.ts/,
       dependencies: ["stack-config-mobile"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
     },
     {
       name: "stack-runs-mobile",
-      testMatch: /stack\/(run-(setup|view)|pipeline-live)\.spec\.ts/,
+      testMatch: /stack\/(run-(setup|view|upload)|pipeline-live)\.spec\.ts/,
       dependencies: ["stack-runs"],
       use: {
         ...devices["Pixel 7"],
