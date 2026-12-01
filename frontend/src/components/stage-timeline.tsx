@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import { statuses, type Status } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
 
@@ -7,7 +8,7 @@ export type Stage = { id: string; label: string; status: Status; line?: string }
 export const TILE = "flex min-h-14 w-22 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[5px] border py-1 text-meta transition-colors";
 export const TILE_MARK = "size-3 shrink-0";
 
-// Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.
+// A running tile spins (static under reduced motion). Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.
 export function StageTimeline({
   stages,
   selectedId,
@@ -20,7 +21,9 @@ export function StageTimeline({
   return (
     <ol data-slot="stage-timeline" className="relative flex gap-2 overflow-x-auto p-1">
       {stages.map((stage) => {
-        const { Icon, text, style } = statuses[stage.status];
+        const { text, style } = statuses[stage.status];
+        const spinning = stage.status === "running";
+        const Icon = spinning ? Loader2 : statuses[stage.status].Icon;
         const selected = stage.id === selectedId;
         return (
           <li key={stage.id} className="shrink-0">
@@ -35,7 +38,7 @@ export function StageTimeline({
                 selected && "ring-2 ring-fg ring-offset-2 ring-offset-canvas",
               )}
             >
-              <Icon aria-hidden="true" className={TILE_MARK} />
+              <Icon aria-hidden="true" className={cn(TILE_MARK, spinning && "animate-spin motion-reduce:animate-none")} />
               <span className="text-center leading-tight text-fg">{stage.label}</span>
               <span className="sr-only">{text}</span>
             </button>

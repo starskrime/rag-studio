@@ -13,6 +13,7 @@ import { SplitPane } from "@/components/split-pane";
 import { StageTimeline } from "@/components/stage-timeline";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { StatusBadge } from "@/components/status-badge";
+import { Toasts } from "@/components/toasts";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,13 +21,14 @@ import { getKb, type ApiError } from "@/lib/api";
 import { getDocument } from "@/lib/documents";
 import { getRunHistory, getSnapshot, stageLine, type Snapshot } from "@/lib/explorer";
 import { hrefWithKb } from "@/lib/nav";
-import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
+import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, runProgress, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { listSource, useUrlParams } from "@/lib/stage-lists";
 import { ChunkPanel, ElementInspector, EvidencePane } from "./element-inspector";
 import { stageLabel } from "@/lib/stages";
 import { ErrorLine, StageDetail } from "./stage-detail";
 import { StageOutputs } from "./stage-outputs";
 import { SummarizeInspector } from "./summarize-panel";
+import { useStageNotices } from "./use-stage-notices";
 
 // The mockup's four metric cards; each shows one real `counts` key of the stage that reports it.
 const METRICS = [
@@ -65,6 +67,7 @@ export function Explorer({ id }: { id: string }) {
   const snapshotId = run.data?.snapshot_id;
   const snapshot = useQuery<Snapshot, ApiError>({ queryKey: ["snapshot", snapshotId], queryFn: () => getSnapshot(snapshotId as string), enabled: snapshotOpen && !!snapshotId });
 
+  const notices = useStageNotices(id, stages.data);
   const refresh = () => Promise.all([run.refetch(), stages.refetch(), queryClient.invalidateQueries({ queryKey: ["run-history", documentId] })]);
   const retry = useMutation<Run, ApiError, void>({ mutationFn: () => retryRun(id), onSuccess: refresh });
 
@@ -88,7 +91,8 @@ export function Explorer({ id }: { id: string }) {
   const { data: current } = run;
   const rows = latestPerStage(stages.data);
   // The stage that needs attention: the first one not finished, else the last.
-  const focus = rows.find((row) => row.status !== "completed" && row.status !== "skipped") ?? rows[rows.length - 1];
+  const overall = runProgress(rows);
+  const { focus } = overall;
   const selected = rows.find((row) => row.stage === url.get("stage")) ?? focus;
   const itemId = url.get("item");
   const { kind } = listSource(selected.stage, "all");
@@ -159,7 +163,8 @@ export function Explorer({ id }: { id: string }) {
           </>
         }
       />
-      <StatusAnnouncer message={`Run ${current.status}. ${stageLabel(focus.stage)}: ${focus.status}.`} />
+      <StatusAnnouncer message={notices.announcement} />
+      <Toasts toasts={notices.toasts} onDismiss={notices.dismiss} />
       <p role="status" aria-live="polite" className={active && !live ? "w-fit rounded-md border border-warning px-2 py-0.5 text-meta text-warning" : "sr-only"}>
         {active && !live ? "Reconnecting to live updates..." : ""}
       </p>
@@ -174,6 +179,10 @@ export function Explorer({ id }: { id: string }) {
         <h2 id="timeline-heading" className="text-body font-bold">
           Pipeline execution
         </h2>
+        <p className="text-meta text-fg-2">{overall.line}</p>
+        <div role="progressbar" aria-label="Run progress" aria-valuemin={0} aria-valuemax={overall.total} aria-valuenow={overall.done} className="h-1.5 overflow-hidden rounded-full bg-raised">
+          <div className="h-full bg-brand transition-[width] motion-reduce:transition-none" style={{ width: `${(overall.done / overall.total) * 100}%` }} />
+        </div>
         <StageTimeline
           stages={rows.map((row) => ({ id: row.stage, label: stageLabel(row.stage), status: row.status, line: stageLine(row) }))}
           selectedId={selected.stage}

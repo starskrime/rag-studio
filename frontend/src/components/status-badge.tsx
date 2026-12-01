@@ -5,7 +5,7 @@ export type Status = "pending" | "running" | "completed" | "skipped" | "failed" 
 
 // Colors come from the pipeline mockup fills: completed and running are exact, the rest reuse the same family.
 export const statuses = {
-  pending: { Icon: Circle, text: "Pending", style: "border-line bg-raised text-fg-muted" },
+  pending: { Icon: Circle, text: "Waiting", style: "border-line bg-raised text-fg-muted" },
   running: { Icon: CircleDot, text: "Running", style: "border-brand bg-running-bg text-code-key" },
   completed: { Icon: CircleCheck, text: "Completed", style: "border-success-line bg-success-bg text-success" },
   skipped: { Icon: SkipForward, text: "Skipped", style: "border-success-line bg-raised text-fg-2" },

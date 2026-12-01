@@ -1,7 +1,7 @@
 // Purpose: the live run view against the real stack: SSE timeline, replay on reload, failure and Retry, Cancel, worker restart; no mocks.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { compose, setStage } from "./compose";
-import { cleanUp, noHorizontalOverflow, uploadDocument, waitForRun } from "./runs";
+import { cleanUp, noHorizontalOverflow, startSecondRun, uploadDocument, waitForRun } from "./runs";
 
 // Control files and the worker restart are stack-global, so the tests run one at a time.
 test.describe.configure({ mode: "serial" });
@@ -102,4 +102,59 @@ test("layout at 1440 and 390 has no horizontal overflow", async ({ page, request
   await page.goto(`/pipeline?run=${up.run_id}`);
   await expect(page.getByRole("heading", { name: "Pipeline execution" })).toBeVisible();
   await noHorizontalOverflow(page);
+});
+
+const tile = (page: Page, stage: string) => page.locator('[data-slot="stage-timeline"] button').filter({ hasText: stage });
+const announcer = (page: Page) => page.locator("p.sr-only[role=status]").filter({ hasText: /\w/ });
+
+// Purpose: while a stage is held its tile spins, later tiles read Waiting, the header says which stage runs, and finishing it toasts, announces and updates Run history without a reload.
+test("running stage spins, later stages wait, completion is announced and Run history follows", async ({ page, request }) => {
+  const up = await uploadDocument(request, { items: 4, sleep_s: 1 });
+  kbId = up.kbId;
+  await startSecondRun(request, up.document.id);
+  await page.goto(`/pipeline?run=${up.run_id}`);
+  const chunk = tile(page, "Chunk");
+  await expect(chunk).toHaveAttribute("data-status", "running");
+  await expect(chunk.locator("svg.animate-spin")).toBeVisible();
+  await expect(tile(page, "Embed")).toHaveAttribute("data-status", "pending");
+  await expect(tile(page, "Embed")).toContainText("Waiting");
+  await expect(page.getByText("Stage 3 of 9 · Chunk running")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Run progress" })).toHaveAttribute("aria-valuenow", "2");
+  const option = page.getByLabel("Run history").locator(`option[value="${up.run_id}"]`);
+  await expect(option).toContainText("running");
+  await noHorizontalOverflow(page);
+
+  await expect(page.getByRole("status").filter({ hasText: "Chunk completed" }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(announcer(page).first()).toContainText("Chunk completed");
+  await expect(option).toContainText("completed", { timeout: 30_000 });
+});
+
+// Purpose: a stage held under reduced motion keeps a static mark (no running animation).
+test("reduced motion stops the running spinner", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const up = await uploadDocument(request, { items: 4, sleep_s: 1 });
+  kbId = up.kbId;
+  await page.goto(`/pipeline?run=${up.run_id}`);
+  const icon = tile(page, "Chunk").locator("svg").first();
+  await expect(tile(page, "Chunk")).toHaveAttribute("data-status", "running");
+  await expect(icon).toHaveCSS("animation-name", "none");
+});
+
+// Purpose: a stage that fails while the run is watched leaves a toast that stays until dismissed, the tile reads failed, Dismiss removes it, and Retry (not covered by the toast) completes the run.
+test("a failing stage leaves a sticky toast and Retry still works", async ({ page, request }) => {
+  const up = await uploadDocument(request, { items: 3, sleep_s: 1 });
+  kbId = up.kbId;
+  setStage("embed", { fail: true });
+  await page.goto(`/pipeline?run=${up.run_id}`);
+  await expect(tile(page, "Chunk")).toHaveAttribute("data-status", "running");
+  const toast = page.getByText("Embed failed", { exact: true });
+  await expect(toast).toBeVisible({ timeout: 30_000 });
+  await expect(tile(page, "Embed")).toHaveAttribute("data-status", "failed");
+  await page.waitForTimeout(6000); // longer than the 5 s auto-dismiss: a failed toast must stay
+  await expect(toast).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect(toast).toHaveCount(0);
+  setStage("embed", null);
+  await page.getByRole("button", { name: "Retry" }).first().click();
+  await waitForRun(request, up.run_id, "completed");
 });

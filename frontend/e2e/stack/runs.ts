@@ -24,8 +24,21 @@ export async function uploadDocument(request: APIRequestContext, controls: Param
   return { kbId: kb.id, ...((await response.json()) as Uploaded) };
 }
 
+/** Starts a second run for the same document: a new version ingested with the default profile's latest config. */
+export async function startSecondRun(request: APIRequestContext, documentId: string) {
+  const version = (await (await request.post(`/api/v1/documents/${documentId}/versions`)).json()) as { id: string };
+  const profiles = (await (await request.get("/api/v1/config-profiles")).json()) as { items: { name: string; latest_version_id: string }[] };
+  const config = profiles.items.find((profile) => profile.name === "default");
+  const response = await request.post(`/api/v1/documents/${documentId}/ingest`, {
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    data: { document_version_id: version.id, config_version_id: config?.latest_version_id },
+  });
+  expect(response.status()).toBe(202);
+}
+
 export async function cleanUp(request: APIRequestContext, kbId: string) {
   setStage("chunk", null);
+  setStage("embed", null);
   await request.delete(`/api/v1/knowledge-bases/${kbId}`);
 }
 

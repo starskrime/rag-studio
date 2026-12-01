@@ -39,7 +39,7 @@ describe("stageLine", () => {
   });
 
   test("falls back to the status text and never emits a percent sign", () => {
-    expect(stageLine(row(null, null, "pending"))).toBe("Pending");
+    expect(stageLine(row(null, null, "pending"))).toBe("Waiting");
     expect(stageLine(row({ done: 1, total: 2 }))).not.toContain("%");
   });
 });

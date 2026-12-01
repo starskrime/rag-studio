@@ -21,10 +21,11 @@ export function withParams(search: string, patch: Record<string, string | undefi
 /** Reconnect delay in ms: exponential from 1 s, capped at 30 s, jittered into the upper half so clients spread out. */
 export const nextDelay = (attempt: number, random: number) => Math.min(30_000, 1000 * 2 ** attempt) * (0.5 + random / 2);
 
-/** The tile sub-line: `done/total` only when the stage reports both, else its duration, else its status text. Never a percentage. */
+/** The tile sub-line: `done/total` only when the stage reports both, else the attempt while retrying, else its duration, else its status text. Never a percentage. */
 export function stageLine(row: RunStage) {
   const { done, total } = row.counts ?? {};
   if (typeof done === "number" && typeof total === "number") return `${done}/${total}`;
+  if (row.status === "retrying") return `Attempt ${row.attempt}`;
   return row.duration_ms === null ? statuses[row.status].text : `${(row.duration_ms / 1000).toFixed(1)} s`;
 }
 

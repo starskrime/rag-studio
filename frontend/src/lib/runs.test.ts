@@ -1,6 +1,6 @@
 // Purpose: protects the live-run folding rules (replay safety, latest progress, attempt choice) without a browser.
 import { describe, expect, test } from "vitest";
-import { applyEvents, keyFor, latestPerStage, stageCount, type RunEvent, type RunStage } from "@/lib/runs";
+import { applyEvents, keyFor, latestPerStage, runProgress, stageChanges, stageCount, type RunEvent, type RunStage } from "@/lib/runs";
 
 const event = (sequence: number, type: string, payload: RunEvent["payload"] = {}): RunEvent => ({ sequence, type, payload, created_at: "" });
 const row = (stage: string, attempt: number): RunStage => ({ id: `${stage}-${attempt}`, stage, attempt, status: "completed", counts: null, artifact_refs: null, started_at: null, finished_at: null, duration_ms: null, error: null });
@@ -62,5 +62,44 @@ describe("stageCount", () => {
     expect(stageCount(rows, "partition", "images")).toBe("unavailable");
     expect(stageCount(rows, "chunk", "chunks")).toBe("unavailable");
     expect(stageCount(rows, "embed", "chunks")).toBe("unavailable");
+  });
+});
+
+const at = (stage: string, status: RunStage["status"], attempt = 1): RunStage => ({ ...row(stage, attempt), status });
+
+describe("stageChanges", () => {
+  const before = [at("upload", "completed"), at("chunk", "running"), at("embed", "pending")];
+
+  test("reports running to completed with the next stage starting", () => {
+    expect(stageChanges(before, [at("upload", "completed"), at("chunk", "completed"), at("embed", "running")])).toEqual([
+      { stage: "chunk", from: "running", to: "completed", attempt: 1 },
+      { stage: "embed", from: "pending", to: "running", attempt: 1 },
+    ]);
+  });
+
+  test("reports a failure", () => {
+    expect(stageChanges(before, [at("upload", "completed"), at("chunk", "failed"), at("embed", "pending")])).toEqual([{ stage: "chunk", from: "running", to: "failed", attempt: 1 }]);
+  });
+
+  test("reports a retry that starts attempt 2 on the same stage", () => {
+    const failed = [at("chunk", "failed")];
+    expect(stageChanges(failed, [at("chunk", "failed"), at("chunk", "running", 2)])).toEqual([{ stage: "chunk", from: "failed", to: "running", attempt: 2 }]);
+  });
+
+  test("is silent on the first load and when nothing changed", () => {
+    expect(stageChanges(undefined, before)).toEqual([]);
+    expect(stageChanges(before, [...before])).toEqual([]);
+  });
+});
+
+describe("runProgress", () => {
+  test("points at the first unfinished stage and counts the finished ones before it", () => {
+    const progress = runProgress([at("upload", "completed"), at("chunk", "running"), at("embed", "pending")]);
+    expect(progress).toMatchObject({ done: 1, total: 3, line: "Stage 2 of 3 · Chunk running" });
+    expect(progress.focus.stage).toBe("chunk");
+  });
+
+  test("reads complete when every stage finished", () => {
+    expect(runProgress([at("upload", "completed"), at("chunk", "skipped")])).toMatchObject({ done: 2, line: "All 2 stages completed" });
   });
 });

@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { apiFetch, json } from "@/lib/api";
 import { nextDelay } from "@/lib/explorer";
 import type { Effective, Json } from "@/lib/config";
-import type { Status } from "@/components/status-badge";
+import { statuses, type Status } from "@/components/status-badge";
+import { stageLabel } from "@/lib/stages";
 
 export type Run = {
   id: string;
@@ -81,6 +82,24 @@ export function latestPerStage(stages: RunStage[]): RunStage[] {
   return [...latest.values()];
 }
 
+/** The stages whose latest attempt changed status or attempt between two fetches; nothing on the first fetch (`prev` unknown), so a reload stays silent. */
+export function stageChanges(prev: RunStage[] | undefined, next: RunStage[]) {
+  if (!prev) return [];
+  const before = new Map(latestPerStage(prev).map((row) => [row.stage, row]));
+  return latestPerStage(next).flatMap((row) => {
+    const old = before.get(row.stage);
+    return old && (old.status !== row.status || old.attempt !== row.attempt) ? [{ stage: row.stage, from: old.status, to: row.status, attempt: row.attempt }] : [];
+  });
+}
+
+/** Where the run stands: the first unfinished stage (else the last), how many stages are finished before it, and the header line. */
+export function runProgress(rows: RunStage[]) {
+  const index = rows.findIndex((row) => row.status !== "completed" && row.status !== "skipped");
+  const focus = rows[index < 0 ? rows.length - 1 : index];
+  const line = index < 0 ? `All ${rows.length} stages completed` : `Stage ${index + 1} of ${rows.length} · ${stageLabel(focus.stage)} ${statuses[focus.status].text.toLowerCase()}`;
+  return { focus, done: index < 0 ? rows.length : index, total: rows.length, line };
+}
+
 /** Folds events into the stream state; a replayed or out-of-order event (sequence <= last) changes nothing. */
 export function applyEvents(state: StreamState, events: RunEvent[]): StreamState {
   let next = state;
@@ -111,6 +130,7 @@ export function useRunStream(runId: string, active: boolean, setLive: (live: boo
     const refetch = () => {
       void queryClient.invalidateQueries({ queryKey: ["run", runId] });
       void queryClient.invalidateQueries({ queryKey: ["run-stages", runId] });
+      void queryClient.invalidateQueries({ queryKey: ["run-history"] });
     };
     const onEvent = (message: MessageEvent<string>) => {
       const event = JSON.parse(message.data) as RunEvent;
