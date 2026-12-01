@@ -4,7 +4,7 @@ Board: pausing (2026-12-01) — after "T14 Configurable retrieval and original e
 
 ## Doing
 
-- **T14 Configurable retrieval and original evidence resolution** (asked 2026-11-29) — user: "Implement retrieval based on searchable representations. Support metadata filtering, configurable retrieval parameters, knowledge base isolation, index version selection, and retrieval strategies required by the specification. Resolve retrieved records back to original chunks. Deduplicate evidence, preserve source provenance, and assemble multimodal context within configured limits. Persist retrieval execution details, candidate scores, selected evidence, and effective retrieval configuration.". Size: ?. Phase: intake. Ticket: `docs/tickets/T14-retrieval-evidence-resolution.md`. Depends on: T13.
+- **T14 Configurable retrieval and original evidence resolution** (asked 2026-11-29) — user: "Implement retrieval based on searchable representations. Support metadata filtering, configurable retrieval parameters, knowledge base isolation, index version selection, and retrieval strategies required by the specification. Resolve retrieved records back to original chunks. Deduplicate evidence, preserve source provenance, and assemble multimodal context within configured limits. Persist retrieval execution details, candidate scores, selected evidence, and effective retrieval configuration.". Size: ?. Phase: size. Scratchpad: `docs/superpowers/scratchpads/t14-configurable-retrieval-and-original-evidence-resolution.md`. Ticket: `docs/tickets/T14-retrieval-evidence-resolution.md`. Depends on: T13.
 
 ## Ready for review
 

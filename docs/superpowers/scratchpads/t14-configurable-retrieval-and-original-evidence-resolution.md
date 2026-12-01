@@ -1,0 +1,64 @@
+# Scratchpad: T14 Configurable retrieval and original evidence resolution
+
+## Card
+user: "Board: pausing (2026-12-01) — after "T14 Configurable retrieval and original evidence resolution""
+Asked 2026-11-29. Size: ? (to size). Ticket: docs/tickets/T14-retrieval-evidence-resolution.md. Depends on T13 (shipped v0.14.0).
+
+## Branch
+none
+
+## Worktree
+none
+
+## Head
+none
+
+## Step
+3 Size
+
+## Steps
+none
+
+## Done
+- [ ] Size + Accept
+- [ ] Spec + plan + drift check
+- [ ] Isolate worktree
+- [ ] Final whole-branch review + at most one fix round
+- [ ] QA tests on rebased tip
+- [ ] Ship
+
+## In flight
+none
+
+## Next action
+Card lead: size the card (step 3), write Accept, then spec + plan.
+
+## Decisions
+none
+
+## Open findings
+none
+
+## Tests
+none yet
+
+## External state
+none
+
+## Notes
+- Board: user ran /kanban resume 1 (2026-12-01): T14 is the one card, then the board pauses.
+- PAID: the user paid for that failing call. Reproduce with a recorded/fake response (unit/integration with a stubbed transport returning the same kind of body), never by calling OpenAI again. At most one live verification call at the very end, only if nothing else can prove the fix, run once.
+- Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
+- PAID OPENAI (user, binding): the user pays for OpenAI; keep live calls to the bare minimum. All dev/unit/integration/e2e use mocked/fake AI and fake embeddings (no key). At most ONE final live verification run with a handful of calls (embedding a few chunks with the cheapest embedding model the config allows), run once, never repeated on retries/QA reruns, never inside other subagents; every subagent brief says "no live OpenAI calls". Create any output folder BEFORE the paid run. Record real token usage/cost of those calls from the responses. A real OPENAI_API_KEY is in the main checkout .env (git-ignored): never print, log, commit or snapshot it; copy .env into the worktree only for the run, delete after.
+- DOCKER DISK: Docker VM disk is limited (was 100% full in T10). Never prune or delete anything of the owner's openrag compose project (containers; volumes openrag_app_data, openrag_chroma_data, openrag_hf_cache) or other projects (stackowl). If space is needed, only this worktree's compose project (docker compose down -v from the worktree) and Total:	0B. Report exactly what was removed.
+- Ship on this project: no scripts/release.sh and kanban.json release is [] (only the user sets it). board.py ship merges + writes CHANGELOG, then stops "half-done ... run scripts/release.sh X". Finish by hand: git tag -a vX.Y.Z, board.py archive (card still in QA), Shipped line at top of ## Shipped, commit, push main + tag, board.py cleanup, notify (done for v0.6.0-v0.10.0). Pass --tests to ship (config tests empty), e.g. "cd backend && uv run pytest -q -p no:warnings && uv run ruff check . && uv run ruff format --check . && cd ../frontend && npm run lint && npm run typecheck".
+- Release notes: no "Version: ..." line in ## Release. Accept items each under 200 characters, no double quotes. The scratchpads/ dir is removed by archive; recreate it before writing a new scratchpad.
+- Worktree QA: own compose project (never -p openrag): API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration via docker compose exec -T worker uv run pytest tests/integration -m integration; stack-runs needs APP_ENV=test RAG_TEST_STAGES=true; stack-partition projects need test stages OFF; Playwright runs with workers: 1. Slow paper tests in the worker via backend/spikes/compose.spikes.yaml (repo at /repo); paper via python3 examples/download_transformer_paper.py. docker compose down -v and delete the worktree .env after.
+- UI layout since v0.13.0-v0.15.0: no Documents nav item (KB name opens its documents), KB selector at top left, /pipeline is a five-step stepper (Files, Partitioning, Chunking, Profile and prompts, Review and run), Configuration profiles are tabbed, run view shows per-stage running/done/waiting. New UI follows tabs/phases, not long lists.
+- Prior: T06 retrieval config group + snapshot (retrieval snapshot needs index_variant_id); T09 chunks with source elements/asset refs/association; T10 summaries (search text for multimodal chunks; a truncated/filtered model reply fails only that chunk since v0.15.2); T11 index variants, one Chroma collection each (langchain_chroma), select variant for chat; T13 Vector Explorer + raw similarity search (Chroma distances labelled with the metric), in-memory 429 rate limit per API process, tests use their own Chroma database. Retrieval queries need query embeddings: fake embeddings in all tests; any live query embedding is a paid call (see PAID). LLM query rewriting (if in scope) is a paid chat call — fake AI in tests.
+
+## Release
+none
+
+## Ledger
+none
