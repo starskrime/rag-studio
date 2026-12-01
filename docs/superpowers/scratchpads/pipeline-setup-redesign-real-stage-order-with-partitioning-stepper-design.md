@@ -15,7 +15,7 @@ feat/pipeline-setup-redesign-real-stage-order-with-partitioning-stepper-design
 none
 
 ## Step
-6 Build, task 5 of 5
+7 Review (opus final whole-branch review)
 
 ## Steps
 none
@@ -28,7 +28,7 @@ none
 - [x] Task 2 Stepper redesign, order, stage copy, Review and run — 8ea9e96
 - [x] Task 3 Partitioning step with real sample, preview wired — bae8fa6
 - [x] Task 4 Run view progress, toasts, stale history fix — 01e9872
-- [ ] Task 5 Docs
+- [x] Task 5 Docs — c1f97f4
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Wait for Task 5 (docs) implementer report.
+Wait for opus final review report.
 
 ## Decisions
 - my call (drift check): fifth step Review and run = the user's and then continue; it lists the real PIPELINE_ORDER stages with what each does and the key setting. Partition becomes a run override so the Partitioning step edits real settings. Sample = first 2 pages sliced with pymupdf (installed), partitioned by the existing run_child/enrich in a Celery task, stored as file + partition_samples row keyed by version + partition_inputs hash; amends D16. In-house toasts (no new dependency). Stale Run history fix in scope as part of (e). Nothing else added.
@@ -45,6 +45,7 @@ Wait for Task 5 (docs) implementer report.
 - my call: Accept = 3 items (order+design; real sample partition+explanations; run progress+announcements) — why: one per ask group (a,b,d) (c) (e), each <200 chars.
 
 ## Open findings
+- T5: RAG_STUDIO_SPEC.md:181 section 16 mapping says preview uses auto-ingest partition (D16), omits sample fallback; spike.md entry lacks exact command.
 - T4: reduced motion shows static Loader2 not the mock mark; failed toast + live region may double-announce; failed toast dropped past cap 3; batched stages in one announcement; stack-explorer-tablet not run; KB selector shows Select knowledge base on a run view (pre-existing?).
 - T3: 390 screenshots miss the Previews tab (click did not register); counts shown as chips, not mockup metric cards; lint warning unchecked.
 - T2: tiles 56 px tall (label wraps); upcoming mark uses text-fg-muted instead of #64748b (AA contrast, my call: keep); at 390 the stepper scrolls inside its list (current tile centred) instead of fitting 5 tiles: final review judges.
