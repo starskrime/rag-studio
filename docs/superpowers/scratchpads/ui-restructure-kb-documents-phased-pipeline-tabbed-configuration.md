@@ -85,8 +85,30 @@ none
 - Release notes: no "Version: ..." line in ## Release. Accept items each under 200 characters, no double quotes. The scratchpads/ dir is removed by archive; recreate it before writing a new scratchpad.
 - Worktree QA: own compose project (never -p openrag): API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait; worker integration via docker compose exec -T worker uv run pytest tests/integration -m integration; stack-runs needs APP_ENV=test RAG_TEST_STAGES=true; stack-partition projects need test stages OFF; Playwright runs with workers: 1. Slow paper tests in the worker via backend/spikes/compose.spikes.yaml (repo at /repo); paper via python3 examples/download_transformer_paper.py. docker compose down -v and delete the worktree .env after.
 
+## Evidence
+
+- Tests: `Playwright 23 projects one at a time --workers=1 on the worktree stack; worker pytest integration + unit; ruff; npm lint/typecheck` -> Playwright all green (stack-config 10+10, stack-runs 20+20, stack-partition 4+4, stack-explorer 8x3); integration 433 passed; unit 342 passed (on 3b92c76)
+- Diff: 27 files changed, 705 insertions(+), 148 deletions(-)
+- Commits: 3b92c76 test(e2e): match a configuration tab by its title prefix, its name carries the issue count; 6e617e3 fix(pipeline): retry after partial start, lock KB after upload, keep config tab text, step labels; 1d3107b docs: UI restructure in spec, decisions and limitations; c9f3bb2 feat(pipeline): multi-file upload box and target knowledge base in phase 1; 03fc269 fix(pipeline): Next no longer submits the run wizard form; 46d2901 feat(frontend): pipeline wizard as three phases with a stepper; f194e76 feat(ui): configuration profile as tabs per schema group; c884ec3 feat(ui): drop Documents nav, KB name opens documents, KB selector top left
+- Open findings: Final review (opus): Accept 1-3 met in code. Fixed in 6e617e3 (lead checked diff): - I1 run-wizard.tsx:127 start.isSuccess in blocked: partial multi-file start cannot retry; drop isSuccess. - I2 run-wizard.tsx:154 Start over leaves start state; also start.reset(). - I3 files-phase.tsx:169 KB select changeable after partial upload; disable once any row uploaded. - M1 files-phase.tsx:157 Remove clickable during upload; disabled={busy}. - M2 config-form.tsx:189 tab unmount loses invalid JSON text; forceMount + hidden inactive; drop the limitations.md entry. - M3 stepper.tsx:16 SR text Running/Completed/Pending; step-specific text. - M4 e2e: no Retry after failed upload test; add to run-upload.spec.ts. - Not fixed (pre-existing on main, explorer.tsx:112-116): Run history label stale status; out of scope.
+- Note: branch not rebased on main
+- [x] No Documents nav item, clicking a KB name opens its documents, KB selector sits top left beside the menu not top right — nav.ts no Documents; knowledge-bases.spec KB-name link + selector x-position tests pass (stack-kb 9, stack-mobile 9); ui nav 10 items; screenshots 1440/1024/390
+- [x] Pipeline phase 1 is a select-or-drop multi-file upload box plus target KB, no document or version dropdown, then chunking, then profile and prompts phases — run-upload.spec (two files, one run each, duplicate, invalid, retry) + run-setup.spec pass in stack-runs 20+20; chunk-preview 4+4
+- [x] Configuration profile edit shows tabs (partitioning, chunking, multimodal summarization) not one long list, and the updated Playwright specs pass — configuration.spec tabs per backend group, edit survives tab switch, issue badge; stack-config 10 + mobile 10; all 23 projects green
+
+## Retro
+
+- Slowed us: The phase split reused one DOM button for Next and Start run, so Next launched a run; only the partition e2e caught it and a debug agent was needed.
+- Fix waves: 1
+- Open findings at ship: Final review (opus): Accept 1-3 met in code. Fixed in 6e617e3 (lead checked diff): - I1 run-wizard.tsx:127 start.isSuccess in blocked: partial multi-file start cannot retry; drop isSuccess. - I2 run-wizard.tsx:154 Start over leaves start state; also start.reset(). - I3 files-phase.tsx:169 KB select changeable after partial upload; disable once any row uploaded. - M1 files-phase.tsx:157 Remove clickable during upload; disabled={busy}. - M2 config-form.tsx:189 tab unmount loses invalid JSON text; forceMount + hidden inactive; drop the limitations.md entry. - M3 stepper.tsx:16 SR text Running/Completed/Pending; step-specific text. - M4 e2e: no Retry after failed upload test; add to run-upload.spec.ts. - Not fixed (pre-existing on main, explorer.tsx:112-116): Run history label stale status; out of scope.
+Lesson candidate: Tests that depend on an env switch set it themselves (monkeypatch), never inherit the stack env.
+Lesson candidate: Buttons of different type rendered in the same slot get distinct React keys, so a click never flips Next into submit.
+
 ## Release
-none
+- Navigation: the Documents menu item is gone; clicking a knowledge base name opens its documents. The knowledge base selector moved from the top right to the top left, next to the menu.
+- Pipeline Explorer is now a three-phase setup with a stepper: 1 Files (drag-and-drop or choose several files, pick the target knowledge base, upload), 2 Chunking, 3 Profile and prompts. No document or document-version dropdowns. Each uploaded file gets exactly one run, the one you configure (upload API: optional start_run flag).
+- Configuration: a profile shows one tab per settings group (Partitioning, Chunking, Multimodal summarization, ...) instead of one long list; a tab with problems shows a count.
+- Fixes found in review: retry after a partial multi-file start, KB locked after upload, unapplied JSON text kept across tab switches.
 
 ## Ledger
 none
