@@ -1,32 +1,21 @@
 # Scratchpad: T12 Pipeline Explorer and original content inspector
 
+## Card line
+
+- ~~**T12 Pipeline Explorer and original content inspector**~~ (asked 2026-11-29) — user: "Implement the complete pipeline exploration interface based on the supplied SVG and detailed UI specification. Support real-time stage status, execution metrics, historical runs, configuration snapshots, and stage output inspection. Include split-panel original document and element inspection, bounding boxes, image previews, table rendering, formulas, original chunks, searchable text, AI requests and responses, LangChain documents, and embedding inspection. Show which chunks were AI processed and which were skipped. Support applicable retry, cancellation, and artifact inspection workflows.". Size: project. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/t12-pipeline-explorer-and-original-content-inspector.md`. Branch: `feat/t12-pipeline-explorer-and-original-content-inspector`. Spec: `docs/superpowers/specs/2026-11-30-t12-pipeline-explorer-design.md`. Plan: `docs/superpowers/plans/2026-11-30-t12-pipeline-explorer.md`. Ticket: `docs/tickets/T12-pipeline-explorer-chunk-inspector.md`. Depends on: T11, T02.
+  Accept: /pipeline shows real run counts, a clickable 9-stage timeline with live SSE and reconnect, stage outputs with modality filter, retry, cancel, history, URL state; /chunks/<id> renders eight tabs from GET /chunks/{id}: original, search text, AI input and output or skipped reason, LangChain doc, embedding, Chroma payload, provenance; PDF pane draws element boxes on the right page, Overview shows real ingestion counts and p50/p95, and 1440/1024/390 layouts have no page overflow
+
 ## Card
+
 user: "Board: pausing (2026-11-30) — after "T12 Pipeline Explorer and original content inspector""
 Asked 2026-11-29. Size: project (my call: 3 backend read routes + Pipeline Explorer, Chunk Inspector, PdfEvidenceViewer, Overview UI). Ticket: docs/tickets/T12-pipeline-explorer-chunk-inspector.md. Depends on T11 (shipped v0.11.0).
 
-## Branch
-feat/t12-pipeline-explorer-and-original-content-inspector
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t12-pipeline-explorer-and-original-content-inspector
-
-## Head
-42c0b750aa1fcd53674225465ed5ef06e40c8542
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
-## Plan
-- Spec + plan: 1 research agent (sonnet): verify react-pdf / react-resizable-panels against frontend/package.json pins, existing read routes T07-T11.
-- Lead drift-checks against the verbatim words.
-- Build: 1 implementer (sonnet) per plan task, TDD, no live OpenAI.
-- Review: 1 final_review (opus) whole branch (risk: >300 lines, sanitization/security), one fix round.
-- QA: lead on worktree compose stack (worker integration, Playwright one project at a time, screenshots 1440/1024/390).
-
 ## Done
+
 - [x] Size + Accept — (uncommitted)
 - [x] Spec + plan + drift check — (this commit)
 - [x] Isolate worktree — 050d650
@@ -43,29 +32,28 @@ none
 - [x] QA tests on rebased tip — 42c0b75
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-board.py ship, then finish by hand (tag, archive, Shipped line, push, cleanup, notify).
-
 ## Decisions
+
 - my call (review verdicts): a not an issue; b accept + one limitations line; c fix (backend sends a StageMetric per stage, delete STAGE_ORDER); d fix (return cost/currency); e,g,j accept; f fix text; h,i not issues; k accept as limitation; l fix duplication per finding 6.
 - my call: accept spec calls: bbox_frac computed server-side on elements route, null on rotated pages (limitation); /runs/[id] redirects to /pipeline?run= (update stack/run-view spec); PDF pane collapsible under split panes; 9 timeline tiles though SVG draws 6; E2E split fake-AI real-stage vs test-stage projects; fixture tiny.pdf. Drift check: all verbatim items (history, snapshots, image previews, tables, formulas, AI req/resp, LangChain, embedding, skipped vs processed, retry/cancel, artifacts) mapped to tasks; nothing extra beyond ticket.
 - my call: Size project; Accept line = 3 items covering Explorer, Chunk Inspector tabs, PDF boxes/Overview/responsive — why: ticket ACs 1-14 group into these three.
 
 ## Open findings
+
 none open. Resolved: opus review I1, M2-M6, c and lead visual V1-V5 fixed in 1f84aeb (rebased 42c0b75); integration tests run in worker (432 passed); tiny.pdf boxes at two zooms verified by e2e. Accepted limitations (docs/limitations.md): rotated pages draw no boxes; non-PDF original view cannot scroll to the range (D23); a same-KB variant of another run shows Chroma record_missing; chunk snapshot link opens the run, not the sheet; stage artifact refs shown as text; offline e2e waits up to 20 s for Reconnecting.
 
 ## Tests
+
 QA at 42c0b75: unit 342 passed; ruff clean; worker integration 432 passed 4 skipped; vitest 76; lint/typecheck clean; playwright stack-explorer 8, -tablet 16, -mobile 24 passed; stack-documents 82 passed 52 skipped; desktop 27 passed.
 Task 8 at a9116ff: stack-explorer(+tablet,mobile) 24 passed (48 screenshots frontend/test-results/screenshots); stack-runs 15+15; stack-partition 4+4; stack-summarize 1+1; stack-documents 9+9 (1 skipped); ui nav 35 passed; worker integration -k chunk/overview/elements/prepare_embed 37 passed; unit 342 passed; vitest 76; ruff/lint/typecheck clean.
 
 ## External state
+
 - Docker daemon went down mid Task 8 (~21 min before review): owner's openrag-* containers exited (143/137), not touched or restarted by us; volumes intact. Report to user.
 - Worktree compose stack up (fake AI, test stages off) for QA.
 
 ## Notes
+
 - Chunk detail reasons: no_ready_variant, chunk_not_indexed, variant_purged, variant_failed, chroma_unreachable, record_missing. rendered_messages keys system,user,section_path; code_revision = snapshot.canonical.code.git_revision; logging.redact() public.
 - Host uv: use `arch -arm64 ~/.local/bin/uv` (default uv cannot install onnxruntime).
 - Board: user ran /kanban resume 1 (2026-11-30): T12 is the one card, then the board pauses.
@@ -96,12 +84,10 @@ Task 8 at a9116ff: stack-explorer(+tablet,mobile) 24 passed (48 screenshots fron
 Lesson candidate: A UI task is not done until its screen has been opened on the worktree stack in a browser at one desktop and one mobile width.
 
 ## Release
+
 - Pipeline Explorer at /pipeline?run=: real metric cards, clickable stage timeline with live SSE updates and a Reconnecting indicator, run history, snapshot sheet, Retry and confirmed Cancel; selections (stage, modality, item, pdf) live in the URL. /runs/{id} redirects here.
 - Stage outputs: element and chunk lists with modality filters, element inspector (category, page, box fractions, table HTML sanitized, image crops, formula uncertainty), summarize panel with skipped (text-only) vs AI processed vs failed, side-by-side original vs generated text, usage and cost, per-chunk retry.
 - Chunk Inspector at /chunks/{id} with eight tabs (Original, Search Text, AI Input, AI Output, LangChain Document, Embedding, ChromaDB Payload, Provenance); Chroma outages degrade only the payload tab.
 - Shared PdfEvidenceViewer with page-fraction bounding-box overlays; non-PDF sources show the original document view.
 - Overview screen with ingestion counts, runs by status, recent runs and failures, per-stage p50/p95.
 - New read APIs: GET /chunks/{id}, GET /pipeline-runs/{id}/chunks, GET /overview/ingestion; elements carry bbox_frac.
-
-## Ledger
-none
