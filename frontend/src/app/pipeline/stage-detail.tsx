@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import type { RunStage } from "@/lib/runs";
-import { SummarizePanel } from "./summarize-panel";
+import { listSource } from "@/lib/stage-lists";
 
+const INSPECTOR_TITLES: Partial<Record<string, string>> = { elements: "Element inspector", chunks: "Chunk inspector" };
 const COUNT_LABELS: Record<string, string> = { formula_candidates: "Formulas", by_category: "By category" };
 const countLabel = (key: string) => COUNT_LABELS[key] ?? stageLabel(key);
 
@@ -20,15 +22,15 @@ export function ErrorLine({ error }: { error: NonNullable<RunStage["error"]> }) 
   );
 }
 
-/** The selected stage: attempts, real counts, duration, artifacts and error. Replaces the mockup's "Partition output" panel. */
+/** The inspector pane: the selected item (`children`), then the stage's real counts, artifacts and attempts. */
 export function StageDetail({
-  runId,
+  children,
   attempts,
   progress,
   onRetry,
   retrying,
 }: {
-  runId: string;
+  children?: ReactNode;
   attempts: RunStage[];
   progress?: number;
   onRetry: () => void;
@@ -36,10 +38,10 @@ export function StageDetail({
 }) {
   const latest = attempts[attempts.length - 1];
   return (
-    <section aria-labelledby="stage-detail-heading" className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
+    <section aria-labelledby="stage-detail-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="stage-detail-heading" className="font-bold">
-          {stageLabel(latest.stage)}
+          {INSPECTOR_TITLES[listSource(latest.stage, "all").kind] ?? stageLabel(latest.stage)}
         </h2>
         {latest.status === "failed" && (
           <Button size="sm" className="max-md:h-10" disabled={retrying} onClick={onRetry}>
@@ -47,6 +49,7 @@ export function StageDetail({
           </Button>
         )}
       </div>
+      {children}
       {progress !== undefined && latest.status === "running" && <p className="text-fg-2">{progress} items processed so far</p>}
       {latest.counts && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-fg-2">
@@ -57,12 +60,6 @@ export function StageDetail({
             </div>
           ))}
         </dl>
-      )}
-      {latest.stage === "summarize" && ["running", "completed", "failed", "retrying"].includes(latest.status) && <SummarizePanel runId={runId} running={latest.status === "running"} />}
-      {latest.stage === "partition" && latest.status === "completed" && (
-        <a className="w-fit text-fg-2 underline" href={`/api/v1/pipeline-runs/${encodeURIComponent(runId)}/elements?limit=50`}>
-          View elements (JSON)
-        </a>
       )}
       {latest.artifact_refs?.map((ref) => (
         <p key={ref.sha256} className="text-meta break-all text-fg-2">

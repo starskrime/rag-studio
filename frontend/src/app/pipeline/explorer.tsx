@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/error-state";
 import { JsonViewer } from "@/components/json-viewer";
 import { MetricCard } from "@/components/metric-card";
 import { PageHeader } from "@/components/page-header";
+import { SplitPane } from "@/components/split-pane";
 import { StageTimeline } from "@/components/stage-timeline";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { StatusBadge } from "@/components/status-badge";
@@ -21,7 +22,11 @@ import { getDocument } from "@/lib/documents";
 import { getRunHistory, getSnapshot, stageLine, withParams, type Snapshot } from "@/lib/explorer";
 import { hrefWithKb } from "@/lib/nav";
 import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
+import { listSource } from "@/lib/stage-lists";
+import { ChunkPanel, ElementInspector } from "./element-inspector";
 import { ErrorLine, StageDetail, stageLabel } from "./stage-detail";
+import { StageOutputs } from "./stage-outputs";
+import { SummarizeInspector } from "./summarize-panel";
 
 // The mockup's four metric cards; each shows one real `counts` key of the stage that reports it.
 const METRICS = [
@@ -86,9 +91,11 @@ export function Explorer({ id }: { id: string }) {
   // The stage that needs attention: the first one not finished, else the last.
   const focus = rows.find((row) => row.status !== "completed" && row.status !== "skipped") ?? rows[rows.length - 1];
   const selected = rows.find((row) => row.stage === new URLSearchParams(search).get("stage")) ?? focus;
+  const itemId = new URLSearchParams(search).get("item");
+  const { kind } = listSource(selected.stage, "all");
   const retryable = current.status === "failed" || current.status === "cancelled";
   const doc = document.data;
-  const href = (patch: Record<string, string>) => `${pathname}?${withParams(search, patch)}`;
+  const href = (patch: Record<string, string | undefined>) => `${pathname}?${withParams(search, patch)}`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -168,18 +175,35 @@ export function Explorer({ id }: { id: string }) {
         <StageTimeline
           stages={rows.map((row) => ({ id: row.stage, label: stageLabel(row.stage), status: row.status, line: stageLine(row) }))}
           selectedId={selected.stage}
-          onSelect={(stage) => router.replace(href({ stage }))}
+          onSelect={(stage) => router.replace(href({ stage, modality: undefined, status: undefined, item: undefined }))}
         />
       </section>
       {current.status === "pending" ? (
         <EmptyState title="Waiting for the worker" description="The run is queued. Stages start as soon as a worker picks it up." />
       ) : (
-        <StageDetail
-          runId={id}
-          attempts={stages.data.filter((row) => row.stage === selected.stage)}
-          progress={progress[selected.stage]}
-          onRetry={() => retry.mutate()}
-          retrying={retry.isPending}
+        <SplitPane
+          leftSize={48}
+          showRight={!!itemId}
+          tabLabels={["Output", "Inspector"]}
+          left={<StageOutputs key={selected.stage} runId={id} stage={selected.stage} doc={doc} running={selected.status === "running"} />}
+          right={
+            <StageDetail
+              attempts={stages.data.filter((row) => row.stage === selected.stage)}
+              progress={progress[selected.stage]}
+              onRetry={() => retry.mutate()}
+              retrying={retry.isPending}
+            >
+              {!itemId ? (
+                kind === "upload" ? null : <p className="text-fg-muted">Select an item in the list to inspect it.</p>
+              ) : kind === "elements" ? (
+                <ElementInspector runId={id} elementId={itemId} />
+              ) : kind === "chunks" ? (
+                <ChunkPanel runId={id} chunkId={itemId} />
+              ) : (
+                <SummarizeInspector chunkId={itemId} onRetry={() => retry.mutate()} retrying={retry.isPending} />
+              )}
+            </StageDetail>
+          }
         />
       )}
     </div>
