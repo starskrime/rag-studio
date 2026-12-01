@@ -2,39 +2,48 @@
 
 ## Card
 The user's words are the card line on backlog.md (a pasted worker log, too long and quote-heavy to copy here): an httpx INFO line "POST https://api.openai.com/v1/chat/completions 200 OK", then ERROR from app.ingestion.pipeline "stage failed run_id=69437808-e60a-4e52-9d73-b6a42fb3f2a6 stage=summarize attempt=2 correlation_id=3f1fcc0d-ca7f-4d4d-bd41-52955d6c4c72", with a traceback through pipeline.py run_stage -> summarize -> langchain_core ainvoke/agenerate -> langchain_openai _agenerate -> response.parse() -> openai/_legacy_response.py parse (the paste is cut off there).
-Asked 2026-11-30 (added on the web board). Kind: bug (my call: a real run failed). Size: ? (to size). No ticket file.
+Asked 2026-11-30 (added on the web board). Kind: bug (my call: a real run failed). Size: small. No ticket file.
 
 ## Branch
-none
+fix/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 
 ## Worktree
-none
+.claude/worktrees/worker-1-time-2026-12-01-03-15-13-748-level-info-logger
 
 ## Head
 none
 
 ## Step
-3 Size
+6 Build
 
 ## Steps
 none
 
 ## Done
-- [ ] Size + Accept
-- [ ] Find root cause
+- [x] Size + Accept — small, lead
+- [x] Find root cause — LengthFinishReasonError (see Notes)
 - [ ] Isolate worktree
 - [ ] Fix + test
 - [ ] Review (if a risk trigger applies) + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
 
+## Plan
+- Lead does it (few-line change, no agent): red unit test replaying the recorded length/content_filter body through real ChatOpenAI + structured output via httpx MockTransport; then classify both finish-reason errors in summarize.ERROR_CODES-path with cause-and-fix messages; correct docs/decisions.md:166 (wrong claim that truncation raises ValidationError); limitation line.
+- No separate review: no risk trigger (no security, no user data writes, under 300 lines).
+- QA: unit tests + worker integration on the worktree compose stack with fake AI.
+
 ## In flight
 none
 
 ## Next action
-Card lead: read the failed run's stored error and the worker log on the owner's stack (read-only), find the exception the cut-off traceback ends in, then size.
+Isolate worktree, write the red test.
+Old: read the failed run's stored error and the worker log on the owner's stack (read-only), find the exception the cut-off traceback ends in, then size.
 
 ## Decisions
+- my call: size small, lead builds alone — why: one classification gap in summarize.py plus a test and a docs correction.
+- my call: classify LengthFinishReasonError as output_truncated and ContentFilterFinishReasonError as content_filter (same parse step raises both, both unclassified) — why: both are model outcomes for one chunk, not bugs.
+- Design kept (T10, deliberate): the stage still fails at the end when any chunk failed (StageError with counts), completed rows kept, retry calls only failed chunks. Retry reuses the same snapshot, so for output_truncated the fix is a new run with a higher Output limit; the message says so.
 - my call: Kind bug -> fix/ branch and a patch version.
 
 ## Open findings
@@ -47,6 +56,8 @@ none yet
 none
 
 ## Notes
+- ROOT CAUSE (evidence, owner stack read-only): worker log exc ends openai/lib/_parsing/_completions.py:110 parse_chat_completion -> openai.LengthFinishReasonError: length limit reached - CompletionUsage(completion_tokens=1024, prompt_tokens=1739, reasoning_tokens=1024). Snapshot: summarization.model gpt-6.2-astra (reasoning), max_output_tokens 1024: all 1024 spent on reasoning, finish_reason length. stage_executions attempts 1 and 2 both error LengthFinishReasonError in stage summarize. search_representations: 19 completed, 47 skipped. summarize.failure_values (summarize.py:178-188) re-raises any class not in ERROR_CODES (summarize.py:57-68) -> run_jobs re-raises -> whole stage crash with a generic message, and the failing chunk gets no failed row. openai 3.60.0, langchain-openai 1.8.5 (uv.lock); openai raises ContentFilterFinishReasonError at the same spot for finish_reason content_filter. Both subclass OpenAIError only.
+- docs/decisions.md:166 says truncation raises ValidationError: wrong for openai 3.60 (finish_reason length is checked first).
 - Board: user ran /kanban resume 1 (2026-12-01): this card only, then the board pauses.
 - What we know: OpenAI answered 200 OK, then parsing the response failed inside openai's parse step (structured output). Candidates to confirm with evidence, not guess: a refusal or truncated output (finish_reason length -> LengthFinishReasonError / ContentFilterFinishReasonError), the response not matching the Pydantic schema, a model/feature mismatch for structured output, or an SDK version issue. attempt=2 means the stage was already retried once. The full traceback and the stored error are in the owner's stack: docker compose logs worker (from the main checkout) and the run's stage row (run 69437808-e60a-4e52-9d73-b6a42fb3f2a6) in the owner's SQLite — READ-ONLY; never stop, restart or change the owner's openrag stack or its data.
 - PAID: the user paid for that failing call. Reproduce with a recorded/fake response (unit/integration with a stubbed transport returning the same kind of body), never by calling OpenAI again. At most one live verification call at the very end, only if nothing else can prove the fix, run once.
