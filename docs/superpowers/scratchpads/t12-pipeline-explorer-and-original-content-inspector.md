@@ -11,10 +11,10 @@ feat/t12-pipeline-explorer-and-original-content-inspector
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t12-pipeline-explorer-and-original-content-inspector
 
 ## Head
-none
+a9116ff004473ec70a0006280745d48866bedde2
 
 ## Step
-6 Build, task 8 of 8
+7 Review
 
 ## Steps
 none
@@ -37,7 +37,7 @@ none
 - [x] Task 5 PdfEvidenceViewer and PDF pane — c88fa3b
 - [x] Task 6 Chunk Inspector /chunks/[id] — 872d2eb
 - [x] Task 7 Overview ingestion screen — cf86319
-- [ ] Task 8 E2E specs, responsive gate, docs
+- [x] Task 8 E2E specs, responsive gate, docs — a9116ff
 - [ ] Final whole-branch review + at most one fix round
 - [ ] QA tests on rebased tip
 - [ ] Ship
@@ -46,7 +46,7 @@ none
 none
 
 ## Next action
-Task 8 (e2e+docs, worktree stack up) running; then move review + opus final review.
+Opus final review running; then one fix round, rebase, move qa.
 
 ## Decisions
 - my call: accept spec calls: bbox_frac computed server-side on elements route, null on rotated pages (limitation); /runs/[id] redirects to /pipeline?run= (update stack/run-view spec); PDF pane collapsible under split panes; 9 timeline tiles though SVG draws 6; E2E split fake-AI real-stage vs test-stage projects; fixture tiny.pdf. Drift check: all verbatim items (history, snapshots, image previews, tables, formulas, AI req/resp, LangChain, embedding, skipped vs processed, retry/cancel, artifacts) mapped to tasks; nothing extra beyond ticket.
@@ -63,10 +63,11 @@ Task 8 (e2e+docs, worktree stack up) running; then move review + opus final revi
 - risks from research: hi_res on tiny.pdf may yield no boxed element (Task 5 verifies first); rendered_messages keys and code_revision source unverified (Task 2 reads first); offline toggle vs EventSource timing; Chroma.get on missing id (chromadb 1.5.9).
 
 ## Tests
-none yet
+Task 8 at a9116ff: stack-explorer(+tablet,mobile) 24 passed (48 screenshots frontend/test-results/screenshots); stack-runs 15+15; stack-partition 4+4; stack-summarize 1+1; stack-documents 9+9 (1 skipped); ui nav 35 passed; worker integration -k chunk/overview/elements/prepare_embed 37 passed; unit 342 passed; vitest 76; ruff/lint/typecheck clean.
 
 ## External state
-none
+- Docker daemon went down mid Task 8 (~21 min before review): owner's openrag-* containers exited (143/137), not touched or restarted by us; volumes intact. Report to user.
+- Worktree compose stack up (fake AI, test stages off) for QA.
 
 ## Notes
 - Chunk detail reasons: no_ready_variant, chunk_not_indexed, variant_purged, variant_failed, chroma_unreachable, record_missing. rendered_messages keys system,user,section_path; code_revision = snapshot.canonical.code.git_revision; logging.redact() public.
