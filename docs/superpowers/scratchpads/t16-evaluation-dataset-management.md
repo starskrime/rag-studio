@@ -6,16 +6,16 @@ user: "Implement creating, importing, editing, versioning, and managing evaluati
 Asked 2026-11-29. Size: project. Ticket: docs/tickets/T16-evaluation-datasets.md. Depends on T04, T02.
 
 ## Branch
-none
+feat/t16-evaluation-dataset-management
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t16-evaluation-dataset-management
 
 ## Head
 none
 
 ## Step
-5 Isolate
+6 Build, task 1 of 7
 
 ## Steps
 none
@@ -23,7 +23,7 @@ none
 ## Done
 - [x] Size + Accept — (card edit)
 - [x] Spec + plan + drift check — (this commit)
-- [ ] Isolate worktree
+- [x] Isolate worktree — 8f4e140
 - [ ] Task 1 Migration, models, triggers, settings
 - [ ] Task 2 Pure dataset functions
 - [ ] Task 3 Save, import and routes
@@ -39,7 +39,7 @@ none
 none
 
 ## Next action
-Create worktree .claude/worktrees/t16-evaluation-dataset-management on feat/t16-evaluation-dataset-management, then Task 1.
+Dispatch Task 1 implementer.
 
 ## Decisions
 - my call: Size project — why: migration + 3 tables + triggers, 6 routes, CSV/JSON import, two UI screens, seed dataset + verify script.
@@ -54,7 +54,7 @@ Create worktree .claude/worktrees/t16-evaluation-dataset-management on feat/t16-
 none
 
 ## Tests
-none yet
+worktree baseline: arch -arm64 ~/.local/bin/uv run pytest -q -p no:warnings -> 414 passed (8f4e140). Venv synced with --python ~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12. PDF copied to worktree examples/data/.
 
 ## External state
 none
