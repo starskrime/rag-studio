@@ -2,7 +2,7 @@
 
 ## Card
 - **T18 Evaluation metrics and experiment comparison dashboard** (asked 2026-11-29) — user: "Implement the evaluation metrics required by the specification. Support retrieval quality, answer correctness, faithfulness, citation accuracy, abstention behavior, latency, token consumption, and cost. Build side-by-side experiment comparison, aggregate metrics, per-question drill-down, configuration differences, and failure analysis. Preserve evaluation prompt versions, scoring methodology, and judge model information. Distinguish deterministic metrics from LLM-judged metrics. Never fabricate results or populate dashboards with simulated metrics presented as actual measurements.". Size: ?. Phase: intake. Ticket: `docs/tickets/T18-evaluation-metrics-comparison.md`. Depends on: T17.
-Size: ?. Spec: none yet. Plan: none yet.
+Size: project. Spec: docs/superpowers/specs/2026-12-01-t18-evaluation-metrics-design.md (pending). Plan: docs/superpowers/plans/2026-12-01-t18-evaluation-metrics.md (pending).
 
 ## Branch
 none
@@ -14,7 +14,7 @@ none
 none
 
 ## Step
-2 Pick (picked 2026-12-01 by /kanban resume)
+4 Spec and plan (research agent writing spec + plan)
 
 ## Steps
 none
@@ -26,10 +26,12 @@ none
 none
 
 ## Next action
-Step 3 Size: read docs/tickets/T18-evaluation-metrics-comparison.md, spec section 18 and the T17 story, then size the card.
+Wait for the spec+plan agent, then drift check, link on card, commit, approval spec gate.
 
 ## Decisions
-none
+- my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
+- my call: Accept line = 3 items condensed from ticket ACs 1-6, 7-10, 11-13/16 — why: card needs 1-3 checkable items.
+- my call: spec and plan written by one research-role agent (sonnet) — why: lead reads no code (graphify on), same as T17.
 
 ## Open findings
 none
