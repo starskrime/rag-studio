@@ -42,6 +42,25 @@ def counts(session: Session, experiment_id: str) -> dict[str, int]:
     )
 
 
+def spend(session: Session, experiment_id: str) -> tuple[int, Decimal | None]:
+    """LLM calls of the finished rows and their cost so far (None when a succeeded row is unpriced)."""
+    costs = session.scalars(
+        select(EvaluationResult.cost_usd).where(
+            EvaluationResult.experiment_id == experiment_id,
+            EvaluationResult.status == "succeeded",
+        )
+    ).all()
+    llm_calls = session.scalar(
+        select(
+            func.coalesce(func.sum(EvaluationResult.usage["llm_calls"].as_integer()), 0)
+        ).where(
+            EvaluationResult.experiment_id == experiment_id,
+            EvaluationResult.status.in_(("succeeded", "failed")),
+        )
+    )
+    return llm_calls, None if None in costs else sum(map(Decimal, costs), Decimal(0))
+
+
 def planned_results(experiment: Experiment) -> int:
     manifest = experiment.manifest
     return (
@@ -93,20 +112,7 @@ def experiment_detail(session: Session, experiment: Experiment) -> dict:
         .order_by(EvaluationResult.finished_at, EvaluationResult.id)
         .limit(FAILED_LIMIT)
     ).mappings()
-    costs = session.scalars(
-        select(EvaluationResult.cost_usd).where(
-            EvaluationResult.experiment_id == experiment.id,
-            EvaluationResult.status == "succeeded",
-        )
-    ).all()
-    llm_calls = session.scalar(
-        select(
-            func.coalesce(func.sum(EvaluationResult.usage["llm_calls"].as_integer()), 0)
-        ).where(
-            EvaluationResult.experiment_id == experiment.id,
-            EvaluationResult.status.in_(("succeeded", "failed")),
-        )
-    )
+    llm_calls, cost = spend(session, experiment.id)
     ceiling = experiment.cost_ceiling_usd
     return {
         "id": experiment.id,
@@ -153,9 +159,7 @@ def experiment_detail(session: Session, experiment: Experiment) -> dict:
             for r in runs
         ],
         "failed_results": [dict(row) for row in failed],
-        "cost_so_far": None
-        if None in costs
-        else float(sum(map(Decimal, costs), Decimal(0))),
+        "cost_so_far": None if cost is None else float(cost),
         "budget": {
             "max_llm_calls": experiment.max_llm_calls,
             "llm_calls": llm_calls,

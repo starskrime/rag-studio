@@ -42,7 +42,7 @@ def row_counts(experiment_id: str) -> dict[str, int]:
 
 
 def test_run_creates_all_pending_rows(api, ids, sent):
-    """AC9: 202 and V x R x C pending rows exist before any work; a second click is a 200 no-op that enqueues nothing."""
+    """AC9: 202 and V x R x C pending rows exist before any work; a second click on the queued experiment is a 200 that adds no rows and sends the idempotent task again."""
     experiment_id = create(api, ids)
     assert count(EvaluationResult) == 0
     r = api.post(f"{URL}/{experiment_id}/run")
@@ -56,7 +56,7 @@ def test_run_creates_all_pending_rows(api, ids, sent):
     assert sent == [("app.run_experiment", {"args": [experiment_id]})]
     assert r.json()["counts"]["pending"] == 12
     again = api.post(f"{URL}/{experiment_id}/run")
-    assert again.status_code == 200 and len(sent) == 1 and count(EvaluationResult) == 12
+    assert again.status_code == 200 and len(sent) == 2 and count(EvaluationResult) == 12
     with session_scope() as s:
         statuses = s.scalars(
             select(ExperimentEvent.payload["status"].as_string()).order_by(
