@@ -183,3 +183,17 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A dataset cannot be deleted or renamed;** it can only be archived.
 - **The seed's answers were reviewed by one person (the implementer)** on 2026-12-01; an independent review is not recorded.
 
+
+## T17: experiments
+
+- **Hosted models are nondeterministic.** Repetitions exist to show the spread; T18 reports it. Fake-model runs are deterministic and prove the plumbing only.
+- **The worker is the single write path** (SQLite, short transactions, rows written one by one); several experiments share one worker.
+- **A lost enqueue is recovered by pressing Run again.** There is no outbox and no reconciler pass for experiments.
+- **Budget overshoot:** in-flight units finish after the limit is reached, so a run can exceed `max_llm_calls` by up to `case_concurrency x longest chain x 2` calls.
+- **A `budget_stopped` experiment cannot be resumed:** the ceiling is frozen for the whole experiment.
+- **Estimates exclude image tokens and the judge.** They are an upper-bound planning figure, not a result; cost so far sums succeeded rows only.
+- **A failed matrix run keeps its idempotency key,** so relaunching that pair reports `reuse_in_progress` until the run is retried from the pipeline page.
+- **`trace_ref` holds prompt version hashes,** not hashes of the rendered prompt text (`generate_answer` returns no rendered prompt).
+- **The experiment path is not rate limited by `search_rate_per_minute`;** only the experiment's own budget bounds it.
+- **No judge, metric, evidence matching, comparison or export** (T18). The real worker-kill test and a live run with a real key are T19 and Blocked: no live experiment was run.
+- **No clone, edit or delete of an experiment, no per-row retry, no cross-knowledge-base picker in the builder** (the API accepts variants of other knowledge bases when their `source_manifest_hash` is equal).

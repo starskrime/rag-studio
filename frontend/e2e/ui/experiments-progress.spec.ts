@@ -95,6 +95,18 @@ test("Retry failed shows only when failed rows exist and sends retry_failed", as
   await expect(page.getByRole("button", { name: "Retry failed" })).toHaveCount(0);
 });
 
+test("Resume unfinished shows for a cancelled experiment but not for budget_stopped", async ({ page }) => {
+  await fakeStream(page);
+  let current = detail("cancelled", { succeeded: 4, cancelled: 6 });
+  await page.route("**/api/v1/experiments/e1", (route) => ok(route, current));
+  await page.goto("/experiments/e1");
+  await expect(page.getByRole("button", { name: "Resume unfinished" })).toBeVisible();
+  current = detail("budget_stopped", { succeeded: 4, pending: 6 });
+  await page.reload();
+  await expect(page.getByText("Budget stopped").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Retry failed|Resume unfinished/ })).toHaveCount(0);
+});
+
 test("a completed experiment without failures has no Retry failed", async ({ page }) => {
   await fakeStream(page);
   await page.route("**/api/v1/experiments/e1", (route) => ok(route, detail("completed", { succeeded: 10 })));

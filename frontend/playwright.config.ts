@@ -264,5 +264,26 @@ export default defineConfig({
       dependencies: ["stack-datasets-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    {
+      // Experiment Studio against the real stack with the fake models (APP_ENV=test RAG_FAKE_AI=1, RAG_TEST_STAGES off); no model key. workers: 1 keeps the three widths and the worker's run order apart.
+      name: "stack-experiments",
+      testMatch: /stack-experiments\/.*\.spec\.ts/,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-experiments-tablet",
+      testMatch: /stack-experiments\/.*\.spec\.ts/,
+      workers: 1,
+      dependencies: ["stack-experiments"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-experiments-mobile",
+      testMatch: /stack-experiments\/.*\.spec\.ts/,
+      workers: 1,
+      dependencies: ["stack-experiments-tablet"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
+    },
   ],
 });
