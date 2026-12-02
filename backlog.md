@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running
+Board: running (2026-12-01) — cards left: 1
 
 ## Doing
 
