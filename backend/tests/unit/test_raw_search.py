@@ -83,13 +83,11 @@ def test_embed_query_dimension_mismatch_is_409(recorded):
 
 
 def test_missing_key_is_503_openai_not_configured(monkeypatch):
-    """Without a key and without the fake switch the preflight is a 503 and spends no rate quota."""
+    """Without a key and without the fake switch the preflight is a 503."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("RAG_FAKE_AI", "0")
-    before = len(search._search_times)
     with pytest.raises(ApiError) as e:
-        search.check_search_rate()
-    assert len(search._search_times) == before
+        search.require_openai_key()
     assert e.value.status_code == 503 and e.value.code == "openai_not_configured"
 
 
@@ -130,21 +128,6 @@ def test_connection_failure_is_502_with_actionable_code(monkeypatch):
     assert "sk-secret" not in e.value.message
 
 
-def test_rate_limit_returns_429_with_retry_after(monkeypatch):
-    """The 31st search inside a minute is a 429 with Retry-After; a minute later the window is free again."""
-    now = [100.0]
-    monkeypatch.setattr(search, "time", SimpleNamespace(monotonic=lambda: now[0]))
-    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "2")
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-x")
-    for _ in range(2):
-        search.check_search_rate()
-    with pytest.raises(ApiError) as e:
-        search.check_search_rate()
-    assert e.value.status_code == 429 and e.value.headers == {"Retry-After": "60"}
-    now[0] += 61
-    search.check_search_rate()
-
-
 def local_snapshot():
     snap = snapshot("hf:org/name@aaaaaaa", None)
     snap["models"]["embedding"]["capabilities"] = {
@@ -172,7 +155,7 @@ def test_local_query_gets_query_prefix_without_openai_key(monkeypatch):
     monkeypatch.setattr(
         search, "embedding_model", lambda model, dims, **kw: Recording(size=384)
     )
-    search.check_search_rate(True)
+    search.require_openai_key(True)
     variant = SimpleNamespace(embedding_dimensions=384)
     asyncio.run(search.embed_query(variant, local_snapshot(), "q"))
     assert seen == ["query: q"]

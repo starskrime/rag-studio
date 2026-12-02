@@ -14,11 +14,11 @@ def _clear_settings_cache():
 
 
 @pytest.fixture(autouse=True)
-def _clear_search_rate():
-    """The search rate window is process state; no test inherits another's searches."""
-    from app.retrieval import search
+def _clear_rate_buckets():
+    """The limiter's buckets are process state; no test inherits another's requests."""
+    from app import limits
 
-    search._search_times.clear()
+    limits.buckets.clear()
 
 
 @pytest.fixture(autouse=True)

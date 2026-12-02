@@ -17,9 +17,9 @@ from app.retrieval.search import (
     EvidenceResponse,
     HistoryMessage,
     VectorFilters,
-    check_search_rate,
     embed_query,
     metric_semantics,
+    require_openai_key,
     resolve_variant,
     retrieve,
     typed_where,
@@ -100,7 +100,7 @@ async def search(body: SearchBody) -> SearchResponse | EvidenceResponse:
             "context_token_budget": body.context_token_budget,
             "image_budget": body.max_images,
         }
-        check_search_rate()
+        require_openai_key()
         return await retrieve(
             body.knowledge_base_id,
             body.index_variant_id,
@@ -131,8 +131,8 @@ async def search(body: SearchBody) -> SearchResponse | EvidenceResponse:
 
     variant, where, snapshot = await asyncio.to_thread(load)
     store, (_, configuration) = await asyncio.to_thread(live_store, variant)
-    # only a resolvable KB and variant uses the quota; a local model or connection needs no OpenAI key
-    check_search_rate(embedding_spec(snapshot)[0].startswith(("hf:", "conn:")))
+    # a local model or connection needs no OpenAI key
+    require_openai_key(embedding_spec(snapshot)[0].startswith(("hf:", "conn:")))
     vector = await embed_query(variant, snapshot, body.query)
     embedded = time.perf_counter()
     found = await asyncio.to_thread(

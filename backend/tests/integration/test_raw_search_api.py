@@ -171,30 +171,12 @@ def test_search_does_not_persist(api, variant):
 
 
 def test_search_errors_use_the_envelope(api, variant, monkeypatch):
-    """top_k above the ceiling is 422, a missing key 503 openai_not_configured, a second search past the rate limit 429."""
+    """top_k above the ceiling is 422, a missing key 503 openai_not_configured."""
     assert post(api, variant, top_k=51).status_code == 422
     monkeypatch.setenv("OPENAI_API_KEY", "")
     get_settings.cache_clear()
     r = post(api, variant)
     assert r.status_code == 503 and r.json()["error"]["code"] == "openai_not_configured"
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "1")
-    get_settings.cache_clear()
-    search._search_times.clear()  # the two searches above already counted
-    assert post(api, variant).status_code == 200
-    r = post(api, variant)
-    assert r.status_code == 429 and r.json()["error"]["code"] == "rate_limited"
-    assert int(r.headers["Retry-After"]) >= 1
-
-
-def test_unknown_variant_does_not_use_the_search_quota(api, variant, monkeypatch):
-    """A 404 for an unknown variant is not counted against the per-minute search limit."""
-    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "1")
-    get_settings.cache_clear()
-    search._search_times.clear()
-    ghost = SimpleNamespace(id="missing")
-    assert post(api, ghost).status_code == 404
-    assert post(api, variant).status_code == 200
 
 
 def test_search_logs_lengths_not_text(api, variant, caplog):

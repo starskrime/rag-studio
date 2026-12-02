@@ -118,3 +118,18 @@ def test_evidence_min_bbox_overlap_default_and_bounds():
     assert Settings(_env_file=None).evidence_min_bbox_overlap == 0.5
     with pytest.raises(ValidationError):
         Settings(_env_file=None, evidence_min_bbox_overlap=1.5)
+
+
+def test_request_limit_defaults_and_bounds():
+    """The limiter classes and the JSON cap have defaults; zero is refused."""
+    s = Settings(_env_file=None)
+    assert (s.rate_limit_read_per_min, s.rate_limit_write_per_min) == (600, 120)
+    assert (s.rate_limit_expensive_per_min, s.max_json_body_bytes) == (20, 1_048_576)
+    for name in (
+        "rate_limit_read_per_min",
+        "rate_limit_write_per_min",
+        "rate_limit_expensive_per_min",
+        "max_json_body_bytes",
+    ):
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, **{name: 0})

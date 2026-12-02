@@ -38,12 +38,16 @@ class Settings(BaseSettings):
     rewrite_query_max_chars: int = 500
     projection_max_points: int = 2000
     search_top_k_max: int = 50
-    search_rate_per_minute: int = 30
     hf_token: SecretStr = SecretStr("")
     hf_models_dir: str = "/hf_models"
     local_embeddings_url: str = "http://embeddings:80"
     local_models_max_gb: int = 10
     local_models_min_free_gb: int = 5
+    # Per client host and minute: reads, writes, and paid or CPU-heavy POSTs (app/limits.py).
+    rate_limit_read_per_min: int = Field(600, gt=0)
+    rate_limit_write_per_min: int = Field(120, gt=0)
+    rate_limit_expensive_per_min: int = Field(20, gt=0)
+    max_json_body_bytes: int = Field(1_048_576, gt=0)
     dataset_max_cases: int = 500
     dataset_import_max_bytes: int = 2_097_152
     ingestion_matrix_max_runs: int = 8

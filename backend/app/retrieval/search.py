@@ -1,10 +1,8 @@
 import asyncio
 import logging
 import time
-from collections import deque
 from datetime import UTC, datetime
 from itertools import pairwise
-from math import ceil
 from typing import Literal
 
 import openai
@@ -133,13 +131,8 @@ def resolve_variant(
     return variant
 
 
-_search_times: deque[float] = deque()
-
-
-def check_search_rate(local: bool = False) -> None:
-    """Allow SEARCH_RATE_PER_MINUTE searches per rolling minute, since each one is a paid embedding call.
-    A missing OPENAI_API_KEY is a 503 first, so it never spends quota; a local-model raw search needs no key.
-    shortcut: the window is per API process, so several workers multiply the limit; a shared store is the upgrade."""
+def require_openai_key(local: bool = False) -> None:
+    """A missing OPENAI_API_KEY is a 503 before any paid call; a local model or connection needs no key."""
     settings = get_settings()
     if (
         not local
@@ -149,19 +142,6 @@ def check_search_rate(local: bool = False) -> None:
         raise ApiError(
             "openai_not_configured", "OPENAI_API_KEY is not configured.", 503
         )
-    now = time.monotonic()
-    while _search_times and now - _search_times[0] >= 60:
-        _search_times.popleft()
-    if len(_search_times) >= settings.search_rate_per_minute:
-        wait = ceil(60 - (now - _search_times[0]))
-        raise ApiError(
-            "rate_limited",
-            "Too many searches, retry shortly.",
-            429,
-            {"retry_after_s": wait},
-            {"Retry-After": str(wait)},
-        )
-    _search_times.append(now)
 
 
 async def embed_query(variant: IndexVariant, snapshot: dict, query: str) -> list[float]:

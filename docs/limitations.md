@@ -195,7 +195,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Estimates exclude image tokens and the judge.** They are an upper-bound planning figure, not a result; cost so far sums succeeded rows only.
 - **A failed matrix run keeps its idempotency key,** so relaunching that pair reports `reuse_in_progress` until the run is retried from the pipeline page.
 - **`trace_ref` holds prompt version hashes,** not hashes of the rendered prompt text (`generate_answer` returns no rendered prompt).
-- **The experiment path is not rate limited by `search_rate_per_minute`;** only the experiment's own budget bounds it.
+- **The experiment path is not counted per call by the request limiter (only the `run` request is);** only the experiment's own budget bounds it.
 - **No judge, metric, evidence matching, comparison or export** (T18). The real worker-kill test and a live run with a real key are T19 and Blocked: no live experiment was run.
 - **No clone, edit or delete of an experiment, no per-row retry, no cross-knowledge-base picker in the builder** (the API accepts variants of other knowledge bases when their `source_manifest_hash` is equal).
 

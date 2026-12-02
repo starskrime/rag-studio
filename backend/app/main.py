@@ -32,6 +32,7 @@ from app.chat import interrupt_streaming
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
 from app.ingestion.pipeline import reconcile
+from app.limits import RateLimitMiddleware
 from app.logging import configure_logging
 from app.pipeline_config import seed_default_profile
 from app.prompts import seed_prompts
@@ -69,6 +70,9 @@ async def lifespan(app: FastAPI):
 
 
 api = FastAPI(title="RAG Studio", lifespan=lifespan)
+api.add_middleware(
+    RateLimitMiddleware
+)  # before the correlation middleware, so it runs inside it
 install_error_handling(api)
 api.include_router(health_router, prefix="/api/v1")
 api.include_router(knowledge_bases_router, prefix="/api/v1")

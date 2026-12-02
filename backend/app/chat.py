@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.pipeline_config import latest_default_version
 from app.retrieval.generate import generate_answer, message_cost, parse_citations
-from app.retrieval.search import HistoryMessage, check_search_rate, retrieve
+from app.retrieval.search import HistoryMessage, require_openai_key, retrieve
 from app.snapshots import create_snapshot
 
 log = logging.getLogger(__name__)
@@ -352,7 +352,7 @@ async def run_generation(assistant_id: str) -> None:
             )
 
         await asyncio.to_thread(write_with_retry, start)
-        check_search_rate()
+        require_openai_key()
         run = await retrieve(
             kb_id,
             variant_id,

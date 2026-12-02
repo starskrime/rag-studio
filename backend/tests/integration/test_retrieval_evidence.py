@@ -339,15 +339,6 @@ def test_snapshot_of_another_variant_or_kind_is_409(env, variant):
         assert (err.value.status_code, err.value.code) == (409, "snapshot_mismatch")
 
 
-def test_retrieve_itself_is_not_rate_limited(env, variant, monkeypatch):
-    """The per-minute search limiter lives in the routes: a batch of direct retrieve calls is never throttled."""
-    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "5")
-    get_settings.cache_clear()
-    search._search_times.clear()
-    for _ in range(40):
-        run(variant)
-
-
 def test_missing_asset_file_and_deleted_chunk_still_200(env, variant):
     """AC12: a vanished asset file is listed unavailable and a deleted chunk is dropped, neither raises."""
     with session_scope() as s:
