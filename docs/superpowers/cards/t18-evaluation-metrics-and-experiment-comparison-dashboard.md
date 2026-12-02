@@ -1,31 +1,21 @@
 # Scratchpad: T18 Evaluation metrics and experiment comparison dashboard
 
+## Card line
+
+- ~~**T18 Evaluation metrics and experiment comparison dashboard**~~ (asked 2026-11-29) — user: "Implement the evaluation metrics required by the specification. Support retrieval quality, answer correctness, faithfulness, citation accuracy, abstention behavior, latency, token consumption, and cost. Build side-by-side experiment comparison, aggregate metrics, per-question drill-down, configuration differences, and failure analysis. Preserve evaluation prompt versions, scoring methodology, and judge model information. Distinguish deterministic metrics from LLM-judged metrics. Never fabricate results or populate dashboards with simulated metrics presented as actual measurements.". Size: project. Phase: qa. Branch: `feat/t18-evaluation-metrics-and-experiment-comparison-dashboard`. Spec: `docs/superpowers/specs/2026-12-01-t18-evaluation-metrics-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t18-evaluation-metrics.md`. Scratchpad: `docs/superpowers/scratchpads/t18-evaluation-metrics-and-experiment-comparison-dashboard.md`. Ticket: `docs/tickets/T18-evaluation-metrics-comparison.md`. Depends on: T17.
+  Accept: Deterministic metrics (Recall@K, MRR, citation validity, evidence accuracy, abstention, p50/p95, tokens, cost, failure rate) match a hand-calculated fixture and missing data shows unavailable; A fake-provider judge stores one blinded judgment per succeeded result with prompt version, model and usage, is idempotent, retries failures, and human reviews override it labelled human; The results page has a sortable leaderboard, filters, per-question drilldown with answer, prompt and config diffs, accessible charts with data tables, and CSV, JSON and Markdown exports with hashes
+
 ## Card
+
 - **T18 Evaluation metrics and experiment comparison dashboard** (asked 2026-11-29) — user: "Implement the evaluation metrics required by the specification. Support retrieval quality, answer correctness, faithfulness, citation accuracy, abstention behavior, latency, token consumption, and cost. Build side-by-side experiment comparison, aggregate metrics, per-question drill-down, configuration differences, and failure analysis. Preserve evaluation prompt versions, scoring methodology, and judge model information. Distinguish deterministic metrics from LLM-judged metrics. Never fabricate results or populate dashboards with simulated metrics presented as actual measurements.". Size: ?. Phase: intake. Ticket: `docs/tickets/T18-evaluation-metrics-comparison.md`. Depends on: T17.
 Size: project. Spec: docs/superpowers/specs/2026-12-01-t18-evaluation-metrics-design.md. Plan: docs/superpowers/plans/2026-12-01-t18-evaluation-metrics.md.
 
-## Branch
-feat/t18-evaluation-metrics-and-experiment-comparison-dashboard
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t18-evaluation-metrics-and-experiment-comparison-dashboard
-
-## Head
-none
-
-## Step
-8 Ship
-
 ## Steps
-none
 
-## Plan
-- Tasks 1-8: one implementer each (implement role, sonnet), sequential in the worktree, TDD, own tests; lead checks each diff. Why: vertical slices share migration and modules.
-- Final review: one whole-branch review (final_review, opus) — risk triggers: >300 lines, concurrency (judge task), security (judge input untrusted, CSV injection).
-- QA: lead runs targeted tests on rebased tip in worktree compose project (8100/3200).
-- Live check: my call later, at most one tiny judge call or none.
+none
 
 ## Done
+
 - [x] Size, spec and plan
 - [x] Task 1 Migration, models, settings and the small owner-module fixes — 0eb5b1d
 - [x] Task 2 Pure metric functions and the hand-calculated fixture — 98eae12
@@ -40,13 +30,8 @@ none
 - [x] QA on rebased tip — f8bf72a
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Ship by hand: approvals, evidence, retro, board.py ship, tag v0.20.0, archive, Shipped line, push, cleanup, notify.
-
 ## Decisions
+
 - my call: no live OpenAI check for T18 — why: user pays, judge path fully exercised with the fake provider, live judge run documented Blocked (D11) in docs/evaluation.md.
 - my call: I5 fixed via SECURITY_BOUNDARIES appended at render (code), not a new seed prompt version — why: applies to every existing version and DB without a migration, prompt text versions stay immutable.
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
@@ -56,6 +41,7 @@ Ship by hand: approvals, evidence, retro, board.py ship, tag v0.20.0, archive, S
 - Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
+
 Final review: all 5 Important and 6 Minors fixed in f8bf72a (lead checked judge.py start guard). Left, in docs/limitations.md: two POSTs before the first claim can still overlap two judge tasks, a hard-killed worker leaves running rows until redelivery, Overview not scoped to KB.
 - (Task 6) judge run flow only mock-tested. Sorting client-side. fake_provider banner fixed in Task 7.
 - (Task 7) navigation.spec stale since T17 enabled Experiments: Task 8 removed the disabled-item test. Overview Recent experiments renders only once a KB is selected. Review walks getCases page 1 (<=200) ignoring filters. 1440 split pane cramped with 3 variants. Prompt diff reads snapshot prompts.answer.template, not /prompt-versions. Review tab hides filters and judge tiles for blinding.
@@ -64,6 +50,7 @@ Final review: all 5 Important and 6 Minors fixed in f8bf72a (lead checked judge.
 - (Task 3) fake model never cites: drilldown test inserts a citation by hand. bbox_frac tested only as null. view=cases abstained = all succeeded reps abstained.
 
 ## Tests
+
 Task 1 (0eb5b1d): unit 511 pass, ruff clean, worker integration migration/runs/overview 95 pass + fixed test 43 pass. Worktree stack up on 8100/3200.
 Task 2 (98eae12): unit 519 pass, ruff clean. Fixture change: Q4 cites valid S1 so not abstained, correct-abstention 0/1 (docs/evaluation.md in Task 8 copies the fixture derivation). aggregate_variant row shape {repetition,status,answerable,total_ms,usage,cost_usd,metrics,judge}, ingestion cost left to Task 3.
 Task 3 (ed50d53): unit 519, worker integration -k evaluation_results/experiment/chat/elements/chunks 115 pass 3 skip, ruff clean. reports.py: ensure_metrics, aggregate, cases_grid, case_drilldown, blind_labels, ingestion_cost. chunk_places extracted to api/elements.py. Stack api image is stale (rebuild before curl/e2e).
@@ -75,9 +62,11 @@ Task 8 (e53f9da): ruff clean, unit 527 pass, worker integration 656 pass 7 skip 
 QA on rebased tip f8bf72a (worktree stack 8100/3200, fake AI): unit 529 pass, ruff check+format clean, worker integration -k judge/evaluation/results/export/overview/diagnostic/experiment/prompt 164 pass, lint 0 errors, typecheck 0, vitest 133, Playwright UI results/drilldown/overview/navigation desktop+mobile 49 pass 13 skip, stack-comparison + mobile 18 pass.
 
 ## External state
+
 none (main at v0.19.0)
 
 ## Notes
+
 - Spec research: no abstain flag stored, derivable as no selected sources (chat.py:482). Chunk and anchor bboxes both PDF points top-left, no conversion. selected_sources has no text: judge reloads chunks, purged chunk -> evidence_unavailable. Fake chat model needs a judge branch. IngestIn needs extra=forbid for AC14 422 (backend/app/api/runs.py). langchain-openai 1.8.5 structured output pattern as summarize.py:551. Latest migration 0014, T18 adds 0015. Judge timeout/retries from snapshot generation group (verify).
 
 - Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
@@ -121,6 +110,3 @@ Experiment results and comparison (/experiments/{id}/results): metrics computed 
 - Results page: sortable leaderboard with deterministic, judge and human badges and config hash chips, filters in the URL, accessible charts with data tables, per-question drilldown with answer, prompt and config diffs (ingestion, retrieval, generation), blinded review tab, judge progress, fake-provider banner.
 - CSV, JSON and Markdown exports (aggregate or cases) with dataset, config and prompt hashes, CSV injection guard. Overview shows recent experiments. Diagnostic raw-text baseline route.
 - Live judge run not done (paid, documented Blocked). New migration 0015. No new dependencies. Docs: docs/evaluation.md.
-
-## Ledger
-none
