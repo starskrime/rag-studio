@@ -32,7 +32,7 @@ export const navItems: readonly NavItem[] = [
   { label: "Vector Explorer", href: "/vectors", icon: ChartScatter, ticket: "T13", enabled: true },
   { label: "Chat Playground", href: "/chat", icon: MessagesSquare, ticket: "T15", enabled: true },
   { label: "Evaluations", href: "/evaluations", icon: FlaskConical, ticket: "T16", enabled: true },
-  { label: "Experiments", href: "/experiments", icon: Beaker, ticket: "T17", enabled: false },
+  { label: "Experiments", href: "/experiments", icon: Beaker, ticket: "T17", enabled: true },
   { label: "Settings", href: "/settings", icon: Settings, ticket: "T02", enabled: true },
 ];
 
