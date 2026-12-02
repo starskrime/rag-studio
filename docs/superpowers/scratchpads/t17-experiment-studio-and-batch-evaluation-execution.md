@@ -11,7 +11,7 @@ feat/t17-experiment-studio-and-batch-evaluation-execution
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t17-experiment-studio-and-batch-evaluation-execution
 
 ## Head
-fdbb4ad
+146964d
 
 ## Step
 7 Review
@@ -33,7 +33,8 @@ Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the workt
 - [x] Task 7 Frontend foundation, list page and ingestion-matrix panel — 25a3cfb
 - [x] Task 8 Frontend builder, progress page and results — 4e99a9e
 - [x] Task 9 Docs, Playwright stack spec and final verification — fdbb4ad
-- [ ] Final review (final_review, opus: over 300 lines, concurrency)
+- [x] Final review (final_review, opus): 0 critical, 1 important, 3 minor, Accept 1-3 met
+- [x] Fix round — 146964d (lead checked run.py diff)
 - [ ] QA on rebased tip
 - [ ] Ship
 
@@ -41,7 +42,7 @@ Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the workt
 none
 
 ## Next action
-Final review (final_review, opus) running on the whole branch.
+Fix round implementer running (review findings below).
 
 ## Decisions
 - my call: Size project (20 ACs, 5 tables, worker task, SSE, 3 screens) — why: new design across API, worker and UI.
@@ -51,6 +52,7 @@ Final review (final_review, opus) running on the whole branch.
 - Spec agent findings: retrieve() builds its own snapshot and rate-limits (30/min), fixed in Task 2. Chunk preview lacks call counts, variant_references lacks experiments count (Task 2). tail_events reused unchanged, two append_event copies merged (Task 1). history_sent column added, question_sent stays plain. GET /experiments/{id}/results added. Stack e2e under stack-experiments/. Unverified: EventSourceResponse keep-alive pings (Task 5).
 
 ## Open findings
+- Fixed in 146964d: duplicate loops made safe (finish_experiment returns while rows running or terminal, useRef guard on Run/Retry/Resume), budget_stopped out of RETRYABLE (409), attempt guard, _FROZEN adds idempotency_key and created_at. Residual (in limitations.md): two loops started together can fail a follow-up with parent_failed, Retry failed clears it.
 - (minor, Task 9 limitations.md) a failed matrix run keeps its idempotency key: relaunching the pair returns the old run, reported reuse_in_progress (backend/app/experiments/matrix.py).
 - Task 4: Idempotency-Key replay re-validates first (purged variant gives 422 instead of the existing experiment) — fixed in Task 5 (key looked up first, manifest stores request body, different body same key 409).
 - Task 5 queued re-send: fixed in Task 6.
@@ -71,6 +73,7 @@ Task 6 (edb8a88): unit 510 pass, worker integration -k experiment/retrieval/chat
 Task 7 (25a3cfb): frontend lint, typecheck, vitest 121 pass, Playwright UI experiments-list 15 runs pass (route mocks).
 Task 8 (4e99a9e): lint, typecheck, vitest 125 pass, e2e/ui experiments 51 pass at 1440/1024/390 (mocks). Screenshots in session scratchpad t8/.
 Task 9 (fdbb4ad), worktree stack APP_ENV=test RAG_FAKE_AI=1: ruff clean, unit 510 pass, integration 612 pass 7 skip, lint 0 errors, typecheck clean, vitest 125, UI experiments 54 pass, stack-experiments x3 9 pass, duplicate-row query empty. No live OpenAI run.
+Fix round (146964d): unit 510, integration -k experiment 47 pass (rebuilt images), UI experiments 57 pass, typecheck clean.
 
 ## External state
 none (main at v0.18.0)
