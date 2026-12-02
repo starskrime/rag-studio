@@ -14,7 +14,7 @@ feat/t18-evaluation-metrics-and-experiment-comparison-dashboard
 none
 
 ## Step
-6 Build, task 7 of 8
+6 Build, task 8 of 8
 
 ## Steps
 none
@@ -33,17 +33,17 @@ none
 - [x] Task 4 Judge, task, reviews and the fake provider — fc8a0c7
 - [x] Task 5 Exports, Overview route and the diagnostic baseline — ce98709
 - [x] Task 6 Frontend foundation, results page, leaderboard and charts — 102c491
-- [ ] Task 7 Frontend drilldown, comparison diffs, review, judge actions, Overview card
+- [x] Task 7 Frontend drilldown, comparison diffs, review, judge actions, Overview card — e1328d5
 - [ ] Task 8 Documentation, Playwright stack spec and final verification
 - [ ] Final review (final_review, opus)
 - [ ] QA on rebased tip
 - [ ] Ship
 
 ## In flight
-- Task 7 implementer (sonnet): drilldown, comparison diffs, review, judge actions, Overview card, plus fake_provider flag in aggregate response and banner on results page.
+- Task 8 implementer (sonnet): docs, Playwright stack spec, final verification, plus navigation.spec disabled-items failure.
 
 ## Next action
-Wait for Task 7 implementer; check its diff and tests; then dispatch Task 8.
+Wait for Task 8 implementer; then commit build-done checkpoint, move review, dispatch final review (opus).
 
 ## Decisions
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
@@ -53,7 +53,8 @@ Wait for Task 7 implementer; check its diff and tests; then dispatch Task 8.
 - Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
-- (Task 6) fake-provider banner never shows under RAG_FAKE_AI (ids look real): aggregate response needs fake_provider (same rule as export) -> handed to Task 7. Judge run flow only mock-tested. Sorting client-side.
+- (Task 6) judge run flow only mock-tested. Sorting client-side. fake_provider banner fixed in Task 7.
+- (Task 7) navigation.spec.ts disabled items show ticket ids fails at clean HEAD too (handed to Task 8). Overview Recent experiments renders only once a KB is selected. Review walks getCases page 1 (<=200) ignoring filters. 1440 split pane cramped with 3 variants. Prompt diff reads snapshot prompts.answer.template, not /prompt-versions. Review tab hides filters and judge tiles for blinding.
 - (Task 5) untested: judge_include_images=true wording, a diagnostic run completing to a ready variant, leaderboard diagnostic=true. Fake-provider flag = rag_fake_ai or fake* model id. Markdown renderer inline in export().
 - (Task 3, minor) drilldown match_basis only on the first candidate covering each anchor (candidate_hits stores no basis) — backend/app/evaluation/reports.py case_drilldown. Fix in fix round if final review agrees.
 - (Task 3) fake model never cites: drilldown test inserts a citation by hand. bbox_frac tested only as null. view=cases abstained = all succeeded reps abstained.
@@ -65,6 +66,7 @@ Task 3 (ed50d53): unit 519, worker integration -k evaluation_results/experiment/
 Task 4 (fc8a0c7): unit 523 pass, ruff clean. Worker integration -k judge/evaluation/experiment/results/summarize 93 pass 1 skip (lead rerun on fc8a0c7). Fixed test_evidence_unavailable (delete was skipped by an or-expression).
 Task 5 (ce98709): unit 526 pass, ruff clean, worker integration export/overview/diagnostic/judge/evaluation_results 37 pass. judge_include_images now read in reports.aggregate to set faithfulness limitation (closed Task 4 gap).
 Task 6 (102c491): frontend lint 0 errors (2 warnings), typecheck clean, vitest 130 pass, Playwright e2e/ui/experiment-results.spec.ts 12/12 (desktop, tablet, mobile). Screenshots: scratchpad dir results-1440.png, results-390.png (lead viewed 1440, matches tokens).
+Task 7 (e1328d5): vitest 133, lint/typecheck clean, unit 526, ruff clean, integration aggregate/export/results 21 pass, Playwright new drilldown/overview/results specs pass 1440/1024/390, UI suite desktop+mobile 101 pass 2 fail (navigation.spec, pre-existing at clean HEAD).
 
 ## External state
 none (main at v0.19.0)
