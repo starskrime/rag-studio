@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.19.0] - 2026-12-01
+
+### Added
+- Experiments (/experiments): controlled comparisons of prompt versions, chunking configs, models and index variants against one evaluation dataset version.
+- Ingestion variants tab: preview and launch a bounded matrix of search-text prompts x chunk configs with planned runs, reuse of identical index variants by index_variant_key, run cap, budget and cost shown as unavailable when unknown.
+- Experiment builder (Dataset, Variants, Settings, Plan): explicit, one-factor or Cartesian variants, validation of source manifest, readiness and prompt purpose, plan with planned results, LLM calls and cost before Create, idempotent create.
+- Each experiment freezes a manifest (resolved configs, prompt, dataset and index versions, model ids, methodology) and snapshots: later edits never change history.
+- Batch execution in one Celery task: V x R x C result rows, fresh context per case, follow-up history, live SSE progress with replay, cancel, retry of failed rows only, budget stop, per-question results and manifest tabs.
+- Live run not done: needs a paid ingestion of the paper. New migration 0014 (experiments, experiment_variants, evaluation_runs, evaluation_results, experiment_events). No new dependencies. Docs: docs/experiments.md.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added
