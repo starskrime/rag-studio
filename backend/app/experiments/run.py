@@ -636,3 +636,48 @@ def run_experiment_task(experiment_id: str) -> None:
 
         write_with_retry(fail)
         raise
+
+
+def reconcile_experiments() -> list[str]:
+    """One recovery pass: re-send the task of a running experiment with no row start and no event for twice the case timeout.
+
+    A killed worker leaves its message unacknowledged until the broker's visibility timeout (hours); this recovers sooner.
+    The `requeued` event restarts the clock, so a dead queue is retried once per window, not once per pass."""
+    cutoff = datetime.now(UTC) - timedelta(
+        seconds=2 * get_settings().experiment_case_timeout_s
+    )
+
+    def requeue(session: Session) -> list[str]:
+        stale = []
+        for experiment_id in session.scalars(
+            select(Experiment.id).where(Experiment.status == "running")
+        ):
+            newest = max(
+                session.scalar(
+                    select(func.max(ExperimentEvent.created_at)).where(
+                        ExperimentEvent.experiment_id == experiment_id
+                    )
+                ),
+                session.scalar(
+                    select(func.max(EvaluationResult.started_at)).where(
+                        EvaluationResult.experiment_id == experiment_id
+                    )
+                )
+                or cutoff,
+            )
+            if newest < cutoff:
+                append_event(
+                    session,
+                    ExperimentEvent,
+                    "experiment_id",
+                    experiment_id,
+                    "requeued",
+                    {},
+                )
+                stale.append(experiment_id)
+        return stale
+
+    stale = write_with_retry(requeue)
+    for experiment_id in stale:
+        celery_app.send_task("app.run_experiment", args=[experiment_id])
+    return stale

@@ -31,6 +31,7 @@ from app.api.vectors import router as vectors_router
 from app.chat import interrupt_streaming
 from app.config import get_settings, log_startup_summary
 from app.errors import install_error_handling
+from app.experiments.run import reconcile_experiments
 from app.ingestion.pipeline import reconcile
 from app.limits import RateLimitMiddleware
 from app.logging import configure_logging
@@ -44,10 +45,11 @@ configure_logging(settings.log_level)
 
 
 async def reconcile_forever() -> None:
-    """Recover lost runs and unsent outbox rows; the blocking pass runs in a thread."""
+    """Recover lost runs, stalled experiments and unsent outbox rows; the blocking pass runs in a thread."""
     while True:
         try:
             await asyncio.to_thread(reconcile)
+            await asyncio.to_thread(reconcile_experiments)
             await asyncio.to_thread(reconcile_collections)
             await asyncio.to_thread(drain_cleanup)
         except Exception:  # a failed pass (database busy) must not end the loop
