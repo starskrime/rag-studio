@@ -2,7 +2,7 @@
 
 ## Card
 - **T18 Evaluation metrics and experiment comparison dashboard** (asked 2026-11-29) — user: "Implement the evaluation metrics required by the specification. Support retrieval quality, answer correctness, faithfulness, citation accuracy, abstention behavior, latency, token consumption, and cost. Build side-by-side experiment comparison, aggregate metrics, per-question drill-down, configuration differences, and failure analysis. Preserve evaluation prompt versions, scoring methodology, and judge model information. Distinguish deterministic metrics from LLM-judged metrics. Never fabricate results or populate dashboards with simulated metrics presented as actual measurements.". Size: ?. Phase: intake. Ticket: `docs/tickets/T18-evaluation-metrics-comparison.md`. Depends on: T17.
-Size: project. Spec: docs/superpowers/specs/2026-12-01-t18-evaluation-metrics-design.md (pending). Plan: docs/superpowers/plans/2026-12-01-t18-evaluation-metrics.md (pending).
+Size: project. Spec: docs/superpowers/specs/2026-12-01-t18-evaluation-metrics-design.md. Plan: docs/superpowers/plans/2026-12-01-t18-evaluation-metrics.md.
 
 ## Branch
 none
@@ -14,13 +14,30 @@ none
 none
 
 ## Step
-4 Spec and plan (research agent writing spec + plan)
+4 Spec and plan (done, drift check passed)
 
 ## Steps
 none
 
+## Plan
+- Tasks 1-8: one implementer each (implement role, sonnet), sequential in the worktree, TDD, own tests; lead checks each diff. Why: vertical slices share migration and modules.
+- Final review: one whole-branch review (final_review, opus) — risk triggers: >300 lines, concurrency (judge task), security (judge input untrusted, CSV injection).
+- QA: lead runs targeted tests on rebased tip in worktree compose project (8100/3200).
+- Live check: my call later, at most one tiny judge call or none.
+
 ## Done
-- [ ] Size, spec and plan
+- [x] Size, spec and plan
+- [ ] Task 1 Migration, models, settings and the small owner-module fixes
+- [ ] Task 2 Pure metric functions and the hand-calculated fixture
+- [ ] Task 3 Metric persistence, aggregate view, case view and drilldown
+- [ ] Task 4 Judge, task, reviews and the fake provider
+- [ ] Task 5 Exports, Overview route and the diagnostic baseline
+- [ ] Task 6 Frontend foundation, results page, leaderboard and charts
+- [ ] Task 7 Frontend drilldown, comparison diffs, review, judge actions, Overview card
+- [ ] Task 8 Documentation, Playwright stack spec and final verification
+- [ ] Final review (final_review, opus)
+- [ ] QA on rebased tip
+- [ ] Ship
 
 ## In flight
 none
@@ -32,6 +49,8 @@ Wait for the spec+plan agent, then drift check, link on card, commit, approval s
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
 - my call: Accept line = 3 items condensed from ticket ACs 1-6, 7-10, 11-13/16 — why: card needs 1-3 checkable items.
 - my call: spec and plan written by one research-role agent (sonnet) — why: lead reads no code (graphify on), same as T17.
+- Drift check: plan adds nothing unasked (no significance, win/loss, judge images, judge SSE, stored exports deferred). Accepted.
+- Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
 none
@@ -43,6 +62,7 @@ none
 none (main at v0.19.0)
 
 ## Notes
+- Spec research: no abstain flag stored, derivable as no selected sources (chat.py:482). Chunk and anchor bboxes both PDF points top-left, no conversion. selected_sources has no text: judge reloads chunks, purged chunk -> evidence_unavailable. Fake chat model needs a judge branch. IngestIn needs extra=forbid for AC14 422 (backend/app/api/runs.py). langchain-openai 1.8.5 structured output pattern as summarize.py:551. Latest migration 0014, T18 adds 0015. Judge timeout/retries from snapshot generation group (verify).
 
 - Accepted lessons (paste into every brief): (1) A one-shot paid live test must create its output folder and write results before asserting, so a run is never lost or repeated. (2) Give every UI task brief the exact SVG element to match (fills, borders, marks), not just the token names.
 - PAID OPENAI (user, binding): the user pays for OpenAI; keep live calls to the bare minimum. All dev/unit/integration/e2e use mocked/fake AI and fake embeddings (no key). At most ONE final live verification run with a handful of calls (embedding a few chunks with the cheapest embedding model the config allows), run once, never repeated on retries/QA reruns, never inside other subagents; every subagent brief says "no live OpenAI calls". Create any output folder BEFORE the paid run. Record real token usage/cost of those calls from the responses. A real OPENAI_API_KEY is in the main checkout .env (git-ignored): never print, log, commit or snapshot it; copy .env into the worktree only for the run, delete after.
