@@ -16,6 +16,7 @@ from app.errors import ApiError
 from app.models import (
     Conversation,
     DocumentVersion,
+    ExperimentVariant,
     IndexRecord,
     IndexVariant,
     IndexVariantDocument,
@@ -96,6 +97,11 @@ def variant_references(variant_id: str) -> dict:
             ),
             "conversations": s.scalar(
                 select(func.count()).where(Conversation.index_variant_id == variant_id)
+            ),
+            "experiments": s.scalar(
+                select(
+                    func.count(func.distinct(ExperimentVariant.experiment_id))
+                ).where(ExperimentVariant.index_variant_id == variant_id)
             ),
         }
 

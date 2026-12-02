@@ -352,12 +352,12 @@ async def retrieve(
     rewrite_prompt_version_id: str | None = None,
     overrides: dict | None = None,
     message_id: str | None = None,
+    snapshot_id: str | None = None,
 ) -> EvidenceResponse:
     """Embed the (maybe rewritten) query with the variant's model, search its collection, resolve hits to original
     chunks, select evidence under the budgets and persist the run. No DB transaction is open during a model,
     Chroma or file call; a failure raises its HTTP error and writes no run."""
     started = time.perf_counter()
-    check_search_rate()
 
     def load(session: Session) -> tuple:
         variant = resolve_variant(session, kb_id, variant_id)
@@ -365,18 +365,32 @@ async def retrieve(
             raise ApiError(
                 "variant_not_ready", "The variant is not ready for evidence.", 409
             )
-        snapshot = create_snapshot(
-            session,
-            kind="retrieval",
-            config_version_id=config_version_id or latest_default_version(session).id,
-            prompt_version_ids=(
-                {"query_rewrite": rewrite_prompt_version_id}
-                if rewrite_prompt_version_id
-                else None
-            ),
-            index_variant_id=variant.id,
-            overrides=overrides,
-        )
+        if snapshot_id:
+            snapshot = session.get(RunSnapshot, snapshot_id)
+            if (
+                snapshot is None
+                or snapshot.kind != "retrieval"
+                or snapshot.canonical["index_variant_id"] != variant.id
+            ):
+                raise ApiError(
+                    "snapshot_mismatch",
+                    "The snapshot is not a retrieval snapshot of this variant.",
+                    409,
+                )
+        else:
+            snapshot = create_snapshot(
+                session,
+                kind="retrieval",
+                config_version_id=config_version_id
+                or latest_default_version(session).id,
+                prompt_version_ids=(
+                    {"query_rewrite": rewrite_prompt_version_id}
+                    if rewrite_prompt_version_id
+                    else None
+                ),
+                index_variant_id=variant.id,
+                overrides=overrides,
+            )
         ingestion = session.scalar(
             select(RunSnapshot.canonical).where(
                 RunSnapshot.id == variant.ingestion_snapshot_id

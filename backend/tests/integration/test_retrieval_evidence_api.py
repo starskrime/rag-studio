@@ -7,9 +7,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 
 from app import vector_store
+from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.main import app
 from app.models import Chunk, IndexVariant, RetrievalRun
+from app.retrieval import search
 from tests.integration.test_raw_search_api import post as raw_post
 from tests.integration.test_retrieval_evidence import (  # noqa: F401
     PRESENT,
@@ -102,6 +104,16 @@ def test_failure_does_not_write_completed_run(api, variant, monkeypatch):
         r.status_code == 503 and r.json()["error"]["code"] == "vector_store_unavailable"
     )
     assert run_count() == 0
+
+
+def test_evidence_route_is_rate_limited(api, variant, monkeypatch):
+    """The evidence route itself answers 429 rate_limited past the per-minute search quota."""
+    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "1")
+    get_settings.cache_clear()
+    search._search_times.clear()
+    assert evidence(api, variant).status_code == 200
+    r = evidence(api, variant)
+    assert r.status_code == 429 and r.json()["error"]["code"] == "rate_limited"
 
 
 def test_raw_mode_unchanged(api, variant):

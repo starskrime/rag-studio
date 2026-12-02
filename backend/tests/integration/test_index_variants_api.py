@@ -1,5 +1,7 @@
 """Index variant routes over real Chroma and a migrated file DB; embeddings are the counting fake."""
 
+import sqlite3
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -74,6 +76,7 @@ def test_detail_shape_and_live_chroma_count(api, env, embedder, monkeypatch):
         "chat_selection": True,
         "derived_variants": 0,
         "conversations": 0,
+        "experiments": 0,
     }
     assert [m["document_version_id"] for m in d["source_manifest"]] == ["v0", "v1"]
     assert {"collection_name", "validation_report", "source_manifest_hash"} <= set(d)
@@ -192,3 +195,28 @@ def test_retrieval_snapshot_requires_existing_variant(api, env, add_variant):
         ).status_code
         == 200
     )
+
+
+def test_references_count_experiments_using_the_variant(
+    api, env, embedder, monkeypatch, sqlite_env
+):
+    """references.experiments counts the distinct experiments that hold a variant row for the index variant."""
+    publish(env, monkeypatch, 0)
+    (a,) = variants()
+    assert vector_store.variant_references(a.id)["experiments"] == 0
+    conn = sqlite3.connect(
+        sqlite_env, isolation_level=None
+    )  # foreign keys off: only the reference matters
+    conn.execute(
+        "INSERT INTO experiments (id, name, dataset_version_id, manifest, manifest_hash, source_manifest_hash, "
+        "status, repetitions, case_concurrency, include_followups, max_llm_calls, cancel_requested, created_at) "
+        "VALUES ('e1', 'n', 'dv', '{}', 'h', 's', 'draft', 1, 2, 0, 500, 0, 'now')"
+    )
+    for i in (0, 1):
+        conn.execute(
+            "INSERT INTO experiment_variants (id, experiment_id, label, position, index_variant_id, "
+            f"retrieval_snapshot_id, generation_snapshot_id, judge_snapshot_id, factors) VALUES ('v{i}', 'e1', 'l{i}', {i}, "
+            f"'{a.id}', 'r{i}', 'g', 'j', '{{}}')"
+        )
+    conn.close()
+    assert vector_store.variant_references(a.id)["experiments"] == 1

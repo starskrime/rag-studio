@@ -181,11 +181,13 @@ def test_variant_references_reports_selection_and_derived(env, embedder, monkeyp
         "chat_selection": False,
         "derived_variants": 1,
         "conversations": 0,
+        "experiments": 0,
     }
     assert variant_references(b.id) == {
         "chat_selection": True,
         "derived_variants": 0,
         "conversations": 0,
+        "experiments": 0,
     }
     purge_variant(b.id, True, b.collection_name)
     assert variant_references(a.id)["derived_variants"] == 0

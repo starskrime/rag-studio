@@ -308,6 +308,46 @@ def test_retrieval_only_change_makes_new_snapshot_without_index_writes(env, vari
     assert index_state() == before and len(stages.variants()) == 1
 
 
+def test_frozen_snapshot_survives_new_config_and_code_revision(
+    env, variant, monkeypatch
+):
+    """A caller-supplied retrieval snapshot is reused as is: a new default config and a new git revision do not change it."""
+    frozen = run(variant).retrieval_snapshot_id
+    with_retrieval(env, top_k=3)
+    monkeypatch.setenv("GIT_REVISION", "other")
+    get_settings.cache_clear()
+    assert run(variant).retrieval_snapshot_id != frozen
+    assert run(variant, snapshot_id=frozen).retrieval_snapshot_id == frozen
+
+
+def test_snapshot_of_another_variant_or_kind_is_409(env, variant):
+    """A snapshot that is not a retrieval snapshot of this variant is refused with snapshot_mismatch."""
+    canonical = snapshot_canonical(run(variant).retrieval_snapshot_id)
+
+    def add(s):
+        other = RunSnapshot(
+            kind="retrieval", canonical={**canonical, "index_variant_id": "other"},
+            hash="other", created_at=datetime.now(UTC),
+        )  # fmt: skip
+        s.add(other)
+        s.flush()
+        return other.id
+
+    for snapshot_id in (write_with_retry(add), variant.ingestion_snapshot_id):
+        with pytest.raises(ApiError) as err:
+            run(variant, snapshot_id=snapshot_id)
+        assert (err.value.status_code, err.value.code) == (409, "snapshot_mismatch")
+
+
+def test_retrieve_itself_is_not_rate_limited(env, variant, monkeypatch):
+    """The per-minute search limiter lives in the routes: a batch of direct retrieve calls is never throttled."""
+    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "5")
+    get_settings.cache_clear()
+    search._search_times.clear()
+    for _ in range(40):
+        run(variant)
+
+
 def test_missing_asset_file_and_deleted_chunk_still_200(env, variant):
     """AC12: a vanished asset file is listed unavailable and a deleted chunk is dropped, neither raises."""
     with session_scope() as s:

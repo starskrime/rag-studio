@@ -17,6 +17,7 @@ from app.ingestion.chunk import (
     coverage,
     load_enriched,
 )
+from app.ingestion.index import ENCODING
 from app.ingestion.partition import partition_inputs
 from app.models import (
     Artifact,
@@ -71,6 +72,7 @@ class PreviewOut(BaseModel):
     library_versions: dict
     chunk_count: int
     skipped: int
+    planned: dict
     distribution: dict
     modality_counts: dict
     visual_elements: dict
@@ -155,7 +157,7 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
     report = coverage(elements, drafts)
     by_id = {e["element_id"]: e for e in elements}
     tokens = chunking["strategy"] == "count" and chunking["count_unit"] == "token"
-    encoding = tiktoken.get_encoding(chunking["tokenizer"]) if tokens else None
+    encoding = tiktoken.get_encoding(chunking.get("tokenizer", ENCODING))
     chunks = []
     for d in drafts:
         modalities, required, _ = classify_chunk(
@@ -179,7 +181,7 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
                     }
                 ),
                 chars=len(d.original_text),
-                tokens=len(encoding.encode(d.original_text)) if encoding else None,
+                tokens=len(encoding.encode(d.original_text)) if tokens else None,
                 preview=d.original_text[:PREVIEW_CHARS],
                 modalities=modalities,
                 summarization_required=required,
@@ -202,6 +204,15 @@ def chunk_preview(body: PreviewIn) -> PreviewOut:
         tokenizer=chunking["tokenizer"] if tokens else None,
         chunk_count=len(chunks),
         skipped=len(chunks) - len(live),
+        planned={
+            "summarization_calls": sum(c.summarization_required for c in live),
+            "embedding_inputs": len(live),
+            "text_tokens": sum(
+                len(encoding.encode(d.original_text))
+                for d in drafts
+                if d.status != "skipped"
+            ),
+        },
         distribution={
             "unit": "tokens" if tokens else "characters",
             "bins": [

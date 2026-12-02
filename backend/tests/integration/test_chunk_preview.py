@@ -135,3 +135,16 @@ def test_token_strategy_reports_tokens_and_the_tokenizer(env):
     assert body["distribution"]["unit"] == "tokens"
     assert body["tokenizer"] == VARIANTS["count_token"].tokenizer
     assert all(c["tokens"] for c in body["chunks"] if c["status"] != "skipped")
+
+
+def test_planned_counts_match_the_chunks_that_need_calls(env):
+    """The plan counts one summarization call per live multimodal chunk and one embedding input per live chunk."""
+    run_classify(env)
+    body = preview(env, limit=100).json()
+    live = [c for c in body["chunks"] if c["status"] != "skipped"]
+    planned = body["planned"]
+    assert planned["summarization_calls"] == sum(
+        c["summarization_required"] for c in live
+    )
+    assert planned["embedding_inputs"] == body["chunk_count"] - body["skipped"]
+    assert planned["text_tokens"] > 0

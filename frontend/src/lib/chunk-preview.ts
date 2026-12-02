@@ -21,6 +21,7 @@ export type ChunkPreviewResult = {
   effective_params: Record<string, Json>;
   chunk_count: number;
   skipped: number;
+  planned: { summarization_calls: number; embedding_inputs: number; text_tokens: number };
   distribution: { unit: string; bins: { start: number; end: number; count: number }[] };
   modality_counts: Record<string, number>;
   visual_elements: { total: number; associated: number; standalone: number; dropped: number };

@@ -32,6 +32,7 @@ from app.models import (
 from app.pipeline_config import save_version
 from app.prompts import create_prompt
 from app.prompts import save_version as save_prompt
+from app.retrieval import search
 from tests.integration.test_chunks_api import ELEMENTS
 from tests.integration.test_retrieval_evidence import (  # noqa: F401
     embedder,
@@ -185,6 +186,16 @@ def test_no_evidence_abstains_without_a_model_call(env, conv, monkeypatch):
     with session_scope() as s:
         out = chat.message_out(s, done)
     assert out["generation"]["mode"] == "skipped_no_evidence"
+
+
+def test_chat_generation_is_rate_limited(conv, monkeypatch):
+    """The chat path checks the per-minute search quota before retrieval: the turn past it fails rate_limited."""
+    monkeypatch.setenv("SEARCH_RATE_PER_MINUTE", "1")
+    get_settings.cache_clear()
+    search._search_times.clear()
+    assert ask(conv).status == "completed"
+    failed = ask(conv, "another question")
+    assert failed.status == "failed" and failed.error["code"] == "rate_limited"
 
 
 def test_idempotent_replay_conflict_and_busy(conv):

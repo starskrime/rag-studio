@@ -100,6 +100,7 @@ async def search(body: SearchBody) -> SearchResponse | EvidenceResponse:
             "context_token_budget": body.context_token_budget,
             "image_budget": body.max_images,
         }
+        check_search_rate()
         return await retrieve(
             body.knowledge_base_id,
             body.index_variant_id,
