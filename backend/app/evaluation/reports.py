@@ -1,7 +1,10 @@
 """Evaluation reports: persisted per-result metrics, the aggregate leaderboard, the case grid and the drilldown."""
 
+import csv
+import json
 from datetime import UTC, datetime
 from hashlib import sha256
+from io import StringIO
 from statistics import mean
 from string import ascii_uppercase
 
@@ -21,7 +24,7 @@ from app.evaluation.metrics import (
     result_metrics,
     total_cost,
 )
-from app.experiments.read import get_experiment
+from app.experiments.read import counts, get_experiment, planned_results
 from app.models import (
     Chunk,
     Document,
@@ -359,6 +362,15 @@ def aggregate(
         counts["not_run"] = counts["planned"] - counts["succeeded"] - counts["failed"]
         index = session.get(IndexVariant, v.index_variant_id)
         metrics["cost"]["ingestion"] = ingestion_cost(session, index)
+        for key in ("faithfulness", "faithfulness_full"):
+            metrics["judge"][key]["limitation"] = (
+                "Judge sees evidence text and table HTML only; "
+                + (
+                    "judge_include_images is on but images are not sent in this version"
+                    if judge.get("include_images")
+                    else "images are not sent"
+                )
+            )
         manifest = planned[v.position]
         variants.append(
             {
@@ -625,3 +637,274 @@ def case_drilldown(session: Session, experiment: Experiment, case_id: str) -> di
             for v in variants
         ],
     }
+
+
+LIMITATIONS = (
+    "A judge is a model: its scores are subjective, not reproducible across models or runs, and it may share biases with the answer model. Judge metrics are never merged with deterministic ones.",
+    "Structural abstention misses a model that declines with evidence in hand; only the judge sees that.",
+    "A purged chunk removes its row from recall; judging that row fails with evidence_unavailable.",
+    "Judge images are not sent: faithfulness of image-only evidence is not assessed.",
+    "Ingestion cost is an estimate (embedding tokens are tiktoken estimates); carry-forward members are attributed to the variant that holds them.",
+    "Percentiles averaged across repetitions summarise a small sample; low_n is flagged.",
+    "Variant labels are copied verbatim from the experiment.",
+)
+FORMATS = {
+    "csv": ("text/csv", "csv"),
+    "json": ("application/json", "json"),
+    "markdown": ("text/markdown", "md"),
+}
+
+
+def safe_cell(value):
+    """Spreadsheet formula guard: a string that starts like a formula gets a leading apostrophe."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return "" if value is None else value
+
+
+def flat_metrics(node: dict, prefix: str = "") -> dict[str, dict]:
+    """Every metric object of a variant's metrics tree under its dotted path."""
+    if "unavailable_reason" in node:
+        return {prefix: node}
+    return {
+        path: m
+        for key, child in node.items()
+        if isinstance(child, dict)
+        for path, m in flat_metrics(child, f"{prefix}.{key}" if prefix else key).items()
+    }
+
+
+def metric_text(m: dict) -> str:
+    return (
+        f"unavailable ({m['unavailable_reason']})"
+        if m["value"] is None
+        else str(m["value"])
+    )
+
+
+def export(
+    session: Session, experiment: Experiment, fmt: str, level: str
+) -> tuple[bytes, str, str]:
+    """The experiment as csv, json or markdown with its hashes, denominators, judge settings and limitations.
+
+    Markdown carries the aggregate only; `level=cases` adds the per-result rows to csv and json.
+    """
+    data = aggregate(session, experiment, {}, None, "asc")
+    manifest = experiment.manifest
+    planned = {m["position"]: m for m in manifest["variants"]}
+    judge = data["judge"] | {
+        "rubric": manifest["judge"]["rubric"],
+        "executed": data["judge"]["succeeded"] + data["judge"]["failed"] > 0,
+    }
+    # the fake switch only exists under APP_ENV=test, where config ids are real-looking but nothing is measured
+    fake = get_settings().rag_fake_ai or any(
+        str(m).startswith("fake") for ms in manifest["models"].values() for m in ms
+    )
+    head = {
+        "experiment_id": experiment.id,
+        "name": experiment.name,
+        "status": experiment.status,
+        "manifest_hash": experiment.manifest_hash,
+        "dataset_version_id": experiment.dataset_version_id,
+        "dataset_hash": data["dataset_hash"],
+        "source_manifest_hash": experiment.source_manifest_hash,
+        "git_revision": manifest["app"]["git_revision"],
+        "schema_head": manifest["app"]["schema_head"],
+        "dependencies": manifest["app"]["dependencies"],
+        "repetitions": experiment.repetitions,
+    }
+    variants = [
+        v
+        | {
+            "prompts": {
+                "query_rewrite": planned[v["position"]]["retrieval"][
+                    "query_rewrite_prompt"
+                ],
+                "answer": planned[v["position"]]["generation"]["answer_prompt"],
+            }
+        }
+        for v in data["variants"]
+    ]
+    cases = []
+    if level == "cases":
+        rows = result_rows(
+            session, experiment, [c["case_id"] for c in manifest["dataset"]["cases"]]
+        )
+        questions = {
+            c.case_id: c.question for c in filtered_cases(session, experiment, {})
+        }
+        stored = {
+            (r.experiment_variant_id, r.case_id, r.repetition): r
+            for r in session.scalars(
+                select(EvaluationResult).where(
+                    EvaluationResult.experiment_id == experiment.id
+                )
+            )
+        }
+        labels = {v["variant_id"]: v["label"] for v in variants}
+        for r in sorted(
+            rows, key=lambda r: (r["variant_id"], r["case_id"], r["repetition"])
+        ):
+            kept = stored[r["variant_id"], r["case_id"], r["repetition"]]
+            m, j = r["metrics"], r["judge"]
+            cases.append(
+                {
+                    "variant": labels[r["variant_id"]],
+                    "case_id": r["case_id"],
+                    "question": questions.get(r["case_id"]),
+                    "repetition": r["repetition"],
+                    "status": r["status"],
+                    "answerable": r["answerable"],
+                    "answer": kept.answer,
+                    "error_code": kept.error_code,
+                    "total_ms": r["total_ms"],
+                    "cost_usd": r["cost_usd"],
+                    "reciprocal_rank": m and m["reciprocal_rank"],
+                    "abstained": m and m["abstained"],
+                    "metrics_unavailable_reason": m and m["unavailable_reason"],
+                    "correctness": j and j["correctness"] and j["correctness"]["score"],
+                    "faithfulness": j
+                    and j["faithfulness"]
+                    and j["faithfulness"]["score"],
+                }
+            )
+    name = f"experiment-{experiment.id}-{level}"
+    media_type, ext = FORMATS[fmt]
+    if fmt == "json":
+        doc = {
+            "fake_provider": fake,
+            "manifest": head,
+            "methodology": data["methodology"],
+            "variants": variants,
+            "judge": judge,
+            "limitations": list(LIMITATIONS),
+        }
+        if level == "cases":
+            doc["cases"] = cases
+        body = json.dumps(doc, indent=2, default=str)
+    elif fmt == "csv":
+        out = StringIO()
+        writer = csv.writer(out)
+        if level == "cases":
+            columns = list(cases[0]) if cases else []
+            writer.writerow(["fake_provider", *columns])
+            writer.writerows([fake, *(safe_cell(c[k]) for k in columns)] for c in cases)
+        else:
+            flats = [flat_metrics(v["metrics"]) for v in variants]
+            paths = list(dict.fromkeys(p for f in flats for p in f))
+            writer.writerow(
+                [
+                    "fake_provider", "variant", "variant_id", "dataset_hash", "git_revision",
+                    "ingestion_hash", "retrieval_hash", "generation_hash", "judge_hash",
+                    *(f"{p}{suffix}" for p in paths for suffix in ("", "_n", "_denominator", "_kind", "_unavailable_reason")),
+                ]
+            )  # fmt: skip
+            for v, flat in zip(variants, flats, strict=True):
+                hashes = v["config_hashes"]
+                writer.writerow(
+                    [
+                        fake, safe_cell(v["label"]), v["variant_id"], head["dataset_hash"],
+                        head["git_revision"], hashes["ingestion"], hashes["retrieval"],
+                        hashes["generation"], hashes["judge"],
+                        *(
+                            safe_cell(x)
+                            for p in paths
+                            for m in [flat.get(p) or {}]
+                            for x in (m.get("value"), m.get("n"), m.get("denominator"), m.get("kind"), m.get("unavailable_reason"))
+                        ),
+                    ]
+                )  # fmt: skip
+        body = out.getvalue()
+    else:
+        lines = [f"# Experiment {experiment.name}", ""]
+        if fake:
+            lines += [
+                "> Fake provider: model ids start with `fake`; these numbers are not measurements of a real model.",
+                "",
+            ]
+        lines += ["## Manifest", "", "| Field | Value |", "|---|---|"]
+        lines += [f"| {k} | {v} |" for k, v in head.items() if k != "dependencies"]
+        lines += [f"| dependency {k} | {v} |" for k, v in head["dependencies"].items()]
+        lines += [
+            "",
+            "## Variants",
+            "",
+            "| Variant | Ingestion | Retrieval | Generation | Judge |",
+            "|---|---|---|---|---|",
+        ]
+        lines += [
+            f"| {v['label']} | "
+            + " | ".join(
+                v["config_hashes"][k]
+                for k in ("ingestion", "retrieval", "generation", "judge")
+            )
+            + " |"
+            for v in variants
+        ]
+        for v in variants:
+            lines += [
+                "",
+                f"## Aggregate: {v['label']}",
+                "",
+                "| Metric | Value | n | Denominator | Kind |",
+                "|---|---|---|---|---|",
+            ]
+            lines += [
+                f"| {p} | {metric_text(m)} | {m['n']} | {m['denominator']} | {m['kind']} |"
+                for p, m in flat_metrics(v["metrics"]).items()
+            ]
+        lines += [
+            "",
+            "## Judge",
+            "",
+            f"- Model: {judge['model']}",
+            f"- Prompt version: {judge['prompt']['version_id']} ({judge['prompt']['hash']})",
+            f"- Snapshot hash: {judge['hash']}",
+            f"- Rubric: {json.dumps(judge['rubric'])}",
+            f"- Executed: {judge['executed']}",
+        ]
+        lines += ["", "## Limitations", "", *(f"- {t}" for t in LIMITATIONS), ""]
+        body = "\n".join(lines)
+    return body.encode(), media_type, f"{name}.{ext}"
+
+
+def overview(session: Session) -> list[dict]:
+    """The latest three experiments with real counts; a headline only when the experiment has one variant."""
+    out = []
+    for e in session.scalars(
+        select(Experiment).order_by(Experiment.created_at.desc()).limit(3)
+    ):
+        done = counts(session, e.id)
+        planned = planned_results(e)
+        headline = {"recall_at_k": None, "mrr": None, "correctness": None}
+        reason = "multiple_variants"
+        if len(e.manifest["variants"]) == 1:
+            ensure_metrics(e.id)
+            (v,) = aggregate(session, e, {}, None, "asc")["variants"]
+            headline = {k: SORT_KEYS[k](v["metrics"])["value"] for k in headline}
+            reason = None
+        out.append(
+            {
+                "id": e.id,
+                "name": e.name,
+                "status": e.status,
+                "planned": planned,
+                "succeeded": done["succeeded"],
+                "failed": done["failed"],
+                "not_run": planned - done["succeeded"] - done["failed"],
+                "judged": session.scalar(
+                    select(func.count())
+                    .select_from(EvaluationJudgment)
+                    .join(
+                        EvaluationResult,
+                        EvaluationResult.id == EvaluationJudgment.result_id,
+                    )
+                    .where(
+                        EvaluationResult.experiment_id == e.id,
+                        EvaluationJudgment.status == "succeeded",
+                    )
+                ),
+                "headline": headline | {"unavailable_reason": reason},
+            }
+        )
+    return out

@@ -428,6 +428,9 @@ def build_manifest(plan: dict, body: ExperimentIn) -> dict:
             },
             "model": judge["models"]["judge"]["id"],
             "rubric": judge["config"]["effective"]["evaluation"]["rubric"],
+            "include_images": judge["config"]["effective"]["evaluation"][
+                "judge_include_images"
+            ],
             "executed": False,
         },
         "models": {
