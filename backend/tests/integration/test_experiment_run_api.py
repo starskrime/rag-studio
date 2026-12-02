@@ -116,3 +116,12 @@ def test_cancel_transitions(api, ids, sent):
     set_status(experiment_id, "cancelled")
     assert error(api.post(f"{URL}/{experiment_id}/cancel")) == (409, "already_finished")
     assert api.post(f"{URL}/nope/run").status_code == 404
+
+
+def test_results_without_view_are_the_raw_rows(api, ids, sent):
+    """T17 regression: the results route without `view` returns the raw rows, the same as view=rows."""
+    experiment_id = create(api, ids)
+    api.post(f"{URL}/{experiment_id}/run")
+    plain = api.get(f"{URL}/{experiment_id}/results").json()
+    assert plain["total"] > 0 and "answer" in plain["items"][0]
+    assert api.get(f"{URL}/{experiment_id}/results?view=rows").json() == plain

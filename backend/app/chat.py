@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from app.api.elements import locate_elements, read_json
+from app.api.elements import chunk_places
 from app.canonical import canonical_hash
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
@@ -409,29 +409,7 @@ async def run_generation(assistant_id: str) -> None:
                         Chunk.id.in_([i.chunk_id for i in cited])
                     )
                 ).all()
-                located = {
-                    run_id: locate_elements(read_json(s, run_id, "elements_enriched"))
-                    for run_id in {r.run_id for r in rows if r.source_elements}
-                }
-                places = {}
-                for chunk_id, run_id, refs in rows:
-                    ids = list(dict.fromkeys(r["element_id"] for r in refs))
-                    boxes = []
-                    for i in ids:
-                        place = located[run_id][i]
-                        if place["bbox_frac"]:
-                            x0, y0, x1, y1 = place["bbox_frac"]
-                            boxes.append(
-                                {
-                                    "element_id": i,
-                                    "page": place["page"],
-                                    "x0": x0,
-                                    "y0": y0,
-                                    "x1": x1,
-                                    "y1": y1,
-                                }
-                            )
-                    places[chunk_id] = (ids, boxes)
+                places = chunk_places(s, rows)
                 stored = s.get(RetrievalRun, run.retrieval_run_id)
                 retrieval = s.get(RunSnapshot, stored.retrieval_snapshot_id).canonical
                 return (

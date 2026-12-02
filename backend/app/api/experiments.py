@@ -9,6 +9,13 @@ from sqlalchemy.orm import Session
 from app.api.sse import tail_events
 from app.config import get_settings
 from app.db import get_session, session_scope
+from app.evaluation.reports import (
+    SORT_KEYS,
+    aggregate,
+    case_drilldown,
+    cases_grid,
+    ensure_metrics,
+)
 from app.experiments.plan import ExperimentIn, create_experiment, preview_experiment
 from app.experiments.read import (
     experiment_detail,
@@ -19,6 +26,7 @@ from app.experiments.read import (
 from app.experiments.run import TERMINAL, cancel_experiment, start_experiment
 from app.models import (
     EXPERIMENT_STATUSES,
+    MODALITIES,
     RESULT_STATUSES,
     ExperimentEvent,
 )
@@ -73,21 +81,54 @@ def get_experiment_detail(experiment_id: str, session: Db) -> dict:
 def get_experiment_results(
     experiment_id: str,
     session: Db,
+    view: Literal["rows", "aggregate", "cases"] = "rows",
     variant_id: str | None = None,
     status: Literal[*RESULT_STATUSES] | None = None,
     case_id: str | None = None,
+    modality: Literal[*MODALITIES] | None = None,
+    category: str | None = None,
+    answerable: bool | None = None,
+    question_id: str | None = None,
+    sort: Literal[*SORT_KEYS] | None = None,
+    order: Literal["asc", "desc"] = "asc",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Limit = 50,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> dict:
-    return list_results(
-        session,
-        get_experiment(session, experiment_id),
-        variant_id=variant_id,
-        status=status,
-        case_id=case_id,
-        limit=limit,
-        offset=offset,
-    )
+    """`rows` are the raw result rows (T17); `aggregate` and `cases` are the metric views over the filtered cases."""
+    if view == "rows":
+        return list_results(
+            session,
+            get_experiment(session, experiment_id),
+            variant_id=variant_id,
+            status=status,
+            case_id=case_id,
+            limit=limit,
+            offset=offset,
+        )
+    ensure_metrics(experiment_id)
+    experiment = get_experiment(session, experiment_id)
+    filters = {
+        k: v
+        for k, v in {
+            "variant_id": variant_id,
+            "modality": modality,
+            "category": category,
+            "answerable": answerable,
+            "question_id": question_id,
+        }.items()
+        if v is not None
+    }
+    if view == "aggregate":
+        return aggregate(session, experiment, filters, sort, order)
+    return cases_grid(session, experiment, filters, page, page_size)
+
+
+@router.get("/experiments/{experiment_id}/results/cases/{case_id}")
+def get_case_drilldown(experiment_id: str, case_id: str, session: Db) -> dict:
+    ensure_metrics(experiment_id)
+    return case_drilldown(session, get_experiment(session, experiment_id), case_id)
 
 
 @router.post("/experiments/{experiment_id}/run", status_code=202)

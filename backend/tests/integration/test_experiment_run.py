@@ -74,8 +74,8 @@ def api(env, sent, variant, monkeypatch):
     return TestClient(app)
 
 
-def make(api, env, variant, cases=CASES, factor=None, **changes) -> str:
-    """Create and queue an experiment of two variants (default: two answer prompts) over `cases`; returns its id."""
+def make(api, env, variant, cases=CASES, factor=None, run=True, **changes) -> str:
+    """Create (and, unless run=False, queue) an experiment of two variants (default: two answer prompts) over `cases`; returns its id."""
     r = api.post(
         DATASETS,
         json={
@@ -111,7 +111,8 @@ def make(api, env, variant, cases=CASES, factor=None, **changes) -> str:
     created = api.post(URL, json=payload)
     assert created.status_code == 201, created.text
     experiment_id = created.json()["id"]
-    assert api.post(f"{URL}/{experiment_id}/run").status_code == 202
+    if run:
+        assert api.post(f"{URL}/{experiment_id}/run").status_code == 202
     return experiment_id
 
 
