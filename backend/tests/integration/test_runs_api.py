@@ -276,3 +276,9 @@ def test_overrides_outside_chunking_groups_or_invalid_are_422(client, env):
     )
     assert (other.status_code, bad.status_code) == (422, 422)
     assert bad.json()["error"]["code"] == "validation_error"
+
+
+def test_ingest_rejects_unknown_body_keys(client, env):
+    """An ingest body with a key the schema does not declare is a 422 validation_error, not silently ignored."""
+    r = _ingest(client, env, diagnostic="raw_text_only")
+    assert (r.status_code, r.json()["error"]["code"]) == (422, "validation_error")

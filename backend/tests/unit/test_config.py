@@ -111,3 +111,10 @@ def test_experiment_limits_defaults():
     assert (s.ingestion_matrix_max_runs, s.experiment_max_variants) == (8, 12)
     assert (s.experiment_max_result_rows, s.experiment_max_concurrency) == (5000, 4)
     assert s.experiment_case_timeout_s == 120
+
+
+def test_evidence_min_bbox_overlap_default_and_bounds():
+    """The anchor-coverage overlap threshold defaults to 0.5 and rejects values above 1."""
+    assert Settings(_env_file=None).evidence_min_bbox_overlap == 0.5
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, evidence_min_bbox_overlap=1.5)

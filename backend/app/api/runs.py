@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,8 @@ EVENT_BATCH = 200
 
 
 class IngestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     document_version_id: str | None = None
     config_version_id: str
     prompt_version_ids: dict[str, str] | None = None

@@ -52,11 +52,10 @@ def db(alembic, tmp_path):
 
 
 def test_head_tables_constraints_and_roundtrip(alembic, db):
-    """Head is 0014; the unique keys exist; there is no drift; downgrade and re-upgrade restore the triggers."""
+    """The 0014 revision is applied; the unique keys exist; there is no drift; downgrade and re-upgrade restore the triggers."""
     conn, path = db
-    assert "0014_experiments" in alembic(path, "heads").stdout
     assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
-        "0014_experiments",
+        "0015_evaluation_metrics",
     )
     engine = create_engine(f"sqlite:///{path}")
     try:
@@ -84,7 +83,9 @@ def test_head_tables_constraints_and_roundtrip(alembic, db):
     checked = alembic(path, "check")
     assert checked.returncode == 0, checked.stderr
     assert len(_triggers(conn)) == _TRIGGERS
-    assert alembic(path, "downgrade", "0013_evaluation_datasets").returncode == 0
+    assert (
+        alembic(path, "downgrade", "0013_evaluation_datasets").returncode == 0
+    )  # past 0015 too
     assert _triggers(conn) == set()
     assert alembic(path, "upgrade", "head").returncode == 0
     assert len(_triggers(conn)) == _TRIGGERS

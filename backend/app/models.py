@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     Dialect,
+    Float,
     ForeignKey,
     Index,
     LargeBinary,
@@ -916,6 +917,7 @@ EXPERIMENT_STATUSES = (
     "failed",
 )
 RESULT_STATUSES = ("pending", "running", "succeeded", "failed", "cancelled")
+JUDGMENT_STATUSES = ("pending", "running", "succeeded", "failed")
 
 
 class Experiment(Base):
@@ -1067,6 +1069,84 @@ class EvaluationResult(Base):
     error_message: Mapped[str | None] = mapped_column(String)
     started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class EvaluationResultMetrics(Base):
+    """Deterministic metrics derived once per succeeded result, so a later chunk purge cannot change history."""
+
+    __tablename__ = "evaluation_result_metrics"
+
+    result_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluation_results.id", ondelete="RESTRICT"), primary_key=True
+    )
+    metrics_version: Mapped[str] = mapped_column(String)
+    anchors_total: Mapped[int]
+    covered_at: Mapped[dict] = mapped_column(JSON)
+    reciprocal_rank: Mapped[float | None] = mapped_column(Float)
+    anchor_hits: Mapped[list] = mapped_column(JSON)
+    candidate_hits: Mapped[list] = mapped_column(JSON)
+    citations_total: Mapped[int]
+    citations_valid: Mapped[int]
+    citations_on_anchor: Mapped[int]
+    abstained: Mapped[bool] = mapped_column(Boolean)
+    unavailable_reason: Mapped[str | None] = mapped_column(String)
+    computed_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class EvaluationJudgment(Base):
+    """One LLM judgment per (result, judge snapshot); SQLite triggers (migration 0015) freeze a succeeded row."""
+
+    __tablename__ = "evaluation_judgments"
+    __table_args__ = (
+        CheckConstraint(_in("status", JUDGMENT_STATUSES), name="status"),
+        UniqueConstraint(
+            "result_id",
+            "judge_snapshot_id",
+            name="uq_evaluation_judgments_result_id_judge_snapshot_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    result_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluation_results.id", ondelete="RESTRICT")
+    )
+    judge_snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    prompt_version_id: Mapped[str] = mapped_column(String)
+    requested_model: Mapped[str] = mapped_column(String)
+    returned_model: Mapped[str | None] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, default="pending")
+    attempt: Mapped[int] = mapped_column(default=0)
+    attempts: Mapped[list] = mapped_column(JSON, default=list)
+    output: Mapped[dict | None] = mapped_column(JSON)
+    usage: Mapped[dict | None] = mapped_column(JSON)
+    cost_usd: Mapped[str | None] = mapped_column(String)
+    latency_ms: Mapped[int | None]
+    error_code: Mapped[str | None] = mapped_column(String)
+    error_message: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class EvaluationReview(Base):
+    """Append-only human review of a judgment: SQLite triggers (migration 0015) abort UPDATE and DELETE."""
+
+    __tablename__ = "evaluation_reviews"
+    __table_args__ = (
+        CheckConstraint("correctness BETWEEN 0 AND 2", name="correctness"),
+        CheckConstraint("faithfulness BETWEEN 0 AND 2", name="faithfulness"),
+        Index("ix_evaluation_reviews_judgment_id", "judgment_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    judgment_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluation_judgments.id", ondelete="RESTRICT")
+    )
+    correctness: Mapped[int | None]
+    faithfulness: Mapped[int | None]
+    note: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
 class ExperimentEvent(Base):

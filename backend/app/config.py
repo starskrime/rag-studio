@@ -3,7 +3,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 log = logging.getLogger(__name__)
@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     experiment_max_result_rows: int = 5000
     experiment_max_concurrency: int = 4
     experiment_case_timeout_s: int = 120
+    evidence_min_bbox_overlap: float = Field(0.5, ge=0, le=1)
     max_render_dpi: int = 300
     pipeline_stage_max_attempts: int = 3
     pipeline_backoff_base_s: float = 2

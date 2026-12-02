@@ -1,11 +1,10 @@
-from math import ceil
-
 from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.api.runs import RUN_ROWS, RunOut, run_out
 from app.db import session_scope
+from app.evaluation.metrics import percentile
 from app.ingestion.pipeline import PIPELINE_ORDER
 from app.models import (
     Chunk,
@@ -35,14 +34,6 @@ class IngestionOverview(BaseModel):
     recent_runs: list[RunOut]
     recent_failures: list[dict]
     stage_metrics: list[StageMetric]
-
-
-def percentile(values: list[int], q: float) -> int | None:
-    """Nearest-rank percentile; None for no values (SQLite has no percentile)."""
-    if not values:
-        return None
-    ordered = sorted(values)
-    return ordered[ceil(q * len(ordered)) - 1]
 
 
 @router.get("/overview/ingestion")

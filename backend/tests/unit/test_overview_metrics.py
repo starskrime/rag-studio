@@ -1,4 +1,4 @@
-from app.api.overview import percentile
+from app.evaluation.metrics import percentile
 
 
 def test_percentile_nearest_rank():
