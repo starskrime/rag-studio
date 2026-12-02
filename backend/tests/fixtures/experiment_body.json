@@ -1,0 +1,25 @@
+{
+  "name": "Answer prompt comparison",
+  "dataset_version_id": "{{DATASET_VERSION_ID}}",
+  "repetitions": 2,
+  "case_concurrency": 2,
+  "include_followups": true,
+  "max_llm_calls": 500,
+  "judge": {
+    "prompt_version_id": "{{JUDGE_PROMPT_VERSION_ID}}",
+    "config_version_id": "{{CONFIG_VERSION_ID}}"
+  },
+  "matrix": {
+    "mode": "one_factor",
+    "base": {
+      "index_variant_id": "{{INDEX_VARIANT_ID}}",
+      "retrieval_config_version_id": "{{CONFIG_VERSION_ID}}",
+      "query_rewrite_prompt_version_id": "{{QUERY_REWRITE_PROMPT_VERSION_ID}}",
+      "answer_prompt_version_id": "{{ANSWER_PROMPT_VERSION_ID}}",
+      "generation_config_version_id": "{{CONFIG_VERSION_ID}}"
+    },
+    "factors": {
+      "answer_prompt_version_id": ["{{OTHER_ANSWER_PROMPT_VERSION_ID}}"]
+    }
+  }
+}
