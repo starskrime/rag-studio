@@ -261,3 +261,14 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 ## Choosing the embedding model per run (2026-12-08)
 
 - **Availability is checked once, when the profile step opens.** The OpenAI key status, the in-app runtime state and each connection test are read at that moment and not refreshed. A model that goes down afterwards stays selectable, and the run then fails at the embed step with the model's error.
+
+## T19 reliability and security
+
+- **Not built:** backup and restore and `docs/operations.md`; a live smoke test and a live prompt-injection variant (no live OpenAI call was made); slow compose-restart tests; a `Math.random` lint ban; a per-spec-item matrix (`docs/test-matrix.md` maps the card's twenty properties, not every spec line); a guard on `evaluations/results/`; a non-root backend container; a worker memory limit; a `docker compose config` secret check; a loading-state sweep (the route sweep covers populated, empty and error).
+- **The upload pixel check rejects any page larger than `max_crop_pixels` at `max_render_dpi`** (25M pixels at 300 dpi, about 278 square inches). A3 and Tabloid pass; A2 and larger posters are rejected at upload with `page_too_large`.
+- **All browser traffic through the Next proxy shares one limiter bucket per route class,** because the key is the client host the API sees (the web container IP). The limiter ignores `X-Forwarded-For` on purpose (a client could forge it), so one noisy browser can exhaust the bucket for every other. The bucket dict lives in each API process and has no eviction; two API processes would each allow the full rate.
+- **The KB isolation sweep classifies experiments as `no_kb`:** their scope is the variants' source manifest (a mixed manifest is refused with `source_manifest_mismatch`), not a KB column. Elements, artifacts, files and retrieval runs are exempt from seeding, each with its reason in `test_kb_isolation_sweep.py`.
+- **The experiment reconciler:** if Redis is down when a stale pass writes `requeued`, the retry waits one more window.
+- **An unknown citation id in an answer is a warning, not a rejection:** it renders as an inert chip and creates no citation row.
+- **The axe sweep has no exceptions:** zero serious or critical violations on every route in three states at three widths (no rule is disabled). Minor and moderate findings are not asserted.
+- **The final full integration and Playwright run was not made on a fresh stack:** the Docker VM disk (58 GB, mostly other projects' images) ran out of space while building the worker image (the `pdf` group installs about 8 GB of CUDA wheels), so the matrix tests that need the stack are mapped but were not re-run in the closing pass.
