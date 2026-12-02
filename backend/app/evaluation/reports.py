@@ -408,6 +408,13 @@ def aggregate(
         "dataset_version_id": experiment.dataset_version_id,
         "dataset_hash": experiment.manifest["dataset"]["content_hash"],
         "filters": filters,
+        # the fake switch only exists under APP_ENV=test, where config ids are real-looking but nothing is measured
+        "fake_provider": get_settings().rag_fake_ai
+        or any(
+            str(m).startswith("fake")
+            for ms in experiment.manifest["models"].values()
+            for m in ms
+        ),
         "methodology": {
             "metrics_version": METRICS_VERSION,
             "evidence_min_bbox_overlap": get_settings().evidence_min_bbox_overlap,
@@ -696,10 +703,7 @@ def export(
         "rubric": manifest["judge"]["rubric"],
         "executed": data["judge"]["succeeded"] + data["judge"]["failed"] > 0,
     }
-    # the fake switch only exists under APP_ENV=test, where config ids are real-looking but nothing is measured
-    fake = get_settings().rag_fake_ai or any(
-        str(m).startswith("fake") for ms in manifest["models"].values() for m in ms
-    )
+    fake = data["fake_provider"]
     head = {
         "experiment_id": experiment.id,
         "name": experiment.name,

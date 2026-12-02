@@ -14,10 +14,48 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { hrefWithKb } from "@/lib/nav";
-import { formatMs, getOverview, type Overview as OverviewData } from "@/lib/overview";
+import { formatMs, getOverview, getRecentExperiments, type Overview as OverviewData, type RecentExperiment } from "@/lib/overview";
+import { experimentStatus } from "@/lib/experiments";
+import { formatMetric } from "@/lib/evaluation-results";
 
 const th = "px-2 py-1.5 text-left font-medium text-fg-muted";
 const td = "px-2 py-1.5";
+
+/** Latest experiments with real counts; a headline value is "unavailable" with its reason when the API sends null. */
+function RecentExperiments() {
+  const { data, error, isPending, refetch } = useQuery<RecentExperiment[], ApiError>({ queryKey: ["evaluation", "overview"], queryFn: getRecentExperiments });
+  const value = (e: RecentExperiment, key: "recall_at_k" | "mrr" | "correctness") =>
+    formatMetric({ value: e.headline[key], n: 0, denominator: 0, kind: "deterministic", unavailable_reason: e.headline.unavailable_reason }, "ratio");
+  return (
+    <section aria-label="Recent experiments">
+      <h2 className="mb-1 text-body font-semibold">Recent experiments</h2>
+      {error ? <ErrorState error={error} onRetry={() => refetch()} /> : isPending ? <Skeleton aria-busy="true" aria-label="Loading experiments" className="h-20" /> : data.length === 0 ? (
+        <EmptyState title="No experiments yet" description="Run an experiment to compare retrieval and answer quality." action={<Button asChild size="sm" className="max-md:h-10"><Link href="/experiments">Go to experiments</Link></Button>} />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full text-meta">
+            <thead><tr><th className={th}>Experiment</th><th className={th}>Status</th><th className={th}>Succeeded</th><th className={th}>Failed</th><th className={th}>Judged</th><th className={th}>Recall@K</th><th className={th}>MRR</th><th className={th}>Correctness</th></tr></thead>
+            <tbody>
+              {data.map((e) => {
+                const badge = experimentStatus(e.status as Parameters<typeof experimentStatus>[0]);
+                return (
+                  <tr key={e.id} className="border-t border-line">
+                    <td className={td}><Link href={`/experiments/${e.id}/results`} className="break-words text-brand underline">{e.name}</Link></td>
+                    <td className={td}><StatusBadge status={badge.status} label={badge.label} /></td>
+                    <td className={td}>{e.succeeded}/{e.planned}</td>
+                    <td className={td}>{e.failed}</td>
+                    <td className={td}>{e.judged}</td>
+                    {(["recall_at_k", "mrr", "correctness"] as const).map((k) => <td key={k} className={td} title={value(e, k).title}>{value(e, k).text}</td>)}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function Overview() {
   const { kbId, kb, status, refetch: refetchKb } = useSelectedKb();
@@ -77,6 +115,7 @@ export function Overview() {
     );
   }
 
+  const experiments = <RecentExperiments />;
   const totalRuns = Object.values(data.runs_by_status).reduce((sum, n) => sum + n, 0);
   return (
     <div className="flex flex-col gap-4">
@@ -88,6 +127,7 @@ export function Overview() {
         <MetricCard label="Index variants" value={data.counts.index_variants} />
       </section>
       {totalRuns === 0 ? (
+        <>
         <EmptyState
           title="No runs yet"
           description={`${kb?.name ?? "This knowledge base"} has no ingestion runs. Upload a document to start one.`}
@@ -100,6 +140,8 @@ export function Overview() {
             </Button>
           }
         />
+        {experiments}
+        </>
       ) : (
         <>
           <section aria-label="Runs by status" className="flex flex-wrap gap-2">
@@ -136,6 +178,7 @@ export function Overview() {
               </table>
             </div>
           </section>
+          {experiments}
           {data.recent_failures.length > 0 && (
             <section aria-label="Recent failures">
               <h2 className="mb-1 text-body font-semibold">Recent failures</h2>

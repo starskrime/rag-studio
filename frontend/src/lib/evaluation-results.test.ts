@@ -1,6 +1,6 @@
 // Purpose: protects the rule that unavailable metrics are never shown as zero, the nulls-last sort and the chart text alternative.
 import { describe, expect, test } from "vitest";
-import { chartAlt, formatMetric, shortHash, sortVariants, type MetricObject, type VariantResult } from "@/lib/evaluation-results";
+import { chartAlt, configDiff, formatMetric, reviewPayload, shortHash, shownLabel, sortVariants, type MetricObject, type VariantResult } from "@/lib/evaluation-results";
 
 const metric = (value: number | null, reason: string | null = null): MetricObject => ({ value, n: 1, denominator: 1, kind: "deterministic", unavailable_reason: reason });
 const variant = (label: string, mrr: number | null, reason: string | null = null) =>
@@ -32,4 +32,28 @@ describe("chartAlt", () => {
 
 test("shortHash keeps the first 8 characters", () => {
   expect(shortHash("0123456789abcdef")).toBe("01234567");
+});
+
+describe("configDiff", () => {
+  test("lists changed, added and removed dotted keys only, and nothing when identical", () => {
+    const a = { generation: { temperature: 0, top_k: 5 }, retrieval: { mode: "dense" } };
+    const b = { generation: { temperature: 0.5, top_k: 5 }, extra: { x: 1 } };
+    expect(configDiff(a, b)).toEqual([
+      { key: "extra.x", before: undefined, after: 1 },
+      { key: "generation.temperature", before: 0, after: 0.5 },
+      { key: "retrieval.mode", before: "dense", after: undefined },
+    ]);
+    expect(configDiff(a, a)).toEqual([]);
+  });
+});
+
+describe("blind review", () => {
+  const v = { label: "Dense", blind_label: "Variant A" };
+  test("the blind label shows until Reveal, then the real label", () => {
+    expect([shownLabel(v, false), shownLabel(v, true)]).toEqual(["Variant A", "Dense"]);
+  });
+  test("reviewPayload sends only the touched fields and keeps a score of 0", () => {
+    expect(reviewPayload({ correctness: 0, note: " " })).toEqual({ correctness: 0 });
+    expect(reviewPayload({ faithfulness: 2, note: " ok " })).toEqual({ faithfulness: 2, note: "ok" });
+  });
 });

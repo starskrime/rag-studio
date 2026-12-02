@@ -89,10 +89,13 @@ def expected(experiment_id: str, variant_id: str) -> dict:
 
 
 def test_aggregate_matches_independent_recomputation(api, env, variant, calls):
-    """AC1/AC3: Recall@K, MRR, citation validity, failure rate and latency equal a recomputation from the raw result rows."""
+    """AC1/AC3: Recall@K, MRR, citation validity, failure rate and latency equal a recomputation from the raw result rows; the view flags a fake provider."""
     experiment_id = aligned(api, env, variant)
     body = aggregate(api, experiment_id)
     assert body["experiment_id"] == experiment_id and len(body["variants"]) == 2
+    assert (
+        body["fake_provider"] is True
+    )  # the page banner reads this under RAG_FAKE_AI, same rule as the export
     for v in body["variants"]:
         want, m = expected(experiment_id, v["variant_id"]), v["metrics"]
         assert m["recall_at_k"]["1"]["value"] == pytest.approx(want["recall1"])

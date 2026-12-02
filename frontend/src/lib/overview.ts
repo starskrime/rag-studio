@@ -15,3 +15,17 @@ export const getOverview = (kbId: string) => apiFetch<Overview>(`/overview/inges
 
 /** Milliseconds for display; a missing measurement is "unavailable", never 0. */
 export const formatMs = (ms: number | null) => (ms === null ? "unavailable" : `${ms} ms`);
+
+export type RecentExperiment = {
+  id: string;
+  name: string;
+  status: string;
+  planned: number;
+  succeeded: number;
+  failed: number;
+  not_run: number;
+  judged: number;
+  // Null with `unavailable_reason` (multiple_variants) when the experiment has several variants: no variant is picked as a headline.
+  headline: { recall_at_k: number | null; mrr: number | null; correctness: number | null; unavailable_reason: string | null };
+};
+export const getRecentExperiments = () => apiFetch<RecentExperiment[]>("/evaluation/overview");
