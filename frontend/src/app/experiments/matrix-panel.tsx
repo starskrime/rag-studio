@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,31 +11,15 @@ import { StatusAnnouncer } from "@/components/status-announcer";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
-import { configKeys, listConfigVersions, listProfiles, type Profile } from "@/lib/config";
 import { listDocuments, type DocPage } from "@/lib/documents";
 import { experimentKeys, formatCost, launchMatrix, matrixPlan, type Combination, type MatrixInput, type MatrixLaunch, type MatrixPlan } from "@/lib/experiments";
 import { hrefWithKb } from "@/lib/nav";
-import { listPrompts, listVersions, promptKeys, type Page, type PromptSummary } from "@/lib/prompts";
-
-type Option = { id: string; label: string };
-
-function Choice({ legend, options, picked, onToggle }: { legend: string; options: Option[]; picked: string[]; onToggle: (id: string) => void }) {
-  return (
-    <fieldset className="flex min-w-0 flex-col gap-1 rounded-md border border-line p-3">
-      <legend className="px-1 text-meta font-bold text-fg">{legend}</legend>
-      {options.length === 0 && <p className="text-meta text-fg-muted">Nothing to choose yet.</p>}
-      {options.map((option) => (
-        <label key={option.id} className="flex items-center gap-2 text-meta text-fg-2 max-md:min-h-10">
-          <input type="checkbox" checked={picked.includes(option.id)} onChange={() => onToggle(option.id)} />
-          <span className="truncate" title={option.label}>{option.label}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
+import { Choice } from "./choice";
+import { useVersionOptions, type Option } from "./use-options";
 
 function ActionBadge({ action }: { action: Combination["action"] }) {
   if (action === "reuse_ready") return <StatusBadge status="completed" label="Reuse ready" />;
@@ -51,22 +35,20 @@ export function MatrixPanel() {
   const [prompts, setPrompts] = useState<string[]>([]);
   const [configs, setConfigs] = useState<string[]>([]);
   const [plan, setPlan] = useState<MatrixPlan | null>(null);
+  const [ceiling, setCeiling] = useState("");
+  const [maxCalls, setMaxCalls] = useState("");
   const [acknowledge, setAcknowledge] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const docs = useQuery<DocPage, ApiError>({ queryKey: ["documents", kbId, "matrix"], queryFn: () => listDocuments(kbId as string, { limit: 200 }), enabled: !!kbId });
-  const promptList = useQuery<Page<PromptSummary>, ApiError>({ queryKey: promptKeys.list, queryFn: listPrompts });
-  const searchPrompts = promptList.data?.items.filter((prompt) => prompt.purpose === "search_text" && !prompt.archived_at) ?? [];
-  const promptVersions = useQueries({ queries: searchPrompts.map((prompt) => ({ queryKey: promptKeys.versions(prompt.id), queryFn: () => listVersions(prompt.id) })) });
-  const profiles = useQuery<Page<Profile>, ApiError>({ queryKey: configKeys.profiles, queryFn: listProfiles });
-  const configVersions = useQueries({ queries: (profiles.data?.items ?? []).map((profile) => ({ queryKey: configKeys.versions(profile.id), queryFn: () => listConfigVersions(profile.id) })) });
+  const versions = useVersionOptions();
 
   const documentOptions: Option[] = docs.data?.items.map((doc) => ({ id: doc.latest_version.id, label: `${doc.filename} v${doc.latest_version.version_number}` })) ?? [];
-  const promptOptions: Option[] = searchPrompts.flatMap((prompt, index) => (promptVersions[index].data?.items ?? []).map((version) => ({ id: version.id, label: `${prompt.name} r${version.revision}` })));
-  const configOptions: Option[] = (profiles.data?.items ?? []).flatMap((profile, index) => (configVersions[index].data?.items ?? []).map((version) => ({ id: version.id, label: `${profile.name} r${version.revision}` })));
+  const promptOptions = versions.promptOptions("search_text");
+  const configOptions = versions.configOptions;
   const labelOf = (options: Option[], id: string) => options.find((option) => option.id === id)?.label ?? id;
 
-  const input = (acknowledge_unknown_cost: boolean): MatrixInput => ({ document_version_ids: documents, search_text_prompt_version_ids: prompts, config_version_ids: configs, acknowledge_unknown_cost });
+  const input = (acknowledge_unknown_cost: boolean): MatrixInput => ({ document_version_ids: documents, search_text_prompt_version_ids: prompts, config_version_ids: configs, cost_ceiling_usd: ceiling === "" ? null : Number(ceiling), max_llm_calls: maxCalls === "" ? null : Number(maxCalls), acknowledge_unknown_cost });
   const preview = useMutation<MatrixPlan, ApiError>({
     mutationFn: () => matrixPlan(kbId as string, input(false)),
     onSuccess: (result) => {
@@ -110,8 +92,8 @@ export function MatrixPanel() {
     );
   }
 
-  const loadError = docs.error ?? promptList.error ?? profiles.error;
-  if (loadError) return <ErrorState error={loadError} onRetry={() => { void docs.refetch(); void promptList.refetch(); void profiles.refetch(); }} />;
+  const loadError = docs.error ?? versions.error;
+  if (loadError) return <ErrorState error={loadError} onRetry={() => { void docs.refetch(); versions.refetch(); }} />;
   const ready = documents.length > 0 && prompts.length > 0 && configs.length > 0;
   const needsAck = !!plan && plan.planned_runs > 0 && plan.estimated_cost_usd === null;
   const failure = preview.error ?? launch.error;
@@ -124,6 +106,16 @@ export function MatrixPanel() {
         <Choice legend="Document versions" options={documentOptions} picked={documents} onToggle={(id) => toggle(setDocuments, id)} />
         <Choice legend="Search-text prompt versions" options={promptOptions} picked={prompts} onToggle={(id) => toggle(setPrompts, id)} />
         <Choice legend="Chunk configs" options={configOptions} picked={configs} onToggle={(id) => toggle(setConfigs, id)} />
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="flex flex-col gap-1 text-meta text-fg-2">
+          Cost ceiling (USD, optional)
+          <Input type="number" min="0" step="any" inputMode="decimal" className="max-md:h-10" value={ceiling} onChange={(event) => { setCeiling(event.target.value); setPlan(null); }} />
+        </label>
+        <label className="flex flex-col gap-1 text-meta text-fg-2">
+          Max LLM calls (optional)
+          <Input type="number" min="1" step="1" inputMode="numeric" className="max-md:h-10" value={maxCalls} onChange={(event) => { setMaxCalls(event.target.value); setPlan(null); }} />
+        </label>
       </div>
       <div>
         <Button className="max-md:h-10" disabled={!ready || preview.isPending} onClick={() => preview.mutate()}>Preview plan</Button>

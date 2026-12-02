@@ -117,3 +117,21 @@ test("launch is disabled while pending and a cost_unknown plan sends acknowledge
   await expect(page).toHaveURL(/\/pipeline\?.*run=run-1/);
   expect(launched).toMatchObject({ acknowledge_unknown_cost: true });
 });
+
+test("the cost ceiling and max LLM calls inputs are sent with the plan and a budget_exceeded refusal is shown", async ({ page }) => {
+  let sent: Record<string, unknown> | null = null;
+  await mockMatrix(page, async (route, body) => {
+    sent = body;
+    if (body.dry_run) return ok(route, plan(0.5));
+    return ok(route, { error: { code: "budget_exceeded", message: "The plan exceeds the given limit: max_llm_calls.", correlation_id: "corr-2" } }, 422);
+  });
+  await page.goto("/experiments?tab=matrix&kb=kb1");
+  for (const label of ["paper.pdf v1", "Search A r1", "Default r1"]) await page.getByLabel(label).check();
+  await page.getByLabel("Cost ceiling (USD, optional)").fill("0.25");
+  await page.getByLabel("Max LLM calls (optional)").fill("3");
+  await page.getByRole("button", { name: "Preview plan" }).click();
+  await expect(page.getByRole("region", { name: "Combinations" })).toBeVisible();
+  expect(sent).toMatchObject({ cost_ceiling_usd: 0.25, max_llm_calls: 3 });
+  await page.getByRole("button", { name: "Launch" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("exceeds the given limit");
+});
