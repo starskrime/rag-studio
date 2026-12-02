@@ -109,6 +109,17 @@ def test_every_spec_group_has_documented_fields() -> None:
             assert m["minimum"] is not None, path
 
 
+def test_evaluation_experiment_limits_have_defaults_and_bounds() -> None:
+    """Evaluation exposes case_concurrency (2) and max_llm_calls (500), both at least 1."""
+    meta = field_meta()
+    for path, default, unit in (
+        ("evaluation.case_concurrency", 2, "cases"),
+        ("evaluation.max_llm_calls", 500, "calls"),
+    ):
+        assert (meta[path]["default"], meta[path]["minimum"]) == (default, 1)
+        assert meta[path]["unit"] == unit
+
+
 def test_field_meta_flags_and_units() -> None:
     """field_meta carries units, per-field index flags and selector purposes."""
     meta = field_meta()

@@ -903,3 +903,181 @@ class EvaluationCase(Base):
     difficulty: Mapped[str] = mapped_column(String)
     answerable: Mapped[bool] = mapped_column(Boolean)
     parent_case_id: Mapped[str | None] = mapped_column(String)
+
+
+EXPERIMENT_STATUSES = (
+    "draft",
+    "queued",
+    "running",
+    "completed",
+    "completed_with_failures",
+    "cancelled",
+    "budget_stopped",
+    "failed",
+)
+RESULT_STATUSES = ("pending", "running", "succeeded", "failed", "cancelled")
+
+
+class Experiment(Base):
+    """Frozen inputs (manifest, dataset, limits) are guarded by migration 0014 triggers; only status fields move."""
+
+    __tablename__ = "experiments"
+    __table_args__ = (
+        CheckConstraint(_in("status", EXPERIMENT_STATUSES), name="status"),
+        CheckConstraint("repetitions BETWEEN 1 AND 5", name="repetitions"),
+        CheckConstraint("case_concurrency >= 1", name="case_concurrency"),
+        CheckConstraint("max_llm_calls >= 1", name="max_llm_calls"),
+        Index("ix_experiments_status_created_at", "status", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    name: Mapped[str] = mapped_column(String)
+    dataset_version_id: Mapped[str] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="RESTRICT"), index=True
+    )
+    manifest: Mapped[dict] = mapped_column(JSON)
+    manifest_hash: Mapped[str] = mapped_column(String(64))
+    source_manifest_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String, default="draft")
+    repetitions: Mapped[int]
+    case_concurrency: Mapped[int]
+    include_followups: Mapped[bool] = mapped_column(Boolean)
+    cost_ceiling_usd: Mapped[str | None] = mapped_column(String)
+    max_llm_calls: Mapped[int]
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String, unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    error: Mapped[dict | None] = mapped_column(JSON)
+
+
+class ExperimentVariant(Base):
+    """Write-once: SQLite triggers (migration 0014) abort every UPDATE, DELETE and replace."""
+
+    __tablename__ = "experiment_variants"
+    __table_args__ = (
+        UniqueConstraint(
+            "experiment_id", "label", name="uq_experiment_variants_experiment_id_label"
+        ),
+        UniqueConstraint(
+            "experiment_id",
+            "index_variant_id",
+            "retrieval_snapshot_id",
+            "generation_snapshot_id",
+            name="uq_experiment_variants_experiment_id_index_variant_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    experiment_id: Mapped[str] = mapped_column(
+        ForeignKey("experiments.id", ondelete="RESTRICT"), index=True
+    )
+    label: Mapped[str] = mapped_column(String)
+    position: Mapped[int]
+    index_variant_id: Mapped[str] = mapped_column(
+        ForeignKey("index_variants.id", ondelete="RESTRICT")
+    )
+    retrieval_snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    generation_snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    judge_snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("run_snapshots.id", ondelete="RESTRICT")
+    )
+    factors: Mapped[dict] = mapped_column(JSON)
+
+
+class EvaluationRun(Base):
+    """One (variant, repetition) group; status is derived when the loop ends it."""
+
+    __tablename__ = "evaluation_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'running', 'completed', "
+            "'completed_with_failures', 'cancelled')",
+            name="status",
+        ),
+        UniqueConstraint(
+            "experiment_variant_id",
+            "repetition",
+            name="uq_evaluation_runs_experiment_variant_id_repetition",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    experiment_id: Mapped[str] = mapped_column(
+        ForeignKey("experiments.id", ondelete="RESTRICT"), index=True
+    )
+    experiment_variant_id: Mapped[str] = mapped_column(
+        ForeignKey("experiment_variants.id", ondelete="RESTRICT")
+    )
+    repetition: Mapped[int]
+    status: Mapped[str] = mapped_column(String, default="pending")
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class EvaluationResult(Base):
+    """One question answered by one variant; the unique key makes enqueue and retry idempotent."""
+
+    __tablename__ = "evaluation_results"
+    __table_args__ = (
+        CheckConstraint(_in("status", RESULT_STATUSES), name="status"),
+        UniqueConstraint(
+            "experiment_variant_id",
+            "repetition",
+            "case_id",
+            name="uq_evaluation_results_variant_rep_case",
+        ),
+        Index("ix_evaluation_results_experiment_id_status", "experiment_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    evaluation_run_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluation_runs.id", ondelete="RESTRICT"), index=True
+    )
+    experiment_id: Mapped[str] = mapped_column(
+        ForeignKey("experiments.id", ondelete="RESTRICT")
+    )
+    experiment_variant_id: Mapped[str] = mapped_column(
+        ForeignKey("experiment_variants.id", ondelete="RESTRICT")
+    )
+    repetition: Mapped[int]
+    case_id: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, default="pending")
+    attempt: Mapped[int] = mapped_column(default=0)
+    attempts: Mapped[list] = mapped_column(JSON, default=list)
+    question_sent: Mapped[str | None] = mapped_column(String)
+    history_sent: Mapped[list | None] = mapped_column(JSON)
+    rewritten_query: Mapped[str | None] = mapped_column(String)
+    answer: Mapped[str | None] = mapped_column(String)
+    candidates: Mapped[list | None] = mapped_column(JSON)
+    selected_sources: Mapped[list | None] = mapped_column(JSON)
+    citations: Mapped[list | None] = mapped_column(JSON)
+    trace_ref: Mapped[dict | None] = mapped_column(JSON)
+    usage: Mapped[dict | None] = mapped_column(JSON)
+    retrieval_ms: Mapped[int | None]
+    generation_ms: Mapped[int | None]
+    total_ms: Mapped[int | None]
+    cost_usd: Mapped[str | None] = mapped_column(String)
+    error_code: Mapped[str | None] = mapped_column(String)
+    error_message: Mapped[str | None] = mapped_column(String)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class ExperimentEvent(Base):
+    """Append-only: SQLite triggers (migration 0014) abort UPDATE, DELETE and replace."""
+
+    __tablename__ = "experiment_events"
+
+    experiment_id: Mapped[str] = mapped_column(
+        ForeignKey("experiments.id", ondelete="RESTRICT"), primary_key=True
+    )
+    sequence: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    event_type: Mapped[str] = mapped_column(String)
+    payload: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)

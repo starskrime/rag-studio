@@ -46,12 +46,8 @@ def _triggers(path) -> set[str]:
 
 
 def test_head_tables_and_unique_constraints(alembic, db):
-    """Head is 0013 and the three tables carry their unique constraints."""
+    """The three dataset tables carry their unique constraints and no dangling foreign keys."""
     conn, path = db
-    assert "0013_evaluation_datasets" in alembic(path, "heads").stdout
-    assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
-        "0013_evaluation_datasets",
-    )
     engine = create_engine(f"sqlite:///{path}")
     try:
         insp = inspect(engine)

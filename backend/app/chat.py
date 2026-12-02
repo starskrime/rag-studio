@@ -5,7 +5,7 @@ import logging
 import time
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.api.elements import locate_elements, read_json
@@ -13,6 +13,7 @@ from app.canonical import canonical_hash
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
+from app.events import append_event
 from app.ingestion.summarize import failure_values
 from app.logging import correlation_id_var
 from app.models import (
@@ -41,26 +42,6 @@ OPTION_FIELDS = (
 )
 # Kept in a module dict so a task is not garbage collected; the route's request ending never cancels it.
 tasks: dict[str, asyncio.Task] = {}
-
-
-def append_event(
-    session: Session, message_id: str, event_type: str, payload: dict
-) -> None:
-    """Next sequence for the message, in the caller's transaction."""
-    last = session.scalar(
-        select(func.max(MessageEvent.sequence)).where(
-            MessageEvent.message_id == message_id
-        )
-    )
-    session.add(
-        MessageEvent(
-            message_id=message_id,
-            sequence=(last or 0) + 1,
-            event_type=event_type,
-            payload=payload,
-            created_at=datetime.now(UTC),
-        )
-    )
 
 
 def message_out(session: Session, m: Message) -> dict:
@@ -182,6 +163,8 @@ def add_assistant(session: Session, user: Message) -> Message:
     session.flush()
     append_event(
         session,
+        MessageEvent,
+        "message_id",
         assistant.id,
         "message.created",
         {
@@ -336,7 +319,9 @@ async def run_generation(assistant_id: str) -> None:
 
         def write(s: Session) -> None:
             s.get(Message, assistant_id).content = content
-            append_event(s, assistant_id, "delta", {"text": text})
+            append_event(
+                s, MessageEvent, "message_id", assistant_id, "delta", {"text": text}
+            )
 
         await asyncio.to_thread(write_with_retry, write)
 
@@ -380,6 +365,8 @@ async def run_generation(assistant_id: str) -> None:
             write_with_retry,
             lambda s: append_event(
                 s,
+                MessageEvent,
+                "message_id",
                 assistant_id,
                 "retrieval",
                 {
@@ -519,11 +506,15 @@ async def run_generation(assistant_id: str) -> None:
             out = message_out(s, m)
             append_event(
                 s,
+                MessageEvent,
+                "message_id",
                 assistant_id,
                 "citations",
                 {"citations": out["citations"], "warnings": warnings},
             )
-            append_event(s, assistant_id, "final", {"message": out})
+            append_event(
+                s, MessageEvent, "message_id", assistant_id, "final", {"message": out}
+            )
             s.get(Conversation, m.conversation_id).updated_at = now
 
         await asyncio.to_thread(write_with_retry, finish)
@@ -545,6 +536,8 @@ async def run_generation(assistant_id: str) -> None:
             m.status, m.error, m.completed_at = "failed", error, datetime.now(UTC)
             append_event(
                 s,
+                MessageEvent,
+                "message_id",
                 assistant_id,
                 "error",
                 {**error, "correlation_id": correlation_id_var.get()},
@@ -572,7 +565,12 @@ def interrupt_streaming() -> None:
             }
             m.status, m.error, m.completed_at = "interrupted", error, datetime.now(UTC)
             append_event(
-                s, m.id, "error", {**error, "correlation_id": correlation_id_var.get()}
+                s,
+                MessageEvent,
+                "message_id",
+                m.id,
+                "error",
+                {**error, "correlation_id": correlation_id_var.get()},
             )
 
     write_with_retry(interrupt)

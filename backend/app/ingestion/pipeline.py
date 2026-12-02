@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import DatabaseBusy, session_scope, write_with_retry
 from app.errors import ApiError
+from app.events import append_event
 from app.models import (
     Document,
     DocumentVersion,
@@ -100,29 +101,6 @@ def plan() -> list[str]:
     return [s for s in PIPELINE_ORDER if s == "upload" or s in STAGES]
 
 
-def append_event(session: Session, run_id: str, event_type: str, payload: dict) -> int:
-    """Add the run's next event; the caller's BEGIN IMMEDIATE keeps sequences gap-free."""
-    sequence = (
-        session.scalar(
-            select(func.max(PipelineEvent.sequence)).where(
-                PipelineEvent.run_id == run_id
-            )
-        )
-        or 0
-    ) + 1
-    session.add(
-        PipelineEvent(
-            run_id=run_id,
-            sequence=sequence,
-            event_type=event_type,
-            payload=payload,
-            created_at=datetime.now(UTC),
-        )
-    )
-    session.flush()
-    return sequence
-
-
 def transition(
     session: Session,
     run_id: str,
@@ -166,10 +144,22 @@ def transition(
         )
     if to == "retrying":
         append_event(
-            session, run_id, "run.retrying", {"attempt": row.attempt, "reason": reason}
+            session,
+            PipelineEvent,
+            "run_id",
+            run_id,
+            "run.retrying",
+            {"attempt": row.attempt, "reason": reason},
         )
     elif to in TERMINAL:
-        append_event(session, run_id, f"run.{to}", {"error": fields.get("error")})
+        append_event(
+            session,
+            PipelineEvent,
+            "run_id",
+            run_id,
+            f"run.{to}",
+            {"error": fields.get("error")},
+        )
     return True
 
 
@@ -246,7 +236,14 @@ def create_run(
         for stage in stages
     )
     session.add(Outbox(run_id=run.id, status="pending", attempts=0, created_at=now))
-    append_event(session, run.id, "run.created", {"run_id": run.id, "stages": stages})
+    append_event(
+        session,
+        PipelineEvent,
+        "run_id",
+        run.id,
+        "run.created",
+        {"run_id": run.id, "stages": stages},
+    )
     return run, True
 
 
@@ -427,6 +424,8 @@ def _apply_stage(
         return
     append_event(
         session,
+        PipelineEvent,
+        "run_id",
         row.run_id,
         "stage.updated",
         {
@@ -512,7 +511,9 @@ def run_stage(
                 checkpoint=row.checkpoint,
                 artifact_dir=Path(settings.storage_root) / "runs" / run_id / stage,
                 emit=lambda event_type, payload: write(
-                    lambda s: append_event(s, run_id, event_type, payload)
+                    lambda s: append_event(
+                        s, PipelineEvent, "run_id", run_id, event_type, payload
+                    )
                 ),
                 check_cancelled=check_cancelled,
                 save_checkpoint=lambda data, row_id=row.id: write(

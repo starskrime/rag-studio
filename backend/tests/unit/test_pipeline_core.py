@@ -5,12 +5,14 @@ from datetime import UTC, datetime
 import pytest
 
 from app.db import get_engine, session_scope, write_with_retry
+from app.events import append_event
 from app.ingestion import pipeline
 from app.models import (
     Base,
     Document,
     DocumentVersion,
     KnowledgeBase,
+    PipelineEvent,
     PipelineRun,
     RunSnapshot,
 )
@@ -89,7 +91,7 @@ def test_event_sequences_are_per_run_from_one(db):
 
     def append(s):
         return [
-            pipeline.append_event(s, run, "stage.updated", {})
+            append_event(s, PipelineEvent, "run_id", run, "stage.updated", {})
             for run in ("a", "a", "b", "a", "b")
         ]
 

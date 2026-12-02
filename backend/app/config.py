@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     search_rate_per_minute: int = 30
     dataset_max_cases: int = 500
     dataset_import_max_bytes: int = 2_097_152
+    ingestion_matrix_max_runs: int = 8
+    experiment_max_variants: int = 12
+    experiment_max_result_rows: int = 5000
+    experiment_max_concurrency: int = 4
+    experiment_case_timeout_s: int = 120
     max_render_dpi: int = 300
     pipeline_stage_max_attempts: int = 3
     pipeline_backoff_base_s: float = 2

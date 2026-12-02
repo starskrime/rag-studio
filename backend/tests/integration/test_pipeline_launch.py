@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
+from app.events import append_event
 from app.ingestion import pipeline
 from app.models import (
     Document,
@@ -117,7 +118,7 @@ def test_events_and_run_commit_together(env):
         run, _ = pipeline.create_run(
             s, document_version_id="v0", config_version_id=env, idempotency_key="k"
         )
-        pipeline.append_event(s, run.id, "stage.updated", {})
+        append_event(s, PipelineEvent, "run_id", run.id, "stage.updated", {})
         raise RuntimeError("abort")
 
     with pytest.raises(RuntimeError):
@@ -147,7 +148,9 @@ def test_concurrent_creates_and_events_stay_unique_and_gap_free(env):
     def append() -> None:
         try:
             write_with_retry(
-                lambda s: pipeline.append_event(s, runs[0], "stage.updated", {})
+                lambda s: append_event(
+                    s, PipelineEvent, "run_id", runs[0], "stage.updated", {}
+                )
             )
         except Exception as exc:  # noqa: BLE001
             errors.append(exc)

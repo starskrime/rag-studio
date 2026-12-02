@@ -103,3 +103,11 @@ def test_dataset_limits_defaults():
     settings = Settings(_env_file=None)
     assert settings.dataset_max_cases == 500
     assert settings.dataset_import_max_bytes == 2_097_152
+
+
+def test_experiment_limits_defaults():
+    """The experiment and ingestion-matrix caps have their documented defaults."""
+    s = Settings(_env_file=None)
+    assert (s.ingestion_matrix_max_runs, s.experiment_max_variants) == (8, 12)
+    assert (s.experiment_max_result_rows, s.experiment_max_concurrency) == (5000, 4)
+    assert s.experiment_case_timeout_s == 120

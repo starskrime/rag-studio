@@ -321,6 +321,12 @@ class Evaluation(_Group):
     budget: float | None = _f(
         None, "Spend cap in the pricing currency; null is no cap", False, ge=0
     )
+    case_concurrency: int = _f(
+        2, "Parallel questions per experiment", False, unit="cases", ge=1
+    )
+    max_llm_calls: int = _f(
+        500, "Stop an experiment after this many LLM calls", False, unit="calls", ge=1
+    )
 
 
 class ModelPrice(_Group):
