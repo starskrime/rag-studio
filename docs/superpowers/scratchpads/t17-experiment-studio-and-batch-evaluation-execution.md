@@ -11,10 +11,10 @@ feat/t17-experiment-studio-and-batch-evaluation-execution
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t17-experiment-studio-and-batch-evaluation-execution
 
 ## Head
-4e99a9e
+fdbb4ad
 
 ## Step
-6 Build, task 9 of 9
+7 Review
 
 ## Steps
 none
@@ -32,7 +32,7 @@ Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the workt
 - [x] Task 6 Worker task loop — edb8a88
 - [x] Task 7 Frontend foundation, list page and ingestion-matrix panel — 25a3cfb
 - [x] Task 8 Frontend builder, progress page and results — 4e99a9e
-- [ ] Task 9 Docs, Playwright stack spec and final verification
+- [x] Task 9 Docs, Playwright stack spec and final verification — fdbb4ad
 - [ ] Final review (final_review, opus: over 300 lines, concurrency)
 - [ ] QA on rebased tip
 - [ ] Ship
@@ -41,7 +41,7 @@ Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the workt
 none
 
 ## Next action
-Task 9 implementer running.
+Final review (final_review, opus) running on the whole branch.
 
 ## Decisions
 - my call: Size project (20 ACs, 5 tables, worker task, SSE, 3 screens) — why: new design across API, worker and UI.
@@ -56,7 +56,9 @@ Task 9 implementer running.
 - Task 5 queued re-send: fixed in Task 6.
 - Task 6 (Task 9 limitations.md): a retried budget_stopped experiment stops again at once (budget counts all finished rows, max_llm_calls is frozen) — my call: frozen ceiling is the experiment total, document it. Final row write is guarded read-then-set in BEGIN IMMEDIATE, not on_conflict_do_update (same effect). No unit test_experiment_history (covered by integration).
 - Task 7 follow-ups done in Task 8 (ceiling and max calls inputs, SVG check at 1440/390).
-- Task 8: running pill uses StatusBadge blue Running, not SVG green Processing (same as pipeline page, accepted). Resume unfinished button shows for cancelled and budget_stopped — budget_stopped would stop at once, handed to Task 9 to show it for cancelled only. Manifest currency from judge snapshot only.
+- Task 8: running pill uses StatusBadge blue Running, not SVG green Processing (same as pipeline page, accepted). Resume unfinished button shows for cancelled and budget_stopped — budget_stopped would stop at once, fixed in Task 9.
+- Task 9: stack cancel test is timing-based (slow-marker questions, passed 3/3). Fake fail-once marker keyed by prompt text.
+- my call: no live OpenAI experiment run — why: a live run needs a real-embedded ready index (ingestion with paid summaries and embeddings), more than the one tiny check budget; retrieval and generation were live-checked in T14/T15. Recorded as not run. Manifest currency from judge snapshot only.
 - (minor, accepted) experiments replace-guard is id-only: an INSERT OR REPLACE clashing only on idempotency_key would delete silently. App never uses INSERT OR REPLACE.
 
 ## Tests
@@ -68,6 +70,7 @@ Task 5 (f8a1f45): unit 510 pass, experiment create/run/SSE integration 19 pass +
 Task 6 (edb8a88): unit 510 pass, worker integration -k experiment/retrieval/chat/raw_search 109 pass 2 skip (APP_ENV=test), queue e2e through real Redis + spawned Celery worker with fake AI passes. Code was docker compose cp'd into the worktree worker, images not rebuilt.
 Task 7 (25a3cfb): frontend lint, typecheck, vitest 121 pass, Playwright UI experiments-list 15 runs pass (route mocks).
 Task 8 (4e99a9e): lint, typecheck, vitest 125 pass, e2e/ui experiments 51 pass at 1440/1024/390 (mocks). Screenshots in session scratchpad t8/.
+Task 9 (fdbb4ad), worktree stack APP_ENV=test RAG_FAKE_AI=1: ruff clean, unit 510 pass, integration 612 pass 7 skip, lint 0 errors, typecheck clean, vitest 125, UI experiments 54 pass, stack-experiments x3 9 pass, duplicate-row query empty. No live OpenAI run.
 
 ## External state
 none (main at v0.18.0)
