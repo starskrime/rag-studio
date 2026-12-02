@@ -15,6 +15,7 @@ from app.api.elements import router as elements_router
 from app.api.evaluation_datasets import router as evaluation_datasets_router
 from app.api.health import router as health_router
 from app.api.index_variants import router as index_variants_router
+from app.api.ingestion_matrix import router as ingestion_matrix_router
 from app.api.knowledge_bases import router as knowledge_bases_router
 from app.api.overview import router as overview_router
 from app.api.partition_samples import router as partition_samples_router
@@ -85,6 +86,7 @@ api.include_router(vectors_router, prefix="/api/v1")
 api.include_router(retrieval_router, prefix="/api/v1")
 api.include_router(conversations_router, prefix="/api/v1")
 api.include_router(evaluation_datasets_router, prefix="/api/v1")
+api.include_router(ingestion_matrix_router, prefix="/api/v1")
 
 # CORS wraps the whole FastAPI app, outside ServerErrorMiddleware, so 500 responses get
 # CORS headers too (middleware added with add_middleware sits inside it).
