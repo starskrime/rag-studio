@@ -64,6 +64,7 @@ export type Counts = Record<ResultStatus, number>;
 /** Mirror backend/app/experiments/run.py: queued and running accept no new run; the retryable ones accept `retry_failed`. */
 export const ACTIVE_STATUSES: ExperimentStatus[] = ["queued", "running"];
 export const RETRYABLE_STATUSES: ExperimentStatus[] = ["completed_with_failures", "failed", "cancelled"];
+export const TERMINAL_STATUSES: ExperimentStatus[] = ["completed", "completed_with_failures", "cancelled", "budget_stopped", "failed"];
 
 export const VARIANT_FIELDS = ["index_variant_id", "retrieval_config_version_id", "query_rewrite_prompt_version_id", "answer_prompt_version_id", "generation_config_version_id"] as const;
 export type VariantField = (typeof VARIANT_FIELDS)[number];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ApiError } from "@/lib/api";
-import { ACTIVE_STATUSES, cancelExperiment, experimentKeys, experimentStatus, getExperiment, RETRYABLE_STATUSES, runExperiment, useExperimentStream, type ExperimentDetail } from "@/lib/experiments";
+import { ACTIVE_STATUSES, cancelExperiment, experimentKeys, experimentStatus, getExperiment, RETRYABLE_STATUSES, runExperiment, TERMINAL_STATUSES, useExperimentStream, type ExperimentDetail } from "@/lib/experiments";
 import { ManifestTab } from "./manifest-tab";
 import { ProgressTab } from "./progress-tab";
 import { ResultsTab } from "./results-tab";
@@ -69,6 +70,7 @@ export default function ExperimentPage() {
           <>
             <StatusBadge status={badge.status} label={badge.label} />
             {active && !live && <Badge variant="outline" role="status" className="border-warning text-warning">Reconnecting</Badge>}
+            {TERMINAL_STATUSES.includes(data.status) && <Button asChild variant="outline" className="max-md:h-10"><Link href={`/experiments/${experimentId}/results`}>Results and comparison</Link></Button>}
             {data.status === "draft" && <Button className="max-md:h-10" disabled={busy} onClick={() => start(false)}>Run</Button>}
             {canRetry && <Button variant="outline" className="max-md:h-10" disabled={busy} onClick={() => start(true)}>{failed > 0 ? "Retry failed" : "Resume unfinished"}</Button>}
             {active && (
