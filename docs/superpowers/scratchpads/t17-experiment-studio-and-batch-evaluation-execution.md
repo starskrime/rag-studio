@@ -2,7 +2,7 @@
 
 ## Card
 - **T17 Experiment Studio and batch evaluation execution** (asked 2026-11-29) — user: "Implement experiments comparing multiple prompt versions, chunking strategies, models, pipeline configurations, and knowledge base index versions. Allow users to define experiment variants through the UI and execute them against the same document corpus and evaluation dataset version. Support batch execution, progress reporting, cancellation, retries, execution history, and per-question results. Persist complete experiment manifests, resolved configurations, prompt versions, dataset versions, index versions, model identifiers, and evaluation methodology. Prevent mutable settings from affecting historical experiment records.". Size: ?. Phase: intake. Ticket: `docs/tickets/T17-experiment-studio.md`. Depends on: T15, T16.
-Size: ?. Spec: none yet. Plan: none yet.
+Size: project. Spec: docs/superpowers/specs/2026-12-01-t17-experiment-studio-design.md (writing). Plan: docs/superpowers/plans/2026-12-01-t17-experiment-studio.md (writing).
 
 ## Branch
 none
@@ -14,7 +14,7 @@ none
 none
 
 ## Step
-2 Pick (picked 2026-12-01 by /kanban resume)
+4 Spec and plan
 
 ## Steps
 none
@@ -26,10 +26,12 @@ none
 none
 
 ## Next action
-Step 3 Size: read docs/tickets/T17-experiment-studio.md and the spec section 18, then size the card.
+Wait for the spec+plan agent (research role, sonnet), then drift check, link, commit, approval spec.
 
 ## Decisions
-none
+- my call: Size project (20 ACs, 5 tables, worker task, SSE, 3 screens) — why: new design across API, worker and UI.
+- my call: Accept line = 3 items condensed from ticket ACs 1-4, 9-16, 8 — why: card needs 1-3 checkable items.
+- my call: spec and plan written by one research-role agent — why: lead reads no code (graphify on).
 
 ## Open findings
 none
