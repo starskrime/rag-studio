@@ -1,9 +1,14 @@
+from collections.abc import AsyncIterator
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import get_session
+from app.api.sse import tail_events
+from app.config import get_settings
+from app.db import get_session, session_scope
 from app.experiments.plan import ExperimentIn, create_experiment, preview_experiment
 from app.experiments.read import (
     experiment_detail,
@@ -11,7 +16,14 @@ from app.experiments.read import (
     list_experiments,
     list_results,
 )
-from app.models import EXPERIMENT_STATUSES, RESULT_STATUSES
+from app.experiments.run import TERMINAL, cancel_experiment, start_experiment
+from app.models import (
+    EXPERIMENT_STATUSES,
+    RESULT_STATUSES,
+    ExperimentEvent,
+)
+
+EVENT_BATCH = 200
 
 router = APIRouter(tags=["experiments"])
 Db = Annotated[Session, Depends(get_session)]
@@ -76,3 +88,59 @@ def get_experiment_results(
         limit=limit,
         offset=offset,
     )
+
+
+@router.post("/experiments/{experiment_id}/run", status_code=202)
+def run_experiment(
+    experiment_id: str, response: Response, session: Db, retry_failed: bool = False
+) -> dict:
+    """Queue the experiment (202); 200 when it is already queued or running."""
+    response.status_code = start_experiment(experiment_id, retry_failed)
+    return experiment_detail(session, get_experiment(session, experiment_id))
+
+
+@router.post("/experiments/{experiment_id}/cancel", status_code=202)
+def cancel(experiment_id: str, session: Db) -> dict:
+    cancel_experiment(experiment_id)
+    return experiment_detail(session, get_experiment(session, experiment_id))
+
+
+def read_status(experiment_id: str) -> str:
+    with session_scope() as session:
+        return get_experiment(session, experiment_id).status
+
+
+def read_events(experiment_id: str, after: int) -> list[ExperimentEvent]:
+    with session_scope() as session:
+        return list(
+            session.scalars(
+                select(ExperimentEvent)
+                .where(
+                    ExperimentEvent.experiment_id == experiment_id,
+                    ExperimentEvent.sequence > after,
+                )
+                .order_by(ExperimentEvent.sequence)
+                .limit(EVENT_BATCH)
+            )
+        )
+
+
+def existing_experiment(experiment_id: str) -> str:
+    """Refuse an unknown experiment before the stream starts: headers are sent with the first event."""
+    read_status(experiment_id)
+    return experiment_id
+
+
+@router.get("/experiments/{experiment_id}/events", response_class=EventSourceResponse)
+async def stream_events(
+    experiment_id: Annotated[str, Depends(existing_experiment)],
+    last_event_id: Annotated[int | None, Header(ge=0)] = None,
+) -> AsyncIterator[ServerSentEvent]:
+    async for event in tail_events(
+        lambda: read_status(experiment_id),
+        lambda after: read_events(experiment_id, after),
+        TERMINAL,
+        last_event_id or 0,
+        get_settings().pipeline_sse_poll_s,
+    ):
+        yield event

@@ -273,6 +273,16 @@ def test_create_idempotent(api, ids):
     assert count(Experiment) == 3  # no key: no dedupe
 
 
+def test_idempotent_replay_survives_a_purged_variant(api, ids):
+    """A replay of a seen key returns the stored experiment even when its variant is no longer ready."""
+    first = api.post(URL, json=body(ids), headers={"Idempotency-Key": "k2"})
+    write_with_retry(
+        lambda s: s.get(IndexVariant, "iv1").__setattr__("status", "purged")
+    )
+    again = api.post(URL, json=body(ids), headers={"Idempotency-Key": "k2"})
+    assert (again.status_code, again.json()["id"]) == (200, first.json()["id"])
+
+
 def test_created_detail_shape(api, ids):
     """Create returns the draft with its manifest, variants with zero counts, planned total and budget block."""
     r = api.post(URL, json=body(ids))

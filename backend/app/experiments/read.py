@@ -29,6 +29,19 @@ def filled(counts: dict[str, int]) -> dict[str, int]:
     return {status: counts.get(status, 0) for status in RESULT_STATUSES}
 
 
+def counts(session: Session, experiment_id: str) -> dict[str, int]:
+    """Result rows of the experiment per status, every status present."""
+    return filled(
+        dict(
+            session.execute(
+                select(EvaluationResult.status, func.count())
+                .where(EvaluationResult.experiment_id == experiment_id)
+                .group_by(EvaluationResult.status)
+            ).all()
+        )
+    )
+
+
 def planned_results(experiment: Experiment) -> int:
     manifest = experiment.manifest
     return (
@@ -57,9 +70,8 @@ def experiment_detail(session: Session, experiment: Experiment) -> dict:
     by_variant: dict[str, dict[str, int]] = {}
     for run in runs:
         for status, n in by_run.get(run.id, {}).items():
-            counts = by_variant.setdefault(run.experiment_variant_id, {})
-            counts[status] = counts.get(status, 0) + n
-    totals = {s: sum(c.get(s, 0) for c in by_variant.values()) for s in RESULT_STATUSES}
+            total = by_variant.setdefault(run.experiment_variant_id, {})
+            total[status] = total.get(status, 0) + n
     variants = session.scalars(
         select(ExperimentVariant)
         .where(ExperimentVariant.experiment_id == experiment.id)
@@ -113,7 +125,7 @@ def experiment_detail(session: Session, experiment: Experiment) -> dict:
         "finished_at": experiment.finished_at,
         "error": experiment.error,
         "planned": planned_results(experiment),
-        "counts": filled(totals),
+        "counts": counts(session, experiment.id),
         "variants": [
             {
                 "id": v.id,

@@ -389,6 +389,7 @@ def build_manifest(plan: dict, body: ExperimentIn) -> dict:
         "schema_version": 1,
         "name": body.name,
         "created_by": "local",
+        "request": body.model_dump(mode="json"),
         "dataset": {
             "dataset_id": dataset.dataset_id,
             "version_id": dataset.id,
@@ -498,20 +499,21 @@ def create_experiment(body: ExperimentIn, key: str | None) -> tuple[str, bool]:
     """Freeze snapshots and manifest in one write transaction; returns (id, created). A repeated key returns the first experiment."""
 
     def create(session: Session) -> tuple[str, bool]:
-        plan = validate_and_plan(session, body, write=True)
-        manifest = build_manifest(plan, body)
-        digest = canonical_hash(manifest)
+        # Before validating: a replay must not depend on variants that exist today.
         existing = key and session.scalar(
             select(Experiment).where(Experiment.idempotency_key == key)
         )
         if existing:
-            if existing.manifest_hash != digest:
+            if existing.manifest["request"] != body.model_dump(mode="json"):
                 raise ApiError(
                     "idempotency_key_conflict",
                     "This Idempotency-Key was used with a different experiment.",
                     409,
                 )
             return existing.id, False
+        plan = validate_and_plan(session, body, write=True)
+        manifest = build_manifest(plan, body)
+        digest = canonical_hash(manifest)
         experiment = Experiment(
             name=body.name,
             dataset_version_id=plan["dataset"].id,

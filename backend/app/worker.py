@@ -72,3 +72,10 @@ def sample_partition(sample_id: str) -> None:
     from app.ingestion.partition import sample_partition as run_sample
 
     run_sample(sample_id)
+
+
+@celery_app.task(name="app.run_experiment")
+def run_experiment(experiment_id: str) -> None:
+    from app.experiments.run import run_experiment_task
+
+    run_experiment_task(experiment_id)
