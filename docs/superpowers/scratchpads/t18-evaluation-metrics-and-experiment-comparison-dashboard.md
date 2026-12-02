@@ -5,16 +5,16 @@
 Size: project. Spec: docs/superpowers/specs/2026-12-01-t18-evaluation-metrics-design.md. Plan: docs/superpowers/plans/2026-12-01-t18-evaluation-metrics.md.
 
 ## Branch
-none
+feat/t18-evaluation-metrics-and-experiment-comparison-dashboard
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t18-evaluation-metrics-and-experiment-comparison-dashboard
 
 ## Head
 none
 
 ## Step
-4 Spec and plan (done, drift check passed)
+6 Build, task 1 of 8
 
 ## Steps
 none
@@ -43,7 +43,7 @@ none
 none
 
 ## Next action
-Wait for the spec+plan agent, then drift check, link on card, commit, approval spec gate.
+Wait for Task 1 implementer; check its diff and tests; then dispatch Task 2.
 
 ## Decisions
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
