@@ -286,3 +286,18 @@ def test_doc_examples_match_fixture():
     for expected in cases:
         for key, item in expected.items():
             assert f"`{key}`" in doc and item["derivation"] in doc, key
+
+
+def test_judge_cost_reason_separates_not_run_from_missing_cost():
+    """No judged rows is judge_not_run; a judged row without a cost is rows_missing_cost, never a partial sum."""
+    from app.evaluation.metrics import total_cost
+
+    assert (
+        total_cost([], "judge", "judge_not_run")["unavailable_reason"]
+        == "judge_not_run"
+    )
+    partial = total_cost(["0.1", None], "judge", "judge_not_run")
+    assert (
+        partial["unavailable_reason"] == "rows_missing_cost"
+        and partial["value"] is None
+    )

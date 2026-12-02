@@ -16,7 +16,7 @@ export const variant = (id: string, label: string, mrr: number | null, recall: n
 });
 export const aggregate = {
   experiment_id: "e1", methodology: { metrics_version: 1, evidence_min_bbox_overlap: 0.5, low_n: 5, ks: [1, 3, 5] },
-  judge: { model: "gpt-judge", prompt: { version_id: "pv1", hash: "h" }, planned: 8, pending: 0, running: 0, succeeded: 0, failed: 0, stopped_reason: null },
+  judge: { model: "gpt-judge", prompt: { version_id: "pv1", hash: "h" }, planned: 8, pending: 0, running: 0, succeeded: 0, failed: 0, active: false, stopped_reason: null },
   fake_provider: false,
   variants: [variant("va", "Dense", 0.5, null), variant("vb", "Hybrid", 0.8, 0.75), variant("vc", "Raw text", 0.2, 0.25, true)],
 };

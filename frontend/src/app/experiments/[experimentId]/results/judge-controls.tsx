@@ -22,7 +22,7 @@ export function JudgeControls({ experimentId, data, terminal, hideVariants }: { 
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["experiments", "aggregate", experimentId] }),
   });
   const j = data?.judge;
-  const judging = !!j && j.pending + j.running > 0;
+  const judging = !!j?.active;
   const reason = !terminal ? "The experiment has not finished" : judging ? "The judge is running" : null;
   const done = j ? j.succeeded + j.failed : 0;
 
@@ -42,7 +42,7 @@ export function JudgeControls({ experimentId, data, terminal, hideVariants }: { 
         <ul className="flex flex-wrap gap-2" aria-label="Judge progress per variant">
           {data.variants.map((v) => {
             const m = v.metrics.judge.correctness;
-            const state = m.denominator > 0 && m.n === m.denominator ? "done" : judging ? "running" : "waiting";
+            const state = m.value !== null && !m.partial ? "done" : judging ? "running" : "waiting";
             const t = TILE[state];
             return (
               <li key={v.variant_id} className={cn("flex h-12 w-[88px] min-w-[88px] flex-col items-center justify-center rounded-[5px] border text-center", t.box)}>

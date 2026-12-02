@@ -21,14 +21,14 @@ const drill = (correctness = { score: 2, source: "judge" }) => ({
   experiment_id: "e1",
   case: { case_id: "c1", question: "What is attention?", expected_answer: "A weighting", answer_criteria: ["mentions weights", "mentions softmax"], evidence_anchors: [{ page: 3 }], modality: "text", category: "definition", answerable: true },
   variants: [
-    { variant_id: "va", label: "Dense", blind_label: blind.va, snapshot_ids: { retrieval: "sr-a", generation: "sg-a", judge: "sj" }, repetitions: [rep({
+    { variant_id: "va", label: "Dense", blind_label: blind.va, snapshot_ids: { ingestion: "si-a", retrieval: "sr-a", generation: "sg-a", judge: "sj" }, repetitions: [rep({
       answer: "Attention weights values.\nIt uses softmax. [S1]",
       candidates: [{ rank: 1, chunk_id: "chunk-aaaaaaaa", distance: 0.1, hit: true, match_basis: "bbox_overlap" }, { rank: 2, chunk_id: "chunk-bbbbbbbb", distance: 0.2, hit: false, match_basis: null }],
       citations: [{ valid: true, source_id: "S1", chunk_id: "chunk-aaaaaaaa", document_id: "d1", filename: "paper.pdf", pages: [3], marker_spans: [[30, 34]], bbox_frac: [{ element_id: "el1", page: 3, x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.2 }] }, { valid: false, source_id: "S9", code: "unknown_source_id", marker_spans: [] }],
       judgments: [judgment(correctness)],
     })] },
-    { variant_id: "vb", label: "Hybrid", blind_label: blind.vb, snapshot_ids: { retrieval: "sr-b", generation: "sg-b", judge: "sj" }, repetitions: [rep({ answer: "Attention weights values.\nIt uses dot products. [S1]" })] },
-    { variant_id: "vc", label: "Raw text", blind_label: blind.vc, snapshot_ids: { retrieval: "sr-a", generation: "sg-a", judge: "sj" }, repetitions: [rep({ status: "failed", attempt: 3, error: { code: "generation_failed", message: "Model timed out" } })] },
+    { variant_id: "vb", label: "Hybrid", blind_label: blind.vb, snapshot_ids: { ingestion: "si-b", retrieval: "sr-b", generation: "sg-b", judge: "sj" }, repetitions: [rep({ answer: "Attention weights values.\nIt uses dot products. [S1]" })] },
+    { variant_id: "vc", label: "Raw text", blind_label: blind.vc, snapshot_ids: { ingestion: "si-a", retrieval: "sr-a", generation: "sg-a", judge: "sj" }, repetitions: [rep({ status: "failed", attempt: 3, error: { code: "generation_failed", message: "Model timed out" } })] },
   ],
 });
 const snap = (id: string, temperature: number, system: string) => ({ id, kind: "generation", hash: id, created_at: "", canonical: { config: { effective: { generation: { temperature, top_k: 5 } } }, prompts: { answer: { hash: system, template: { system, user: "Q: {question}" } } } } });
@@ -44,6 +44,7 @@ async function mock(page: Page, opts: { status?: string; judge?: Record<string, 
   await page.route("**/api/v1/experiments/e1/results/cases/c1", (route) => ok(route, opts.drilldown ? opts.drilldown() : drill()));
   await page.route("**/api/v1/snapshots/*", (route) => {
     const id = route.request().url().split("/").pop()!;
+    if (id.startsWith("si-")) return ok(route, { ...snap(id, 0, ""), kind: "ingestion", canonical: { config: { effective: { chunking: { size: id === "si-b" ? 800 : 500 } } }, prompts: {} } });
     return ok(route, id === "sg-b" ? snap(id, 0.7, "Answer briefly.") : snap(id, 0, "Answer from sources."));
   });
   await page.route("**/api/v1/documents/d1", (route) => ok(route, { id: "d1", knowledge_base_id: "kb1", filename: "paper.pdf", format: "pdf", checksum: "x", size_bytes: 10, page_count: 9, source_uri: null, status: "ready", active_version_id: "dv1", version_count: 1, latest_version: { id: "dv1", version_number: 1, status: "ready" }, latest_run: null, created_at: "", versions: [] }));
@@ -64,6 +65,8 @@ test("a question opens the two-variant comparison with answer, prompt and config
   // the config diff lists the changed key only
   await expect(page.getByText("generation.temperature")).toBeVisible();
   await expect(page.getByText("generation.top_k")).toHaveCount(0);
+  // an ingestion-only change (chunking) is part of the config diff too
+  await expect(page.getByText("ingestion.chunking.size")).toBeVisible();
   const rows = page.getByRole("row", { name: /chunk-aa/ });
   await expect(rows).toContainText("covers an anchor");
   await expect(rows).toContainText("bbox_overlap");
@@ -121,7 +124,7 @@ test("Run judge is disabled with a reason until the experiment finishes and whil
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   let calls = 0;
-  await mock(page, { aggregate: () => agg(++calls < 3 ? { pending: 2, running: 0, planned: 8, succeeded: 6 } : { pending: 0, running: 0, planned: 8, succeeded: 8 }) });
+  await mock(page, { aggregate: () => agg(++calls < 3 ? { pending: 2, running: 0, active: true, planned: 8, succeeded: 6 } : { pending: 0, running: 0, planned: 8, succeeded: 8 }) });
   await page.goto("/experiments/e1/results");
   await expect(page.getByRole("button", { name: "Run judge" })).toBeDisabled();
   await expect(page.getByText("The judge is running")).toBeVisible();
@@ -131,6 +134,16 @@ test("Run judge is disabled with a reason until the experiment finishes and whil
   await page.waitForTimeout(2600);
   expect(calls).toBe(settled);
   await expect(page.getByRole("list", { name: "Judge progress per variant" }).getByRole("listitem")).toHaveCount(3);
+});
+
+test("pending rows left by a budget stop are not judging: the button is enabled and the page does not poll", async ({ page }) => {
+  let calls = 0;
+  await mock(page, { aggregate: () => { calls += 1; return agg({ pending: 3, running: 0, active: false, planned: 8, succeeded: 5, stopped_reason: "max_llm_calls" }); } });
+  await page.goto("/experiments/e1/results");
+  await expect(page.getByRole("button", { name: "Run judge" })).toBeEnabled();
+  const settled = calls;
+  await page.waitForTimeout(2600);
+  expect(calls).toBe(settled);
 });
 
 test("failed judgments change the button to Retry and the click posts to the judge route", async ({ page }) => {

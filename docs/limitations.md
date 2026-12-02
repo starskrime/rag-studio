@@ -207,7 +207,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The judge does not see images,** so the faithfulness of image-only evidence is not assessed.
 - **Ingestion cost is an estimate** (embedding tokens are tiktoken estimates); carry-forward members are attributed to the variant that holds them. It is never added to query cost.
 - **Percentiles averaged across repetitions summarise a small sample;** `low_n` is flagged under 20 rows. There is no significance test and the spread describes one run.
-- **Duplicate concurrent judge tasks can waste one call per row** (guarded writes keep the data right).
+- **Two judge tasks can still overlap when a second request lands before the first task has claimed a row** (the start refuses only while a row is running); guarded writes keep the data right but a call can be paid twice. A worker killed hard leaves running rows until its delivery is redelivered.
 - **Judge cost is unavailable without pricing** (`rows_missing_cost`), never 0.
 - **Metrics rows are recomputed lazily when `METRICS_VERSION` changes,** on the next aggregate read, not by a migration.
 - **The diagnostic baseline cannot find image-only chunks** by construction.

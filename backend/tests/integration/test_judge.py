@@ -18,6 +18,7 @@ from app.models import (
     Experiment,
     ExperimentVariant,
 )
+from app.worker import celery_app
 from tests.integration.test_evaluation_results import aggregate, aligned
 from tests.integration.test_experiment_create_api import URL, case, priced
 from tests.integration.test_experiment_run import (  # noqa: F401 (fixtures)
@@ -109,6 +110,30 @@ def test_judge_twice_creates_no_duplicates(api, env, variant, calls, seen):
     assert len(seen) == before
 
 
+def test_judge_while_running_queues_nothing_and_keeps_the_rows(
+    api, env, variant, calls, monkeypatch
+):
+    """A second POST during a run answers 200, queues no task and leaves the running rows to the first task."""
+    experiment_id = aligned(api, env, variant, cases=CASES[:1])
+    api.post(
+        f"{URL}/{experiment_id}/judge"
+    )  # creates the pending rows; its task is never run here
+    first = judgments(experiment_id)[0].id
+    write_with_retry(
+        lambda s: s.execute(
+            text("UPDATE evaluation_judgments SET status = 'running' WHERE id = :i"),
+            {"i": first},
+        )
+    )
+    sent = []
+    monkeypatch.setattr(celery_app, "send_task", lambda *a, **k: sent.append(a))
+    assert api.post(f"{URL}/{experiment_id}/judge").status_code == 200
+    assert (
+        not sent
+        and {j.id: j.status for j in judgments(experiment_id)}[first] == "running"
+    )
+
+
 def test_judge_inputs_are_blind_and_shuffled(api, env, variant, calls, seen):
     """AC8: no message names a variant, hash or model, and the call order is the seeded shuffle that interleaves variants."""
     experiment_id = aligned(api, env, variant, cases=CASES)
@@ -136,7 +161,11 @@ def test_judge_inputs_are_blind_and_shuffled(api, env, variant, calls, seen):
     variant_order = [rows_by_id[r].experiment_variant_id for r in order]
     assert any(a != b for a, b in pairwise(variant_order))
     # the first judged answer text is the first in the shuffle
-    assert rows_by_id[order[0]].answer in "\n".join(str(m.content) for m in seen[0])
+    first = "\n".join(str(m.content) for m in seen[0])
+    assert (
+        f"<candidate_answer>\n{rows_by_id[order[0]].answer}\n</candidate_answer>"
+        in first
+    )
 
 
 def test_invalid_and_refused_judgments_are_stored_failed_and_retried(

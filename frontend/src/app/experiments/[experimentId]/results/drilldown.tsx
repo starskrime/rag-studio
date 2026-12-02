@@ -129,9 +129,9 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
   const [pick, setPick] = useState<[number, number]>([0, 1]);
   const [reps, setReps] = useState<[number, number]>([1, 1]);
   const chosen = data ? [data.variants[pick[0]], data.variants[pick[1]]] : [];
-  // retrieval and generation snapshots of each side: the answer prompt text and the effective config live there
+  // ingestion, retrieval and generation snapshots of each side: the answer prompt text and the effective config live there
   const snaps = useQueries({
-    queries: chosen.flatMap((v) => (v ? [v.snapshot_ids.retrieval, v.snapshot_ids.generation] : [])).map((id) => ({ queryKey: ["snapshot", id], queryFn: () => getSnapshot(id) })),
+    queries: chosen.flatMap((v) => (v ? [v.snapshot_ids.ingestion, v.snapshot_ids.retrieval, v.snapshot_ids.generation] : [])).map((id) => ({ queryKey: ["snapshot", id], queryFn: () => getSnapshot(id) })),
   });
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton aria-busy="true" aria-label="Loading question" className="h-64" />;
@@ -139,9 +139,10 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
   const [a, b] = chosen as [DrillVariant, DrillVariant | undefined];
   const repOf = (v: DrillVariant | undefined, n: number) => v?.repetitions.find((r) => r.repetition === n) ?? v?.repetitions[0];
   const [ra, rb] = [repOf(a, reps[0]), repOf(b, reps[1])];
-  const snapsReady = snaps.length === 4 && snaps.every((s) => s.data);
-  const [aGen, bGen] = [canon(snaps[1]?.data), canon(snaps[3]?.data)];
-  const diff = snapsReady ? configDiff({ retrieval: canon(snaps[0].data)!.config.effective, generation: aGen!.config.effective }, { retrieval: canon(snaps[2].data)!.config.effective, generation: bGen!.config.effective }) : [];
+  const snapsReady = snaps.length === 6 && snaps.every((s) => s.data);
+  const snapError = snaps.find((s) => s.error);
+  const [aGen, bGen] = [canon(snaps[2]?.data), canon(snaps[5]?.data)];
+  const diff = snapsReady ? configDiff({ ingestion: canon(snaps[0].data)!.config.effective, retrieval: canon(snaps[1].data)!.config.effective, generation: aGen!.config.effective }, { ingestion: canon(snaps[3].data)!.config.effective, retrieval: canon(snaps[4].data)!.config.effective, generation: bGen!.config.effective }) : [];
   const promptText = (s: Canon) => `${s.prompts.answer.template.system}\n\n${s.prompts.answer.template.user}`;
 
   return (
@@ -172,9 +173,9 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
           <h3 className="text-body font-bold text-[#e2e8f0]">Answer diff</h3>
           {ra.answer === null || rb.answer === null ? <p className="text-meta text-fg-muted">A diff needs an answer on both sides (unavailable).</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(ra.answer, rb.answer)} labels={[a.label, b.label]} /></div>}
           <h3 className="text-body font-bold text-[#e2e8f0]">Answer prompt diff</h3>
-          {!snapsReady ? <Skeleton aria-busy="true" aria-label="Loading prompts" className="h-16" /> : aGen!.prompts.answer.hash === bGen!.prompts.answer.hash ? <p className="text-meta text-fg-muted">Same answer prompt version content.</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(promptText(aGen!), promptText(bGen!))} labels={[a.label, b.label]} /></div>}
+          {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton aria-busy="true" aria-label="Loading prompts" className="h-16" /> : aGen!.prompts.answer.hash === bGen!.prompts.answer.hash ? <p className="text-meta text-fg-muted">Same answer prompt version content.</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(promptText(aGen!), promptText(bGen!))} labels={[a.label, b.label]} /></div>}
           <h3 className="text-body font-bold text-[#e2e8f0]">Config diff</h3>
-          {!snapsReady ? <Skeleton aria-busy="true" aria-label="Loading config" className="h-16" /> : diff.length === 0 ? <p className="text-meta text-fg-muted">No differences in the retrieval and generation settings.</p> : (
+          {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton aria-busy="true" aria-label="Loading config" className="h-16" /> : diff.length === 0 ? <p className="text-meta text-fg-muted">No differences in the ingestion, retrieval and generation settings.</p> : (
             <div className={WELL}><JsonViewer value={Object.fromEntries(diff.map((d) => [d.key, { left: d.before ?? "(absent)", right: d.after ?? "(absent)" }]))} /></div>
           )}
         </section>

@@ -143,7 +143,7 @@ def over_reps(
 def total_cost(
     costs: list[str | None], kind: str, empty_reason: str | None = None
 ) -> dict:
-    """Sum of cost_usd; unavailable when any is missing (never a partial sum presented as total)."""
+    """Sum of cost_usd; unavailable when any is missing (never a partial sum presented as total). `empty_reason` names why there are no costs at all."""
     missing = sum(c is None for c in costs)
     if not costs or missing:
         return metric(
@@ -151,7 +151,7 @@ def total_cost(
             len(costs),
             len(costs),
             kind,
-            empty_reason or "rows_missing_cost",
+            (empty_reason if not costs else None) or "rows_missing_cost",
             rows_missing_cost=missing,
         )
     return metric(float(sum(Decimal(c) for c in costs)), len(costs), len(costs), kind)

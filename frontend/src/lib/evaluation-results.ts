@@ -12,6 +12,8 @@ export type MetricObject = {
   min?: number;
   max?: number;
   low_n?: boolean;
+  /** Judge metrics only: some succeeded rows are not judged yet. */
+  partial?: boolean;
 };
 export type VariantMetrics = {
   recall_at_k: Record<string, MetricObject>;
@@ -46,6 +48,8 @@ export type JudgeBlock = {
   running: number;
   succeeded: number;
   failed: number;
+  /** A judge run is going (started, not finished); pending rows after a budget stop are not. */
+  active: boolean;
   stopped_reason: string | null;
 };
 export type AggregateResponse = {
@@ -95,7 +99,7 @@ export type Repetition = {
   cost_usd: string | null;
   total_ms: number | null;
 };
-export type DrillVariant = { variant_id: string; label: string; blind_label: string; snapshot_ids: { retrieval: string; generation: string; judge: string }; repetitions: Repetition[] };
+export type DrillVariant = { variant_id: string; label: string; blind_label: string; snapshot_ids: { ingestion: string; retrieval: string; generation: string; judge: string }; repetitions: Repetition[] };
 export type Drilldown = {
   experiment_id: string;
   case: { case_id: string; question: string; expected_answer: string; answer_criteria: string[]; evidence_anchors: Record<string, unknown>[]; modality: string; category: string; answerable: boolean };

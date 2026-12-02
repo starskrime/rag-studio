@@ -47,7 +47,7 @@ export function ResultsView() {
     queryKey: resultsKeys.aggregate(experimentId, filters),
     queryFn: () => getAggregate(experimentId, filters),
     enabled: terminal,
-    refetchInterval: (query) => (query.state.data && query.state.data.judge.pending + query.state.data.judge.running > 0 ? 2000 : false),
+    refetchInterval: (query) => (query.state.data && query.state.data.judge.active ? 2000 : false),
   });
 
   const trail = [{ label: "Experiments", href: "/experiments" }, { label: detail.data?.name ?? "Experiment", href: `/experiments/${experimentId}` }, { label: "Results" }];
@@ -58,7 +58,7 @@ export function ResultsView() {
   const badge = experimentStatus(exp.status);
   const data = aggregate.data;
   const j = data?.judge;
-  const judging = !!j && j.pending + j.running > 0;
+  const judging = !!j?.active;
   const variants = data ? (sortKey ? sortVariants(data.variants, sortKey, order) : data.variants) : [];
   const queryCost = data && formatMetric(
     { value: data.variants.every((v) => v.metrics.cost.query.value !== null) ? data.variants.reduce((s, v) => s + v.metrics.cost.query.value!, 0) : null, n: 0, denominator: 0, kind: "deterministic", unavailable_reason: "rows_missing_cost" },

@@ -87,7 +87,7 @@ Missing-data branches (same fixture, `branches`):
 
 - **Schema.** `JudgeResult`, strict structured output, all fields required: `criteria_met` (one boolean per answer criterion), `correctness` (0, 1, 2), `faithfulness` (0, 1, 2), `unsupported_claims`, `abstained`, `rationale`. A `criteria_met` length different from the criteria count fails the judgment with `invalid_output`; a refusal fails it with `refusal`.
 - **Recorded per judgment:** the stored `eval_judge` prompt version, the judge snapshot, requested and returned model, usage, cost, latency, attempts. Judgments move `pending`, `running`, `succeeded` or `failed`; a failed one is reset to `pending` by a retry (the unique key is `result_id` plus judge snapshot). A trigger makes a `succeeded` judgment immutable. Scoring methodology: correctness and faithfulness are reported as the mean of `score/2` and the share of rows scoring 2.
-- **Blinding.** The judge messages contain the question, the criteria, the candidate answer and the evidence text only: no variant label, snapshot or config hash, or model id. Judgments are processed in a deterministic order seeded by the experiment id, so variants are interleaved. The Review tab shows `Variant A`, `Variant B`... (letters from a hash of the experiment and variant ids) until Reveal; this is a UI convention for the reviewer, not an access control, the API returns both labels.
+- **Blinding.** The judge messages contain the question, the criteria, the candidate answer (fenced in `<candidate_answer>` tags, with a forged tag neutralized like `<evidence>`) and the evidence text only: no variant label, snapshot or config hash, or model id. Judgments are processed in a deterministic order seeded by the experiment id, so variants are interleaved. The Review tab shows `Variant A`, `Variant B`... (letters from a hash of the experiment and variant ids) until Reveal; this is a UI convention for the reviewer, not an access control, the API returns both labels.
 - **Budget.** Judge calls count against the remaining `max_llm_calls` and, when a cost ceiling is set, against the remaining ceiling; an unknown cost under a ceiling stops with `cost_unknown`. A stop leaves the rest `pending` and the page shows the reason.
 - **What the judge does not see:** images. It gets evidence text and table HTML only, so the faithfulness of image-only evidence is not assessed.
 - **Limits of LLM judging.** A judge is a model: scores are subjective, not reproducible across models or runs, and the judge may share biases with the answer model. Treat judged metrics as an inspectable opinion next to the deterministic ones.
@@ -102,9 +102,9 @@ Missing-data branches (same fixture, `branches`):
 
 | Route | Notes |
 |---|---|
-| `GET /experiments/{id}/results?view=aggregate\|cases\|rows` | `rows` is the T17 default. Filters `modality, category, answerable, question_id, variant_id`; `sort`, `order` (nulls last); 404 unknown experiment, 422 unknown sort key or filter value |
+| `GET /experiments/{id}/results?view=aggregate\|cases\|rows` | `rows` is the T17 default. Filters `modality, category, answerable, question_id, variant_id`; 404 unknown experiment, 422 unknown filter value |
 | `GET /experiments/{id}/results/cases/{case_id}` | one question with all variants and repetitions: answer, candidates with hit flags and `match_basis`, citations, judgments, snapshots |
-| `POST /experiments/{id}/judge` | 202 started, 200 `{pending: 0}` when nothing is left; 409 `experiment_not_terminal`, 409 `no_results` |
+| `POST /experiments/{id}/judge` | 202 started, 200 when nothing is left or a judge run is already going (no second task is queued); 409 `experiment_not_terminal`, 409 `no_results` |
 | `POST /judgments/{id}/reviews` | 201; 422 when no score and no note, or a score outside 0..2; 409 `judgment_not_succeeded` |
 | `GET /experiments/{id}/export?format=csv\|json\|markdown&level=aggregate\|cases` | attachment, generated on request |
 | `GET /evaluation/overview` | latest three experiments; the headline is null with `multiple_variants` when there is more than one variant |

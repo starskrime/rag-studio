@@ -2,6 +2,7 @@
 
 import csv
 import json
+from collections import defaultdict
 from datetime import UTC, datetime
 from hashlib import sha256
 from io import StringIO
@@ -45,21 +46,11 @@ from app.models import (
 from app.pipeline_config import not_found
 
 JUDGE_FIELDS = ("correctness", "faithfulness")
-# sort key -> the metric object it orders by (recall is read at the variant's K_primary, its largest K)
-SORT_KEYS = {
+# the experiments-list headline: metric key -> the metric object (recall is read at the variant's K_primary, its largest K)
+HEADLINE = {
     "recall_at_k": lambda m: m["recall_at_k"][max(m["recall_at_k"], key=int)],
     "mrr": lambda m: m["mrr"],
-    "citation_validity": lambda m: m["citation_validity"],
-    "evidence_accuracy": lambda m: m["evidence_accuracy"],
-    "correct_abstention": lambda m: m["correct_abstention"],
-    "false_abstention": lambda m: m["false_abstention"],
-    "latency_p50": lambda m: m["latency_p50"],
-    "latency_p95": lambda m: m["latency_p95"],
-    "failure_rate": lambda m: m["failure_rate"],
     "correctness": lambda m: m["judge"]["correctness"],
-    "faithfulness": lambda m: m["judge"]["faithfulness"],
-    "cost": lambda m: m["cost"]["query"],
-    "tokens": lambda m: m["tokens"]["prompt"],
 }
 
 
@@ -158,14 +149,16 @@ def ensure_metrics(experiment_id: str) -> None:
             }
             for r in todo
         ]
-    insert_ = insert(EvaluationResultMetrics).values(values)
+    insert_ = insert(EvaluationResultMetrics)
     # A concurrent call that computed the same version first wins; only an older version is replaced.
     stmt = insert_.on_conflict_do_update(
         index_elements=["result_id"],
         set_={k: insert_.excluded[k] for k in values[0] if k != "result_id"},
         where=EvaluationResultMetrics.metrics_version != METRICS_VERSION,
     )
-    write_with_retry(lambda s: s.execute(stmt))
+    write_with_retry(
+        lambda s: s.execute(stmt, values)
+    )  # executemany: one row per parameter set stays under SQLite's variable limit
 
 
 def filtered_cases(
@@ -302,7 +295,7 @@ def ingestion_cost(session: Session, index: IndexVariant) -> dict:
 
 
 def judge_block(session: Session, experiment: Experiment) -> dict:
-    """Which judge ran (snapshot, model, prompt version) and how far it got; `stopped_reason` is the last run's budget stop."""
+    """Which judge ran (snapshot, model, prompt version) and how far it got; `active` is true while a run is going; `stopped_reason` is the last finished run's stop."""
     judge = experiment.manifest["judge"]
     judged = dict(
         session.execute(
@@ -312,6 +305,18 @@ def judge_block(session: Session, experiment: Experiment) -> dict:
             .group_by(EvaluationJudgment.status)
         ).all()
     )
+    last = session.execute(
+        select(ExperimentEvent.event_type, ExperimentEvent.payload)
+        .where(
+            ExperimentEvent.experiment_id == experiment.id,
+            ExperimentEvent.event_type.in_(
+                ("judge_started", "judge_progress", "judge_finished")
+            ),
+        )
+        .order_by(ExperimentEvent.sequence.desc())
+        .limit(1)
+    ).first()
+    finished = last is not None and last.event_type == "judge_finished"
     return {
         "snapshot_id": judge["snapshot_id"],
         "hash": judge["hash"],
@@ -324,15 +329,11 @@ def judge_block(session: Session, experiment: Experiment) -> dict:
             )
         ),
         **{s: judged.get(s, 0) for s in ("pending", "running", "succeeded", "failed")},
-        "stopped_reason": session.scalar(
-            select(ExperimentEvent.payload["stopped_reason"].as_string())
-            .where(
-                ExperimentEvent.experiment_id == experiment.id,
-                ExperimentEvent.event_type == "judge_finished",
-            )
-            .order_by(ExperimentEvent.sequence.desc())
-            .limit(1)
-        ),
+        # active from the start event until the finish event: a budget stop or a failed task leaves pending rows that are not being judged
+        "active": last is not None
+        and not finished
+        and bool(judged.get("pending", 0) + judged.get("running", 0)),
+        "stopped_reason": last.payload["stopped_reason"] if finished else None,
     }
 
 
@@ -340,8 +341,6 @@ def aggregate(
     session: Session,
     experiment: Experiment,
     filters: dict,
-    sort: str | None,
-    order: str,
 ) -> dict:
     """The leaderboard (spec 4): one entry per variant with every metric over the filtered cases."""
     cases = filtered_cases(session, experiment, filters)
@@ -397,12 +396,6 @@ def aggregate(
                 "metrics": metrics,
             }
         )
-    if sort:
-        value = lambda v: SORT_KEYS[sort](v["metrics"])["value"]
-        known = [v for v in variants if value(v) is not None]
-        variants = sorted(known, key=value, reverse=order == "desc") + [
-            v for v in variants if value(v) is None
-        ]
     return {
         "experiment_id": experiment.id,
         "dataset_version_id": experiment.dataset_version_id,
@@ -527,17 +520,17 @@ def case_drilldown(session: Session, experiment: Experiment, case_id: str) -> di
             .where(Chunk.id.in_(cited))
         ).all()
     )
-    try:  # the elements file of an old run can be gone: the citation then has no region
-        places = chunk_places(
-            session,
-            session.execute(
-                select(Chunk.id, Chunk.run_id, Chunk.source_elements).where(
-                    Chunk.id.in_(cited)
-                )
-            ).all(),
-        )
-    except (ApiError, FileNotFoundError):
-        places = {}
+    places = {}
+    rows_by_run: dict[str, list] = defaultdict(list)
+    for row in session.execute(
+        select(Chunk.id, Chunk.run_id, Chunk.source_elements).where(Chunk.id.in_(cited))
+    ):
+        rows_by_run[row.run_id].append(row)
+    for rows in rows_by_run.values():
+        try:  # the elements file of an old run can be gone: only that run's citations have no region
+            places |= chunk_places(session, rows)
+        except (ApiError, FileNotFoundError):
+            continue
 
     def repetition(r: EvaluationResult, m: EvaluationResultMetrics | None) -> dict:
         stored = columns_of(m) if m else None
@@ -631,6 +624,9 @@ def case_drilldown(session: Session, experiment: Experiment, case_id: str) -> di
                 "label": v.label,
                 "blind_label": labels[v.id],
                 "snapshot_ids": {
+                    "ingestion": session.get(
+                        IndexVariant, v.index_variant_id
+                    ).ingestion_snapshot_id,
                     "retrieval": v.retrieval_snapshot_id,
                     "generation": v.generation_snapshot_id,
                     "judge": v.judge_snapshot_id,
@@ -669,6 +665,11 @@ def safe_cell(value):
     return "" if value is None else value
 
 
+def md_cell(value) -> str:
+    """A Markdown table cell: a pipe in a label or name must not start a new column."""
+    return str(value).replace("|", "\\|")
+
+
 def flat_metrics(node: dict, prefix: str = "") -> dict[str, dict]:
     """Every metric object of a variant's metrics tree under its dotted path."""
     if "unavailable_reason" in node:
@@ -696,7 +697,7 @@ def export(
 
     Markdown carries the aggregate only; `level=cases` adds the per-result rows to csv and json.
     """
-    data = aggregate(session, experiment, {}, None, "asc")
+    data = aggregate(session, experiment, {})
     manifest = experiment.manifest
     planned = {m["position"]: m for m in manifest["variants"]}
     judge = data["judge"] | {
@@ -827,8 +828,13 @@ def export(
                 "",
             ]
         lines += ["## Manifest", "", "| Field | Value |", "|---|---|"]
-        lines += [f"| {k} | {v} |" for k, v in head.items() if k != "dependencies"]
-        lines += [f"| dependency {k} | {v} |" for k, v in head["dependencies"].items()]
+        lines += [
+            f"| {k} | {md_cell(v)} |" for k, v in head.items() if k != "dependencies"
+        ]
+        lines += [
+            f"| dependency {k} | {md_cell(v)} |"
+            for k, v in head["dependencies"].items()
+        ]
         lines += [
             "",
             "## Variants",
@@ -837,7 +843,7 @@ def export(
             "|---|---|---|---|---|",
         ]
         lines += [
-            f"| {v['label']} | "
+            f"| {md_cell(v['label'])} | "
             + " | ".join(
                 v["config_hashes"][k]
                 for k in ("ingestion", "retrieval", "generation", "judge")
@@ -884,8 +890,8 @@ def overview(session: Session) -> list[dict]:
         reason = "multiple_variants"
         if len(e.manifest["variants"]) == 1:
             ensure_metrics(e.id)
-            (v,) = aggregate(session, e, {}, None, "asc")["variants"]
-            headline = {k: SORT_KEYS[k](v["metrics"])["value"] for k in headline}
+            (v,) = aggregate(session, e, {})["variants"]
+            headline = {k: HEADLINE[k](v["metrics"])["value"] for k in headline}
             reason = None
         out.append(
             {

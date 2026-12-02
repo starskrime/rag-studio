@@ -10,7 +10,6 @@ from app.api.sse import tail_events
 from app.config import get_settings
 from app.db import get_session, session_scope
 from app.evaluation.reports import (
-    SORT_KEYS,
     aggregate,
     case_drilldown,
     cases_grid,
@@ -89,8 +88,6 @@ def get_experiment_results(
     category: str | None = None,
     answerable: bool | None = None,
     question_id: str | None = None,
-    sort: Literal[*SORT_KEYS] | None = None,
-    order: Literal["asc", "desc"] = "asc",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Limit = 50,
     limit: Limit = 50,
@@ -121,7 +118,7 @@ def get_experiment_results(
         if v is not None
     }
     if view == "aggregate":
-        return aggregate(session, experiment, filters, sort, order)
+        return aggregate(session, experiment, filters)
     return cases_grid(session, experiment, filters, page, page_size)
 
 

@@ -59,8 +59,10 @@ def bound_history(history: list[dict], turns: int, max_tokens: int) -> list[dict
 
 
 def neutralize_wrapper_tags(text: str) -> str:
-    """Turn `<evidence` / `</evidence` in content into `&lt;...` so it cannot close or forge a wrapper; all else is verbatim."""
-    return re.sub(r"<(/?evidence)", r"&lt;\1", text, flags=re.IGNORECASE)
+    """Turn `<evidence` / `</evidence` (and the judge's `<candidate_answer`) in content into `&lt;...` so it cannot close or forge a wrapper; all else is verbatim."""
+    return re.sub(
+        r"<(/?(?:evidence|candidate_answer))", r"&lt;\1", text, flags=re.IGNORECASE
+    )
 
 
 def wrap_evidence(item: EvidenceItem) -> str:

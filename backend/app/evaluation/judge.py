@@ -62,7 +62,7 @@ def of_experiment(experiment_id: str):
 
 
 def start_judge(experiment_id: str) -> int:
-    """Create the missing judgments, reset failed ones and queue the task; returns 202, or 200 when nothing is pending."""
+    """Create the missing judgments, reset failed ones and queue the task; returns 202, or 200 when nothing is pending or a run is going."""
 
     def start(session: Session) -> int:
         experiment = get_experiment(session, experiment_id)
@@ -80,6 +80,12 @@ def start_judge(experiment_id: str) -> int:
             raise ApiError(
                 "no_results", "The experiment has no succeeded results.", 409
             )
+        if session.scalar(
+            select(func.count()).where(
+                of_experiment(experiment_id), J.status == "running"
+            )
+        ):
+            return 200  # a second task would release the first one's running rows in prepare and judge them twice
         judge = experiment.manifest["judge"]
         now = datetime.now(UTC)
         session.execute(
@@ -108,15 +114,21 @@ def start_judge(experiment_id: str) -> int:
                 status="pending", error_code=None, error_message=None, finished_at=None
             )
         )
-        return (
-            202
-            if session.scalar(
-                select(func.count()).where(
-                    of_experiment(experiment_id), J.status == "pending"
-                )
+        if not session.scalar(
+            select(func.count()).where(
+                of_experiment(experiment_id), J.status == "pending"
             )
-            else 200
+        ):
+            return 200
+        append_event(
+            session,
+            ExperimentEvent,
+            "experiment_id",
+            experiment_id,
+            "judge_started",
+            {},
         )
+        return 202
 
     code = write_with_retry(start)
     if code == 202:
@@ -125,7 +137,7 @@ def start_judge(experiment_id: str) -> int:
 
 
 def release(session: Session, experiment_id: str) -> None:
-    """Rows a dead delivery left running go back to pending."""
+    """Rows a dead delivery left running go back to pending; only the redelivered or failed task calls this."""
     session.execute(
         update(J)
         .where(of_experiment(experiment_id), J.status == "running")
@@ -273,7 +285,7 @@ async def judge_call(ctx: dict, judgment_id: str) -> dict:
             "answer_criteria": "\n".join(
                 f"{n}. {c}" for n, c in enumerate(criteria, 1)
             ),
-            "candidate_answer": neutralize_wrapper_tags(answer),
+            "candidate_answer": f"<candidate_answer>\n{neutralize_wrapper_tags(answer)}\n</candidate_answer>",
             "evidence_text": "\n\n".join(evidence),
             "rubric": snapshot["config"]["effective"]["evaluation"]["rubric"],
         },
