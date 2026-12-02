@@ -35,15 +35,16 @@ none
 - [x] Task 6 Frontend foundation, results page, leaderboard and charts — 102c491
 - [x] Task 7 Frontend drilldown, comparison diffs, review, judge actions, Overview card — e1328d5
 - [x] Task 8 Documentation, Playwright stack spec and final verification — e53f9da
-- [ ] Final review (final_review, opus)
+- [x] Final review (final_review, opus) — Accept 1 met, 2 met with gaps, 3 partly met, 0 Critical, 5 Important
+- [ ] Fix round (1 implementer, sonnet)
 - [ ] QA on rebased tip
 - [ ] Ship
 
 ## In flight
-- Final review (final_review, opus) of the whole branch main..e53f9da against the Accept items.
+- Fix round implementer (sonnet): Important 1-5 and Minors from final review.
 
 ## Next action
-Wait for final review; one fix round if needed; rebase onto main; move qa; targeted tests.
+Wait for fix round; lead checks each fix; rebase onto main; move qa; targeted tests.
 
 ## Decisions
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
@@ -53,6 +54,9 @@ Wait for final review; one fix round if needed; rebase onto main; move qa; targe
 - Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
+Final review (fix round in flight):
+- I1 judge.py:111-123,141 second POST /judge queues a 2nd task that resets running rows (double spend). I2 results-view.tsx:50,61 judge-controls.tsx:25 UI judging forever when budget stop leaves pending rows. I3 reports.py:156-163 multi-row insert > SQLite 32766 params above ~2340 rows. I4 drilldown.tsx:133,144 config diff skips ingestion snapshot. I5 evaluation/prompts.py:9-11 candidate answer not fenced in judge prompt.
+- Minors: judge-controls.tsx:45 all judged after first. metrics.py:340 judge cost reason. drilldown.tsx:142 skeleton forever on snapshot error. reports.py:497-506 one missing elements file wipes all regions. reports.py:827 markdown pipe escape. backend sort/SORT_KEYS unused by UI. Overview not scoped to KB, Correctness no judge label.
 - (Task 6) judge run flow only mock-tested. Sorting client-side. fake_provider banner fixed in Task 7.
 - (Task 7) navigation.spec stale since T17 enabled Experiments: Task 8 removed the disabled-item test. Overview Recent experiments renders only once a KB is selected. Review walks getCases page 1 (<=200) ignoring filters. 1440 split pane cramped with 3 variants. Prompt diff reads snapshot prompts.answer.template, not /prompt-versions. Review tab hides filters and judge tiles for blinding.
 - (Task 5) untested: judge_include_images=true wording, a diagnostic run completing to a ready variant, leaderboard diagnostic=true. Fake-provider flag = rag_fake_ai or fake* model id. Markdown renderer inline in export().
