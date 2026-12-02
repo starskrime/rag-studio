@@ -1,28 +1,21 @@
 # Scratchpad: T17 Experiment Studio and batch evaluation execution
 
+## Card line
+
+- ~~**T17 Experiment Studio and batch evaluation execution**~~ (asked 2026-11-29) — user: "Implement experiments comparing multiple prompt versions, chunking strategies, models, pipeline configurations, and knowledge base index versions. Allow users to define experiment variants through the UI and execute them against the same document corpus and evaluation dataset version. Support batch execution, progress reporting, cancellation, retries, execution history, and per-question results. Persist complete experiment manifests, resolved configurations, prompt versions, dataset versions, index versions, model identifiers, and evaluation methodology. Prevent mutable settings from affecting historical experiment records.". Size: project. Phase: qa. Branch: `feat/t17-experiment-studio-and-batch-evaluation-execution`. Spec: `docs/superpowers/specs/2026-12-01-t17-experiment-studio-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t17-experiment-studio.md`. Scratchpad: `docs/superpowers/scratchpads/t17-experiment-studio-and-batch-evaluation-execution.md`. Ticket: `docs/tickets/T17-experiment-studio.md`. Depends on: T15, T16.
+  Accept: Ingestion matrix dry run and launch plan runs with index_variant_key reuse, run cap and unknown-cost handling, via the API and the Experiments UI; An experiment over a dataset version and its variants runs in the worker with fake AI: V x R x C pending rows, live SSE progress, cancel, retry of failed rows only, budget stop; Manifest and snapshots freeze at create: prompt or config edits afterwards change neither the manifest hash nor the worker input
+
 ## Card
+
 - **T17 Experiment Studio and batch evaluation execution** (asked 2026-11-29) — user: "Implement experiments comparing multiple prompt versions, chunking strategies, models, pipeline configurations, and knowledge base index versions. Allow users to define experiment variants through the UI and execute them against the same document corpus and evaluation dataset version. Support batch execution, progress reporting, cancellation, retries, execution history, and per-question results. Persist complete experiment manifests, resolved configurations, prompt versions, dataset versions, index versions, model identifiers, and evaluation methodology. Prevent mutable settings from affecting historical experiment records.". Size: ?. Phase: intake. Ticket: `docs/tickets/T17-experiment-studio.md`. Depends on: T15, T16.
 Size: project. Spec: docs/superpowers/specs/2026-12-01-t17-experiment-studio-design.md Plan: docs/superpowers/plans/2026-12-01-t17-experiment-studio.md.
 
-## Branch
-feat/t17-experiment-studio-and-batch-evaluation-execution
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t17-experiment-studio-and-batch-evaluation-execution
-
-## Head
-146964d
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
-## Plan
-Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the worktree, the lead checks each diff. One final_review (opus) on the whole branch (risk: >300 lines, concurrency, worker). The lead runs targeted tests at QA. One tiny live check at most at the end, by the lead.
-
 ## Done
+
 - [x] Size, spec and plan
 - [x] Task 1 Migration, models, settings, generic event appender — 1461a46
 - [x] Task 2 Contract fixes in the owner modules — 2b0f094
@@ -38,13 +31,8 @@ Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the workt
 - [x] QA on rebased tip — 3db27f9 (unit 510, integration 110 pass 2 skip, vitest 125, lint/typecheck clean)
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-board.py ship, then finish by hand (tag v0.19.0, archive, Shipped line, push, cleanup, notify).
-
 ## Decisions
+
 - my call: Size project (20 ACs, 5 tables, worker task, SSE, 3 screens) — why: new design across API, worker and UI.
 - my call: Accept line = 3 items condensed from ticket ACs 1-4, 9-16, 8 — why: card needs 1-3 checkable items.
 - my call: spec and plan written by one research-role agent — why: lead reads no code (graphify on).
@@ -52,6 +40,7 @@ board.py ship, then finish by hand (tag v0.19.0, archive, Shipped line, push, cl
 - Spec agent findings: retrieve() builds its own snapshot and rate-limits (30/min), fixed in Task 2. Chunk preview lacks call counts, variant_references lacks experiments count (Task 2). tail_events reused unchanged, two append_event copies merged (Task 1). history_sent column added, question_sent stays plain. GET /experiments/{id}/results added. Stack e2e under stack-experiments/. Unverified: EventSourceResponse keep-alive pings (Task 5).
 
 ## Open findings
+
 - (documented) two loops started together can fail a follow-up with parent_failed, Retry failed clears it.
 - (documented) a failed matrix run keeps its idempotency key: relaunching the pair returns the old run as reuse_in_progress.
 - (documented) budget_stopped is final, max_llm_calls is the frozen experiment total.
@@ -59,6 +48,7 @@ board.py ship, then finish by hand (tag v0.19.0, archive, Shipped line, push, cl
 - (not run) live OpenAI experiment run: needs a paid ingestion of the paper.
 
 ## Tests
+
 Task 1 (1461a46): unit 491 pass, worktree worker integration 566 pass 7 skip, ruff clean. Worktree compose stack (8100/3200) left running.
 Task 2 (2b0f094): unit 491 pass, targeted integration 86 pass 2 skip (worker needs -e APP_ENV=test for chat tests). Frontend lint/typecheck not run: worktree has no node_modules (npm ci needed at task 7).
 Task 3 (acfa8bb): unit 495 pass, worker integration matrix/snapshot/launch/preview 46 pass, ruff clean.
@@ -71,6 +61,7 @@ Task 9 (fdbb4ad), worktree stack APP_ENV=test RAG_FAKE_AI=1: ruff clean, unit 51
 Fix round (146964d): unit 510, integration -k experiment 47 pass (rebuilt images), UI experiments 57 pass, typecheck clean.
 
 ## External state
+
 none (main at v0.18.0)
 
 ## Notes
@@ -114,6 +105,3 @@ Experiments (/experiments): controlled comparisons of prompt versions, chunking 
 - Each experiment freezes a manifest (resolved configs, prompt, dataset and index versions, model ids, methodology) and snapshots: later edits never change history.
 - Batch execution in one Celery task: V x R x C result rows, fresh context per case, follow-up history, live SSE progress with replay, cancel, retry of failed rows only, budget stop, per-question results and manifest tabs.
 - Live run not done: needs a paid ingestion of the paper. New migration 0014 (experiments, experiment_variants, evaluation_runs, evaluation_results, experiment_events). No new dependencies. Docs: docs/experiments.md.
-
-## Ledger
-none
