@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running (2026-12-01) — cards left: 1
+Board: pausing (2026-12-01) — after "T19 System reliability, security and end-to-end verification"
 
 ## Doing
 
