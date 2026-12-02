@@ -17,6 +17,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 
+from app.ai import FakeChatModel
 from app.config import Settings, get_settings
 from app.db import session_scope, write_with_retry
 from app.main import api, app
@@ -339,3 +340,32 @@ def add_variant(migrated_db):
         return write_with_retry(insert)
 
     return add
+
+
+@pytest.fixture
+def model_calls(monkeypatch):
+    """Every call the fake chat model receives, as `{system, user, kwargs}` with the message texts flattened."""
+    calls: list[dict] = []
+
+    def flat(message) -> str:
+        c = message.content
+        return c if isinstance(c, str) else "\n".join(b.get("text", "") for b in c)
+
+    def wrap(real):
+        def record(self, messages, *args, **kwargs):
+            calls.append(
+                {
+                    "system": "\n".join(
+                        flat(m) for m in messages if m.type == "system"
+                    ),
+                    "user": "\n".join(flat(m) for m in messages if m.type == "human"),
+                    "kwargs": kwargs,
+                }
+            )
+            return real(self, messages, *args, **kwargs)
+
+        return record
+
+    for name in ("_generate", "_stream"):
+        monkeypatch.setattr(FakeChatModel, name, wrap(getattr(FakeChatModel, name)))
+    return calls
