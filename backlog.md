@@ -4,8 +4,7 @@ Board: pausing (2026-12-01) — after "T19 System reliability, security and end-
 
 ## Doing
 
-- **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: ?. Phase: intake. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18.
-  Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
+- **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: ?. Phase: intake. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18. Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
 
 ## Ready for review
 
