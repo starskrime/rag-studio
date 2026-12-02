@@ -14,7 +14,7 @@ feat/t18-evaluation-metrics-and-experiment-comparison-dashboard
 none
 
 ## Step
-6 Build, task 5 of 8
+6 Build, task 6 of 8
 
 ## Steps
 none
@@ -31,7 +31,7 @@ none
 - [x] Task 2 Pure metric functions and the hand-calculated fixture — 98eae12
 - [x] Task 3 Metric persistence, aggregate view, case view and drilldown — ed50d53
 - [x] Task 4 Judge, task, reviews and the fake provider — fc8a0c7
-- [ ] Task 5 Exports, Overview route and the diagnostic baseline
+- [x] Task 5 Exports, Overview route and the diagnostic baseline — ce98709
 - [ ] Task 6 Frontend foundation, results page, leaderboard and charts
 - [ ] Task 7 Frontend drilldown, comparison diffs, review, judge actions, Overview card
 - [ ] Task 8 Documentation, Playwright stack spec and final verification
@@ -40,10 +40,10 @@ none
 - [ ] Ship
 
 ## In flight
-- Task 5 implementer (sonnet): exports, Overview route, diagnostic baseline, plus the judge_include_images limitation from Task 4.
+- Task 6 implementer (sonnet): frontend foundation, results page, leaderboard and charts.
 
 ## Next action
-Wait for Task 5 implementer; check its diff and tests; then dispatch Task 6.
+Wait for Task 6 implementer; check its diff and tests; then dispatch Task 7.
 
 ## Decisions
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
@@ -53,7 +53,7 @@ Wait for Task 5 implementer; check its diff and tests; then dispatch Task 6.
 - Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
-- (Task 4) judge_include_images is declared and in the judge manifest but not yet read to set the metric limitation (plan line 153): handed to Task 5.
+- (Task 5) untested: judge_include_images=true wording, a diagnostic run completing to a ready variant, leaderboard diagnostic=true. Fake-provider flag = rag_fake_ai or fake* model id. Markdown renderer inline in export().
 - (Task 3, minor) drilldown match_basis only on the first candidate covering each anchor (candidate_hits stores no basis) — backend/app/evaluation/reports.py case_drilldown. Fix in fix round if final review agrees.
 - (Task 3) fake model never cites: drilldown test inserts a citation by hand. bbox_frac tested only as null. view=cases abstained = all succeeded reps abstained.
 
@@ -62,6 +62,7 @@ Task 1 (0eb5b1d): unit 511 pass, ruff clean, worker integration migration/runs/o
 Task 2 (98eae12): unit 519 pass, ruff clean. Fixture change: Q4 cites valid S1 so not abstained, correct-abstention 0/1 (docs/evaluation.md in Task 8 copies the fixture derivation). aggregate_variant row shape {repetition,status,answerable,total_ms,usage,cost_usd,metrics,judge}, ingestion cost left to Task 3.
 Task 3 (ed50d53): unit 519, worker integration -k evaluation_results/experiment/chat/elements/chunks 115 pass 3 skip, ruff clean. reports.py: ensure_metrics, aggregate, cases_grid, case_drilldown, blind_labels, ingestion_cost. chunk_places extracted to api/elements.py. Stack api image is stale (rebuild before curl/e2e).
 Task 4 (fc8a0c7): unit 523 pass, ruff clean. Worker integration -k judge/evaluation/experiment/results/summarize 93 pass 1 skip (lead rerun on fc8a0c7). Fixed test_evidence_unavailable (delete was skipped by an or-expression).
+Task 5 (ce98709): unit 526 pass, ruff clean, worker integration export/overview/diagnostic/judge/evaluation_results 37 pass. judge_include_images now read in reports.aggregate to set faithfulness limitation (closed Task 4 gap).
 
 ## External state
 none (main at v0.19.0)
