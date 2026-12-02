@@ -306,5 +306,26 @@ export default defineConfig({
       dependencies: ["stack-comparison-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    {
+      // T19 sweep: every route in populated, empty and error states: no overflow, no serious axe violation, no executed payload; fake models, no key.
+      name: "stack-sweep",
+      testMatch: /stack-sweep\/.*\.spec\.ts/,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-sweep-tablet",
+      testMatch: /stack-sweep\/.*\.spec\.ts/,
+      workers: 1,
+      dependencies: ["stack-sweep"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-sweep-mobile",
+      testMatch: /stack-sweep\/.*\.spec\.ts/,
+      workers: 1,
+      dependencies: ["stack-sweep-tablet"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
+    },
   ],
 });

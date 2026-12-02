@@ -14,7 +14,7 @@ import { StatusAnnouncer } from "@/components/status-announcer";
 import { StatusBadge, type Status } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
 import { listDocuments, type DocPage } from "@/lib/documents";
@@ -187,17 +187,19 @@ export function VectorExplorer() {
                     <TabsTrigger key={v} value={v} className="rounded-md border-0 capitalize max-md:min-h-10 data-[state=active]:bg-nav-active data-[state=active]:text-on-nav-active">{v}</TabsTrigger>
                   ))}
                 </TabsList>
+                <TabsContent value={view} className="flex flex-col gap-3">
+                <h2 className="text-body font-bold text-fg">{view === "scatter" ? "Scatter" : view === "sources" ? "Sources" : found ? "Nearest records" : "Records"}</h2>
+                {view === "scatter" ? (
+                  <VectorScatter kb={kbId} variantId={variant.id} limit={limit} onLimit={setLimit} selected={record || null} hits={new Set(found?.results.map((r) => r.record_id))} onSelect={(id) => url.set({ record: id })} />
+                ) : view === "sources" ? (
+                  <SourcesPanel kb={kbId} evidence={evidence} pending={search.isPending} />
+                ) : items.length === 0 ? (
+                  <EmptyState title="No records match" description="Clear a filter, or check the index variants if the collection is empty." action={<Link className="text-brand underline" href={hrefWithKb("/pipeline", kbId)}>Open the pipeline</Link>} />
+                ) : (
+                  <RecordsTable items={items} filenames={filenames} selected={record || null} onSelect={(id) => url.set({ record: id })} ranked={ranked} />
+                )}
+                </TabsContent>
               </Tabs>
-              <h2 className="text-body font-bold text-fg">{view === "scatter" ? "Scatter" : view === "sources" ? "Sources" : found ? "Nearest records" : "Records"}</h2>
-              {view === "scatter" ? (
-                <VectorScatter kb={kbId} variantId={variant.id} limit={limit} onLimit={setLimit} selected={record || null} hits={new Set(found?.results.map((r) => r.record_id))} onSelect={(id) => url.set({ record: id })} />
-              ) : view === "sources" ? (
-                <SourcesPanel kb={kbId} evidence={evidence} pending={search.isPending} />
-              ) : items.length === 0 ? (
-                <EmptyState title="No records match" description="Clear a filter, or check the index variants if the collection is empty." action={<Link className="text-brand underline" href={hrefWithKb("/pipeline", kbId)}>Open the pipeline</Link>} />
-              ) : (
-                <RecordsTable items={items} filenames={filenames} selected={record || null} onSelect={(id) => url.set({ record: id })} ranked={ranked} />
-              )}
               {view === "table" && !found && <Pager offset={offset} shown={items.length} total={total} hasMore={has_more} pageSize={PAGE_SIZE} onChange={(next) => url.set({ offset: String(next), record: undefined })} />}
             </div>
           }

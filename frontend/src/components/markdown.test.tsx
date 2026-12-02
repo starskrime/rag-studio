@@ -18,10 +18,12 @@ describe("Markdown XSS corpus", () => {
     "$$\\href{javascript:alert(1)}{x}$$",
     "$\\href{javascript:alert(1)}{x}$",
     "$\\htmlClass{x}{y}$",
+    "<svg onload=window.__pwned=1></svg>",
+    "$\\includegraphics{http://x/y.png}$",
   ];
   test.each(corpus)("no active content from %s", (input) => {
     const out = html(input);
-    expect(out).not.toMatch(/<script|onerror|href="javascript:|<img|href="data:|<a[ >]|class="x"/i);
+    expect(out).not.toMatch(/<script|<svg|onerror|href="javascript:|<img|href="data:|<a[ >]|class="x"/i);
   });
 });
 

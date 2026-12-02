@@ -100,7 +100,7 @@ test("selecting writes ?kb=, survives reload, nav links keep kb", async ({ page,
   await expect(page).toHaveURL(new RegExp(`kb=${kb.id}`));
   // Below 768 the selector lives in the drawer with the nav; the open Sheet hides the page behind it.
   const nav = await primaryNav(page);
-  await expect(page.getByRole("button", { name: "Knowledge base", exact: true })).toContainText(kb.name);
+  await expect(page.getByRole("button", { name: /^Knowledge base:/ })).toContainText(kb.name);
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("href", `/settings?kb=${kb.id}`);
   await expect(nav.getByRole("link", { name: "Knowledge Bases" })).toHaveAttribute("href", `/knowledge-bases?kb=${kb.id}`);
 });
@@ -111,7 +111,7 @@ test("a stale kb id shows the not-found banner with a link and picks nothing", a
   await expect(notice).toBeVisible();
   await expect(notice.getByRole("link", { name: "Manage knowledge bases" })).toBeVisible();
   await primaryNav(page);
-  await expect(page.getByRole("button", { name: "Knowledge base", exact: true })).toContainText("Knowledge base not found");
+  await expect(page.getByRole("button", { name: /^Knowledge base:/ })).toContainText("Knowledge base not found");
   await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("kb")).toBe(notFoundId);
 });
@@ -174,10 +174,10 @@ test("the KB selector sits in the sidebar, below the brand and directly above Ov
   await page.goto("/knowledge-bases");
   // The sidebar (aside, or the drawer below 768) is the Primary nav's parent.
   const sidebar = (await primaryNav(page)).locator("..");
-  const selector = sidebar.getByRole("button", { name: "Knowledge base", exact: true });
+  const selector = sidebar.getByRole("button", { name: /^Knowledge base:/ });
   await expect(selector).toBeVisible();
   const box = (await selector.boundingBox())!;
   const overview = (await sidebar.getByRole("link", { name: "Overview" }).boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(overview.y);
-  await expect(page.locator("header").getByRole("button", { name: "Knowledge base", exact: true })).toHaveCount(0);
+  await expect(page.locator("header").getByRole("button", { name: /^Knowledge base:/ })).toHaveCount(0);
 });

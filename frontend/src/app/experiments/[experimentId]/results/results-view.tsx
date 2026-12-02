@@ -53,7 +53,7 @@ export function ResultsView() {
   const trail = [{ label: "Experiments", href: "/experiments" }, { label: detail.data?.name ?? "Experiment", href: `/experiments/${experimentId}` }, { label: "Results" }];
   const failure = detail.error ?? aggregate.error;
   if (failure && !detail.data) return <ErrorState error={failure} onRetry={() => void detail.refetch()} />;
-  if (!detail.data) return <Skeleton aria-busy="true" aria-label="Loading results" className="h-64" />;
+  if (!detail.data) return <Skeleton role="status" aria-busy="true" aria-label="Loading results" className="h-64" />;
   const exp = detail.data;
   const badge = experimentStatus(exp.status);
   const data = aggregate.data;
@@ -87,7 +87,7 @@ export function ResultsView() {
       ) : aggregate.error && !data ? (
         <ErrorState error={aggregate.error} onRetry={() => void aggregate.refetch()} />
       ) : !data ? (
-        <Skeleton aria-busy="true" aria-label="Loading metrics" className="h-64" />
+        <Skeleton role="status" aria-busy="true" aria-label="Loading metrics" className="h-64" />
       ) : (
         <>
           {tab !== "review" && <ResultsFilters filters={filters} variants={exp.variants} onChange={(k, v) => setParam({ [k]: v })} />}

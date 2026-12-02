@@ -134,7 +134,7 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
     queries: chosen.flatMap((v) => (v ? [v.snapshot_ids.ingestion, v.snapshot_ids.retrieval, v.snapshot_ids.generation] : [])).map((id) => ({ queryKey: ["snapshot", id], queryFn: () => getSnapshot(id) })),
   });
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data) return <Skeleton aria-busy="true" aria-label="Loading question" className="h-64" />;
+  if (!data) return <Skeleton role="status" aria-busy="true" aria-label="Loading question" className="h-64" />;
   const { case: c } = data;
   const [a, b] = chosen as [DrillVariant, DrillVariant | undefined];
   const repOf = (v: DrillVariant | undefined, n: number) => v?.repetitions.find((r) => r.repetition === n) ?? v?.repetitions[0];
@@ -173,9 +173,9 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
           <h3 className="text-body font-bold text-fg">Answer diff</h3>
           {ra.answer === null || rb.answer === null ? <p className="text-meta text-fg-muted">A diff needs an answer on both sides (unavailable).</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(ra.answer, rb.answer)} labels={[a.label, b.label]} /></div>}
           <h3 className="text-body font-bold text-fg">Answer prompt diff</h3>
-          {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton aria-busy="true" aria-label="Loading prompts" className="h-16" /> : aGen!.prompts.answer.hash === bGen!.prompts.answer.hash ? <p className="text-meta text-fg-muted">Same answer prompt version content.</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(promptText(aGen!), promptText(bGen!))} labels={[a.label, b.label]} /></div>}
+          {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton role="status" aria-busy="true" aria-label="Loading prompts" className="h-16" /> : aGen!.prompts.answer.hash === bGen!.prompts.answer.hash ? <p className="text-meta text-fg-muted">Same answer prompt version content.</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(promptText(aGen!), promptText(bGen!))} labels={[a.label, b.label]} /></div>}
           <h3 className="text-body font-bold text-fg">Config diff</h3>
-          {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton aria-busy="true" aria-label="Loading config" className="h-16" /> : diff.length === 0 ? <p className="text-meta text-fg-muted">No differences in the ingestion, retrieval and generation settings.</p> : (
+          {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton role="status" aria-busy="true" aria-label="Loading config" className="h-16" /> : diff.length === 0 ? <p className="text-meta text-fg-muted">No differences in the ingestion, retrieval and generation settings.</p> : (
             <div className={WELL}><JsonViewer value={Object.fromEntries(diff.map((d) => [d.key, { left: d.before ?? "(absent)", right: d.after ?? "(absent)" }]))} /></div>
           )}
         </section>

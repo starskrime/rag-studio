@@ -66,7 +66,7 @@ export function ReviewTab({ experimentId }: { experimentId: string }) {
   const drill = useQuery<DrilldownData, ApiError>({ queryKey: resultsKeys.drilldown(experimentId, caseId ?? ""), queryFn: () => getDrilldown(experimentId, caseId!), enabled: !!caseId });
   if (cases.error) return <ErrorState error={cases.error} onRetry={() => void cases.refetch()} />;
   if (drill.error) return <ErrorState error={drill.error} onRetry={() => void drill.refetch()} />;
-  if (!cases.data || (caseId && !drill.data)) return <Skeleton aria-busy="true" aria-label="Loading review" className="h-64" />;
+  if (!cases.data || (caseId && !drill.data)) return <Skeleton role="status" aria-busy="true" aria-label="Loading review" className="h-64" />;
   if (!caseId) return <EmptyState title="No questions to review" description="This experiment has no questions under the current dataset version." />;
 
   // Variants in blind-label order, so the reviewer cannot read the configuration order off the list.

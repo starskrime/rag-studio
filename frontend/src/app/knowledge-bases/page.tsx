@@ -144,7 +144,7 @@ function KnowledgeBases() {
                           className="max-md:h-10"
                           disabled={selected.kbId === kb.id}
                           onClick={() => selected.select(kb.id)}
-                          aria-label={`Select ${kb.name}`}
+                          aria-label={`${selected.kbId === kb.id ? "Selected" : "Select"} ${kb.name}`}
                         >
                           {selected.kbId === kb.id ? "Selected" : "Select"}
                         </Button>

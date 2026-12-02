@@ -14,7 +14,7 @@ export function Stepper({ steps, current, onSelect }: { steps: { key: string; la
     if (list.current && tile) list.current.scrollLeft = tile.offsetLeft + tile.offsetWidth / 2 - list.current.clientWidth / 2;
   }, [current]);
   return (
-    <ol ref={list} aria-label="Pipeline phases" className="relative flex items-center overflow-x-auto p-1">
+    <ol ref={list} tabIndex={0} aria-label="Pipeline phases" className="relative flex items-center overflow-x-auto p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
       {steps.map((step, index) => {
         const status: Status = index < current ? "completed" : index === current ? "running" : "pending";
         const { Icon, style } = statuses[status];

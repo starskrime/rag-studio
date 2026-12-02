@@ -22,7 +22,7 @@ export function QuestionsTab({ experimentId, filters, variants, page, caseId, on
   const wide = useMediaQuery(WIDE_QUERY);
   const { data, error, refetch } = useQuery<CasePage, ApiError>({ queryKey: resultsKeys.cases(experimentId, filters, page, PAGE_SIZE), queryFn: () => getCases(experimentId, filters, page, PAGE_SIZE) });
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data) return <Skeleton aria-busy="true" aria-label="Loading questions" className="h-64" />;
+  if (!data) return <Skeleton role="status" aria-busy="true" aria-label="Loading questions" className="h-64" />;
   if (data.items.length === 0) return <EmptyState title="No questions match these filters" description="Clear a filter to see the questions again." />;
 
   const grid = (

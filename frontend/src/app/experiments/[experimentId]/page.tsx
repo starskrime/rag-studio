@@ -51,7 +51,7 @@ export default function ExperimentPage() {
   const cancel = useMutation<ExperimentDetail, ApiError>({ mutationFn: () => cancelExperiment(experimentId), onSuccess: update });
 
   if (error && !data) return <ErrorState error={error} onRetry={() => refetch()} />;
-  if (!data) return <Skeleton aria-busy="true" aria-label="Loading experiment" className="h-64" />;
+  if (!data) return <Skeleton role="status" aria-busy="true" aria-label="Loading experiment" className="h-64" />;
 
   const badge = experimentStatus(data.status);
   const busy = run.isPending || cancel.isPending;

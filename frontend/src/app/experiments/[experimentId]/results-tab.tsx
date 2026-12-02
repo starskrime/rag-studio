@@ -46,7 +46,7 @@ export function ResultsTab({ detail, variantId, onVariant }: { detail: Experimen
       {error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : isPending ? (
-        <Skeleton aria-busy="true" aria-label="Loading results" className="h-40" />
+        <Skeleton role="status" aria-busy="true" aria-label="Loading results" className="h-40" />
       ) : data.items.length === 0 ? (
         <EmptyState title="No results" description={status || variantId ? "No result matches these filters." : "Results appear once the experiment runs."} />
       ) : (

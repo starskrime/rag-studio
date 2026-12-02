@@ -48,6 +48,7 @@ export function KbSelector() {
     if (!kbId && first) select(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- select is a new function each render
   }, [kbId, first]);
+  const label = kb?.name ?? triggerLabels[status];
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -60,12 +61,12 @@ export function KbSelector() {
             "w-full max-md:h-10 max-xl:group-data-rail/rail:px-0 group-data-collapsed/rail:px-0",
             (status === "missing" || status === "error") && "border-error/40 text-error",
           )}
-          aria-label="Knowledge base"
-          title={kb?.name ?? triggerLabels[status]}
+          aria-label={`Knowledge base: ${label}`}
+          title={label}
         >
           <Library aria-hidden="true" className="text-brand" />
           <span className="flex-1 truncate text-left max-xl:group-data-rail/rail:hidden group-data-collapsed/rail:hidden">
-            {kb?.name ?? triggerLabels[status]}
+            {label}
           </span>
           <ChevronsUpDown aria-hidden="true" className="opacity-60 max-xl:group-data-rail/rail:hidden group-data-collapsed/rail:hidden" />
         </Button>

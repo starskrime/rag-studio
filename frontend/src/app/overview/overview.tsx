@@ -28,7 +28,7 @@ function RecentExperiments() {
   return (
     <section aria-label="Recent experiments">
       <h2 className="mb-1 text-body font-semibold">Recent experiments</h2>
-      {error ? <ErrorState error={error} onRetry={() => refetch()} /> : isPending ? <Skeleton aria-busy="true" aria-label="Loading experiments" className="h-20" /> : data.length === 0 ? (
+      {error ? <ErrorState error={error} onRetry={() => refetch()} /> : isPending ? <Skeleton role="status" aria-busy="true" aria-label="Loading experiments" className="h-20" /> : data.length === 0 ? (
         <EmptyState title="No experiments yet" description="Run an experiment to compare retrieval and answer quality." action={<Button asChild size="sm" className="max-md:h-10"><Link href="/experiments">Go to experiments</Link></Button>} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-line">
