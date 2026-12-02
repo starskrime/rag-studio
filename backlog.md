@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **T18 Evaluation metrics and experiment comparison dashboard** (asked 2026-11-29) — user: "Implement the evaluation metrics required by the specification. Support retrieval quality, answer correctness, faithfulness, citation accuracy, abstention behavior, latency, token consumption, and cost. Build side-by-side experiment comparison, aggregate metrics, per-question drill-down, configuration differences, and failure analysis. Preserve evaluation prompt versions, scoring methodology, and judge model information. Distinguish deterministic metrics from LLM-judged metrics. Never fabricate results or populate dashboards with simulated metrics presented as actual measurements.". Size: ?. Phase: intake. Ticket: `docs/tickets/T18-evaluation-metrics-comparison.md`. Depends on: T17.
+- **T18 Evaluation metrics and experiment comparison dashboard** (asked 2026-11-29) — user: "Implement the evaluation metrics required by the specification. Support retrieval quality, answer correctness, faithfulness, citation accuracy, abstention behavior, latency, token consumption, and cost. Build side-by-side experiment comparison, aggregate metrics, per-question drill-down, configuration differences, and failure analysis. Preserve evaluation prompt versions, scoring methodology, and judge model information. Distinguish deterministic metrics from LLM-judged metrics. Never fabricate results or populate dashboards with simulated metrics presented as actual measurements.". Size: ?. Phase: size. Scratchpad: `docs/superpowers/scratchpads/t18-evaluation-metrics-and-experiment-comparison-dashboard.md`. Ticket: `docs/tickets/T18-evaluation-metrics-comparison.md`. Depends on: T17.
 
 ## Ready for review
 
