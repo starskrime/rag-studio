@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.20.0] - 2026-12-01
+
+### Added
+- Experiment results and comparison (/experiments/{id}/results): metrics computed from stored results, side by side per variant.
+- Deterministic metrics persisted per result: Recall@K, MRR, citation validity, evidence accuracy (bbox overlap), structural abstention, p50/p95 latency, tokens, query, judge and ingestion cost, failure rate. Checked against a hand-calculated fixture. Missing data is null with a reason, never zero.
+- LLM judge (faithfulness, correctness, judged abstention): one blinded judgment per succeeded result, idempotent, failed rows retried, budget stop, prompt version, model, usage and cost stored, candidate answer fenced as data. Human reviews override it and are labelled human.
+- Results page: sortable leaderboard with deterministic, judge and human badges and config hash chips, filters in the URL, accessible charts with data tables, per-question drilldown with answer, prompt and config diffs (ingestion, retrieval, generation), blinded review tab, judge progress, fake-provider banner.
+- CSV, JSON and Markdown exports (aggregate or cases) with dataset, config and prompt hashes, CSV injection guard. Overview shows recent experiments. Diagnostic raw-text baseline route.
+- Live judge run not done (paid, documented Blocked). New migration 0015. No new dependencies. Docs: docs/evaluation.md.
+
 ## [0.19.0] - 2026-12-01
 
 ### Added
