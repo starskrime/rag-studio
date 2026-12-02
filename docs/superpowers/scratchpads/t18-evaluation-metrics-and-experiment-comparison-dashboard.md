@@ -14,7 +14,7 @@ feat/t18-evaluation-metrics-and-experiment-comparison-dashboard
 none
 
 ## Step
-6 Build, task 1 of 8
+6 Build, task 4 of 8
 
 ## Steps
 none
@@ -27,9 +27,9 @@ none
 
 ## Done
 - [x] Size, spec and plan
-- [ ] Task 1 Migration, models, settings and the small owner-module fixes
-- [ ] Task 2 Pure metric functions and the hand-calculated fixture
-- [ ] Task 3 Metric persistence, aggregate view, case view and drilldown
+- [x] Task 1 Migration, models, settings and the small owner-module fixes — 0eb5b1d
+- [x] Task 2 Pure metric functions and the hand-calculated fixture — 98eae12
+- [x] Task 3 Metric persistence, aggregate view, case view and drilldown — ed50d53
 - [ ] Task 4 Judge, task, reviews and the fake provider
 - [ ] Task 5 Exports, Overview route and the diagnostic baseline
 - [ ] Task 6 Frontend foundation, results page, leaderboard and charts
@@ -40,10 +40,10 @@ none
 - [ ] Ship
 
 ## In flight
-none
+- Task 4 implementer (sonnet, fresh after the previous lead was killed): reviews and finishes the uncommitted Task 4 work in the worktree (ai.py, reports.py, main.py, snapshots.py, worker.py, new api/evaluation_metrics.py, evaluation/judge.py, tests test_judge.py, test_judge_schema.py), then commits.
 
 ## Next action
-Wait for Task 1 implementer; check its diff and tests; then dispatch Task 2.
+Wait for Task 4 implementer; check its diff and tests; then dispatch Task 5.
 
 ## Decisions
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
@@ -53,10 +53,13 @@ Wait for Task 1 implementer; check its diff and tests; then dispatch Task 2.
 - Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
-none
+- (Task 3, minor) drilldown match_basis only on the first candidate covering each anchor (candidate_hits stores no basis) — backend/app/evaluation/reports.py case_drilldown. Fix in fix round if final review agrees.
+- (Task 3) fake model never cites: drilldown test inserts a citation by hand. bbox_frac tested only as null. view=cases abstained = all succeeded reps abstained.
 
 ## Tests
-none
+Task 1 (0eb5b1d): unit 511 pass, ruff clean, worker integration migration/runs/overview 95 pass + fixed test 43 pass. Worktree stack up on 8100/3200.
+Task 2 (98eae12): unit 519 pass, ruff clean. Fixture change: Q4 cites valid S1 so not abstained, correct-abstention 0/1 (docs/evaluation.md in Task 8 copies the fixture derivation). aggregate_variant row shape {repetition,status,answerable,total_ms,usage,cost_usd,metrics,judge}, ingestion cost left to Task 3.
+Task 3 (ed50d53): unit 519, worker integration -k evaluation_results/experiment/chat/elements/chunks 115 pass 3 skip, ruff clean. reports.py: ensure_metrics, aggregate, cases_grid, case_drilldown, blind_labels, ingestion_cost. chunk_places extracted to api/elements.py. Stack api image is stale (rebuild before curl/e2e).
 
 ## External state
 none (main at v0.19.0)
