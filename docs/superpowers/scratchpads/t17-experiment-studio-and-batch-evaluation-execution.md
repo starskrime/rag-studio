@@ -5,16 +5,16 @@
 Size: project. Spec: docs/superpowers/specs/2026-12-01-t17-experiment-studio-design.md Plan: docs/superpowers/plans/2026-12-01-t17-experiment-studio.md.
 
 ## Branch
-none
+feat/t17-experiment-studio-and-batch-evaluation-execution
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t17-experiment-studio-and-batch-evaluation-execution
 
 ## Head
-none
+bcae907 (branch base)
 
 ## Step
-4 Spec and plan
+6 Build, task 1 of 9
 
 ## Steps
 none
@@ -41,7 +41,7 @@ Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the workt
 none
 
 ## Next action
-approval spec, then step 5 isolate (feat/t17-..., worktree .claude/worktrees/t17-...), then Task 1.
+Task 1 implementer running.
 
 ## Decisions
 - my call: Size project (20 ACs, 5 tables, worker task, SSE, 3 screens) — why: new design across API, worker and UI.
