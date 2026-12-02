@@ -14,7 +14,7 @@ feat/t18-evaluation-metrics-and-experiment-comparison-dashboard
 none
 
 ## Step
-7 Review, final review
+8 Ship
 
 ## Steps
 none
@@ -36,17 +36,19 @@ none
 - [x] Task 7 Frontend drilldown, comparison diffs, review, judge actions, Overview card — e1328d5
 - [x] Task 8 Documentation, Playwright stack spec and final verification — e53f9da
 - [x] Final review (final_review, opus) — Accept 1 met, 2 met with gaps, 3 partly met, 0 Critical, 5 Important
-- [ ] Fix round (1 implementer, sonnet)
-- [ ] QA on rebased tip
+- [x] Fix round (1 implementer, sonnet) — f8bf72a
+- [x] QA on rebased tip — f8bf72a
 - [ ] Ship
 
 ## In flight
-- Fix round implementer (sonnet): Important 1-5 and Minors from final review.
+none
 
 ## Next action
-Wait for fix round; lead checks each fix; rebase onto main; move qa; targeted tests.
+Ship by hand: approvals, evidence, retro, board.py ship, tag v0.20.0, archive, Shipped line, push, cleanup, notify.
 
 ## Decisions
+- my call: no live OpenAI check for T18 — why: user pays, judge path fully exercised with the fake provider, live judge run documented Blocked (D11) in docs/evaluation.md.
+- my call: I5 fixed via SECURITY_BOUNDARIES appended at render (code), not a new seed prompt version — why: applies to every existing version and DB without a migration, prompt text versions stay immutable.
 - my call: Size project (17 ACs, 3 tables, judge worker task, 6 routes, results page + Overview card) — why: new design across API, worker and UI.
 - my call: Accept line = 3 items condensed from ticket ACs 1-6, 7-10, 11-13/16 — why: card needs 1-3 checkable items.
 - my call: spec and plan written by one research-role agent (sonnet) — why: lead reads no code (graphify on), same as T17.
@@ -54,9 +56,7 @@ Wait for fix round; lead checks each fix; rebase onto main; move qa; targeted te
 - Spec calls: results views extend T17 GET /experiments/{id}/results via view=rows|aggregate|cases. Judge progress polled (SSE closes on terminal). Structural abstention (no selected_sources) deterministic, judged abstention separate. Judgment rows status-moving, trigger freezes succeeded. Recharts 3.10.1 + ui/chart.tsx already present, no new dep. Stack e2e at frontend/e2e/stack-comparison/experiment-comparison.spec.ts.
 
 ## Open findings
-Final review (fix round in flight):
-- I1 judge.py:111-123,141 second POST /judge queues a 2nd task that resets running rows (double spend). I2 results-view.tsx:50,61 judge-controls.tsx:25 UI judging forever when budget stop leaves pending rows. I3 reports.py:156-163 multi-row insert > SQLite 32766 params above ~2340 rows. I4 drilldown.tsx:133,144 config diff skips ingestion snapshot. I5 evaluation/prompts.py:9-11 candidate answer not fenced in judge prompt.
-- Minors: judge-controls.tsx:45 all judged after first. metrics.py:340 judge cost reason. drilldown.tsx:142 skeleton forever on snapshot error. reports.py:497-506 one missing elements file wipes all regions. reports.py:827 markdown pipe escape. backend sort/SORT_KEYS unused by UI. Overview not scoped to KB, Correctness no judge label.
+Final review: all 5 Important and 6 Minors fixed in f8bf72a (lead checked judge.py start guard). Left, in docs/limitations.md: two POSTs before the first claim can still overlap two judge tasks, a hard-killed worker leaves running rows until redelivery, Overview not scoped to KB.
 - (Task 6) judge run flow only mock-tested. Sorting client-side. fake_provider banner fixed in Task 7.
 - (Task 7) navigation.spec stale since T17 enabled Experiments: Task 8 removed the disabled-item test. Overview Recent experiments renders only once a KB is selected. Review walks getCases page 1 (<=200) ignoring filters. 1440 split pane cramped with 3 variants. Prompt diff reads snapshot prompts.answer.template, not /prompt-versions. Review tab hides filters and judge tiles for blinding.
 - (Task 5) untested: judge_include_images=true wording, a diagnostic run completing to a ready variant, leaderboard diagnostic=true. Fake-provider flag = rag_fake_ai or fake* model id. Markdown renderer inline in export().
@@ -72,6 +72,7 @@ Task 5 (ce98709): unit 526 pass, ruff clean, worker integration export/overview/
 Task 6 (102c491): frontend lint 0 errors (2 warnings), typecheck clean, vitest 130 pass, Playwright e2e/ui/experiment-results.spec.ts 12/12 (desktop, tablet, mobile). Screenshots: scratchpad dir results-1440.png, results-390.png (lead viewed 1440, matches tokens).
 Task 7 (e1328d5): vitest 133, lint/typecheck clean, unit 526, ruff clean, integration aggregate/export/results 21 pass, Playwright new drilldown/overview/results specs pass 1440/1024/390, UI suite desktop+mobile 101 pass 2 fail (navigation.spec, pre-existing at clean HEAD).
 Task 8 (e53f9da): ruff clean, unit 527 pass, worker integration 656 pass 7 skip 0 fail, frontend lint/typecheck ok, vitest 133, UI desktop/tablet/mobile 147 pass 51 skip 0 fail, stack-comparison* 18/18, stack-experiments desktop 3/3 (needs RAG_TEST_STAGES off). Not run: verification curls, section 11 acceptance walk, stack-experiments tablet/mobile. Branch 64 files +5438 -174.
+QA on rebased tip f8bf72a (worktree stack 8100/3200, fake AI): unit 529 pass, ruff check+format clean, worker integration -k judge/evaluation/results/export/overview/diagnostic/experiment/prompt 164 pass, lint 0 errors, typecheck 0, vitest 133, Playwright UI results/drilldown/overview/navigation desktop+mobile 49 pass 13 skip, stack-comparison + mobile 18 pass.
 
 ## External state
 none (main at v0.19.0)
