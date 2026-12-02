@@ -22,6 +22,9 @@ FAIL_ONCE_MARKER = "[fake-fail-once]"
 SLOW_MARKER = "[fake-slow]"
 CITE_UNKNOWN_MARKER = "[fake-cite-unknown]"
 MARKDOWN_MARKER = "[fake-markdown]"
+JUDGE_INVALID_MARKER = "[fake-judge-invalid]"  # criteria_met of the wrong length
+JUDGE_REFUSE_MARKER = "[fake-judge-refuse]"  # a reply without the structured call
+JUDGE_FAIL_ONCE_MARKER = "[fake-judge-fail-once]"
 _failed_once: set[str] = (
     set()
 )  # text hashes that already failed once under FAIL_ONCE_MARKER
@@ -32,6 +35,21 @@ def _bad_request() -> openai.BadRequestError:
     return openai.BadRequestError(
         "fake failure", response=httpx.Response(400, request=request), body=None
     )
+
+
+def _judge_reply(text: str) -> dict:
+    """A JudgeResult for the judge prompt: one criteria_met per numbered line, scores from the text hash."""
+    digest = hashlib.sha256(text.encode()).digest()
+    criteria = re.search(r"Criteria:\n(.*?)\nCandidate answer:", text, re.DOTALL)
+    n = len(re.findall(r"^\d+\. ", criteria[1], re.MULTILINE)) if criteria else 0
+    return {
+        "criteria_met": [True] * (n + 1 if JUDGE_INVALID_MARKER in text else n),
+        "correctness": digest[0] % 3,
+        "faithfulness": digest[1] % 3,
+        "unsupported_claims": [],
+        "abstained": False,
+        "rationale": f"fake rationale {digest.hex()[:8]}",
+    }
 
 
 class FakeChatModel(BaseChatModel):
@@ -96,15 +114,24 @@ class FakeChatModel(BaseChatModel):
                 response_metadata={"model_name": FAKE_MODEL},
             )
             return ChatResult(generations=[ChatGeneration(message=message)])
-        reply = {
-            "search_text": f"fake search text {hashlib.sha256(text.encode()).hexdigest()[:8]}",
-            "formula_transcriptions": [],
-            "warnings": [],
-        }
         name = kwargs["tools"][0]["function"]["name"]
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        if name == "JudgeResult":
+            if JUDGE_FAIL_ONCE_MARKER in text and digest not in _failed_once:
+                _failed_once.add(digest)
+                raise _bad_request()
+            reply = _judge_reply(text)
+        else:
+            reply = {
+                "search_text": f"fake search text {digest[:8]}",
+                "formula_transcriptions": [],
+                "warnings": [],
+            }
         message = AIMessage(
             content="",
-            tool_calls=[{"name": name, "args": reply, "id": "fake-call"}],
+            tool_calls=[]
+            if JUDGE_REFUSE_MARKER in text
+            else [{"name": name, "args": reply, "id": "fake-call"}],
             usage_metadata=FAKE_USAGE,
             response_metadata={"model_name": FAKE_MODEL},
         )

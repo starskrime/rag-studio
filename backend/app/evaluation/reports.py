@@ -32,6 +32,7 @@ from app.models import (
     EvaluationResultMetrics,
     EvaluationReview,
     Experiment,
+    ExperimentEvent,
     ExperimentVariant,
     IndexVariant,
     IndexVariantDocument,
@@ -297,6 +298,41 @@ def ingestion_cost(session: Session, index: IndexVariant) -> dict:
     return total_cost(costs, "deterministic") | {"estimated": True}
 
 
+def judge_block(session: Session, experiment: Experiment) -> dict:
+    """Which judge ran (snapshot, model, prompt version) and how far it got; `stopped_reason` is the last run's budget stop."""
+    judge = experiment.manifest["judge"]
+    judged = dict(
+        session.execute(
+            select(EvaluationJudgment.status, func.count())
+            .join(EvaluationResult, EvaluationResult.id == EvaluationJudgment.result_id)
+            .where(EvaluationResult.experiment_id == experiment.id)
+            .group_by(EvaluationJudgment.status)
+        ).all()
+    )
+    return {
+        "snapshot_id": judge["snapshot_id"],
+        "hash": judge["hash"],
+        "model": judge["model"],
+        "prompt": judge["prompt"],
+        "planned": session.scalar(
+            select(func.count()).where(
+                EvaluationResult.experiment_id == experiment.id,
+                EvaluationResult.status == "succeeded",
+            )
+        ),
+        **{s: judged.get(s, 0) for s in ("pending", "running", "succeeded", "failed")},
+        "stopped_reason": session.scalar(
+            select(ExperimentEvent.payload["stopped_reason"].as_string())
+            .where(
+                ExperimentEvent.experiment_id == experiment.id,
+                ExperimentEvent.event_type == "judge_finished",
+            )
+            .order_by(ExperimentEvent.sequence.desc())
+            .limit(1)
+        ),
+    }
+
+
 def aggregate(
     session: Session,
     experiment: Experiment,
@@ -355,14 +391,6 @@ def aggregate(
         variants = sorted(known, key=value, reverse=order == "desc") + [
             v for v in variants if value(v) is None
         ]
-    judged = dict(
-        session.execute(
-            select(EvaluationJudgment.status, func.count())
-            .join(EvaluationResult, EvaluationResult.id == EvaluationJudgment.result_id)
-            .where(EvaluationResult.experiment_id == experiment.id)
-            .group_by(EvaluationJudgment.status)
-        ).all()
-    )
     return {
         "experiment_id": experiment.id,
         "dataset_version_id": experiment.dataset_version_id,
@@ -374,22 +402,7 @@ def aggregate(
             "low_n": LOW_N,
             "ks": list(KS),
         },
-        "judge": {
-            "snapshot_id": judge["snapshot_id"],
-            "hash": judge["hash"],
-            "model": judge["model"],
-            "prompt": judge["prompt"],
-            "planned": session.scalar(
-                select(func.count()).where(
-                    EvaluationResult.experiment_id == experiment.id,
-                    EvaluationResult.status == "succeeded",
-                )
-            ),
-            **{
-                s: judged.get(s, 0)
-                for s in ("pending", "running", "succeeded", "failed")
-            },
-        },
+        "judge": judge_block(session, experiment),
         "variants": variants,
     }
 

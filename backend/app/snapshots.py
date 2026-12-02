@@ -42,7 +42,11 @@ KIND_GROUPS = {
     ),
     "retrieval": ("embedding", "vector_index", "retrieval", "pricing"),
     "generation": ("retrieval", "generation", "pricing"),
-    "judge": ("evaluation", "pricing"),
+    "judge": (
+        "evaluation",
+        "generation",
+        "pricing",
+    ),  # generation: the judge call's timeout and retries
 }
 KIND_PROMPTS = {
     "ingestion": ("search_text",),

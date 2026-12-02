@@ -79,3 +79,10 @@ def run_experiment(experiment_id: str) -> None:
     from app.experiments.run import run_experiment_task
 
     run_experiment_task(experiment_id)
+
+
+@celery_app.task(name="app.run_judge")
+def run_judge(experiment_id: str) -> None:
+    from app.evaluation.judge import run_judge_task
+
+    run_judge_task(experiment_id)
