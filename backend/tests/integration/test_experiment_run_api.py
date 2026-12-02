@@ -74,6 +74,9 @@ def test_run_of_a_finished_or_running_experiment(api, ids, sent):
     assert error(api.post(f"{URL}/{experiment_id}/run")) == (409, "already_finished")
     retry = api.post(f"{URL}/{experiment_id}/run?retry_failed=true")
     assert error(retry) == (409, "already_finished")
+    set_status(experiment_id, "budget_stopped")
+    retry = api.post(f"{URL}/{experiment_id}/run?retry_failed=true")
+    assert error(retry) == (409, "already_finished")
     set_status(experiment_id, "running")
     assert api.post(f"{URL}/{experiment_id}/run").status_code == 200
     retry = api.post(f"{URL}/{experiment_id}/run?retry_failed=true")

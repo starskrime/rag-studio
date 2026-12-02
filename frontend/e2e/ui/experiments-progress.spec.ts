@@ -95,6 +95,18 @@ test("Retry failed shows only when failed rows exist and sends retry_failed", as
   await expect(page.getByRole("button", { name: "Retry failed" })).toHaveCount(0);
 });
 
+test("a double click on Run sends one request", async ({ page }) => {
+  await fakeStream(page);
+  let current = detail("draft", {});
+  let posts = 0;
+  await page.route("**/api/v1/experiments/e1", (route) => ok(route, current));
+  await page.route("**/api/v1/experiments/e1/run*", async (route) => { posts += 1; await new Promise((r) => setTimeout(r, 300)); current = detail("queued", { pending: 10 }); return ok(route, current, 202); });
+  await page.goto("/experiments/e1");
+  await page.getByRole("button", { name: "Run", exact: true }).dblclick();
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toHaveCount(0);
+  expect(posts).toBe(1);
+});
+
 test("Resume unfinished shows for a cancelled experiment but not for budget_stopped", async ({ page }) => {
   await fakeStream(page);
   let current = detail("cancelled", { succeeded: 4, cancelled: 6 });

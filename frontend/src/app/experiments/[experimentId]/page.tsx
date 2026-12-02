@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ErrorState } from "@/components/error-state";
 import { PageHeader } from "@/components/page-header";
@@ -35,7 +35,18 @@ export default function ExperimentPage() {
   useExperimentStream(experimentId, active, setLive);
 
   const update = (detail: ExperimentDetail) => queryClient.setQueryData(experimentKeys.detail(experimentId), detail);
-  const run = useMutation<ExperimentDetail, ApiError, boolean>({ mutationFn: (retryFailed) => runExperiment(experimentId, retryFailed), onSuccess: update });
+  // A ref, not isPending: the mutation state reaches the button one tick after the click, so a fast double click would send twice.
+  const starting = useRef(false);
+  const run = useMutation<ExperimentDetail, ApiError, boolean>({
+    mutationFn: (retryFailed) => runExperiment(experimentId, retryFailed),
+    onSuccess: update,
+    onSettled: () => { starting.current = false; },
+  });
+  const start = (retryFailed: boolean) => {
+    if (starting.current) return;
+    starting.current = true;
+    run.mutate(retryFailed);
+  };
   const cancel = useMutation<ExperimentDetail, ApiError>({ mutationFn: () => cancelExperiment(experimentId), onSuccess: update });
 
   if (error && !data) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -58,8 +69,8 @@ export default function ExperimentPage() {
           <>
             <StatusBadge status={badge.status} label={badge.label} />
             {active && !live && <Badge variant="outline" role="status" className="border-warning text-warning">Reconnecting</Badge>}
-            {data.status === "draft" && <Button className="max-md:h-10" disabled={busy} onClick={() => run.mutate(false)}>Run</Button>}
-            {canRetry && <Button variant="outline" className="max-md:h-10" disabled={busy} onClick={() => run.mutate(true)}>{failed > 0 ? "Retry failed" : "Resume unfinished"}</Button>}
+            {data.status === "draft" && <Button className="max-md:h-10" disabled={busy} onClick={() => start(false)}>Run</Button>}
+            {canRetry && <Button variant="outline" className="max-md:h-10" disabled={busy} onClick={() => start(true)}>{failed > 0 ? "Retry failed" : "Resume unfinished"}</Button>}
             {active && (
               <ConfirmDialog
                 trigger={<Button variant="outline" className="max-md:h-10" disabled={busy}>Cancel</Button>}
@@ -72,7 +83,7 @@ export default function ExperimentPage() {
           </>
         }
       />
-      {failure && <ErrorState error={failure} onRetry={() => (run.error ? run.mutate(run.variables ?? false) : cancel.mutate())} />}
+      {failure && <ErrorState error={failure} onRetry={() => (run.error ? start(run.variables ?? false) : cancel.mutate())} />}
       {data.error && <p role="alert" className="text-error">{data.error.code}: {data.error.message}</p>}
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="max-w-full justify-start overflow-x-auto">

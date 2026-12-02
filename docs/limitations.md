@@ -191,6 +191,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A lost enqueue is recovered by pressing Run again.** There is no outbox and no reconciler pass for experiments.
 - **Budget overshoot:** in-flight units finish after the limit is reached, so a run can exceed `max_llm_calls` by up to `case_concurrency x longest chain x 2` calls.
 - **A `budget_stopped` experiment cannot be resumed:** the ceiling is frozen for the whole experiment.
+- **Two loops on one experiment are not prevented,** only made safe: rows are claimed once and the last loop to finish ends the experiment once. A duplicate loop can run a follow-up before its parent finishes, which stores a failed `parent_failed` row; Retry failed reruns it.
 - **Estimates exclude image tokens and the judge.** They are an upper-bound planning figure, not a result; cost so far sums succeeded rows only.
 - **A failed matrix run keeps its idempotency key,** so relaunching that pair reports `reuse_in_progress` until the run is retried from the pipeline page.
 - **`trace_ref` holds prompt version hashes,** not hashes of the rendered prompt text (`generate_answer` returns no rendered prompt).

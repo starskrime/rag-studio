@@ -90,9 +90,18 @@ def test_head_tables_constraints_and_roundtrip(alembic, db):
     assert len(_triggers(conn)) == _TRIGGERS
 
 
-@pytest.mark.parametrize("column", ["manifest", "manifest_hash", "dataset_version_id"])
+@pytest.mark.parametrize(
+    "column",
+    [
+        "manifest",
+        "manifest_hash",
+        "dataset_version_id",
+        "idempotency_key",
+        "created_at",
+    ],
+)
 def test_frozen_experiment_columns_abort_update(db, column):
-    """Changing the manifest, its hash or the dataset version of an experiment aborts as immutable."""
+    """Changing a frozen experiment column (manifest, hash, dataset version, idempotency key, created_at) aborts as immutable."""
     conn, _ = db
     with pytest.raises(sqlite3.DatabaseError, match="immutable"):
         conn.execute(f"UPDATE experiments SET {column} = 'other' WHERE id = 'e1'")

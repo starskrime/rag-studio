@@ -33,6 +33,8 @@ _FROZEN = (
     "cost_ceiling_usd",
     "max_llm_calls",
     "name",
+    "idempotency_key",
+    "created_at",
 )
 _TRIGGER_NAMES = (
     "experiment_variants_no_update",

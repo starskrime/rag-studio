@@ -58,7 +58,7 @@ Written once at create and hashed once (`manifest_hash`); built only from alread
 ## Retry and cancel
 
 - `POST /experiments/{id}/run` queues a `draft` (202), inserting all `variants x repetitions x cases` rows as `pending` first. On a `queued` experiment it returns 200 and sends the task again (a lost message is recovered by pressing Run again); on a `running` one it is a 200 no-op.
-- `?retry_failed=true` works from `completed_with_failures`, `failed`, `cancelled` and `budget_stopped` (the last one stops again at once). `failed` and `cancelled` rows become `pending` with their attempt count kept; `succeeded` rows are never rewritten. The final row write is a guarded read-then-set in `BEGIN IMMEDIATE`, so a succeeded row is never overwritten, even by a late duplicate.
+- `?retry_failed=true` works from `completed_with_failures`, `failed` and `cancelled` (a `budget_stopped` experiment answers 409 `already_finished`: its ceiling is frozen). `failed` and `cancelled` rows become `pending` with their attempt count kept; `succeeded` rows are never rewritten. The final row write is a guarded read-then-set in `BEGIN IMMEDIATE`, so a succeeded row is never overwritten, even by a late duplicate.
 - `POST /experiments/{id}/cancel` sets `cancel_requested` on a `queued` or `running` experiment (202). The loop stops dispatching, in-flight rows finish, and `pending` rows become `cancelled`. The UI shows "Resume unfinished" for a cancelled experiment only.
 
 ## Ingestion matrix

@@ -1,6 +1,7 @@
 # ruff: noqa: F811
 """The experiment worker loop over real Chroma and a file DB; fake embeddings and the fake chat model, no network."""
 
+import asyncio
 import copy
 from collections import Counter
 from datetime import UTC, datetime, timedelta
@@ -260,6 +261,33 @@ def test_retry_failed_only(api, env, variant, calls):
         else:
             assert (r.attempt, len(r.attempts)) == (2, 2)
     assert experiment_status(experiment_id) == "completed_with_failures"
+
+
+def test_two_loops_on_one_experiment_end_it_once(api, env, variant, calls):
+    """A duplicate loop (double Run, redelivery) adds no rows and writes one correct terminal status and one end event."""
+    experiment_id = make(api, env, variant, case_concurrency=2)
+
+    async def both():
+        await asyncio.gather(
+            experiment_run.run_loop(experiment_id),
+            experiment_run.run_loop(experiment_id),
+        )
+
+    asyncio.run(both())
+    done = statuses(experiment_id)
+    # A follow-up the duplicate reached before its parent finished is stored as a failed row (parent_failed), so the status follows the rows.
+    expected = "completed_with_failures" if done["failed"] else "completed"
+    assert experiment_status(experiment_id) == expected
+    assert len(rows(experiment_id)) == 12 and not (done["pending"] or done["running"])
+    assert len(calls) == done["succeeded"]
+    with session_scope() as s:
+        ended = s.scalar(
+            select(func.count()).where(
+                ExperimentEvent.experiment_id == experiment_id,
+                ExperimentEvent.event_type == "completed",
+            )
+        )
+    assert ended == 1
 
 
 def test_cancel_mid_run_then_retry(api, env, variant, calls):

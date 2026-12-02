@@ -37,7 +37,7 @@ TERMINAL = (
     "budget_stopped",
     "failed",
 )
-RETRYABLE = ("completed_with_failures", "failed", "cancelled", "budget_stopped")
+RETRYABLE = ("completed_with_failures", "failed", "cancelled")
 
 
 def derive_status(counts: dict[str, int], cancelled: bool, budget_hit: bool) -> str:
@@ -453,9 +453,9 @@ async def execute_row(inputs: dict, variant: dict, repetition: int, case: dict) 
     fields["total_ms"] = round((time.perf_counter() - started) * 1000)
 
     def finish(session: Session) -> None:
-        """Guarded write: a succeeded row is never touched again."""
+        """Guarded write: a succeeded row, or a row another attempt reclaimed, is never touched again."""
         row = session.scalar(select(EvaluationResult).where(*key))
-        if row.status == "succeeded":
+        if row.status == "succeeded" or row.attempt != attempt:
             return
         if fields["status"] == "succeeded":
             tokens = session.get(
@@ -503,7 +503,10 @@ async def execute_row(inputs: dict, variant: dict, repetition: int, case: dict) 
 def finish_experiment(session: Session, inputs: dict) -> None:
     """Spec 6.2 step 6: derive the end status, cancel the open rows after a cancel, set the run groups, emit the end events."""
     experiment = session.get(Experiment, inputs["id"])
-    open_rows = counts(session, inputs["id"])["pending"]
+    now_counts = counts(session, inputs["id"])
+    if now_counts["running"] or experiment.status in TERMINAL:
+        return  # a second loop on the same experiment still works, or already ended it: the last one to finish ends it once
+    open_rows = now_counts["pending"]
     reason = stop_reason(session, inputs) if open_rows else None
     if reason == "cancelled":
         session.execute(
