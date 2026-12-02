@@ -47,12 +47,13 @@ def test_safe_path_rejects_escapes(storage_root, tmp_path):
         ("a\x00b\x1f\x7f.pdf", "pdf", "ab.pdf"),
         ("a" * 300, "pdf", "a" * 255),
         ("", "pdf", "document.pdf"),
+        ("<img src=x onerror=alert(1)>.pdf", "pdf", "img src=x onerror=alert(1).pdf"),
         ("/", "txt", "document.txt"),
         ("café.pdf", "pdf", "café.pdf"),
     ],
 )
 def test_sanitize_filename_cases(name, ext, expected):
-    """Display names lose directories and control characters, cap at 255, and are NFC."""
+    """Display names lose directories, angle brackets and control characters, cap at 255, and are NFC."""
     assert storage.sanitize_filename(name, ext) == expected
 
 

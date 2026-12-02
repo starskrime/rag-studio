@@ -43,9 +43,11 @@ def safe_path(rel: str) -> Path:
 
 
 def sanitize_filename(name: str, ext: str) -> str:
-    """A display-safe name: NFC, no directories or control characters, 255 chars at most."""
+    """A display-safe name: NFC, no directories, control characters or angle brackets, 255 chars at most."""
     base = unicodedata.normalize("NFC", name).replace("\\", "/").rsplit("/", 1)[-1]
-    clean = "".join(c for c in base if unicodedata.category(c) != "Cc")[:255]
+    clean = "".join(
+        c for c in base if unicodedata.category(c) != "Cc" and c not in "<>"
+    )[:255]
     return clean or f"document.{ext}"
 
 

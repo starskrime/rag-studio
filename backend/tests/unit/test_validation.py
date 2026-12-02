@@ -93,6 +93,33 @@ def test_pdf_rejections(tmp_path, make_pdf, monkeypatch):
     assert err.details == {"page_count": 3, "max": 2}
 
 
+def _sized_pdf(*sizes: tuple[int, int]) -> bytes:
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        for width, height in sizes:
+            doc.new_page(width=width, height=height)
+        return doc.tobytes()
+
+
+def test_pdf_pixel_bomb_is_page_too_large(tmp_path):
+    """A page whose render at max dpi exceeds the pixel ceiling is refused, naming the page."""
+    err = rejected(tmp_path, _sized_pdf((595, 842), (14400, 14400)), "pdf")
+    assert (err.status_code, err.code) == (422, "page_too_large")
+    assert err.details["page"] == 2
+
+
+@pytest.mark.parametrize("size", [(595, 842), (612, 792)])
+def test_pdf_a4_and_letter_pass(tmp_path, size):
+    """Normal page sizes stay under the pixel ceiling."""
+    assert check(tmp_path, _sized_pdf(size), "pdf") == 1
+
+
+def test_pdf_200_small_pages_pass(tmp_path, make_pdf):
+    """The per-page loop does not reject a normal document at the page cap."""
+    assert check(tmp_path, make_pdf(pages=200), "pdf") == 200
+
+
 def test_pdf_zero_pages_is_invalid(tmp_path, monkeypatch):
     """A PDF that opens but has no pages is invalid_pdf."""
     import pymupdf

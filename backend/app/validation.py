@@ -134,9 +134,31 @@ def _pdf_pages(path: Path, head: bytes, invalid: ApiError) -> int:
                     422,
                 )
             pages = doc.page_count
+            settings = get_settings()
+            if pages <= settings.max_pdf_pages:
+                # A pixel bomb is a small file with a huge page: partition would render it at max dpi.
+                for number, page in enumerate(doc, start=1):
+                    pixels = (
+                        page.rect.width
+                        / 72
+                        * page.rect.height
+                        / 72
+                        * settings.max_render_dpi**2
+                    )
+                    if pixels > settings.max_crop_pixels:
+                        raise ApiError(
+                            "page_too_large",
+                            f"Page {number} is too large to render safely",
+                            422,
+                            {
+                                "page": number,
+                                "max_pixels": settings.max_crop_pixels,
+                                "dpi": settings.max_render_dpi,
+                            },
+                        )
     except (pymupdf.FileDataError, RuntimeError) as exc:
         raise invalid from exc
-    maximum = get_settings().max_pdf_pages
+    maximum = settings.max_pdf_pages
     if pages == 0:
         raise invalid
     if pages > maximum:

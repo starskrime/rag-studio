@@ -20,6 +20,14 @@ def _upload(client, kb_id, data, name="a.pdf", mime=PDF):
     return client.post(f"{KBS}/{kb_id}/documents", files={"file": (name, data, mime)})
 
 
+def _pixel_bomb():
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        doc.new_page(width=14400, height=14400)
+        return doc.tobytes()
+
+
 def _debris(root):
     """Everything left in storage besides the documents directory contents."""
     parts = list((root / "tmp").glob("*")) if (root / "tmp").exists() else []
@@ -114,6 +122,7 @@ def test_parallel_identical_uploads_one_202_one_409(
         (b"%PDF-1.4", "a.txt", "text/plain", 415, "unsupported_media_type"),
         (b"\x00\x01", "a.txt", "text/plain", 422, "invalid_txt"),
         (b"not a zip", "a.docx", DOCX, 422, "invalid_docx"),
+        (_pixel_bomb(), "bomb.pdf", PDF, 422, "page_too_large"),
     ],
 )
 def test_rejections_leave_nothing(
