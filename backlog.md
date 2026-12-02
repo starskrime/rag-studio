@@ -1,6 +1,6 @@
 # Backlog
 
-Board: running
+Board: pausing (2026-12-01) — after "T18 Evaluation metrics and experiment comparison dashboard"
 
 ## Doing
 
