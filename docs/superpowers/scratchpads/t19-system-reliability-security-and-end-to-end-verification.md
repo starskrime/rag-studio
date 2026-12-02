@@ -4,36 +4,36 @@
 user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria." Asked 2026-11-29. Size: project. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Spec: docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md. Plan: docs/superpowers/plans/2026-12-01-t19-reliability-security.md.
 
 ## Branch
-none
+feat/t19-system-reliability-security-and-end-to-end-verification
 
 ## Worktree
-none
+/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t19-system-reliability-security-and-end-to-end-verification
 
 ## Head
-none
+65bc0856dc001de4e0322409fb94e12b939e8d05
 
 ## Step
-5 Isolate
+6 Build, task 6 of 6 (Blocked: Docker disk full)
 
 ## Steps
 none
 
 ## Done
 - [x] Size, spec and plan
-- [ ] Task 1 Request limits
-- [ ] Task 2 Upload pixel bomb and path safety
-- [ ] Task 3 Secret canary, injected-PDF canary, prompt sentinel, fake-AI guard
-- [ ] Task 4 KB isolation sweep and experiment worker-kill recovery
-- [ ] Task 5 Frontend sweep (overflow, axe, XSS)
-- [ ] Task 6 Matrix, docs and final full run
+- [x] Task 1 Request limits — 6337404
+- [x] Task 2 Upload pixel bomb and path safety — 2eebf91
+- [x] Task 3 Secret canary, injected-PDF canary, prompt sentinel, fake-AI guard — c375acf
+- [x] Task 4 KB isolation sweep and experiment worker-kill recovery — 5d019c4
+- [x] Task 5 Frontend sweep (overflow, axe, XSS) — 0912082
+- [ ] Task 6 Matrix, docs and final full run — 65bc085 (matrix, its unit test, limitations done; final stack run NOT run: Docker ENOSPC)
 - [ ] Final review
 - [ ] Ship
 
 ## In flight
-none
+none (Task 6 implementer finished its commit 65bc085; worktree clean; no worktree stack running, its volumes and local images removed by `docker compose down -v --rmi local` in the worktree)
 
 ## Next action
-Create worktree on feat/<slug>, then dispatch Task 1 implementer.
+After the owner frees Docker disk: fresh worktree stack (env in Open findings), whole integration suite once, every Playwright project --workers=1, curl checks; then build-done checkpoint, move review, final_review.
 
 ## Decisions
 - my call: Size project — why: 20 ticket ACs, new middleware, cross-route sweeps, Playwright axe/overflow sweep; gap audit (research, sonnet) found gaps in request limits, secret canary, injection e2e, pixel bomb, traversal on file/export routes, OpenAPI KB sweep, axe, experiment kill.
@@ -45,13 +45,20 @@ Create worktree on feat/<slug>, then dispatch Task 1 implementer.
 - my call: NO live OpenAI calls (fake AI only) — why: user pays, same as T18.
 
 ## Open findings
-none
+- Task 6 must add to docs/limitations.md: all browser traffic via the Next proxy shares one limiter bucket (key = web container IP).
+- Task 6 limitations: pixel check rejects pages above max_crop_pixels at max_render_dpi (25M px at 300 dpi = ~278 sq in: A3 passes, A2 and larger posters are rejected at upload).
+- Worktree stack must be started with RATE_LIMIT_READ_PER_MIN=6000 RATE_LIMIT_WRITE_PER_MIN=1200 RATE_LIMIT_EXPENSIVE_PER_MIN=600 for e2e runs.
 
 ## Tests
-none
+Task 6 (65bc085): ruff check/format clean (240 files); unit 563 passed; npm lint 0 errors 1 pre-existing warning; typecheck ok; vitest 135 passed. NOT run: full integration suite, all Playwright projects, curl checks (worker image build ENOSPC: pdf group CUDA wheels ~8 GB, Docker VM 58 GB full).
+Task 1 (6337404): unit 554 passed; integration -k request_limits/documents_api/raw_search/chat_flow/retrieval_evidence 82 passed.
+Task 2 (2eebf91): unit 558 passed; integration -k path_safety/documents_api/upload_atomicity 43 passed. Defect fixed: sanitize_filename kept < >.
+Task 3 (c375acf): worker -k secret_canary/prompt_injection/prompt_sentinel/test_judge/test_chat_flow 35 passed; compose guard 3 passed; no defect. Planted log.info(key) verified the in-process canary fails.
+Task 4 (5d019c4): worker -k kb_isolation_sweep/experiment_worker_kill/experiment_* 43 passed; unit 562 passed. Defect confirmed+fixed: no experiment reconciler (stuck running until 15000 s visibility timeout) -> reconcile_experiments() in experiments/run.py, called from reconcile_forever. Sweep: 96 ops classified, no leak; experiments classified no_kb (scope via manifest).
+Task 5 (0912082): stack-sweep 55, -tablet 110, -mobile 165 passed (cumulative via deps); vitest 135 passed; typecheck clean; lint 0 errors. Axe defects fixed: label-content-name-mismatch (kb-selector), aria-prohibited-attr (skeletons role=status, 7 files), aria-valid-attr-value (vector tabs), scrollable-region-focusable (stepper tabIndex).
 
 ## External state
-none
+Not pushed. Task 5 implementer ran `docker builder prune -af` on the Docker VM after ENOSPC (build cache only; no images, volumes or data). ~40GB reclaimable images untouched. Task 6 implementer ran `docker builder prune -af` again and `docker compose down -v --rmi local` in the worktree only. Card Blocked: Waits on you: free Docker disk space.
 
 ## Notes
 - Gap audit: /private/tmp/claude-501/-Users-bakirtalibov-Desktop-projects-for-github-ai-openRag/90c1359d-863f-4758-b535-d183de3eff6b/scratchpad/t19-gap-audit.md. FastAPI 0.165.0, Starlette 1.10.0 pinned. Only limiter: check_search_rate (retrieval/search.py); only body cap: CappedRequest (documents.py). Fake AI switch refused outside APP_ENV=test (config.py:78). @axe-core/playwright not installed. Real SIGKILL tests exist in test_pipeline_recovery.py.
