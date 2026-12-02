@@ -2,7 +2,7 @@
 
 ## Card
 - **T17 Experiment Studio and batch evaluation execution** (asked 2026-11-29) — user: "Implement experiments comparing multiple prompt versions, chunking strategies, models, pipeline configurations, and knowledge base index versions. Allow users to define experiment variants through the UI and execute them against the same document corpus and evaluation dataset version. Support batch execution, progress reporting, cancellation, retries, execution history, and per-question results. Persist complete experiment manifests, resolved configurations, prompt versions, dataset versions, index versions, model identifiers, and evaluation methodology. Prevent mutable settings from affecting historical experiment records.". Size: ?. Phase: intake. Ticket: `docs/tickets/T17-experiment-studio.md`. Depends on: T15, T16.
-Size: project. Spec: docs/superpowers/specs/2026-12-01-t17-experiment-studio-design.md (writing). Plan: docs/superpowers/plans/2026-12-01-t17-experiment-studio.md (writing).
+Size: project. Spec: docs/superpowers/specs/2026-12-01-t17-experiment-studio-design.md Plan: docs/superpowers/plans/2026-12-01-t17-experiment-studio.md.
 
 ## Branch
 none
@@ -19,19 +19,35 @@ none
 ## Steps
 none
 
+## Plan
+Tasks 1-9 per plan doc, 1 implementer (sonnet) per task in sequence in the worktree, the lead checks each diff. One final_review (opus) on the whole branch (risk: >300 lines, concurrency, worker). The lead runs targeted tests at QA. One tiny live check at most at the end, by the lead.
+
 ## Done
-- [ ] Size, spec and plan
+- [x] Size, spec and plan
+- [ ] Task 1 Migration, models, settings, generic event appender
+- [ ] Task 2 Contract fixes in the owner modules
+- [ ] Task 3 Ingestion matrix API
+- [ ] Task 4 Experiment plan, create and read routes
+- [ ] Task 5 Run, cancel, retry and SSE routes
+- [ ] Task 6 Worker task loop
+- [ ] Task 7 Frontend foundation, list page and ingestion-matrix panel
+- [ ] Task 8 Frontend builder, progress page and results
+- [ ] Task 9 Docs, Playwright stack spec and final verification
+- [ ] Final review (final_review, opus: over 300 lines, concurrency)
+- [ ] QA on rebased tip
+- [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Wait for the spec+plan agent (research role, sonnet), then drift check, link, commit, approval spec.
+approval spec, then step 5 isolate (feat/t17-..., worktree .claude/worktrees/t17-...), then Task 1.
 
 ## Decisions
 - my call: Size project (20 ACs, 5 tables, worker task, SSE, 3 screens) — why: new design across API, worker and UI.
 - my call: Accept line = 3 items condensed from ticket ACs 1-4, 9-16, 8 — why: card needs 1-3 checkable items.
 - my call: spec and plan written by one research-role agent — why: lead reads no code (graphify on).
+- Spec agent findings: retrieve() builds its own snapshot and rate-limits (30/min), fixed in Task 2. Chunk preview lacks call counts, variant_references lacks experiments count (Task 2). tail_events reused unchanged, two append_event copies merged (Task 1). history_sent column added, question_sent stays plain. GET /experiments/{id}/results added. Stack e2e under stack-experiments/. Unverified: EventSourceResponse keep-alive pings (Task 5).
 
 ## Open findings
 none
