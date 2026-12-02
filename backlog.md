@@ -1,6 +1,6 @@
 # Backlog
 
-Board: pausing (2026-12-01) — after "T19 System reliability, security and end-to-end verification"
+Board: paused (2026-12-02)
 
 ## Doing
 
