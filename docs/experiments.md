@@ -89,3 +89,7 @@ Written once at create and hashed once (`manifest_hash`); built only from alread
 ## Live run: Blocked (D11)
 
 No experiment was run against a real OpenAI key. Every test and the Playwright specs use fake chat and embedding models (`APP_ENV=test RAG_FAKE_AI=1`). A live run, and the real worker-kill test, belong to T19.
+
+## Metrics and judge (T18)
+
+Metrics, the LLM judge, human review, comparison and exports are described in `docs/evaluation.md`; the routes are `GET /experiments/{id}/results?view=aggregate|cases`, `GET /experiments/{id}/results/cases/{case_id}`, `POST /experiments/{id}/judge`, `POST /judgments/{id}/reviews` and `GET /experiments/{id}/export`.

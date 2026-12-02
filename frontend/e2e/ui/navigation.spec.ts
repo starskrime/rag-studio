@@ -1,17 +1,17 @@
-// Protects AC 1-5, 14, 15 and the nav contract: item order, redirect, disabled items, shell sizing, rail and drawer, motion, focus, not-found.
+// Protects AC 1-5, 14, 15 and the nav contract: item order, redirect, shell sizing, rail and drawer, motion, focus, not-found.
 import { expect, test, type Page } from "@playwright/test";
 
 const items = [
-  ["Overview", null],
-  ["Knowledge Bases", undefined],
-  ["Pipeline Explorer", null],
-  ["Prompt Studio", null],
-  ["Configuration", null],
-  ["Vector Explorer", null],
-  ["Chat Playground", null],
-  ["Evaluations", null],
-  ["Experiments", "T17"],
-  ["Settings", undefined],
+  "Overview",
+  "Knowledge Bases",
+  "Pipeline Explorer",
+  "Prompt Studio",
+  "Configuration",
+  "Vector Explorer",
+  "Chat Playground",
+  "Evaluations",
+  "Experiments",
+  "Settings",
 ] as const;
 
 const primary = (page: Page) => page.getByRole("navigation", { name: "Primary" });
@@ -27,7 +27,7 @@ test("lists 10 items in spec order", async ({ page }) => {
   await page.goto("/settings");
   const entries = (await labelledNav(page)).locator("a, button[aria-disabled]");
   await expect(entries).toHaveCount(10);
-  for (const [i, [label]] of items.entries()) {
+  for (const [i, label] of items.entries()) {
     await expect(entries.nth(i)).toContainText(label);
   }
 });
@@ -39,23 +39,6 @@ test("root redirects to the first enabled item, /overview, and marks it aria-cur
     "aria-current",
     "page",
   );
-});
-
-test("disabled items show ticket ids and do not navigate", async ({ page }) => {
-  await page.goto("/settings");
-  const nav = await labelledNav(page);
-  for (const [label, ticket] of items) {
-    if (!ticket) continue;
-    const item = nav.locator("button", { hasText: label });
-    await expect(item).toContainText(ticket);
-    await expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(await item.evaluate((el) => el.tagName)).toBe("BUTTON");
-    await item.click({ force: true }); // Playwright treats aria-disabled as not actionable
-    await expect(page).toHaveURL(/\/settings$/);
-    await item.focus();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/settings$/);
-  }
 });
 
 test("desktop sidebar is 232px, the breadcrumb reads Settings and nothing overflows", async ({ page }, info) => {
@@ -86,17 +69,11 @@ test("tablet rail icons have accessible names and tooltips", async ({ page }, in
   test.skip(info.project.name !== "tablet");
   await page.goto("/settings");
   expect((await page.locator("aside").boundingBox())?.width).toBe(56);
-  for (const [label, ticket] of items) {
-    await expect(
-      primary(page).getByRole(ticket ? "button" : "link", {
-        name: label,
-      }),
-    ).toBeVisible();
+  for (const label of items) {
+    await expect(primary(page).getByRole("link", { name: label })).toBeVisible();
   }
   await primary(page).getByRole("link", { name: "Settings" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Settings");
-  await primary(page).getByRole("button", { name: "Experiments" }).focus();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Experiments: delivered in T17" })).toBeVisible();
 });
 
 test("tablet expand control opens an overlay with labels, Escape closes it and focus returns to the control", async ({

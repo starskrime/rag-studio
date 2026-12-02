@@ -198,3 +198,22 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The experiment path is not rate limited by `search_rate_per_minute`;** only the experiment's own budget bounds it.
 - **No judge, metric, evidence matching, comparison or export** (T18). The real worker-kill test and a live run with a real key are T19 and Blocked: no live experiment was run.
 - **No clone, edit or delete of an experiment, no per-row retry, no cross-knowledge-base picker in the builder** (the API accepts variants of other knowledge bases when their `source_manifest_hash` is equal).
+
+## T18: evaluation metrics
+
+- **A judge is a model.** Scores are subjective, not reproducible across models or runs, and the judge can share biases with the answer model. They are labelled `judge` and never merged with deterministic metrics.
+- **Structural abstention misses a model that declines with evidence in hand;** only the judged flag sees that.
+- **A purged chunk** removes its row from Recall, MRR and evidence accuracy (`chunk_unavailable`) and makes judging that row fail with `evidence_unavailable`; the metrics row stored earlier keeps the old result.
+- **The judge does not see images,** so the faithfulness of image-only evidence is not assessed.
+- **Ingestion cost is an estimate** (embedding tokens are tiktoken estimates); carry-forward members are attributed to the variant that holds them. It is never added to query cost.
+- **Percentiles averaged across repetitions summarise a small sample;** `low_n` is flagged under 20 rows. There is no significance test and the spread describes one run.
+- **Duplicate concurrent judge tasks can waste one call per row** (guarded writes keep the data right).
+- **Judge cost is unavailable without pricing** (`rows_missing_cost`), never 0.
+- **Metrics rows are recomputed lazily when `METRICS_VERSION` changes,** on the next aggregate read, not by a migration.
+- **The diagnostic baseline cannot find image-only chunks** by construction.
+- **The anchor-convention check on two real chunks of the paper was not run** (no live run, Blocked D11), and **the live judge run was not made**: no measured number is recorded.
+- **The judge flow is only tested with the fake provider;** its behaviour with a hosted model is unverified.
+- **Review walks the first page of questions (up to 200) and ignores the filters.**
+- **The Overview recent-experiments section renders only once a knowledge base is selected.**
+- **Sorting is client-side** (the leaderboard and the questions table sort what the page already holds).
+- **The drilldown shows the match basis only on the first candidate that covers each anchor.**

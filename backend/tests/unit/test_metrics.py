@@ -276,3 +276,13 @@ def test_no_significance_wording():
     assert not re.search(
         r"significant|p-value|\bbest\b|\bwinner\b", text, re.IGNORECASE
     )
+
+
+def test_doc_examples_match_fixture():
+    """Every hand-derived value and derivation text of the fixture appears verbatim in docs/evaluation.md."""
+    doc = (FIXTURE.parents[3] / "docs" / "evaluation.md").read_text()
+    spec = json.loads(FIXTURE.read_text())
+    cases = [spec["expected"], *(b["expected"] for b in spec["branches"].values())]
+    for expected in cases:
+        for key, item in expected.items():
+            assert f"`{key}`" in doc and item["derivation"] in doc, key

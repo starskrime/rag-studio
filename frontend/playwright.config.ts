@@ -285,5 +285,26 @@ export default defineConfig({
       dependencies: ["stack-experiments-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    {
+      // Experiment comparison against the real stack with the fake models (APP_ENV=test RAG_FAKE_AI=1); no model key. workers: 1 keeps the three widths apart.
+      name: "stack-comparison",
+      testMatch: /stack-comparison\/.*\.spec\.ts/,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-comparison-tablet",
+      testMatch: /stack-comparison\/.*\.spec\.ts/,
+      workers: 1,
+      dependencies: ["stack-comparison"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, baseURL: webUrl },
+    },
+    {
+      name: "stack-comparison-mobile",
+      testMatch: /stack-comparison\/.*\.spec\.ts/,
+      workers: 1,
+      dependencies: ["stack-comparison-tablet"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
+    },
   ],
 });
