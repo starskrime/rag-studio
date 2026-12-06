@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.24.0] - 2026-12-06
+
+### Added
+- The product is now called RAG Studio: browser tab title, OpenAPI title (FastAPI docs) and the README, CLAUDE.md and AGENTS.md headings. Directory, git remote, Docker volumes, compose project and other data-bearing identifiers keep the old name on purpose, so existing data and running stacks are untouched (docs/decisions.md).
+
 ## [0.23.0] - 2026-12-06
 
 ### Added
