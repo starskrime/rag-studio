@@ -59,7 +59,7 @@ test.afterAll(async ({ playwright, baseURL }) => {
 
 test("run selection and metric cards equal API counts", async ({ page, request }) => {
   await page.goto(`/runs/${seed.htmlRun}`);
-  await expect(page).toHaveURL(`/pipeline?run=${seed.htmlRun}`);
+  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${seed.htmlRun}(&kb=[^&]+)?$`));
   const stages = await get<Stage[]>(request, `/pipeline-runs/${seed.htmlRun}/stages`);
   const count = (stage: string, key: string) => String(stages.find((s) => s.stage === stage)!.counts![key]);
   const metric = (label: string) => page.getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");

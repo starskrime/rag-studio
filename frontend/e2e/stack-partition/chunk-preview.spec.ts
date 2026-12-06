@@ -54,7 +54,7 @@ test("strategy switch shows only that strategy's fields and refreshes the previe
     const previewed = await summary.locator("strong").innerText();
     await nextSteps(page, 2);
     await page.getByRole("button", { name: "Start run" }).click();
-    await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}$/);
+    await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}(&kb=[^&]+)?$/);
     const runId = new URL(page.url()).searchParams.get("run")!;
     await waitForRun(request, runId, "completed", 120_000);
     const stages = (await (await request.get(`/api/v1/pipeline-runs/${runId}/stages`)).json()) as { stage: string; counts: Record<string, unknown> }[];
@@ -80,7 +80,7 @@ const pdf = (pages: number) => {
 
 async function uploadInWizard(page: import("@playwright/test").Page, request: import("@playwright/test").APIRequestContext, upload: { name: string; mimeType: string; buffer: Buffer }) {
   const kb = (await (await request.post("/api/v1/knowledge-bases", { data: { name: `e2e-sample-${Math.random().toString(36).slice(2, 8)}` } })).json()) as { id: string };
-  await page.goto(`/pipeline?kb=${kb.id}`);
+  await page.goto(`/pipeline?kb=${kb.id}&new=1`);
   await page.getByLabel("Choose files").setInputFiles(upload);
   await page.getByRole("button", { name: "Upload and continue" }).click();
   await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();

@@ -79,7 +79,7 @@ test("Documents shows Upload and Ingestion as separate statuses", async ({ page,
   const row = page.getByRole("row", { name: new RegExp(up.document.filename) });
   await expect(row.getByRole("link", { name: "Completed" })).toBeVisible();
   await row.getByRole("link", { name: "Completed" }).click();
-  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${up.run_id}$`));
+  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${up.run_id}(&kb=[^&]+)?$`));
 });
 
 // Purpose: killing the worker mid-stage leaves the run to the reconciler, which requeues it so it still completes (stale window 60 s, scan every 15 s).
@@ -159,18 +159,18 @@ test("a failing stage leaves a sticky toast and Retry still works", async ({ pag
   await waitForRun(request, up.run_id, "completed");
 });
 
-// Purpose: the setup page lists the knowledge base's past runs newest first, and a row opens that run's stored timeline.
-test("Past runs on the setup page open a finished run", async ({ page, request }) => {
+// Purpose: the run history lists the knowledge base's past runs newest first, and a row opens that run's stored timeline.
+test("Past runs on the run history open a finished run", async ({ page, request }) => {
   const up = await uploadDocument(request, { items: 2 });
   kbId = up.kbId;
   await waitForRun(request, up.run_id, "completed");
   const second = await startSecondRun(request, up.document.id);
   await waitForRun(request, second, "completed");
   await page.goto(`/pipeline?kb=${kbId}`);
-  const rows = page.getByRole("region", { name: "Past runs" }).getByRole("link");
+  const rows = page.getByRole("region", { name: "Past runs" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(up.document.filename);
-  await rows.last().click();
+  await rows.last().getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`run=${up.run_id}`));
   await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]').first()).toBeVisible();
   await expect(page.locator('[data-slot="stage-timeline"] button:not([data-status="completed"])')).toHaveCount(0);

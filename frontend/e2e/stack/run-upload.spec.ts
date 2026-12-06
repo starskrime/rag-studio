@@ -22,7 +22,7 @@ const runCount = async (request: APIRequestContext, docId: string) =>
 
 // Purpose: two files and a chosen knowledge base go through the three phases; the upload starts no run, so each document gets exactly the one run the user started.
 test("upload two files through the phases", async ({ page, request }) => {
-  await page.goto("/pipeline");
+  await page.goto("/pipeline?new=1");
   await expect(page.getByRole("heading", { name: "1. Files" })).toBeVisible();
   await expect(page.getByLabel("Document", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Document version")).toHaveCount(0);
@@ -46,7 +46,7 @@ test("upload two files through the phases", async ({ page, request }) => {
 // Purpose: uploading the same bytes again reuses the existing document instead of creating a second one.
 test("duplicate file is reused", async ({ page, request }) => {
   const file = text("same.txt", "the same bytes twice\n".repeat(20));
-  await page.goto(`/pipeline?kb=${kbId}`);
+  await page.goto(`/pipeline?kb=${kbId}&new=1`);
   await page.getByLabel("Choose files").setInputFiles(file);
   await page.getByRole("button", { name: "Upload and continue" }).click();
   await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
@@ -62,7 +62,7 @@ test("duplicate file is reused", async ({ page, request }) => {
 
 // Purpose: an unsupported file shows its error inline and keeps Upload and continue disabled until it is removed.
 test("invalid file shows its error and blocks Continue", async ({ page }) => {
-  await page.goto(`/pipeline?kb=${kbId}`);
+  await page.goto(`/pipeline?kb=${kbId}&new=1`);
   await page.getByLabel("Choose files").setInputFiles({ name: "tool.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
   await expect(page.getByRole("alert").filter({ hasText: "Unsupported file type" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload and continue" })).toBeDisabled();
@@ -77,7 +77,7 @@ test("failed upload can be retried", async ({ page, request }) => {
     if (route.request().method() !== "POST" || ++posts !== 2) return route.fallback();
     return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal_error", message: "Upload failed", correlation_id: "e2e-corr-1" } }) });
   });
-  await page.goto(`/pipeline?kb=${kbId}`);
+  await page.goto(`/pipeline?kb=${kbId}&new=1`);
   await page.getByLabel("Choose files").setInputFiles([text("one.txt", "first body\n".repeat(20)), text("two.txt", "second body\n".repeat(20))]);
   await page.getByRole("button", { name: "Upload and continue" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "correlation ID e2e-corr-1" })).toBeVisible();
@@ -89,7 +89,7 @@ test("failed upload can be retried", async ({ page, request }) => {
 
 // Purpose: phase 1 has no horizontal page overflow, empty or with files, at the project's viewport (1440 and 390).
 test("phase 1 has no horizontal overflow", async ({ page }) => {
-  await page.goto(`/pipeline?kb=${kbId}`);
+  await page.goto(`/pipeline?kb=${kbId}&new=1`);
   await noHorizontalOverflow(page);
   await page.getByLabel("Choose files").setInputFiles([text("a-rather-long-file-name-for-the-narrow-layout.txt", "x".repeat(50)), text("b.txt", "y".repeat(50))]);
   await expect(page.getByRole("list", { name: "Selected files" }).getByRole("listitem")).toHaveCount(2);

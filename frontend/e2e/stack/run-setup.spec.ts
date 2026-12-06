@@ -25,7 +25,7 @@ test("wizard preview shows the resolved snapshot and starting navigates to the r
   await expect(page.getByRole("heading", { name: "Resolved snapshot" })).toBeVisible();
   await expect(page.getByText(/Index variant/)).toBeVisible();
   await page.getByRole("button", { name: "Start run" }).click();
-  await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/pipeline\?run=[0-9a-f-]{36}(&kb=[^&]+)?$/);
   await expect(page.getByRole("heading", { name: "Document ingestion" })).toBeVisible();
   expect(await runsOf(request, up.document.id)).toBe(2);
 });
@@ -77,7 +77,7 @@ test("409 run_in_progress links to the existing run", async ({ page, request }) 
   await expect(page.getByRole("button", { name: "Start run" })).toBeEnabled();
   await page.getByRole("button", { name: "Start run" }).click();
   await page.getByRole("link", { name: "Open the running run" }).click();
-  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${up.run_id}$`));
+  await expect(page).toHaveURL(new RegExp(`/pipeline\\?run=${up.run_id}(&kb=[^&]+)?$`));
 });
 
 // Purpose: Reprocess creates the next version and opens the wizard with that document and version preselected.
