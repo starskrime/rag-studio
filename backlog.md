@@ -12,7 +12,7 @@ Board: running
 ## QA
 
 - **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`. Branch: `feat/rename-configuration-to-pipeline-configuration`.
-  Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
+  Accept: the nav sub-item under Pipeline Explorer reads Pipeline Configuration and is not clipped; the /configuration page heading reads Pipeline Configuration; nav unit test and navigation e2e assert the new label and pass
 
 ## Backlog
 
