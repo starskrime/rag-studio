@@ -32,6 +32,11 @@ test("lists 10 items in spec order", async ({ page }) => {
   }
 });
 
+test("browser tab title is the product name, RAG Studio", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page).toHaveTitle("RAG Studio");
+});
+
 test("root redirects to the first enabled item, /overview, and marks it aria-current", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/overview$/);

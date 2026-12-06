@@ -314,3 +314,8 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The UI is re-themed to Material Design 3 dark on the existing Tailwind tokens and shadcn/radix primitives** (route b), not rebuilt with MUI or `@material/web`. MUI would mean rewriting about 100 files onto Emotion with SSR friction and a new dependency; `@material/web` is in maintenance mode and its web components fit React SSR poorly. Tokens live in `globals.css`, so the change is central and e2e selectors (roles and text, not classes) still hold.
 - **Roboto and Roboto Mono come through `next/font/google`**, which ships with Next: no new dependency, self-hosted at build.
 - **Screens read tokens only**: `src/lib/tokens.test.ts` fails on a hard-coded hex colour or arbitrary radius (dialogs' 28px M3 extra-large shape is the one exception).
+
+## Product name: RAG Studio (2026-12-06)
+
+- **Renamed only what a user or reader sees:** the browser tab title (`frontend/src/app/layout.tsx`), the OpenAPI title (`backend/app/main.py`), and the README, CLAUDE.md and AGENTS.md headings. The app shell and `RAG_STUDIO_SPEC.md` already said "RAG Studio".
+- **Left `openrag` where it identifies data or tooling, on purpose:** the directory `openRag` (Compose derives the project name `openrag` and the `openrag_*` volumes from it, so renaming it would orphan the owner's data), the git remote (already `rag-studio`), the Python package `openrag-backend` (internal, renaming only churns `uv.lock`), the spike env var `OPENRAG_ROOT`, the AGENTS.md warning against `-p openrag` (it names the real project), and older entries in this file and `docs/spike.md` (history).

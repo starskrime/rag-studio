@@ -10,7 +10,7 @@ const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], varia
 const robotoMono = Roboto_Mono({ subsets: ["latin"], variable: "--font-roboto-mono" });
 
 export const metadata: Metadata = {
-  title: "OpenRAG",
+  title: "RAG Studio",
   description: "Local-first RAG studio",
 };
 

@@ -2,7 +2,7 @@
 
 ## 1. Purpose and doc map
 
-openRag is a local-first multimodal RAG studio and an engineering portfolio: upload PDFs, run an inspectable ingestion pipeline (partition, chunk, summarize, embed, index), chat with citations. Everything runs in Docker Compose. Read in this order:
+RAG Studio is a local-first multimodal RAG app and an engineering portfolio: upload PDFs, run an inspectable ingestion pipeline (partition, chunk, summarize, embed, index), chat with citations. Everything runs in Docker Compose. Read in this order:
 
 1. `RAG_STUDIO_SPEC.md`: the authoritative spec.
 2. `docs/tickets/README.md`: rules shared by every ticket, then your ticket file in `docs/tickets/`.

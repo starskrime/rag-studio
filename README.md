@@ -1,4 +1,4 @@
-# openRag
+# RAG Studio
 
 A local-first RAG studio: upload PDFs, run an inspectable ingestion pipeline (partition, chunk, summarize, index) and chat with citations. Everything runs in Docker Compose.
 

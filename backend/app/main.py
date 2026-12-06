@@ -67,7 +67,7 @@ async def lifespan(app: FastAPI):
         await reconciler
 
 
-api = FastAPI(title="openRag", lifespan=lifespan)
+api = FastAPI(title="RAG Studio", lifespan=lifespan)
 install_error_handling(api)
 api.include_router(health_router, prefix="/api/v1")
 api.include_router(knowledge_bases_router, prefix="/api/v1")
