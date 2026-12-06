@@ -15,6 +15,7 @@ Board: running
 ## Backlog
 
 - **White and blue UI; knowledge base selector above Overview** (asked 2026-12-06) — user: "update ui with white and shades of blue. and move knowladge base selection drop down under the log in menu before Overview menu.". Size: ?. Phase: intake.
+  Prompt: Update the whole UI to a white and shades of blue color scheme, and move the knowledge base selection dropdown in the menu so it sits under the log in menu, before the Overview menu item; done when every screen shows white surfaces with blue shades and the knowledge base dropdown appears directly above Overview in the menu.
 
 ## Blocked
 
