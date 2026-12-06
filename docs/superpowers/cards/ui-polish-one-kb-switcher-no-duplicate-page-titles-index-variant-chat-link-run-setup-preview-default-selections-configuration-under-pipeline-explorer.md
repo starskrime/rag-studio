@@ -1,24 +1,20 @@
 # Scratchpad: UI polish: one KB switcher, no duplicate page titles, index-variant chat link, run setup preview, default selections, Configuration under Pipeline Explorer
 
+## Card line
+
+- **UI polish: one KB switcher, no duplicate page titles, index-variant chat link, run setup preview, default selections, Configuration under Pipeline Explorer** (asked 2026-12-06) — user: "oveview page 2 knowledge switcher . remove what is on right. Also Overview and Knowladgebase pages these words repeates 2 times with small font and big fond. remove small font version and mkae sure other menu pages also does not follow that. then in index varianst i see chat icon but on clikc it does not open chat to talk with this knowlagde base. run setup firts page does not good.  hide the preview appars panel on right on first open of that page. and let all pages select first option what they are looking otherwise all pages shows emapty on open. configuration menu should be submenu of pipeline explorer.". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer.md`. Branch: `feat/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer`.
+  Accept: Overview has one KB switcher and no menu page repeats its title as a small breadcrumb; the index-variant Chat mark opens Chat Playground on that KB and Run setup step 1 has no preview pane; pages open on the first KB, dataset, profile or prompt, and Configuration sits under Pipeline Explorer in the nav
+
 ## Card
+
 user: "oveview page 2 knowledge switcher . remove what is on right. Also Overview and Knowladgebase pages these words repeates 2 times with small font and big fond. remove small font version and mkae sure other menu pages also does not follow that. then in index varianst i see chat icon but on clikc it does not open chat to talk with this knowlagde base. run setup firts page does not good.  hide the preview appars panel on right on first open of that page. and let all pages select first option what they are looking otherwise all pages shows emapty on open. configuration menu should be submenu of pipeline explorer." Asked 2026-12-06. Size: small. Spec: none. Plan: none.
 
-## Branch
-feat/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer
-
-## Worktree
-.claude/worktrees/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer
-
-## Head
-none
-
-## Step
-9 QA
-
 ## Steps
+
 none
 
 ## Done
+
 - 3 Size: small, Accept written, Ready gate passed
 - 5 Isolate: worktree created
 - 6 Build: commit 63387b0 (20 files, +64 -23)
@@ -27,13 +23,8 @@ none
 - 6 Build (rebased): d45ee49; e2e stack specs updated for default-first selection: 825c8e2
 - 9 QA: stack 46 passed 2 skipped; commit 825c8e2
 
-## In flight
-none
-
-## Next action
-Ship.
-
 ## Decisions
+
 my call: one card for the six UI items — why: the user sent them as one message and they share the shell, PageHeader and KB-selection code.
 
 my call: Size small — six frontend-only edits in known files, no backend, no new component.
@@ -44,10 +35,12 @@ my call: run setup step 1 renders the form full width (no SplitPane) instead of 
 my call: index-variant Chat badge becomes a link to /chat?kb=; the new-conversation dialog already defaults to the chat-selected variant.
 
 ## Open findings
+
 - minor, kept: kb-selector.tsx effect adds ?kb= on non-KB pages too; harmless, replace() adds no history entry.
 - minor, kept: dataset-step.tsx passes empty version id when a dataset has no latest version; same empty state as before.
 
 ## Tests
+
 - npx vitest run src/lib/nav.test.ts: 8 passed
 - npm run lint: 0 errors (1 pre-existing warning)
 - npm run typecheck: OK
@@ -57,9 +50,11 @@ my call: index-variant Chat badge becomes a link to /chat?kb=; the new-conversat
 - API_PORT=8100 WEB_PORT=3200 npx playwright test --project stack,stack-kb,stack-mobile,stack-documents,stack-documents-mobile --no-deps: 46 passed, 2 skipped, 0 failed
 
 ## External state
+
 none
 
 ## Notes
+
 Lead's pre-read before the user asked for kanban (screenshots at 1440px of the running stack on :3000):
 - Overview shows two KB selectors: the shell's top-left one and a second in the page header's actions (right).
 - PageHeader (frontend/src/components/page-header.tsx) renders a breadcrumb `trail` in small text above the h1; on Overview and Knowledge Bases the trail is just the title again.
@@ -85,7 +80,5 @@ Lead's pre-read before the user asked for kanban (screenshots at 1440px of the r
 Lesson candidate: When a change alters default UI state, grep e2e specs for assertions on the old default before QA.
 
 ## Release
-next version after v0.20.0 (set by ship), 2026-12-06, commits d45ee49..825c8e2
 
-## Ledger
-none
+next version after v0.20.0 (set by ship), 2026-12-06, commits d45ee49..825c8e2
