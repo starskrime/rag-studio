@@ -46,11 +46,16 @@ test("root redirects to the first enabled item, /overview, and marks it aria-cur
   );
 });
 
-test("desktop sidebar is 232px, the title shows once (no breadcrumb) and nothing overflows", async ({ page }, info) => {
+test("desktop sidebar is 240px, no nav label is clipped and the title shows once (no breadcrumb)", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop");
   await page.goto("/settings");
   const box = await page.locator("aside").boundingBox();
-  expect(box?.width).toBe(232);
+  expect(box?.width).toBe(240);
+  // the longest label, "Pipeline Configuration", is indented under Pipeline Explorer and must not ellipsize
+  const clipped = await page.locator("aside nav span.truncate").evaluateAll((spans) =>
+    spans.filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent),
+  );
+  expect(clipped).toEqual([]);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 });
