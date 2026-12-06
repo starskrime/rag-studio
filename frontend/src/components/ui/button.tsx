@@ -4,20 +4,20 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent text-body font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent state-layer text-[14px] leading-5 font-medium tracking-[0.1px] whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-[.38] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/85",
-        outline: "border-border bg-transparent hover:bg-muted",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-line",
-        ghost: "hover:bg-muted",
-        destructive: "border-destructive text-destructive hover:bg-destructive/10",
+        default: "bg-brand text-on-brand",
+        outline: "border-fg-muted bg-transparent text-brand",
+        secondary: "bg-nav-active text-on-nav-active",
+        ghost: "bg-transparent text-brand",
+        destructive: "bg-error text-on-error",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-3",
-        sm: "h-8 px-2.5",
+        default: "h-10 px-6",
+        sm: "h-8 px-4",
         icon: "size-9",
         "icon-sm": "size-8",
       },
