@@ -4,8 +4,6 @@ Board: running
 
 ## Doing
 
-- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`.
-  Accept: Chat Playground is the second sidebar item, right after Overview (my call); the Vitest and Playwright nav-order tests assert the new order; the spec section 19 navigation list matches.
 - **Project name: RAG Studio** (asked 2026-12-06) — user: "project name should be RAG Studio". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/project-name-rag-studio.md`.
   Accept: The browser tab title, the OpenAPI title and the README, CLAUDE.md and AGENTS.md headings say "RAG Studio" (no user-visible "openRag"/"OpenRAG" left); data-bearing identifiers (directory, git remote, compose project and volumes, Python package name, OPENRAG_ROOT) stay unchanged; docs/decisions.md records what was renamed and what was left and why
 - **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`.
@@ -14,6 +12,9 @@ Board: running
   Accept: The Pipeline Explorer setup page lists the selected KB's past runs newest first (file, version, status, started time) with loading, empty and error states, and each row opens that run's existing view at /pipeline?run=<id> with its uploaded file, config snapshot, stage steps and errors, outputs and chunks (my call); GET /knowledge-bases/{kb_id}/runs pages runs across the KB newest first and 404s an unknown KB, covered by an integration test; a Playwright spec opens a past run from the list and sees its stage timeline
 
 ## Ready for review
+
+- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`. Branch: `feat/chat-playground-second-in-the-menu`.
+  Accept: Chat Playground is the second sidebar item, right after Overview (my call); the Vitest and Playwright nav-order tests assert the new order; the spec section 19 navigation list matches.
 
 ## QA
 
