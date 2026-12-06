@@ -10,10 +10,10 @@ feat/chat-playground-second-in-the-menu
 .claude/worktrees/chat-playground-second-in-the-menu
 
 ## Head
-b4f82ba
+f5597c3 (rebased on main)
 
 ## Step
-5 Build done; next Review
+6 Final review passed; next QA
 
 ## Steps
 none
@@ -22,13 +22,15 @@ none
 1. frontend/src/lib/nav.ts: move the Chat Playground entry to index 1. 2. nav.test.ts: assert navItems[1] is Chat Playground (red first). 3. e2e/ui/navigation.spec.ts items list: same order. 4. RAG_STUDIO_SPEC.md section 19 navigation list: same order.
 
 ## Done
-- [x] Plan 1-4 (nav.ts, nav.test.ts red then green, navigation.spec.ts, spec section 19) — b4f82ba
+- [x] Plan 1-4 (nav.ts, nav.test.ts red then green, navigation.spec.ts, spec section 19) — b4f82ba, rebased f5597c3
+- [x] Review: clean (docs/tickets/T02 lists the old order as a historical ticket; left as is)
+- [x] Final review: pass, no findings
 
 ## In flight
 none
 
 ## Next action
-Review (reviewer, then final reviewer).
+QA: Playwright e2e/ui/navigation.spec.ts on API_PORT=8104 WEB_PORT=3204.
 
 ## Decisions
 - my call: "2nd from top" = index 1, right after Overview — why: Overview is first and the landing screen (homeItem); every other item keeps its relative order.
