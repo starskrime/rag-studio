@@ -319,3 +319,9 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 
 - **Renamed only what a user or reader sees:** the browser tab title (`frontend/src/app/layout.tsx`), the OpenAPI title (`backend/app/main.py`), and the README, CLAUDE.md and AGENTS.md headings. The app shell and `RAG_STUDIO_SPEC.md` already said "RAG Studio".
 - **Left `openrag` where it identifies data or tooling, on purpose:** the directory `openRag` (Compose derives the project name `openrag` and the `openrag_*` volumes from it, so renaming it would orphan the owner's data), the git remote (already `rag-studio`), the Python package `openrag-backend` (internal, renaming only churns `uv.lock`), the spike env var `OPENRAG_ROOT`, the AGENTS.md warning against `-p openrag` (it names the real project), and older entries in this file and `docs/spike.md` (history).
+
+## Rerun a past run through Run setup (2026-12-06)
+
+- **One setup flow, seeded from the past run's snapshot.** Rerun links to `/pipeline?document=&version=&snapshot=`: the wizard's existing reprocess path (`?document&version`, no upload) plus `snapshot`, whose canonical form already holds the profile, configuration version, search-text prompt version and overrides. `prefillFromSnapshot` maps it onto the wizard's initial state, so there is no second wizard and no backend change; Start run goes through the same preview and run endpoints as a first ingestion.
+- **`/pipeline` lands on the run history**, with New run (`?new=1`) opening the wizard. Retry stays as the direct, same-snapshot resume of a failed stage; Rerun is the configurable new run.
+- **e2e run-URL assertions accept a trailing `&kb=`**, which the header KB selector appends; they were red on `main` before this change.
