@@ -22,6 +22,7 @@ import { PromptVersionSelect } from "../configuration/prompt-version-select";
 import { Stepper } from "@/components/stepper";
 import { STAGE_DOES } from "@/lib/stages";
 import { ChunkingFields } from "./chunking-fields";
+import { PastRuns } from "./past-runs";
 import { usePartitionSample } from "@/lib/partition-sample";
 import { PartitionFields } from "./partition-fields";
 import { SamplePanel } from "./sample-panel";
@@ -315,6 +316,7 @@ export function RunWizard() {
       />
       {/* Step 1 has nothing to preview yet, so the form takes the full width. */}
       {step === 0 ? form : <SplitPane left={form} right={resolved} tabLabels={["Setup", "Previews"]} />}
+      {kbId && <PastRuns kbId={kbId} />}
       <StatusAnnouncer message={announcement} />
     </div>
   );

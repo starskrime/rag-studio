@@ -158,3 +158,20 @@ test("a failing stage leaves a sticky toast and Retry still works", async ({ pag
   await page.getByRole("button", { name: "Retry" }).first().click();
   await waitForRun(request, up.run_id, "completed");
 });
+
+// Purpose: the setup page lists the knowledge base's past runs newest first, and a row opens that run's stored timeline.
+test("Past runs on the setup page open a finished run", async ({ page, request }) => {
+  const up = await uploadDocument(request, { items: 2 });
+  kbId = up.kbId;
+  await waitForRun(request, up.run_id, "completed");
+  const second = await startSecondRun(request, up.document.id);
+  await waitForRun(request, second, "completed");
+  await page.goto(`/pipeline?kb=${kbId}`);
+  const rows = page.getByRole("region", { name: "Past runs" }).getByRole("link");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(up.document.filename);
+  await rows.last().click();
+  await expect(page).toHaveURL(new RegExp(`run=${up.run_id}`));
+  await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]').first()).toBeVisible();
+  await expect(page.locator('[data-slot="stage-timeline"] button:not([data-status="completed"])')).toHaveCount(0);
+});

@@ -20,19 +20,21 @@ none
 
 ## Done
 - [x] Size small, Accept written
-- [ ] Backend GET /knowledge-bases/{kb_id}/runs + integration test
-- [ ] Frontend run-history list on /pipeline setup
-- [ ] Playwright spec
+- [x] Backend GET /knowledge-bases/{kb_id}/runs + integration test
+- [x] Frontend "Past runs" list on /pipeline setup
+- [x] Playwright spec (written, runs at QA)
 - [ ] Review, final review, QA, ship
 
 ## In flight
 none
 
 ## Next action
-Build: failing integration test for GET /knowledge-bases/{kb_id}/runs.
+Commit build, then Review.
 
 ## Decisions
 - my call: the gap is discovery only (T12 run view /pipeline?run= already shows file, snapshot, stages, errors, chunks). Add a KB-scoped run list endpoint reusing RUN_ROWS/run_out/RunPage, and a Run history list on the /pipeline setup page linking to /pipeline?run=<id>.
+- my call: section named "Past runs", component past-runs.tsx — why: explorer.tsx already has a select labelled "Run history"; one accessible name per control.
+- my call: the e2e test lives in e2e/stack/run-view.spec.ts and startSecondRun now returns the run_id — why: it reuses that file's upload and wait helpers.
 
 ## Plan
 1. backend/app/api/runs.py: list_kb_runs = list_runs with Document.knowledge_base_id filter + get_kb_or_404.
@@ -45,7 +47,7 @@ Build: failing integration test for GET /knowledge-bases/{kb_id}/runs.
 - Minor: past runs list refetches only on remount
 
 ## Tests
-none
+frontend: npm ci, lint (0 errors, 1 old warning in chunk-preview.spec.ts), typecheck, vitest 136 passed, build ok. backend: test_runs_api 17 passed; full suite below.
 
 ## External state
 none

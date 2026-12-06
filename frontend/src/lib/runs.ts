@@ -50,6 +50,9 @@ const EVENT_TYPES = ["run.created", "stage.updated", "chunk.progress", "partitio
 
 const runPath = (id: string) => `/pipeline-runs/${encodeURIComponent(id)}`;
 export const getRun = (id: string) => apiFetch<Run>(runPath(id));
+export type RunPage = { items: Run[]; total: number; limit: number; offset: number };
+export const listKbRuns = (kbId: string, offset: number, limit: number) =>
+  apiFetch<RunPage>(`/knowledge-bases/${encodeURIComponent(kbId)}/runs?limit=${limit}&offset=${offset}`);
 export const getRunStages = (id: string) => apiFetch<RunStage[]>(`${runPath(id)}/stages`);
 export const retryRun = (id: string) => apiFetch<Run>(`${runPath(id)}/retry`, { method: "POST" });
 /** The only groups a run may override on top of its config version. */

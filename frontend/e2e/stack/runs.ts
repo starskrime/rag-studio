@@ -34,6 +34,7 @@ export async function startSecondRun(request: APIRequestContext, documentId: str
     data: { document_version_id: version.id, config_version_id: config?.latest_version_id },
   });
   expect(response.status()).toBe(202);
+  return ((await response.json()) as { run_id: string }).run_id;
 }
 
 export async function cleanUp(request: APIRequestContext, kbId: string) {
