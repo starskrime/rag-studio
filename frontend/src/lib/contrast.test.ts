@@ -62,6 +62,18 @@ describe("contrast guard", () => {
     expect(ratio(token("code-key"), token("raised")), "modality badge on row").toBeGreaterThanOrEqual(AA);
   });
 
+  test("M3 on-colour pairs meet AA", () => {
+    const pairs = [
+      ["on-brand", "brand"],
+      ["on-error", "error"],
+      ["inverse-on-surface", "inverse-surface"],
+      ["fg-2", "raised-2"],
+    ];
+    for (const [fg, bg] of pairs) {
+      expect(ratio(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
   test("ratio rejects a known failing pair", () => {
     expect(ratio("#334155", token("canvas"))).toBeLessThan(AA);
   });

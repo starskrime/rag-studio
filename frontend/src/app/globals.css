@@ -4,35 +4,50 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design tokens: RAG_STUDIO_SPEC section 19, plus SVG values it does not name. Dark only. */
+/* Design tokens: Material Design 3 baseline dark scheme (seed #6750A4), mapped to our role names. Dark only. */
 @theme {
-  --color-canvas: #101722;
-  --color-panel: #182231;
-  --color-card: #1d2939;
-  --color-raised: #222f40;
-  --color-line: #344153;
-  --color-fg: #f1f5f9;
-  --color-fg-2: #a3b3c7;
-  --color-fg-muted: #8b9db1;
-  --color-brand: #38bdf8;
-  --color-success: #6ee7b7;
-  --color-warning: #fbbf24;
-  --color-error: #f87171;
-  --color-nav-active: #28465b;
-  --color-on-nav-active: #e0f2fe;
-  --color-success-bg: #163c33;
-  --color-success-line: #347b64;
-  --color-running-bg: #173a53;
-  --color-code-key: #7dd3fc;
-  --color-code-string: #86efac;
+  --color-canvas: #141218;
+  --color-panel: #1d1b20;
+  --color-card: #211f26;
+  --color-raised: #2b2930;
+  --color-raised-2: #36343b;
+  --color-line: #49454f;
+  --color-fg: #e6e0e9;
+  --color-fg-2: #cac4d0;
+  --color-fg-muted: #938f99;
+  --color-brand: #d0bcff;
+  --color-on-brand: #381e72;
+  --color-success: #8bd5a0;
+  --color-warning: #f2c46d;
+  --color-error: #f2b8b5;
+  --color-on-error: #601410;
+  --color-error-container: #8c1d18;
+  --color-nav-active: #4a4458;
+  --color-on-nav-active: #e8def8;
+  --color-success-bg: #1e3a28;
+  --color-success-line: #3b6e4a;
+  --color-running-bg: #4f378b;
+  --color-code-key: #efb8c8;
+  --color-code-string: #b5d6a5;
+  --color-inverse-surface: #e6e0e9;
+  --color-inverse-on-surface: #322f35;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-roboto-mono), ui-monospace, monospace;
 
+  /* M3 body-small, body-medium, title-large, headline-small */
   --text-meta: 12px;
-  --text-body: 13px;
-  --text-title: 20px;
+  --text-meta--line-height: 16px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
   --text-metric: 24px;
+  --text-metric--line-height: 32px;
+
+  /* M3 standard easing */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 
   --spacing-sidebar: 232px;
   --spacing-rail: 56px;
@@ -47,9 +62,9 @@
   --popover: var(--color-raised);
   --popover-foreground: var(--color-fg);
   --primary: var(--color-brand);
-  --primary-foreground: var(--color-canvas);
-  --secondary: var(--color-raised);
-  --secondary-foreground: var(--color-fg);
+  --primary-foreground: var(--color-on-brand);
+  --secondary: var(--color-nav-active);
+  --secondary-foreground: var(--color-on-nav-active);
   --muted: var(--color-raised);
   --muted-foreground: var(--color-fg-muted);
   --accent: var(--color-raised);
@@ -58,7 +73,7 @@
   --border: var(--color-line);
   --input: var(--color-line);
   --ring: var(--color-brand);
-  --radius: 6px;
+  --radius: 12px;
 }
 
 @theme inline {
@@ -79,10 +94,33 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* M3 shape scale: extra-small, small, medium, large */
+  --radius-sm: 4px;
+  --radius-md: 8px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-xl: 16px;
+}
+
+/* M3 state layer: a currentColor overlay at 8% on hover, 10% on focus and press. */
+@utility state-layer {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--default-transition-duration) var(--default-transition-timing-function);
+  }
+  &:hover:not(:disabled)::after {
+    opacity: 0.08;
+  }
+  &:focus-visible:not(:disabled)::after,
+  &:active:not(:disabled)::after {
+    opacity: 0.1;
+  }
 }
 
 @layer base {
