@@ -98,20 +98,20 @@ test("selecting writes ?kb=, survives reload, nav links keep kb", async ({ page,
 
   await page.reload();
   await expect(page).toHaveURL(new RegExp(`kb=${kb.id}`));
-  await expect(page.getByRole("button", { name: "Knowledge base", exact: true })).toContainText(kb.name);
-
+  // Below 768 the selector lives in the drawer with the nav; the open Sheet hides the page behind it.
   const nav = await primaryNav(page);
+  await expect(page.getByRole("button", { name: "Knowledge base", exact: true })).toContainText(kb.name);
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("href", `/settings?kb=${kb.id}`);
   await expect(nav.getByRole("link", { name: "Knowledge Bases" })).toHaveAttribute("href", `/knowledge-bases?kb=${kb.id}`);
 });
 
 test("a stale kb id shows the not-found banner with a link and picks nothing", async ({ page }) => {
   await page.goto(`/knowledge-bases?kb=${notFoundId}`);
-  const selector = page.getByRole("button", { name: "Knowledge base", exact: true });
-  await expect(selector).toContainText("Knowledge base not found");
   const notice = page.getByRole("alert").filter({ hasText: "was not found" });
   await expect(notice).toBeVisible();
   await expect(notice.getByRole("link", { name: "Manage knowledge bases" })).toBeVisible();
+  await primaryNav(page);
+  await expect(page.getByRole("button", { name: "Knowledge base", exact: true })).toContainText("Knowledge base not found");
   await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("kb")).toBe(notFoundId);
 });
@@ -172,7 +172,8 @@ test("clicking a KB name opens its documents", async ({ page, request }) => {
 test("the KB selector sits in the sidebar, below the brand and directly above Overview", async ({ page, request }) => {
   await createKb(request, "pos");
   await page.goto("/knowledge-bases");
-  const sidebar = page.locator("aside");
+  // The sidebar (aside, or the drawer below 768) is the Primary nav's parent.
+  const sidebar = (await primaryNav(page)).locator("..");
   const selector = sidebar.getByRole("button", { name: "Knowledge base", exact: true });
   await expect(selector).toBeVisible();
   const box = (await selector.boundingBox())!;
