@@ -373,7 +373,7 @@ Material Design 3 baseline dark scheme (seed #6750A4), tokenised in `frontend/sr
 
 ### Application shell and component hierarchy
 
-Desktop: fixed/collapsible sidebar (220–240px), top breadcrumb, KB selector at the top left of the header (my call — why: user feedback 2026-11-30) and index selector, main scrollable workspace. Navigation: Overview, Knowledge Bases, Pipeline Explorer, Prompt Studio, Configuration, Vector Explorer, Chat Playground, Evaluations, Experiments, Settings. Use reusable AppShell, PageHeader, MetricCard, StatusBadge, StageTimeline, SplitPane, ArtifactViewer, JsonViewer, ConfigEditor, VersionSelector, CitationCard, EmptyState and ErrorState components; avoid premature generic frameworks. Keep URL-addressable run, chunk, variant and conversation selections.
+Desktop: fixed/collapsible sidebar (220–240px), top breadcrumb, KB selector at the top left of the header (my call — why: user feedback 2026-11-30) and index selector, main scrollable workspace. Navigation: Overview, Chat Playground, Knowledge Bases, Pipeline Explorer, Prompt Studio, Configuration, Vector Explorer, Evaluations, Experiments, Settings. Use reusable AppShell, PageHeader, MetricCard, StatusBadge, StageTimeline, SplitPane, ArtifactViewer, JsonViewer, ConfigEditor, VersionSelector, CitationCard, EmptyState and ErrorState components; avoid premature generic frameworks. Keep URL-addressable run, chunk, variant and conversation selections.
 
 | Screen | Layout and interactions |
 |---|---|

@@ -27,12 +27,12 @@ export type NavItem = {
 
 export const navItems: readonly NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard, ticket: "T12", enabled: true },
+  { label: "Chat Playground", href: "/chat", icon: MessagesSquare, ticket: "T15", enabled: true },
   { label: "Knowledge Bases", href: "/knowledge-bases", icon: Library, ticket: "T03", enabled: true, alsoActive: "/documents" },
   { label: "Pipeline Explorer", href: "/pipeline", icon: Workflow, ticket: "T07", enabled: true },
   { label: "Configuration", href: "/configuration", icon: SlidersHorizontal, ticket: "T06", enabled: true, parent: "/pipeline" },
   { label: "Prompt Studio", href: "/prompts", icon: MessageSquareText, ticket: "T05", enabled: true },
   { label: "Vector Explorer", href: "/vectors", icon: ChartScatter, ticket: "T13", enabled: true },
-  { label: "Chat Playground", href: "/chat", icon: MessagesSquare, ticket: "T15", enabled: true },
   { label: "Evaluations", href: "/evaluations", icon: FlaskConical, ticket: "T16", enabled: true },
   { label: "Experiments", href: "/experiments", icon: Beaker, ticket: "T17", enabled: true },
   { label: "Settings", href: "/settings", icon: Settings, ticket: "T02", enabled: true },

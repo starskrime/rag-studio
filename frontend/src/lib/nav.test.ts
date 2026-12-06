@@ -50,3 +50,9 @@ describe("Configuration", () => {
     expect(navItems[at + 1]).toMatchObject({ label: "Configuration", href: "/configuration", parent: "/pipeline" });
   });
 });
+
+describe("Chat Playground", () => {
+  test("Chat Playground is second in the menu, right after Overview", () => {
+    expect(navItems.slice(0, 2).map((entry) => entry.label)).toEqual(["Overview", "Chat Playground"]);
+  });
+});

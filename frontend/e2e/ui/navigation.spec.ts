@@ -3,12 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const items = [
   "Overview",
+  "Chat Playground",
   "Knowledge Bases",
   "Pipeline Explorer",
   "Configuration",
   "Prompt Studio",
   "Vector Explorer",
-  "Chat Playground",
   "Evaluations",
   "Experiments",
   "Settings",
