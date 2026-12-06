@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.30.0] - 2026-12-06
+
+### Added
+- v-next (set by board.py ship), 2026-12-06, commits d471998..c4cab64
+
 ## [0.29.0] - 2026-12-06
 
 ### Added
