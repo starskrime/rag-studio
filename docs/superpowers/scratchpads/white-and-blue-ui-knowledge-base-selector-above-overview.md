@@ -40,10 +40,11 @@ Run full frontend checks, then reviewer and final reviewer.
 - my call: M3 light scheme from a blue seed via token swap in globals.css only; components unchanged where tokens suffice — why: tokens drive every screen, and contrast.test guards AA.
 - my call: "log in menu" = sidebar brand block (no login exists); selector goes between brand and Overview, removed from the top bar, icon-only in the collapsed rail, full in the drawer — why: user's words plus Lead note.
 - my call: rewrite the e2e "KB selector sits top left" test to assert selector above Overview — why: the old position is the behaviour being changed.
+- my call: inline review (reviewer role) instead of a dispatched reviewer subagent — why: no Agent tool in this card session.
 - Drift check (researcher): Prompt keeps both asks (white+blue, selector above Overview); adds only "every screen" as the done criterion; nothing dropped.
 
 ## Open findings
-none
+Review (inline, git diff main..., 8 files): no blocking findings. Every Accept item met. Minor: dark mockup SVG is now a layout reference only (noted in decisions.md).
 
 ## Tests
 lint 0, typecheck 0, vitest 141 passed (contrast.test 8 incl. white+blue check)
