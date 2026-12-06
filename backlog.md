@@ -13,8 +13,6 @@ Board: running
 
 - **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`. Branch: `feat/rename-configuration-to-pipeline-configuration`.
   Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
-- **Project name: RAG Studio** (asked 2026-12-06) — user: "project name should be RAG Studio". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/project-name-rag-studio.md`. Branch: `feat/project-name-rag-studio`.
-  Accept: The browser tab title, the OpenAPI title and the README, CLAUDE.md and AGENTS.md headings say "RAG Studio" (no user-visible "openRag"/"OpenRAG" left); data-bearing identifiers (directory, git remote, compose project and volumes, Python package name, OPENRAG_ROOT) stay unchanged; docs/decisions.md records what was renamed and what was left and why
 
 ## Backlog
 
@@ -27,6 +25,7 @@ Board: running
 
 ## Shipped
 
+- **Project name: RAG Studio** — v0.24.0 (2026-12-06): The product is now called RAG Studio: browser tab title, OpenAPI title (FastAPI docs) and the README, CLAUDE.md and AGENTS.md headings. Directory, git remote, Docker volumes, compose project and other data-bearing identifiers keep the old name on purpose, so existing data and running stacks are untouched (docs/decisions.md). Story: `docs/superpowers/cards/project-name-rag-studio.md`.
 - **Chat Playground second in the menu** — v0.23.0 (2026-12-06): Frontend-only nav reorder: Chat Playground is the second sidebar item, right after Overview. Patch release. Retest: frontend npm ci, lint, typecheck, vitest, build. Story: `docs/superpowers/cards/chat-playground-second-in-the-menu.md`.
 - **Convert the whole UI to Material Design** — v0.22.0 (2026-12-06): next version after v0.21.0 (set by ship), 2026-12-06, commits 2e97456..6318f67. Story: `docs/superpowers/cards/convert-the-whole-ui-to-material-design.md`.
 - **UI polish: one KB switcher, no duplicate page titles, index-variant chat link, run setup preview, default selections, Configuration under Pipeline Explorer** — v0.21.0 (2026-12-06): next version after v0.20.0 (set by ship), 2026-12-06, commits d45ee49..825c8e2. Story: `docs/superpowers/cards/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer.md`.
