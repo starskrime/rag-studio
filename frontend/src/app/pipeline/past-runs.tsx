@@ -54,7 +54,10 @@ export function PastRuns({ kbId }: { kbId: string }) {
               </li>
             ))}
           </ul>
-          <Pager offset={offset} shown={data.items.length} total={data.total} pageSize={PAGE_SIZE} onChange={setOffset} />
+          {/* One page needs no pager, and a lone pager "Next" would sit beside the wizard's own Next. */}
+          {data.total > PAGE_SIZE && (
+            <Pager offset={offset} shown={data.items.length} total={data.total} pageSize={PAGE_SIZE} onChange={setOffset} />
+          )}
         </>
       )}
     </section>
