@@ -43,8 +43,9 @@ for (const from of ["row", "run view"] as const) {
       await page.getByRole("link", { name: "Rerun", exact: true }).click();
     }
     await expect(page).toHaveURL(new RegExp(`version=${past.document_version_id}.*snapshot=${past.snapshot_id}`));
-    await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
-    await nextSteps(page, 2);
+    // Rerun starts from the beginning like a first run, with the past run's file already in place.
+    await expect(page.getByRole("heading", { name: "1. Files" })).toBeVisible();
+    await nextSteps(page, 3);
     await expect(page.getByLabel("Configuration version")).toHaveValue(snapshot.canonical.config.version_id);
     await nextSteps(page, 1);
     await page.getByRole("button", { name: "Start run" }).click();
