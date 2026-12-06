@@ -126,6 +126,21 @@ def test_run_stages_list_and_page(client, env):
         assert client.get(f"{API}/{url}").status_code == 404
 
 
+def test_kb_runs_page_newest_first_across_documents(client, env):
+    """The KB run list spans the KB's documents newest first, pages, and 404s an unknown KB."""
+    first = _ingest(client, env).json()["run_id"]
+    second = _ingest(client, env, doc=str(uuid.UUID(int=1)), key="other").json()[
+        "run_id"
+    ]
+    page = client.get(f"{API}/knowledge-bases/kb/runs").json()
+    assert page["total"] == 2
+    assert [r["id"] for r in page["items"]] == [second, first]
+    assert page["items"][0]["filename"] == "1.pdf"
+    tail = client.get(f"{API}/knowledge-bases/kb/runs?limit=1&offset=1").json()
+    assert [r["id"] for r in tail["items"]] == [first]
+    assert client.get(f"{API}/knowledge-bases/nope/runs").status_code == 404
+
+
 def test_cancel_and_retry_paths(client, env, sent):
     """Cancel is 202 then 409; retry is 409 until the run failed, then 202 with a new attempt."""
     run_id = _ingest(client, env).json()["run_id"]
@@ -171,6 +186,7 @@ def test_openapi_lists_every_run_route(client):
     expected = {
         "/api/v1/documents/{doc_id}/ingest": "post",
         "/api/v1/documents/{doc_id}/runs": "get",
+        "/api/v1/knowledge-bases/{kb_id}/runs": "get",
         "/api/v1/pipeline-runs/{run_id}": "get",
         "/api/v1/pipeline-runs/{run_id}/stages": "get",
         "/api/v1/pipeline-runs/{run_id}/events": "get",

@@ -5,10 +5,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.api.documents import DocId, get_document_or_404
+from app.api.knowledge_bases import get_kb_or_404
 from app.api.sse import tail_events
 from app.config import get_settings
 from app.db import get_session, session_scope
@@ -227,7 +228,22 @@ def list_runs(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> RunPage:
     get_document_or_404(session, doc_id)
-    query = RUN_ROWS.where(Document.id == doc_id)
+    return run_page(session, RUN_ROWS.where(Document.id == doc_id), limit, offset)
+
+
+@router.get("/knowledge-bases/{kb_id}/runs")
+def list_kb_runs(
+    kb_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> RunPage:
+    get_kb_or_404(session, kb_id)
+    query = RUN_ROWS.where(Document.knowledge_base_id == kb_id)
+    return run_page(session, query, limit, offset)
+
+
+def run_page(session: Session, query: Select, limit: int, offset: int) -> RunPage:
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     rows = session.execute(
         query.order_by(PipelineRun.created_at.desc(), PipelineRun.id)
