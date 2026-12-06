@@ -1,6 +1,6 @@
 // Purpose: protects the live-run folding rules (replay safety, latest progress, attempt choice) without a browser.
 import { describe, expect, test } from "vitest";
-import { applyEvents, keyFor, latestPerStage, runProgress, stageChanges, stageCount, type RunEvent, type RunStage } from "@/lib/runs";
+import { applyEvents, keyFor, latestPerStage, prefillFromSnapshot, rerunHref, runProgress, stageChanges, stageCount, type RunEvent, type RunStage } from "@/lib/runs";
 
 const event = (sequence: number, type: string, payload: RunEvent["payload"] = {}): RunEvent => ({ sequence, type, payload, created_at: "" });
 const row = (stage: string, attempt: number): RunStage => ({ id: `${stage}-${attempt}`, stage, attempt, status: "completed", counts: null, artifact_refs: null, started_at: null, finished_at: null, duration_ms: null, error: null });
@@ -101,5 +101,25 @@ describe("runProgress", () => {
 
   test("reads complete when every stage finished", () => {
     expect(runProgress([at("upload", "completed"), at("chunk", "skipped")])).toMatchObject({ done: 2, line: "All 2 stages completed" });
+  });
+});
+
+describe("rerun", () => {
+  test("pre-fills the wizard with the past run's config, prompt and only the overridable groups", () => {
+    const canonical = {
+      config: { profile_id: "p1", version_id: "c1" },
+      prompts: { search_text: { version_id: "pv1" } },
+      overrides: { chunking: { max_characters: 900 }, summarize: { search_text_prompt: "pv1" } },
+    };
+    expect(prefillFromSnapshot(canonical)).toEqual({ profileId: "p1", configVersionId: "c1", promptVersionId: "pv1", overrides: { chunking: { max_characters: 900 } } });
+  });
+
+  test("leaves overrides empty when the past run had none", () => {
+    const canonical = { config: { profile_id: "p1", version_id: "c1" }, prompts: { search_text: { version_id: "pv1" } }, overrides: null };
+    expect(prefillFromSnapshot(canonical).overrides).toBeUndefined();
+  });
+
+  test("links to the setup wizard for the same document version and snapshot", () => {
+    expect(rerunHref({ id: "r1", document_id: "d1", document_version_id: "v1", snapshot_id: "s1" })).toBe("/pipeline?document=d1&version=v1&snapshot=s1");
   });
 });

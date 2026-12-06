@@ -55,6 +55,17 @@ export const retryRun = (id: string) => apiFetch<Run>(`${runPath(id)}/retry`, { 
 /** The only groups a run may override on top of its config version. */
 export type Overrides = { partition?: Effective; chunking?: Effective; visual_association?: Effective };
 export type LaunchInput = { documentVersionId: string; configVersionId: string; promptVersionIds?: Record<string, string>; overrides?: Overrides };
+/** The setup wizard for a past run's document version, pre-filled from its snapshot (no re-upload). */
+export const rerunHref = (run: Pick<Run, "document_id" | "document_version_id" | "snapshot_id">) =>
+  `/pipeline?${new URLSearchParams({ document: run.document_id, version: run.document_version_id, snapshot: run.snapshot_id })}`;
+
+type IngestionCanonical = { config: { profile_id: string; version_id: string }; prompts: { search_text: { version_id: string } }; overrides: Record<string, Effective> | null };
+/** The wizard's choices that reproduce a past run; its overrides also hold prompt pins, which the wizard sets apart, so only the overridable groups carry over. */
+export function prefillFromSnapshot(canonical: unknown) {
+  const { config, prompts, overrides } = canonical as IngestionCanonical;
+  const groups = Object.entries(overrides ?? {}).filter(([group]) => (["partition", "chunking", "visual_association"] as string[]).includes(group));
+  return { profileId: config.profile_id, configVersionId: config.version_id, promptVersionId: prompts.search_text.version_id, overrides: groups.length ? (Object.fromEntries(groups) as Overrides) : undefined };
+}
 export type Preview = { canonical: Json; hash: string; index_variant_key: string | null };
 
 export function launchRun(docId: string, input: LaunchInput, idempotencyKey: string) {
