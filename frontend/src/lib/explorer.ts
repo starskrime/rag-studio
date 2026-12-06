@@ -1,6 +1,6 @@
 import { statuses } from "@/components/status-badge";
 import { apiFetch, toQuery } from "@/lib/api";
-import type { Run, RunStage } from "@/lib/runs";
+import type { Run, RunStage, StageProgress } from "@/lib/runs";
 
 export type Snapshot = { id: string; kind: string; canonical: unknown; hash: string; created_at: string };
 export type RunHistory = { items: Run[]; total: number; limit: number; offset: number };
@@ -23,12 +23,17 @@ export function withParams(search: string, patch: Record<string, string | undefi
 /** Reconnect delay in ms: exponential from 1 s, capped at 30 s, jittered into the upper half so clients spread out. */
 export const nextDelay = (attempt: number, random: number) => Math.min(30_000, 1000 * 2 ** attempt) * (0.5 + random / 2);
 
-/** The tile sub-line: `done/total` only when the stage reports both, else the attempt while retrying, else its duration, else its status text. Never a percentage. */
-export function stageLine(row: RunStage) {
-  const { done, total } = row.counts ?? {};
+/**
+ * The tile sub-line: `done/total` only when the stage (or, while running, its live stream progress) reports both, else the attempt while retrying,
+ * else its duration, else the whole seconds since a running stage started (`now`), else its status text. Never a percentage.
+ */
+export function stageLine(row: RunStage, live?: StageProgress, now = Date.now()) {
+  const { done, total } = (row.status === "running" && live) || row.counts || {};
   if (typeof done === "number" && typeof total === "number") return `${done}/${total}`;
   if (row.status === "retrying") return `Attempt ${row.attempt}`;
-  return row.duration_ms === null ? statuses[row.status].text : `${(row.duration_ms / 1000).toFixed(1)} s`;
+  if (row.duration_ms !== null) return `${(row.duration_ms / 1000).toFixed(1)} s`;
+  if (row.status === "running" && row.started_at) return `${Math.max(0, Math.floor((now - Date.parse(row.started_at)) / 1000))} s`;
+  return statuses[row.status].text;
 }
 
 export const CHUNK_TABS = ["original", "search-text", "ai-input", "ai-output", "langchain", "embedding", "chroma", "provenance"] as const;

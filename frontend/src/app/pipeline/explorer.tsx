@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -54,6 +54,12 @@ export function Explorer({ id }: { id: string }) {
   });
   const active = !!run.data && !isTerminal(run.data.status);
   const progress = useRunStream(id, active, setLive);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [active]);
   const stages = useQuery<RunStage[], ApiError>({
     queryKey: ["run-stages", id],
     queryFn: () => getRunStages(id),
@@ -189,7 +195,7 @@ export function Explorer({ id }: { id: string }) {
           <div className="h-full bg-brand transition-[width] motion-reduce:transition-none" style={{ width: `${(overall.done / overall.total) * 100}%` }} />
         </div>
         <StageTimeline
-          stages={rows.map((row) => ({ id: row.stage, label: stageLabel(row.stage), status: row.status, line: stageLine(row) }))}
+          stages={rows.map((row) => ({ id: row.stage, label: stageLabel(row.stage), status: row.status, line: stageLine(row, progress[row.stage], now) }))}
           selectedId={selected.stage}
           onSelect={(stage) => url.set({ stage, modality: undefined, status: undefined, item: undefined })}
         />
@@ -205,7 +211,7 @@ export function Explorer({ id }: { id: string }) {
           right={
             <StageDetail
               attempts={stages.data.filter((row) => row.stage === selected.stage)}
-              progress={progress[selected.stage]}
+              progress={progress[selected.stage]?.done}
               onRetry={() => retry.mutate()}
               retrying={retry.isPending}
             >

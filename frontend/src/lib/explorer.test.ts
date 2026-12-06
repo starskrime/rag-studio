@@ -42,6 +42,15 @@ describe("stageLine", () => {
     expect(stageLine(row(null, null, "pending"))).toBe("Waiting");
     expect(stageLine(row({ done: 1, total: 2 }))).not.toContain("%");
   });
+
+  test("a running stage shows live stream progress, else the seconds since it started", () => {
+    const running = { ...row(null), started_at: "2026-12-06T10:00:00Z" };
+    const now = Date.parse("2026-12-06T10:00:41.9Z");
+    expect(stageLine(running, { done: 12, total: 36 }, now)).toBe("12/36");
+    expect(stageLine(running, { done: 12 }, now)).toBe("41 s");
+    expect(stageLine(running, undefined, now)).toBe("41 s");
+    expect(stageLine(row(null, 1200, "completed"), { done: 12, total: 36 }, now)).toBe("1.2 s");
+  });
 });
 
 describe("boxStyle", () => {

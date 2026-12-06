@@ -68,11 +68,22 @@ test("SplitPane stacks at 390", async ({ page }) => {
   expect(right!.y).toBeGreaterThan(left!.y + left!.height - 1);
 });
 
-test("StageTimeline scrolls inside its box at 390 without widening the page", async ({ page }) => {
-  onlyOn("mobile");
-  const timeline = page.locator('[data-slot="stage-timeline"]');
-  const box = await timeline.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
-  expect(box.scroll).toBeGreaterThan(box.client);
+for (const width of [1280, 900, 390]) {
+  test(`StageTimeline tiles share one width at ${width} without widening the page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const tiles = page.locator('[data-slot="stage-timeline"]').first().locator("button");
+    const widths = await tiles.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+    expect(new Set(widths).size).toBe(1);
+    const doc = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(doc).toBeLessThanOrEqual(0);
+  });
+}
+
+test("StageTimeline draws a decorative arrow between tiles at desktop width", async ({ page }) => {
+  onlyOn("desktop");
+  const timeline = page.locator('[data-slot="stage-timeline"]').first();
+  const tiles = await timeline.locator("button").count();
+  await expect(timeline.locator('svg[aria-hidden="true"].lucide-chevron-right')).toHaveCount(tiles - 1);
   const doc = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(doc).toBeLessThanOrEqual(0);
 });

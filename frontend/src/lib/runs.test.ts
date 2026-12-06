@@ -17,10 +17,10 @@ describe("applyEvents", () => {
     const state = applyEvents(start, [
       event(3, "chunk.progress", { stage: "chunk", done: 3 }),
       event(1, "chunk.progress", { stage: "chunk", done: 1 }),
-      event(2, "chunk.progress", { stage: "embed", done: 9 }),
+      event(2, "chunk.progress", { stage: "embed", done: 9, total: 12 }),
       event(4, "stage.updated"),
     ]);
-    expect(state).toEqual({ last: 4, progress: { chunk: 3, embed: 9 } });
+    expect(state).toEqual({ last: 4, progress: { chunk: { done: 3 }, embed: { done: 9, total: 12 } } });
   });
 });
 

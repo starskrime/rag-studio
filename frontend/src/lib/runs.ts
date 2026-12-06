@@ -35,7 +35,8 @@ export type RunStage = {
   error: { code: string; message: string; correlation_id: string } | null;
 };
 export type RunEvent = { sequence: number; type: string; payload: Record<string, unknown>; created_at: string };
-export type StreamState = { last: number; progress: Record<string, number> };
+export type StageProgress = { done: number; total?: number };
+export type StreamState = { last: number; progress: Record<string, StageProgress> };
 
 /** One numeric count of one stage ("unavailable" when that stage did not report it), so a key shared by two stages cannot mix. */
 export function stageCount(stages: RunStage[], stage: string, key: string) {
@@ -117,8 +118,8 @@ export function applyEvents(state: StreamState, events: RunEvent[]): StreamState
   let next = state;
   for (const event of [...events].sort((a, b) => a.sequence - b.sequence)) {
     if (event.sequence <= next.last) continue;
-    const { stage, done } = event.payload as { stage?: string; done?: number };
-    const progress = event.type === "chunk.progress" && stage && done !== undefined ? { ...next.progress, [stage]: done } : next.progress;
+    const { stage, done, total } = event.payload as { stage?: string; done?: number; total?: number };
+    const progress = event.type === "chunk.progress" && stage && done !== undefined ? { ...next.progress, [stage]: { done, total } } : next.progress;
     next = { last: event.sequence, progress };
   }
   return next;
