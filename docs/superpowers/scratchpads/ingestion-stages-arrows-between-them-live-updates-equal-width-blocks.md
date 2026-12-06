@@ -16,7 +16,7 @@ feat/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks
 none
 
 ## Step
-5 Review
+7 QA
 
 ## Steps
 none
@@ -24,12 +24,14 @@ none
 ## Done
 - Worktree, live repro on 8101/3201 (root cause found)
 - Build: live tile lines (SSE done/total, elapsed seconds), equal-width tiles, aria-hidden arrows; vitest 141/141, lint, typecheck green
+- Review: approve, no findings (started_at is tz-aware UTCDateTime so elapsed parses right; other StageTimeline users experiments progress-tab and gallery fine under grid/flex-1); vitest explorer+runs 24/24
+- Final review: approve, no findings (all 3 Accept items covered, nothing extra; old inner-scroll e2e replaced by equal-width check, reason in Decisions; security rule untouched)
 
 ## In flight
 none
 
 ## Next action
-Review from git diff main..., then Final review, QA on 8101/3201 (gallery, drilldown, pipeline-live, run-view specs).
+QA on 8101/3201 (gallery, drilldown, pipeline-live, run-view specs).
 
 ## Plan
 1. Live: reproduce a running ingestion on the worktree stack (8101/3201), watch SSE delivery through the Next proxy and the UI; fix the root cause found (no polling band-aid).
@@ -43,7 +45,7 @@ Review from git diff main..., then Final review, QA on 8101/3201 (gallery, drill
 - my call: the gallery mobile spec that expected inner scroll now checks equal widths at 1280/900/390 — why: scrolling was the old behaviour this card replaces
 
 ## Open findings
-none
+none (review and final review: approve)
 
 ## Tests
 cd frontend && npm run lint && npm run typecheck && npx vitest run: 22 files, 141 tests passed
