@@ -15,8 +15,6 @@ Board: running
   Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
 - **Project name: RAG Studio** (asked 2026-12-06) — user: "project name should be RAG Studio". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/project-name-rag-studio.md`. Branch: `feat/project-name-rag-studio`.
   Accept: The browser tab title, the OpenAPI title and the README, CLAUDE.md and AGENTS.md headings say "RAG Studio" (no user-visible "openRag"/"OpenRAG" left); data-bearing identifiers (directory, git remote, compose project and volumes, Python package name, OPENRAG_ROOT) stay unchanged; docs/decisions.md records what was renamed and what was left and why
-- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`. Branch: `feat/chat-playground-second-in-the-menu`.
-  Accept: Chat Playground is the second sidebar item, right after Overview (my call); the Vitest and Playwright nav-order tests assert the new order; the spec section 19 navigation list matches.
 
 ## Backlog
 
@@ -29,6 +27,7 @@ Board: running
 
 ## Shipped
 
+- **Chat Playground second in the menu** — v0.23.0 (2026-12-06): Frontend-only nav reorder: Chat Playground is the second sidebar item, right after Overview. Patch release. Retest: frontend npm ci, lint, typecheck, vitest, build. Story: `docs/superpowers/cards/chat-playground-second-in-the-menu.md`.
 - **Convert the whole UI to Material Design** — v0.22.0 (2026-12-06): next version after v0.21.0 (set by ship), 2026-12-06, commits 2e97456..6318f67. Story: `docs/superpowers/cards/convert-the-whole-ui-to-material-design.md`.
 - **UI polish: one KB switcher, no duplicate page titles, index-variant chat link, run setup preview, default selections, Configuration under Pipeline Explorer** — v0.21.0 (2026-12-06): next version after v0.20.0 (set by ship), 2026-12-06, commits d45ee49..825c8e2. Story: `docs/superpowers/cards/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer.md`.
 - **T18 Evaluation metrics and experiment comparison dashboard** — v0.20.0 (2026-12-01): an experiment results page with deterministic metrics (Recall@K, MRR, citation and evidence accuracy, abstention, latency, tokens, cost) checked against a hand-calculated fixture, a blinded idempotent LLM judge with human review override, sortable leaderboard, accessible charts, per-question drilldown with answer, prompt and config diffs, and CSV, JSON and Markdown exports with hashes. Story: `docs/superpowers/cards/t18-evaluation-metrics-and-experiment-comparison-dashboard.md`.
