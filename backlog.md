@@ -11,6 +11,8 @@ Board: running
 
 ## Backlog
 
+- **Ingestion stages: arrows between them, live updates, equal-width blocks** (asked 2026-12-06) — user: "i want to see arrow beetwen Upload Completed 0.0 s Partition Completed 41.4 s Chunk Completed 0.0 s Classify Completed 0.0 s Summarize Completed 49.7 s Prepare documents Completed 0.1 s Embed Completed 4.3 s Index Completed 0.1 s Validate Completed 0.0 s phaeses in in gestion process. also ingestion pipeline updates should be live. and that phases blokc should be aligned by width.". Size: ?. Phase: intake.
+
 ## Blocked
 
 - **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: project. Phase: build (task 6 of 6: final stack run). Branch: `feat/t19-system-reliability-security-and-end-to-end-verification`. Spec: `docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t19-reliability-security.md`. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18. Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
