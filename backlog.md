@@ -8,10 +8,6 @@ Board: running
 
 ## QA
 
-- **we need to have ability to rerun past** (asked 2026-12-06) — user: "we need to have ability to rerun past runs and ability specify configuration. i see Retry but it retries direcly. but i want to have same experience like first ingestion piline from beginnig, off course doe snot need to upload file again, also we need to emak sure e are not doing dublicate code and logic". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/we-need-to-have-ability-to-rerun-past.md`. Branch: `feat/we-need-to-have-ability-to-rerun-past`.
-  Prompt: Let a user rerun a past run with the same experience as the first ingestion pipeline, from the beginning, so they can specify the configuration, with the run's files already in place and no re-upload, instead of only the direct Retry; reuse the existing run setup and pipeline code with no duplicate code or logic; done when a past run can be rerun through the setup steps with a chosen configuration and starts a new run without uploading the file again.
-  Note (you, 2026-12-06): according mmy previouse ticket pipeline explorer should show the the history of previouse runs and abilityt to rerun and other things which may need for this also have button new run which should open current Run Setup page
-  Accept: /pipeline opens on the knowledge base's past-runs list with a New run button that opens the current Run Setup wizard; Rerun on a past run (list row and run view) opens that same wizard with its document version, profile, config version, prompt version and overrides pre-filled and starts a new run without an upload; Playwright covers New run and Rerun end to end and the run-URL assertions pass with the &kb= suffix
 
 ## Backlog
 
@@ -24,6 +20,7 @@ Board: running
 
 ## Shipped
 
+- **we need to have ability to rerun past** — v0.27.0 (2026-12-06): Frontend only. /pipeline now lands on the knowledge base's past-runs list with a New run button (opens Run Setup). Rerun on a past run (list row or run view) opens the same Run Setup wizard from step 1, pre-filled from the run's snapshot (document version, profile, config version, prompt version, overrides), and starts a new run without re-upload. Retry is unchanged. Story: `docs/superpowers/cards/we-need-to-have-ability-to-rerun-past.md`.
 - **Run history in Pipeline Explorer: revisit past runs with inputs, config, steps, logs and outputs** — v0.26.0 (2026-12-06): Pipeline Explorer setup now lists the selected knowledge base's past runs newest first (file, version, status, start time). Each row opens the full run view with its snapshot, stages, logs and chunks. New endpoint GET /knowledge-bases/{kb_id}/runs. Story: `docs/superpowers/cards/run-history-in-pipeline-explorer-revisit-past-runs-with-inputs-config-steps-logs-and-outputs.md`.
 - **Rename Configuration to Pipeline Configuration** — v0.25.0 (2026-12-06): The Configuration screen is now called Pipeline Configuration: sidebar sub-item under Pipeline Explorer, page heading, the Vector Explorer link text and the spec. The route stays /configuration. The sidebar widens from 232px to 240px (spec range 220-240) so the longer label is not clipped, and the navigation e2e asserts no sidebar label truncates. Story: `docs/superpowers/cards/rename-configuration-to-pipeline-configuration.md`.
 - **Project name: RAG Studio** — v0.24.0 (2026-12-06): The product is now called RAG Studio: browser tab title, OpenAPI title (FastAPI docs) and the README, CLAUDE.md and AGENTS.md headings. Directory, git remote, Docker volumes, compose project and other data-bearing identifiers keep the old name on purpose, so existing data and running stacks are untouched (docs/decisions.md). Story: `docs/superpowers/cards/project-name-rag-studio.md`.
