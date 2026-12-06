@@ -4,15 +4,15 @@ Board: running
 
 ## Doing
 
+- **we need to have ability to rerun past** (asked 2026-12-06) — user: "we need to have ability to rerun past runs and ability specify configuration. i see Retry but it retries direcly. but i want to have same experience like first ingestion piline from beginnig, off course doe snot need to upload file again, also we need to emak sure e are not doing dublicate code and logic". Size: ?. Phase: intake.
+  Prompt: Let a user rerun a past run with the same experience as the first ingestion pipeline, from the beginning, so they can specify the configuration, with the run's files already in place and no re-upload, instead of only the direct Retry; reuse the existing run setup and pipeline code with no duplicate code or logic; done when a past run can be rerun through the setup steps with a chosen configuration and starts a new run without uploading the file again.
+
 ## Ready for review
 
 ## QA
 
 
 ## Backlog
-
-- **we need to have ability to rerun past** (asked 2026-12-06) — user: "we need to have ability to rerun past runs and ability specify configuration. i see Retry but it retries direcly. but i want to have same experience like first ingestion piline from beginnig, off course doe snot need to upload file again, also we need to emak sure e are not doing dublicate code and logic". Size: ?. Phase: intake.
-  Prompt: Let a user rerun a past run with the same experience as the first ingestion pipeline, from the beginning, so they can specify the configuration, with the run's files already in place and no re-upload, instead of only the direct Retry; reuse the existing run setup and pipeline code with no duplicate code or logic; done when a past run can be rerun through the setup steps with a chosen configuration and starts a new run without uploading the file again.
 
 ## Blocked
 
