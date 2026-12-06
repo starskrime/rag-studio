@@ -4,11 +4,11 @@ Board: running
 
 ## Doing
 
-- **Ingestion stages: arrows between them, live updates, equal-width blocks** (asked 2026-12-06) — user: "i want to see arrow beetwen Upload Completed 0.0 s Partition Completed 41.4 s Chunk Completed 0.0 s Classify Completed 0.0 s Summarize Completed 49.7 s Prepare documents Completed 0.1 s Embed Completed 4.3 s Index Completed 0.1 s Validate Completed 0.0 s phaeses in in gestion process. also ingestion pipeline updates should be live. and that phases blokc should be aligned by width.". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks.md`.
+## Ready for review
+
+- **Ingestion stages: arrows between them, live updates, equal-width blocks** (asked 2026-12-06) — user: "i want to see arrow beetwen Upload Completed 0.0 s Partition Completed 41.4 s Chunk Completed 0.0 s Classify Completed 0.0 s Summarize Completed 49.7 s Prepare documents Completed 0.1 s Embed Completed 4.3 s Index Completed 0.1 s Validate Completed 0.0 s phaeses in in gestion process. also ingestion pipeline updates should be live. and that phases blokc should be aligned by width.". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks.md`. Branch: `feat/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks`.
   Prompt: In the ingestion pipeline run view, show an arrow between each stage block (Upload, Partition, Chunk, Classify, Summarize, Prepare documents, Embed, Index, Validate), make the stage blocks equal width, and make the ingestion pipeline updates live; done when a running ingestion shows arrows between all stages in equal-width blocks whose status and time update live without a reload.
   Accept: decorative aria-hidden arrows between all stage tiles, pointing down or hidden when stacked; equal-width stage tiles at 1280+, 768-1279 and below 768 with no horizontal page overflow; a running ingestion's stage status and time update live without a reload, with the cause found and fixed (my call)
-
-## Ready for review
 
 ## QA
 
