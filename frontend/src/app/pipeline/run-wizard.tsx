@@ -17,12 +17,11 @@ import type { ApiError } from "@/lib/api";
 import { configKeys, getPath, getSchema, listConfigVersions, listProfiles } from "@/lib/config";
 import { getDocument } from "@/lib/documents";
 import { hrefWithKb } from "@/lib/nav";
-import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Overrides, type Preview } from "@/lib/runs";
+import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Overrides, type Preview, type Prefill } from "@/lib/runs";
 import { PromptVersionSelect } from "../configuration/prompt-version-select";
 import { Stepper } from "@/components/stepper";
 import { STAGE_DOES } from "@/lib/stages";
 import { ChunkingFields } from "./chunking-fields";
-import { PastRuns } from "./past-runs";
 import { usePartitionSample } from "@/lib/partition-sample";
 import { PartitionFields } from "./partition-fields";
 import { SamplePanel } from "./sample-panel";
@@ -54,7 +53,8 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 }
 
 /** Run setup: upload files into a knowledge base (or reprocess one document), set chunking, pick the profile and prompt, preview the resolved snapshot, start one run per file. */
-export function RunWizard() {
+// seed: a past run's choices, so Rerun opens this same wizard pre-filled.
+export function RunWizard({ seed }: { seed?: Prefill }) {
   const router = useRouter();
   const ids = useId();
   const params = useSearchParams();
@@ -63,10 +63,10 @@ export function RunWizard() {
   const pickedVersion = params.get("version") ?? "";
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [pickedProfile, setPickedProfile] = useState("");
-  const [pickedConfig, setPickedConfig] = useState("");
-  const [pickedPrompt, setPickedPrompt] = useState("");
-  const [overrides, setOverrides] = useState<Overrides | undefined>();
+  const [pickedProfile, setPickedProfile] = useState(seed?.profileId ?? "");
+  const [pickedConfig, setPickedConfig] = useState(seed?.configVersionId ?? "");
+  const [pickedPrompt, setPickedPrompt] = useState(seed?.promptVersionId ?? "");
+  const [overrides, setOverrides] = useState<Overrides | undefined>(seed?.overrides);
   const [announcement, setAnnouncement] = useState("");
   const [uploaded, setUploaded] = useState<Uploaded[]>([]);
   // One idempotency key per document version, so a retried Start run reaches the server as the same request.
@@ -310,13 +310,12 @@ export function RunWizard() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        trail={[{ label: "Knowledge Bases", href: "/knowledge-bases" }, { label: kb?.name ?? "Knowledge base", href: hrefWithKb("/documents", kbId) }, { label: "Pipeline" }]}
+        trail={[{ label: "Knowledge Bases", href: "/knowledge-bases" }, { label: kb?.name ?? "Knowledge base", href: hrefWithKb("/documents", kbId) }, { label: "Pipeline", href: hrefWithKb("/pipeline", kbId) }]}
         title="Run setup"
         subtitle="Choose the file and how each ingestion stage runs; the resolved snapshot is frozen when you start."
       />
       {/* Step 1 has nothing to preview yet, so the form takes the full width. */}
       {step === 0 ? form : <SplitPane left={form} right={resolved} tabLabels={["Setup", "Previews"]} />}
-      {kbId && <PastRuns kbId={kbId} />}
       <StatusAnnouncer message={announcement} />
     </div>
   );

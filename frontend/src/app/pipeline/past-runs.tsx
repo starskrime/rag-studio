@@ -7,9 +7,11 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Pager } from "@/components/pager";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
 import { hrefWithKb } from "@/lib/nav";
+import { rerunHref } from "@/lib/runs";
 import { getKbRunHistory, type RunHistory } from "@/lib/explorer";
 
 const PAGE_SIZE = 20;
@@ -34,15 +36,15 @@ export function PastRuns({ kbId }: { kbId: string }) {
       ) : isPending ? (
         <Skeleton aria-busy="true" className="h-24" />
       ) : data.total === 0 ? (
-        <EmptyState title="No runs yet" description="Start a run above; every finished run stays here with its inputs, config, stages and outputs." />
+        <EmptyState title="No runs yet" description="Start one with New run; every finished run stays here with its inputs, config, stages and outputs." />
       ) : (
         <>
           <ul className="flex flex-col divide-y divide-line rounded-md border border-line">
             {data.items.map((run) => (
-              <li key={run.id}>
+              <li key={run.id} className="flex items-center">
                 <Link
                   href={hrefWithKb(`/pipeline?run=${run.id}`, kbId)}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">{run.filename}</span>
                   <span className="text-meta text-fg-muted">v{run.version_number}</span>
@@ -51,10 +53,12 @@ export function PastRuns({ kbId }: { kbId: string }) {
                     {new Date(run.created_at).toLocaleString()}
                   </time>
                 </Link>
+                <Button asChild variant="outline" size="sm" className="mx-3 max-md:h-10">
+                  <Link href={hrefWithKb(rerunHref(run), kbId)} aria-label={`Rerun ${run.filename} v${run.version_number}`}>Rerun</Link>
+                </Button>
               </li>
             ))}
           </ul>
-          {/* One page needs no pager, and a lone pager "Next" would sit beside the wizard's own Next. */}
           {data.total > PAGE_SIZE && (
             <Pager offset={offset} shown={data.items.length} total={data.total} pageSize={PAGE_SIZE} onChange={setOffset} />
           )}

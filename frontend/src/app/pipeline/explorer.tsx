@@ -21,7 +21,7 @@ import { getKb, type ApiError } from "@/lib/api";
 import { getDocument } from "@/lib/documents";
 import { getRunHistory, getSnapshot, stageLine, type Snapshot } from "@/lib/explorer";
 import { hrefWithKb } from "@/lib/nav";
-import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, retryRun, runProgress, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
+import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, rerunHref, retryRun, runProgress, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { listSource, useUrlParams } from "@/lib/stage-lists";
 import { ChunkPanel, ElementInspector, EvidencePane } from "./element-inspector";
 import { stageLabel } from "@/lib/stages";
@@ -142,6 +142,11 @@ export function Explorer({ id }: { id: string }) {
             {retryable && (
               <Button size="sm" className="max-md:h-10" disabled={retry.isPending} onClick={() => retry.mutate()}>
                 Retry
+              </Button>
+            )}
+            {run.data && (
+              <Button asChild variant="outline" size="sm" className="max-md:h-10">
+                <Link href={hrefWithKb(rerunHref(run.data), kbId ?? null)}>Rerun</Link>
               </Button>
             )}
             {active && (

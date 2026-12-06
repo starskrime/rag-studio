@@ -120,6 +120,6 @@ describe("rerun", () => {
   });
 
   test("links to the setup wizard for the same document version and snapshot", () => {
-    expect(rerunHref({ id: "r1", document_id: "d1", document_version_id: "v1", snapshot_id: "s1" })).toBe("/pipeline?document=d1&version=v1&snapshot=s1");
+    expect(rerunHref({ document_id: "d1", document_version_id: "v1", snapshot_id: "s1" })).toBe("/pipeline?document=d1&version=v1&snapshot=s1");
   });
 });
