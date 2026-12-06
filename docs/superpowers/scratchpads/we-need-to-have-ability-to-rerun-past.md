@@ -7,16 +7,16 @@ user: "we need to have ability to rerun past runs and ability specify configurat
 Let a user rerun a past run with the same experience as the first ingestion pipeline, from the beginning, so they can specify the configuration, with the run's files already in place and no re-upload, instead of only the direct Retry; reuse the existing run setup and pipeline code with no duplicate code or logic; done when a past run can be rerun through the setup steps with a chosen configuration and starts a new run without uploading the file again.
 
 ## Branch
-none
+feat/we-need-to-have-ability-to-rerun-past
 
 ## Worktree
-none
+.claude/worktrees/we-need-to-have-ability-to-rerun-past
 
 ## Head
 none
 
 ## Step
-3 Size done; 5 Isolate next
+6 Build
 
 ## Steps
 none
@@ -28,7 +28,7 @@ none
 none
 
 ## Next action
-Card agent: step 5 Isolate (worktree), then 6 Build.
+Card agent: step 6 Build in the worktree.
 
 ## Decisions
 - Size small: frontend only, no backend change (snapshot canonical already holds config version, prompt pins and overrides).
