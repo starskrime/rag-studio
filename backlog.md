@@ -11,8 +11,6 @@ Board: running
 
 ## QA
 
-- **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`. Branch: `feat/rename-configuration-to-pipeline-configuration`.
-  Accept: the nav sub-item under Pipeline Explorer reads Pipeline Configuration and is not clipped; the /configuration page heading reads Pipeline Configuration; nav unit test and navigation e2e assert the new label and pass
 
 ## Backlog
 
@@ -25,6 +23,7 @@ Board: running
 
 ## Shipped
 
+- **Rename Configuration to Pipeline Configuration** — v0.25.0 (2026-12-06): The Configuration screen is now called Pipeline Configuration: sidebar sub-item under Pipeline Explorer, page heading, the Vector Explorer link text and the spec. The route stays /configuration. The sidebar widens from 232px to 240px (spec range 220-240) so the longer label is not clipped, and the navigation e2e asserts no sidebar label truncates. Story: `docs/superpowers/cards/rename-configuration-to-pipeline-configuration.md`.
 - **Project name: RAG Studio** — v0.24.0 (2026-12-06): The product is now called RAG Studio: browser tab title, OpenAPI title (FastAPI docs) and the README, CLAUDE.md and AGENTS.md headings. Directory, git remote, Docker volumes, compose project and other data-bearing identifiers keep the old name on purpose, so existing data and running stacks are untouched (docs/decisions.md). Story: `docs/superpowers/cards/project-name-rag-studio.md`.
 - **Chat Playground second in the menu** — v0.23.0 (2026-12-06): Frontend-only nav reorder: Chat Playground is the second sidebar item, right after Overview. Patch release. Retest: frontend npm ci, lint, typecheck, vitest, build. Story: `docs/superpowers/cards/chat-playground-second-in-the-menu.md`.
 - **Convert the whole UI to Material Design** — v0.22.0 (2026-12-06): next version after v0.21.0 (set by ship), 2026-12-06, commits 2e97456..6318f67. Story: `docs/superpowers/cards/convert-the-whole-ui-to-material-design.md`.
