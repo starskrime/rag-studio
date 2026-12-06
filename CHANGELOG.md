@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.27.0] - 2026-12-06
+
+### Added
+- Frontend only. /pipeline now lands on the knowledge base's past-runs list with a New run button (opens Run Setup). Rerun on a past run (list row or run view) opens the same Run Setup wizard from step 1, pre-filled from the run's snapshot (document version, profile, config version, prompt version, overrides), and starts a new run without re-upload. Retry is unchanged.
+
 ## [0.26.0] - 2026-12-06
 
 ### Added
