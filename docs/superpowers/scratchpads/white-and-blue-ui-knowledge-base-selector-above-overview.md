@@ -1,10 +1,12 @@
 # Scratchpad: White and blue UI; knowledge base selector above Overview
 
 ## Card
-user: "update ui with white and shades of blue. and move knowladge base selection drop down under the log in menu before Overview menu." Asked 2026-12-06. Size: ?. Spec: none. Plan: none.
+user: "update ui with white and shades of blue. and move knowladge base selection drop down under the log in menu before Overview menu." Asked 2026-12-06. Size: small. Spec: none. Plan: none.
 
 ## Prompt
 Update the whole UI to a white and shades of blue color scheme, and move the knowledge base selection dropdown in the menu so it sits under the log in menu, before the Overview menu item; done when every screen shows white surfaces with blue shades and the knowledge base dropdown appears directly above Overview in the menu.
+
+Accept: every screen uses white surfaces with blue M3 light tokens at WCAG AA (contrast.test passes); the KB selector sits in the sidebar below the RAG Studio brand and directly above Overview, reachable in the collapsed rail and the mobile drawer, and is gone from the top bar; AGENTS.md section 4 and docs/decisions.md say light white-and-blue M3
 
 ## Branch
 none
@@ -16,22 +18,29 @@ none
 none
 
 ## Step
-2 Pick
+3 Size
 
 ## Steps
 none
 
 ## Done
-none
+- [x] Size: small, Accept written, drift check clean
+- [ ] Build: light blue tokens + contrast test, layout light, KB selector in sidebar/rail/drawer, e2e position test, docs
+- [ ] Review, final review
+- [ ] QA: frontend checks, rendered stack check
+- [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Card agent: step 3 Size.
+Step 5 Isolate: worktree .claude/worktrees/white-and-blue-ui-knowledge-base-selector-above-overview.
 
 ## Decisions
-none
+- my call: M3 light scheme from a blue seed via token swap in globals.css only; components unchanged where tokens suffice — why: tokens drive every screen, and contrast.test guards AA.
+- my call: "log in menu" = sidebar brand block (no login exists); selector goes between brand and Overview, removed from the top bar, icon-only in the collapsed rail, full in the drawer — why: user's words plus Lead note.
+- my call: rewrite the e2e "KB selector sits top left" test to assert selector above Overview — why: the old position is the behaviour being changed.
+- Drift check (researcher): Prompt keeps both asks (white+blue, selector above Overview); adds only "every screen" as the done criterion; nothing dropped.
 
 ## Open findings
 none
