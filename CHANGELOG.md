@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.0] - 2026-12-06
+
+### Added
+- Frontend-only nav reorder: Chat Playground is the second sidebar item, right after Overview. Patch release. Retest: frontend npm ci, lint, typecheck, vitest, build.
+
 ## [0.22.0] - 2026-12-06
 
 ### Added
