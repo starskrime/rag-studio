@@ -18,6 +18,7 @@ Board: running
 ## Backlog
 
 - **Rename Multimodal AI Platform to Multimodal RAG Platform** (asked 2026-12-06) — user: "rename from multimodal ai platform to multimodal rag platform". Size: ?. Phase: intake.
+  Prompt: Rename the tagline multimodal ai platform to multimodal rag platform wherever it appears; done when no screen shows multimodal ai platform and the sidebar shows multimodal rag platform.
 
 ## Blocked
 
