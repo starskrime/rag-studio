@@ -60,6 +60,24 @@ The pasted text is the run view's stage tiles (name, status, duration) for a com
 Root cause: SSE events arrive and refetch stages, but a running tile line came only from the API row (counts null while running, duration_ms null until done), so Partition or Summarize read a static "Running" for up to a minute. Repro run 1cd95c07 also hit "2 of 36 chunks failed" in summarize: an AI provider error, unrelated to this card.
 QA unrelated failures: drilldown fake-embedding tab (QA stack used the real OpenAI key) and mobile navigation.spec.ts:40 root redirect (flake); neither touches this diff.
 
+## Evidence
+
+- Tests: `cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build` -> exit 0: 22 files, 141 tests passed; build ok (on fc93b13)
+- Diff: 7 files changed, 58 insertions(+), 24 deletions(-)
+- Commits: fc93b13 feat(web): live stage lines, equal-width stage tiles with arrows
+- Open findings: none (review and final review: approve)
+- Note: branch not rebased on main
+- [x] arrows — gallery.spec chevrons = tiles-1, aria-hidden, hidden below 768
+- [x] equal width — gallery.spec equal tile widths at 1280/900/390, run-view no horizontal overflow
+- [x] live — explorer.test stageLine live done/total and elapsed seconds; stack-runs pipeline-live + run-view 14 passed
+
+## Retro
+
+- Slowed us: stack-runs QA failed until the stack started with APP_ENV=test RAG_TEST_STAGES=true
+- Fix waves: 0
+- Open findings at ship: none (review and final review: approve)
+Lesson candidate: Start the QA stack for run-view specs with APP_ENV=test RAG_TEST_STAGES=true
+
 ## Release
 Run view stage tiles: equal width at every breakpoint, arrows between stages, and running stages show live progress or elapsed seconds without a reload.
 
