@@ -9,23 +9,23 @@ Update the whole UI to a white and shades of blue color scheme, and move the kno
 Accept: every screen uses white surfaces with blue M3 light tokens at WCAG AA (contrast.test passes); the KB selector sits in the sidebar below the RAG Studio brand and directly above Overview, reachable in the collapsed rail and the mobile drawer, and is gone from the top bar; AGENTS.md section 4 and docs/decisions.md say light white-and-blue M3
 
 ## Branch
-none
+feat/white-and-blue-ui-knowledge-base-selector-above-overview
 
 ## Worktree
-none
+.claude/worktrees/white-and-blue-ui-knowledge-base-selector-above-overview
 
 ## Head
-none
+c1e2fe2
 
 ## Step
-3 Size
+6 Review
 
 ## Steps
 none
 
 ## Done
 - [x] Size: small, Accept written, drift check clean
-- [ ] Build: light blue tokens + contrast test, layout light, KB selector in sidebar/rail/drawer, e2e position test, docs
+- [x] Build: light blue tokens + contrast test, layout light, KB selector in sidebar/rail/drawer, e2e position test, docs
 - [ ] Review, final review
 - [ ] QA: frontend checks, rendered stack check
 - [ ] Ship
@@ -34,7 +34,7 @@ none
 none
 
 ## Next action
-Step 5 Isolate: worktree .claude/worktrees/white-and-blue-ui-knowledge-base-selector-above-overview.
+Run full frontend checks, then reviewer and final reviewer.
 
 ## Decisions
 - my call: M3 light scheme from a blue seed via token swap in globals.css only; components unchanged where tokens suffice — why: tokens drive every screen, and contrast.test guards AA.
@@ -46,7 +46,7 @@ Step 5 Isolate: worktree .claude/worktrees/white-and-blue-ui-knowledge-base-sele
 none
 
 ## Tests
-none
+lint 0, typecheck 0, vitest 141 passed (contrast.test 8 incl. white+blue check)
 
 ## External state
 none
