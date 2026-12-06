@@ -10,7 +10,7 @@ feat/rename-configuration-to-pipeline-configuration
 .claude/worktrees/rename-configuration-to-pipeline-configuration
 
 ## Head
-168cc09
+85284ee
 
 ## Step
 8 Ship
@@ -48,8 +48,26 @@ none
 ## Notes
 Picked with 3 other cards in parallel (WIP 4): run history, rename Configuration, project name RAG Studio, Chat Playground second in menu. The three small ones all touch the nav (frontend/src/lib/nav.ts); expect a rebase at ship. Material Design 3 restyle shipped as v0.22.0 just before.
 
+## Evidence
+
+- Tests: `cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build; npx playwright test e2e/ui/navigation.spec.ts (API_PORT=8102 WEB_PORT=3202)` -> vitest 137 passed; navigation e2e 35 passed, 19 skipped; full e2e before rebase 237 passed (on 570d427)
+- Diff: 7 files changed, 17 insertions(+), 12 deletions(-)
+- Commits: 570d427 Widen the sidebar to 240px so "Pipeline Configuration" is not clipped; dbf3770 Rename the Configuration screen to Pipeline Configuration
+- Open findings: none (review clean: 6-file label rename; no stale screen-label refs in frontend/src, e2e, README, docs; stack specs match by substring)
+- Note: rebased on main ec50188 (ab640cf..85284ee); spec nav list conflict with the Chat Playground reorder resolved keeping both
+- [x] nav sub-item under Pipeline Explorer reads Pipeline Configuration and is not clipped — nav.ts:33 label; navigation.spec asserts no aside nav span.truncate overflows at 1440/1024/390 after sidebar 240px (570d427)
+- [x] /configuration page heading reads Pipeline Configuration — configuration/page.tsx heading; stack-config specs 237-run green
+- [x] nav unit test and navigation e2e assert the new label and pass — nav.test.ts in vitest 137 passed; navigation.spec 35 passed
+
+## Retro
+
+- Slowed us: The Accept line was first written with quotes and the gate refused it; QA found a 1px label clip only visible by measuring scrollWidth; spec nav-list rebase conflict with a parallel card
+- Fix waves: 0
+- Open findings at ship: none (review clean: 6-file label rename; no stale screen-label refs in frontend/src, e2e, README, docs; stack specs match by substring)
+Lesson candidate: When a label gets longer, check truncation in the sidebar at all viewports before review
+
 ## Release
-none
+The Configuration screen is now called Pipeline Configuration: sidebar sub-item under Pipeline Explorer, page heading, the Vector Explorer link text and the spec. The route stays /configuration. The sidebar widens from 232px to 240px (spec range 220-240) so the longer label is not clipped, and the navigation e2e asserts no sidebar label truncates.
 
 ## Ledger
 none
