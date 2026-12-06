@@ -13,11 +13,11 @@ Board: running
 
 - **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`. Branch: `feat/rename-configuration-to-pipeline-configuration`.
   Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
-- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`. Branch: `feat/chat-playground-second-in-the-menu`.
-  Accept: Chat Playground is the second sidebar item, right after Overview (my call); the Vitest and Playwright nav-order tests assert the new order; the spec section 19 navigation list matches.
 
 ## QA
 
+- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`. Branch: `feat/chat-playground-second-in-the-menu`.
+  Accept: Chat Playground is the second sidebar item, right after Overview (my call); the Vitest and Playwright nav-order tests assert the new order; the spec section 19 navigation list matches.
 
 ## Backlog
 
