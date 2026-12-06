@@ -89,7 +89,9 @@ test("rename updates the table without reload", async ({ page, request }) => {
 
 test("selecting writes ?kb=, survives reload, nav links keep kb", async ({ page, request }) => {
   const kb = await createKb(request, "select");
-  await page.goto("/knowledge-bases");
+  const other = await createKb(request, "other");
+  // Open on another KB: the page would otherwise default to the newest, leaving kb's Select disabled.
+  await page.goto(`/knowledge-bases?kb=${other.id}`);
   await page.getByLabel("Search knowledge bases").fill(kb.name);
   await page.getByRole("button", { name: `Select ${kb.name}` }).click();
   await expect(page).toHaveURL(new RegExp(`kb=${kb.id}`));

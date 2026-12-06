@@ -28,7 +28,8 @@ test("upload two files through the phases", async ({ page, request }) => {
   await expect(page.getByLabel("Document version")).toHaveCount(0);
   await page.getByLabel("Choose files").setInputFiles([text("alpha.txt", "alpha document body\n".repeat(20)), text("beta.txt", "beta document body\n".repeat(20))]);
   await expect(page.getByRole("list", { name: "Selected files" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Upload and continue" })).toBeDisabled();
+  // The page opens on the first knowledge base, so the target is preselected.
+  await expect(page.getByRole("button", { name: "Upload and continue" })).toBeEnabled();
   await page.getByLabel("Target knowledge base").selectOption({ label: kbName });
   await page.getByRole("button", { name: "Upload and continue" }).click();
   await expect(page.getByRole("heading", { name: "2. Partitioning" })).toBeVisible();
