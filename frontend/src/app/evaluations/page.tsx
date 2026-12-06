@@ -50,7 +50,6 @@ export default function EvaluationsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        trail={[{ label: "Evaluations" }]}
         title="Evaluations"
         subtitle="Versioned question sets with evidence anchored to the source PDF"
         actions={

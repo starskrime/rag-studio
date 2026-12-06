@@ -92,6 +92,12 @@ function ConfigurationStudio() {
   });
 
   const profile = profiles.data?.items.find((item) => item.id === profileId);
+  // The studio opens on the first profile instead of an empty "select one" state.
+  const first = profiles.data?.items[0]?.id;
+  useEffect(() => {
+    if (!profileId && first) setParams({ profile: first });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setParams is a new function each render
+  }, [profileId, first]);
   const latest = versions.data?.items[0];
   const version = versions.data?.items.find((item) => item.revision === Number(revisionParam)) ?? latest;
   const draft = edit && edit.base === version?.id ? edit.effective : version?.effective;
@@ -278,7 +284,7 @@ function ConfigurationStudio() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader trail={[{ label: "Configuration" }]} title="Configuration" subtitle="Edit pipeline settings as immutable, versioned profiles" />
+      <PageHeader title="Configuration" subtitle="Edit pipeline settings as immutable, versioned profiles" />
       <StatusAnnouncer message={announcement} />
       {wide ? (
         <SplitPane

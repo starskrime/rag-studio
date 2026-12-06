@@ -43,3 +43,10 @@ describe("Evaluations", () => {
     expect(navItems.find((entry) => entry.label === "Evaluations")).toMatchObject({ href: "/evaluations", enabled: true });
   });
 });
+
+describe("Configuration", () => {
+  test("Configuration is a sub-item listed right under Pipeline Explorer", () => {
+    const at = navItems.findIndex((entry) => entry.label === "Pipeline Explorer");
+    expect(navItems[at + 1]).toMatchObject({ label: "Configuration", href: "/configuration", parent: "/pipeline" });
+  });
+});

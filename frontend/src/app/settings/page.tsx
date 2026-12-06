@@ -26,7 +26,6 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        trail={[{ label: "Settings" }]}
         title="Settings"
         subtitle="Service readiness"
         actions={

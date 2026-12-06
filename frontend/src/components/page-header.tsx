@@ -7,7 +7,7 @@ export function PageHeader({
   subtitle,
   actions,
 }: {
-  trail: { label: string; href?: string }[];
+  trail?: { label: string; href?: string }[];
   title: string;
   subtitle?: string;
   actions?: ReactNode;
@@ -15,6 +15,7 @@ export function PageHeader({
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1 max-md:basis-full">
+        {trail && (
         <nav aria-label="Breadcrumb">
           <ol className="flex min-w-0 items-center gap-1.5 text-meta text-fg-muted">
             {trail.map((segment, index) => (
@@ -33,6 +34,7 @@ export function PageHeader({
             ))}
           </ol>
         </nav>
+        )}
         <h1 className="mt-1 truncate text-title font-bold" title={title}>
           {title}
         </h1>

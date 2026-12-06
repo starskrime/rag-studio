@@ -59,7 +59,6 @@ function KnowledgeBases() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        trail={[{ label: "Knowledge Bases" }]}
         title="Knowledge Bases"
         subtitle="Create, rename and delete knowledge bases"
         actions={<KbFormDialog trigger={createButton} onSaved={(saved) => setAnnouncement(`Knowledge base ${saved.name} created`)} />}

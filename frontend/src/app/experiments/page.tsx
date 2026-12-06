@@ -27,7 +27,6 @@ function Experiments() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        trail={[{ label: "Experiments" }]}
         title="Experiments"
         subtitle="Compare variants on one dataset version and one index"
         actions={

@@ -80,7 +80,7 @@ export function VectorExplorer() {
   const filenames = new Map((documents.data?.items ?? []).map((d) => [d.id, d.filename]));
 
   const status = search.isPending ? "Searching" : evidence ? `${evidence.sources.length} sources resolved` : found ? `${found.results.length} nearest records found` : list.isPending ? "Loading vector records" : list.data ? `${list.data.items.length} records shown` : "";
-  const header = <PageHeader trail={[{ label: "Vector Explorer" }]} title="Vector Explorer" subtitle={variant?.collection_name ?? "Browse the vectors stored for a knowledge base"} />;
+  const header = <PageHeader title="Vector Explorer" subtitle={variant?.collection_name ?? "Browse the vectors stored for a knowledge base"} />;
 
   let body;
   if (!kbId) {

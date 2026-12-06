@@ -114,7 +114,7 @@ test("a stale kb id shows the not-found banner with a link and picks nothing", a
   expect(new URL(page.url()).searchParams.get("kb")).toBe(notFoundId);
 });
 
-test("deleting the selected KB clears kb; deleting another KB keeps the selection", async ({ page, request }) => {
+test("deleting the selected KB drops it from kb (the first remaining KB is reselected); deleting another KB keeps the selection", async ({ page, request }) => {
   const selected = await createKb(request, "keep");
   const other = await createKb(request, "other");
   await page.goto(`/knowledge-bases?kb=${selected.id}`);
@@ -128,7 +128,7 @@ test("deleting the selected KB clears kb; deleting another KB keeps the selectio
   await page.getByRole("button", { name: `Delete ${selected.name}` }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("cell", { name: selected.name, exact: true })).toHaveCount(0);
-  await expect.poll(() => new URL(page.url()).searchParams.has("kb")).toBe(false);
+  await expect.poll(() => new URL(page.url()).searchParams.get("kb")).not.toBe(selected.id);
 });
 
 test("stopping api shows ErrorState with a correlation id and Retry recovers", async ({ page, request }) => {

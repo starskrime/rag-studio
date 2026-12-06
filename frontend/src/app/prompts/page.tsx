@@ -81,6 +81,12 @@ function PromptStudio() {
   });
 
   const prompt = prompts.data?.items.find((item) => item.id === promptId);
+  // The studio opens on the first prompt instead of an empty "select one" state.
+  const first = prompts.data?.items[0]?.id;
+  useEffect(() => {
+    if (!promptId && first) setParams({ prompt: first });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setParams is a new function each render
+  }, [promptId, first]);
   const purpose = purposes.data?.find((item) => item.purpose === prompt?.purpose);
   const latest = versions.data?.items[0];
   const version = versions.data?.items.find((item) => item.id === versionParam) ?? latest;
@@ -278,7 +284,7 @@ function PromptStudio() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader trail={[{ label: "Prompt Studio" }]} title="Prompt Studio" subtitle="Edit prompts as immutable, versioned templates" />
+      <PageHeader title="Prompt Studio" subtitle="Edit prompts as immutable, versioned templates" />
       <StatusAnnouncer message={announcement} />
       <StatusAnnouncer message={issues.length ? `${issues.length} template ${issues.length === 1 ? "issue" : "issues"}: ${issues[0].message}` : ""} />
       {wide ? (

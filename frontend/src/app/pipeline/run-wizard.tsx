@@ -303,7 +303,6 @@ export function RunWizard() {
         <Skeleton aria-busy="true" className="h-48" />
       )}
     </section>}
-    {step === 0 && <p className="text-fg-2">Previews appear as you configure chunking and the profile.</p>}
     </div>
   );
 
@@ -314,7 +313,8 @@ export function RunWizard() {
         title="Run setup"
         subtitle="Choose the file and how each ingestion stage runs; the resolved snapshot is frozen when you start."
       />
-      <SplitPane left={form} right={resolved} tabLabels={["Setup", "Previews"]} />
+      {/* Step 1 has nothing to preview yet, so the form takes the full width. */}
+      {step === 0 ? form : <SplitPane left={form} right={resolved} tabLabels={["Setup", "Previews"]} />}
       <StatusAnnouncer message={announcement} />
     </div>
   );

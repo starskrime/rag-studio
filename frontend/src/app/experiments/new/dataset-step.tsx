@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { ErrorState } from "@/components/error-state";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +13,12 @@ export const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5
 export function DatasetStep({ datasetId, versionId, onChange }: { datasetId: string; versionId: string; onChange: (datasetId: string, versionId: string) => void }) {
   const datasets = useQuery<Page<DatasetListItem>, ApiError>({ queryKey: evalKeys.list({ includeArchived: false, offset: 0 }), queryFn: () => listDatasets({ limit: 200, offset: 0, includeArchived: false }) });
   const versions = useQuery({ queryKey: evalKeys.versions(datasetId), queryFn: () => listVersions(datasetId), enabled: !!datasetId });
+  // The step opens on the first dataset and its latest version instead of an empty choice.
+  const first = datasets.data?.items[0];
+  useEffect(() => {
+    if (!datasetId && first) onChange(first.id, first.latest_version?.id ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onChange is a new function each render
+  }, [datasetId, first]);
 
   if (datasets.error) return <ErrorState error={datasets.error} onRetry={() => datasets.refetch()} />;
   if (!datasets.data) return <Skeleton aria-busy="true" className="h-24" />;

@@ -217,3 +217,8 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The Overview recent-experiments section renders only once a knowledge base is selected.**
 - **Sorting is client-side** (the leaderboard and the questions table sort what the page already holds).
 - **The drilldown shows the match basis only on the first candidate that covers each anchor.**
+
+## UI default selections
+
+- **Pages open on the first item in API list order** (knowledge base, prompt, profile, dataset), which may differ from the order a tree or table shows.
+- **Deleting the selected knowledge base reselects the first remaining one** instead of leaving the page empty.

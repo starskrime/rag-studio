@@ -5,7 +5,6 @@ import { FileUp, Library } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { KbSelector } from "@/components/kb-selector";
 import { MetricCard } from "@/components/metric-card";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge, statuses, type Status } from "@/components/status-badge";
@@ -67,10 +66,8 @@ export function Overview() {
 
   const header = (
     <PageHeader
-      trail={[{ label: "Overview" }]}
       title="Overview"
       subtitle="Ingestion activity of the selected knowledge base"
-      actions={<KbSelector />}
     />
   );
 

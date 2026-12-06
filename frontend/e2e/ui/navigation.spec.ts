@@ -5,8 +5,8 @@ const items = [
   "Overview",
   "Knowledge Bases",
   "Pipeline Explorer",
-  "Prompt Studio",
   "Configuration",
+  "Prompt Studio",
   "Vector Explorer",
   "Chat Playground",
   "Evaluations",
@@ -41,12 +41,13 @@ test("root redirects to the first enabled item, /overview, and marks it aria-cur
   );
 });
 
-test("desktop sidebar is 232px, the breadcrumb reads Settings and nothing overflows", async ({ page }, info) => {
+test("desktop sidebar is 232px, the title shows once (no breadcrumb) and nothing overflows", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop");
   await page.goto("/settings");
   const box = await page.locator("aside").boundingBox();
   expect(box?.width).toBe(232);
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText("Settings");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 });
 
 test("collapse toggle shrinks the sidebar to 56px", async ({ page }, info) => {

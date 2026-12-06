@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/error-state";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,6 +42,12 @@ export function KbSelector() {
   const list = useQuery<KbPage, ApiError>({ queryKey: ["kbs", "selector"], queryFn: () => listKbs({ limit: SELECTOR_LIMIT }) });
   const [open, setOpen] = useState(false);
   const items = list.data?.items ?? [];
+  // Pages open on the first knowledge base instead of an empty "select one" state.
+  const first = list.data?.items[0]?.id;
+  useEffect(() => {
+    if (!kbId && first) select(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- select is a new function each render
+  }, [kbId, first]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
