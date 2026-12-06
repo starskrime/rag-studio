@@ -15,7 +15,7 @@ feat/white-and-blue-ui-knowledge-base-selector-above-overview
 .claude/worktrees/white-and-blue-ui-knowledge-base-selector-above-overview
 
 ## Head
-c1e2fe2
+c4cab64
 
 ## Step
 7 QA
@@ -27,14 +27,14 @@ none
 - [x] Size: small, Accept written, drift check clean
 - [x] Build: light blue tokens + contrast test, layout light, KB selector in sidebar/rail/drawer, e2e position test, docs
 - [x] Review, final review
-- [ ] QA: frontend checks, rendered stack check
+- [x] QA: frontend checks, rendered stack check (stack-kb + stack-mobile 18 passed; rebased on main, 142 vitest)
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Run full frontend checks, then reviewer and final reviewer.
+Ship.
 
 ## Decisions
 - my call: M3 light scheme from a blue seed via token swap in globals.css only; components unchanged where tokens suffice — why: tokens drive every screen, and contrast.test guards AA.
@@ -48,6 +48,7 @@ Review (inline, git diff main..., 8 files): no blocking findings. Every Accept i
 Final review: pass. Whole branch matches both asks, nothing extra; tokens.test guard sentence kept in AGENTS.md; old e2e position test replaced (behaviour changed by request); shadcn `dark:` variants now inert (no .dark class), harmless. No findings.
 
 ## Tests
+QA: e2e stack-kb+stack-mobile 18 passed after drawer fix in knowledge-bases.spec; post-rebase lint 0 errors (1 pre-existing warning in chunk-preview.spec), typecheck ok, vitest 142, build ok. QA stack torn down.
 lint 0, typecheck 0, vitest 141 passed (contrast.test 8 incl. white+blue check)
 
 ## External state
@@ -56,8 +57,25 @@ none
 ## Notes
 UI is Material Design 3 dark since v0.22.0 (tokens, Roboto, state layers); AGENTS.md section 4 and docs/decisions.md record it, and say dark. The KB selector lives in the shell's top bar (frontend/src/components/kb-selector.tsx, app-shell.tsx). The app has no login; "the log in menu" is the user's word for the top of the sidebar (the RAG Studio brand block). Running in parallel: the ingestion-stages card (run view stage tiles) is in QA; expect a rebase.
 
+## Evidence
+
+- Tests: `cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build; npx playwright test --no-deps --project=stack-kb --project=stack-mobile e2e/stack/knowledge-bases.spec.ts` -> lint 0 errors, typecheck ok, vitest 142 passed, build ok; e2e stack-kb+stack-mobile 18 passed (on c4cab64)
+- Diff: 8 files changed, 71 insertions(+), 44 deletions(-)
+- Commits: c4cab64 test(web): KB selector e2e opens the drawer below 768; 052df73 feat(ui): KB selector in the sidebar above Overview; docs say light white-and-blue M3; d471998 feat(ui): M3 light white-and-blue tokens
+- Open findings: Review (inline, git diff main..., 8 files): no blocking findings. Every Accept item met. Minor: dark mockup SVG is now a layout reference only (noted in decisions.md). Final review: pass. Whole branch matches both asks, nothing extra; tokens.test guard sentence kept in AGENTS.md; old e2e position test replaced (behaviour changed by request); shadcn `dark:` variants now inert (no .dark class), harmless. No findings.
+- [x] every screen uses white surfaces with blue M3 light tokens at WCAG AA — globals.css light tokens; contrast.test passes (vitest 142)
+- [x] KB selector in sidebar below brand, directly above Overview, in rail and mobile drawer, gone from top bar — knowledge-bases.spec.ts:172 passes on stack-kb (1280) and stack-mobile (390, drawer); header has 0 selectors
+- [x] AGENTS.md section 4 and docs/decisions.md say light white-and-blue M3 — commit 052df73
+
+## Retro
+
+- Slowed us: Mobile e2e: the selector lives only in the drawer below 768, so three KB specs needed to open it first; rebase clean.
+- Fix waves: 0
+- Open findings at ship: Review (inline, git diff main..., 8 files): no blocking findings. Every Accept item met. Minor: dark mockup SVG is now a layout reference only (noted in decisions.md). Final review: pass. Whole branch matches both asks, nothing extra; tokens.test guard sentence kept in AGENTS.md; old e2e position test replaced (behaviour changed by request); shadcn `dark:` variants now inert (no .dark class), harmless. No findings.
+
 ## Release
-none
+
+v-next (set by board.py ship), 2026-12-06, commits d471998..c4cab64
 
 ## Ledger
 none
