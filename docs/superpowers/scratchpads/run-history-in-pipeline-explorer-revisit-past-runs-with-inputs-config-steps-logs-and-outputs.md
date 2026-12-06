@@ -41,7 +41,8 @@ Build: failing integration test for GET /knowledge-bases/{kb_id}/runs.
 4. frontend/e2e spec: open a past run, see timeline.
 
 ## Open findings
-none
+- [pre-existing, not this card] run-setup.spec.ts:28 and run-view.spec.ts:82 expect ?run=<id>$ but the header KB selector (main c714c7a) appends &kb=
+- Minor: past runs list refetches only on remount
 
 ## Tests
 none
@@ -52,8 +53,25 @@ none
 ## Notes
 Picked with 3 other cards in parallel (WIP 4): run history, rename Configuration, project name RAG Studio, Chat Playground second in menu. The three small ones all touch the nav (frontend/src/lib/nav.ts); expect a rebase at ship. Material Design 3 restyle shipped as v0.22.0 just before.
 
+## Retro
+
+- Slowed us: QA stack-runs needs APP_ENV=test RAG_TEST_STAGES=true RAG_FAKE_AI=1 on every compose up, and main had stack specs broken by the KB auto-select
+- Fix waves: 0
+- Open findings at ship: none
+Lesson candidate: Pass the full test env on every docker compose up in QA, never a partial up
+
+## Evidence
+
+- Tests: `backend: ruff check, ruff format --check, pytest, pytest -m integration; frontend: lint, typecheck, vitest, playwright stack-runs` -> all card tests passed: unit 529, integration 35, vitest 137, Past runs spec desktop and mobile (on 8d00087)
+- Diff: 8 files changed, 135 insertions(+), 10 deletions(-)
+- Commits: 8d00087 board: QA evidence, release notes and retro; 643bec8 fix(ui): past runs pager only when there is more than one page; 47baf65 board: final review pass; 56a9a04 Reuse RunHistory for the KB run list (review fix); c6d27ac Pipeline setup lists the knowledge base's past runs, each opening its stored run view; 225b1ae feat(runs): list a knowledge base's runs newest first
+- Open findings: - [pre-existing, not this card] run-setup.spec.ts:28 and run-view.spec.ts:82 expect ?run=<id>$ but the header KB selector (main c714c7a) appends &kb= - Minor: past runs list refetches only on remount
+- [x] The Pipeline Explorer setup page lists the selected KB's past runs — frontend/src/app/pipeline/past-runs.tsx with Skeleton, EmptyState, ErrorState; rows link /pipeline?run=<id>
+- [x] GET /knowledge-bases/{kb_id}/runs pages runs and 404s an unknown KB — test_kb_runs_page_newest_first_across_documents passed in the worker
+- [x] a Playwright spec opens a past run and sees its stage timeline — run-view.spec.ts 'Past runs on the setup page open a finished run' passed desktop and mobile
+
 ## Release
-none
+Pipeline Explorer setup now lists the selected knowledge base's past runs newest first (file, version, status, start time). Each row opens the full run view with its snapshot, stages, logs and chunks. New endpoint GET /knowledge-bases/{kb_id}/runs.
 
 ## Ledger
 none
