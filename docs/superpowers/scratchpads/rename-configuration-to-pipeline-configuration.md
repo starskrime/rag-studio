@@ -13,7 +13,7 @@ feat/rename-configuration-to-pipeline-configuration
 2b385d0
 
 ## Step
-6 Review
+7 Rebase + QA
 
 ## Steps
 none
@@ -21,12 +21,13 @@ none
 ## Done
 - [x] Build (TDD): nav.test.ts red then green; nav.ts label, configuration/page.tsx heading, vectors/sources-panel.tsx link text, e2e/ui/navigation.spec.ts item, RAG_STUDIO_SPEC.md nav list + screen table renamed. Commit 2b385d0.
 - [x] Review: clean, no findings.
+- [x] Final review: clean; branch does exactly the rename (nav, heading, link text, spec), no guard/test removed, no irreversible change. QA to check the sidebar label is not truncated (nav-list.tsx:37 truncate).
 
 ## In flight
 none
 
 ## Next action
-Final review on the whole branch, then rebase and QA.
+Rebase on main, rerun vitest/lint/typecheck, move to QA.
 
 ## Decisions
 - my call: Size small, no spec/plan — why: label and heading text only (nav.ts:32, configuration/page.tsx:287), plus tests.
