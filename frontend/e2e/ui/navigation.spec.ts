@@ -185,7 +185,7 @@ test("focused elements show a 2px brand outline", async ({ page }, info) => {
           return [s.outlineWidth, s.outlineStyle, s.outlineColor];
         }),
       )
-      .toEqual(["2px", "solid", "rgb(56, 189, 248)"]);
+      .toEqual(["2px", "solid", "rgb(208, 188, 255)"]);
   }
 });
 

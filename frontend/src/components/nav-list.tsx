@@ -25,11 +25,11 @@ export function NavList({
       {navItems.map(({ label, href, icon: Icon, ticket, enabled, alsoActive, parent }) => {
         const active = enabled && [href, alsoActive].some((prefix) => prefix && pathname.startsWith(prefix));
         const className = cn(
-          "flex h-8 w-full items-center gap-3 rounded-md px-3 text-left text-body max-md:h-10 max-xl:group-data-rail/rail:justify-center max-xl:group-data-rail/rail:px-0",
+          "flex h-8 w-full items-center gap-3 rounded-full px-3 text-left text-body font-medium tracking-[0.1px] max-md:h-10 max-xl:group-data-rail/rail:justify-center max-xl:group-data-rail/rail:px-0",
           collapsed && "justify-center px-0",
           parent && !collapsed && "pl-9",
           active ? "bg-nav-active text-on-nav-active" : "text-fg-2",
-          enabled ? "hover:bg-raised hover:text-fg" : "cursor-not-allowed text-fg-muted",
+          enabled ? "state-layer" : "cursor-not-allowed text-fg-muted",
         );
         const content = (
           <>

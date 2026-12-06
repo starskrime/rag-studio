@@ -59,7 +59,7 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
       <div className="flex h-dvh overflow-hidden">
         <aside
           className={cn(
-            "group/rail hidden w-rail shrink-0 flex-col border-r border-line bg-panel md:flex",
+            "group/rail hidden w-rail shrink-0 flex-col bg-panel md:flex",
             collapsed ? "xl:w-rail" : "xl:w-sidebar",
           )}
           data-rail
