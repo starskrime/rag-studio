@@ -13,7 +13,7 @@ feat/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks
 .claude/worktrees/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks
 
 ## Head
-none
+fc93b13
 
 ## Step
 7 QA
@@ -26,12 +26,14 @@ none
 - Build: live tile lines (SSE done/total, elapsed seconds), equal-width tiles, aria-hidden arrows; vitest 141/141, lint, typecheck green
 - Review: approve, no findings (started_at is tz-aware UTCDateTime so elapsed parses right; other StageTimeline users experiments progress-tab and gallery fine under grid/flex-1); vitest explorer+runs 24/24
 - Final review: approve, no findings (all 3 Accept items covered, nothing extra; old inner-scroll e2e replaced by equal-width check, reason in Decisions; security rule untouched)
+- QA on 8101/3201 (APP_ENV=test RAG_TEST_STAGES=true): gallery UI 21 passed, stack-explorer drilldown passed, stack-runs (pipeline-live + run-view) 14 passed; stack torn down
+- Rebased on main 77d68e4; frontend checks green after rebase
 
 ## In flight
 none
 
 ## Next action
-QA on 8101/3201 (gallery, drilldown, pipeline-live, run-view specs).
+Ship.
 
 ## Plan
 1. Live: reproduce a running ingestion on the worktree stack (8101/3201), watch SSE delivery through the Next proxy and the UI; fix the root cause found (no polling band-aid).
@@ -48,7 +50,7 @@ QA on 8101/3201 (gallery, drilldown, pipeline-live, run-view specs).
 none (review and final review: approve)
 
 ## Tests
-cd frontend && npm run lint && npm run typecheck && npx vitest run: 22 files, 141 tests passed
+cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build: exit 0, 22 files, 141 tests passed
 
 ## External state
 none
@@ -56,9 +58,10 @@ none
 ## Notes
 The pasted text is the run view's stage tiles (name, status, duration) for a completed run. Recent ships on the same screens: v0.15.0 run view tiles, v0.22.0 Material Design 3, v0.26.0 run history, v0.27.0 rerun (Pipeline Explorer lands on past runs). T07/T12 built SSE progress with replay for the run view; check why the user does not see live updates before building anything new.
 Root cause: SSE events arrive and refetch stages, but a running tile line came only from the API row (counts null while running, duration_ms null until done), so Partition or Summarize read a static "Running" for up to a minute. Repro run 1cd95c07 also hit "2 of 36 chunks failed" in summarize: an AI provider error, unrelated to this card.
+QA unrelated failures: drilldown fake-embedding tab (QA stack used the real OpenAI key) and mobile navigation.spec.ts:40 root redirect (flake); neither touches this diff.
 
 ## Release
-none
+Run view stage tiles: equal width at every breakpoint, arrows between stages, and running stages show live progress or elapsed seconds without a reload.
 
 ## Ledger
 none
