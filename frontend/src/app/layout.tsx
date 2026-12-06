@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${roboto.variable} ${robotoMono.variable}`} style={{ colorScheme: "dark" }}>
+    <html lang="en" className={`${roboto.variable} ${robotoMono.variable}`} style={{ colorScheme: "light" }}>
       <body>
         <Providers>
           <AppShell

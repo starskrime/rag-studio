@@ -4,33 +4,33 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design tokens: Material Design 3 baseline dark scheme (seed #6750A4), mapped to our role names. Dark only. */
+/* Design tokens: Material Design 3 light scheme from a blue seed (#0b5cad): white surfaces, blue tonal accents. Light only. */
 @theme {
-  --color-canvas: #141218;
-  --color-panel: #1d1b20;
-  --color-card: #211f26;
-  --color-raised: #2b2930;
-  --color-raised-2: #36343b;
-  --color-line: #49454f;
-  --color-fg: #e6e0e9;
-  --color-fg-2: #cac4d0;
-  --color-fg-muted: #938f99;
-  --color-brand: #d0bcff;
-  --color-on-brand: #381e72;
-  --color-success: #8bd5a0;
-  --color-warning: #f2c46d;
-  --color-error: #f2b8b5;
-  --color-on-error: #601410;
-  --color-error-container: #8c1d18;
-  --color-nav-active: #4a4458;
-  --color-on-nav-active: #e8def8;
-  --color-success-bg: #1e3a28;
-  --color-success-line: #3b6e4a;
-  --color-running-bg: #4f378b;
-  --color-code-key: #efb8c8;
-  --color-code-string: #b5d6a5;
-  --color-inverse-surface: #e6e0e9;
-  --color-inverse-on-surface: #322f35;
+  --color-canvas: #f8faff;
+  --color-panel: #eef4fd;
+  --color-card: #ffffff;
+  --color-raised: #e4edf9;
+  --color-raised-2: #d7e4f5;
+  --color-line: #c2cfe0;
+  --color-fg: #0f1b2d;
+  --color-fg-2: #36465c;
+  --color-fg-muted: #52627a;
+  --color-brand: #0b5cad;
+  --color-on-brand: #ffffff;
+  --color-success: #1b6c3a;
+  --color-warning: #7a5900;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-nav-active: #d1e4ff;
+  --color-on-nav-active: #001d36;
+  --color-success-bg: #dcf3e3;
+  --color-success-line: #8cc49c;
+  --color-running-bg: #dbe9ff;
+  --color-code-key: #8a2c63;
+  --color-code-string: #2f6b1f;
+  --color-inverse-surface: #1f2a37;
+  --color-inverse-on-surface: #eef3fb;
 
   --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-roboto-mono), ui-monospace, monospace;

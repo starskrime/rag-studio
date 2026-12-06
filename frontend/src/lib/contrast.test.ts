@@ -74,7 +74,15 @@ describe("contrast guard", () => {
     }
   });
 
+  test("scheme is white surfaces with blue accents", () => {
+    for (const surface of ["canvas", "card"]) expect(luminance(token(surface)), surface).toBeGreaterThan(0.9);
+    for (const accent of ["brand", "nav-active", "running-bg"]) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(token(accent).slice(i, i + 2), 16));
+      expect(b, `${accent} is blue`).toBeGreaterThan(Math.max(r, g));
+    }
+  });
+
   test("ratio rejects a known failing pair", () => {
-    expect(ratio("#334155", token("canvas"))).toBeLessThan(AA);
+    expect(ratio("#9ca3af", token("canvas"))).toBeLessThan(AA);
   });
 });
