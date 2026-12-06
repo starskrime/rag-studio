@@ -4,7 +4,7 @@ Board: running (2026-12-06) — cards left: 0
 
 ## Doing
 
-- **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: ?. Phase: intake.
+- **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/convert-the-whole-ui-to-material-design.md`.
 
 ## Ready for review
 
