@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.25.0] - 2026-12-06
+
+### Added
+- The Configuration screen is now called Pipeline Configuration: sidebar sub-item under Pipeline Explorer, page heading, the Vector Explorer link text and the spec. The route stays /configuration. The sidebar widens from 232px to 240px (spec range 220-240) so the longer label is not clipped, and the navigation e2e asserts no sidebar label truncates.
+
 ## [0.24.0] - 2026-12-06
 
 ### Added
