@@ -51,7 +51,7 @@ docker compose -f compose.yaml -f backend/spikes/compose.spikes.yaml exec worker
 
 ## 4. Frontend rules
 
-- Follow `docs/mockups/pipeline-original.svg` and the spec section 19 tokens (dark theme, palette, typography, spacing). Reuse the shell components.
+- The design source is Material Design 3 (dark), tokenised in `frontend/src/app/globals.css` (spec section 19). New UI uses the primitives in `src/components/ui/` and the tokens: no hard-coded hex colour and no arbitrary radius (`src/lib/tokens.test.ts` guards this). Reuse the shell components.
 - Real backend data only: no static mockups. Cover loading (skeleton), empty (with next action), processing (real counts), success, and error (actionable, with correlation ID and retry).
 - Keep navigation and component hierarchy consistent across screens. Verify the visual result against the spec and mockup during review.
 - Responsive: 1280+ split panes, 768-1279 collapsed sidebar with drawer or tabs, below 768 stacked, no horizontal page overflow.

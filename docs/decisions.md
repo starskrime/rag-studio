@@ -308,3 +308,9 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The chunk box extraction moved from `chat.py` to `chunk_places` in `app/api/elements.py`,** shared by chat and the metrics instead of copied. Why: one place decides how a stored chunk's elements become boxes.
 - **The stack spec lives in `frontend/e2e/stack-comparison/`,** not the ticket's path, for the same reason as T17: stack specs sit in `stack-<name>/` folders with their own Playwright projects. Its seeding helpers moved to `frontend/e2e/stack/experiments.ts` and `stack-experiments` uses them too.
 - **`frontend/e2e/ui/navigation.spec.ts` no longer expects a disabled item.** Experiments became enabled in T17 and the spec still named it as disabled (`T17`), so the test failed at HEAD and on `main`; every nav item is now enabled, so the disabled-item test had nothing left to check and was removed. The rendering of a disabled item is still covered by the `enabled: false` branch in the nav component; a future ticket that adds a disabled item should restore the test.
+
+## Material Design 3 (2026-12-06)
+
+- **The UI is re-themed to Material Design 3 dark on the existing Tailwind tokens and shadcn/radix primitives** (route b), not rebuilt with MUI or `@material/web`. MUI would mean rewriting about 100 files onto Emotion with SSR friction and a new dependency; `@material/web` is in maintenance mode and its web components fit React SSR poorly. Tokens live in `globals.css`, so the change is central and e2e selectors (roles and text, not classes) still hold.
+- **Roboto and Roboto Mono come through `next/font/google`**, which ships with Next: no new dependency, self-hosted at build.
+- **Screens read tokens only**: `src/lib/tokens.test.ts` fails on a hard-coded hex colour or arbitrary radius (dialogs' 28px M3 extra-large shape is the one exception).

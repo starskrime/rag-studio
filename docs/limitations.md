@@ -222,3 +222,9 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 - **Pages open on the first item in API list order** (knowledge base, prompt, profile, dataset), which may differ from the order a tree or table shows.
 - **Deleting the selected knowledge base reselects the first remaining one** instead of leaving the page empty.
+
+## Material Design 3
+
+- **Icons are Lucide, not Material Symbols**: same outlined style, no icon swap.
+- **Dark theme only**: there is no M3 light scheme or theme switch.
+- **M3 is approximated on shadcn/radix**: state layers are a CSS overlay, there is no ripple, and text fields keep the compact 32px height instead of M3's 56px.

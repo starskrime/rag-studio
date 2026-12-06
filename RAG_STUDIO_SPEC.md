@@ -357,7 +357,7 @@ Required UI: dataset list/editor/import/version history; experiment builder with
 
 ## 19. Detailed UI/UX design specification
 
-Use the supplied original SVG below as the primary visual reference. Preserve its compact dark developer-tool aesthetic, sidebar, breadcrumb, metric cards, horizontal stage timeline and split inspector. Adapt sample labels to the Transformer paper and add the new stages and navigation. The SVG is illustrative, not a source of live metrics. Only one original SVG was supplied in the conversation attachment; the other screen layouts below are newly authored design specifications, not recovered originals.
+Material Design 3 is the visual system (design tokens below). The supplied original SVG below remains the layout reference. Preserve its compact dark developer-tool aesthetic, sidebar, breadcrumb, metric cards, horizontal stage timeline and split inspector. Adapt sample labels to the Transformer paper and add the new stages and navigation. The SVG is illustrative, not a source of live metrics. Only one original SVG was supplied in the conversation attachment; the other screen layouts below are newly authored design specifications, not recovered originals.
 
 ### Original supplied SVG mockup (verbatim decoded SVG)
 
@@ -369,7 +369,7 @@ Extract the SVG into `docs/mockups/pipeline-original.svg` when initializing the 
 
 ### Design tokens
 
-Dark default: canvas #101722, sidebar/panel #182231, card #1d2939, raised surface #222f40, border #344153, primary text #f1f5f9, secondary #a3b3c7, muted #8193a8, cyan accent #38bdf8, success #6ee7b7, warning #fbbf24, error #f87171. Active navigation #28465b. Verify WCAG AA contrast for actual combinations; do not rely on color alone. Use Inter or system sans, monospace for JSON/IDs/vectors, 13–14px body, 12px metadata, 20–24px page titles, 24–30px metrics. Spacing scale 4/8/12/16/24/32px; 6–10px radii; subtle borders, minimal shadows. Use Lucide icons, visible keyboard focus, accessible labels and tooltips. Avoid oversized marketing cards, gradients and decorative animation.
+Material Design 3 baseline dark scheme (seed #6750A4), tokenised in `frontend/src/app/globals.css`; the full role table is in `docs/superpowers/specs/2026-12-06-material-design-design.md`. Colours: canvas (surface) #141218, panel (surface-container-low) #1D1B20, card (surface-container) #211F26, raised (surface-container-high) #2B2930, line (outline-variant) #49454F, fg (on-surface) #E6E0E9, fg-2 (on-surface-variant) #CAC4D0, fg-muted (outline) #938F99, brand (primary) #D0BCFF on #381E72, active navigation (secondary-container) #4A4458, error #F2B8B5, success #8BD5A0, warning #F2C46D. Type: Roboto and Roboto Mono; body-small 12/16, body-medium 14/20, title-large 22/28, headline-small 24/32, labels weight 500. Shape: 4 / 8 / 12 / 16px, buttons and the nav indicator full pills, dialogs 28px. Motion: 200ms, cubic-bezier(0.2, 0, 0, 1). Elevation is tonal (surface containers). Hover and focus use an 8% / 10% state layer. Verify WCAG AA contrast for actual combinations (the contrast unit test does).
 
 ### Application shell and component hierarchy
 
