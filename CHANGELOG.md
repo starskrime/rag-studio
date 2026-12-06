@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.26.0] - 2026-12-06
+
+### Added
+- Pipeline Explorer setup now lists the selected knowledge base's past runs newest first (file, version, status, start time). Each row opens the full run view with its snapshot, stages, logs and chunks. New endpoint GET /knowledge-bases/{kb_id}/runs.
+
 ## [0.25.0] - 2026-12-06
 
 ### Added
