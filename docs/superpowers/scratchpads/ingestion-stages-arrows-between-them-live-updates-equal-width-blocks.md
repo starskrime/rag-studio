@@ -7,28 +7,29 @@ user: "i want to see arrow beetwen Upload Completed 0.0 s Partition Completed 41
 In the ingestion pipeline run view, show an arrow between each stage block (Upload, Partition, Chunk, Classify, Summarize, Prepare documents, Embed, Index, Validate), make the stage blocks equal width, and make the ingestion pipeline updates live; done when a running ingestion shows arrows between all stages in equal-width blocks whose status and time update live without a reload.
 
 ## Branch
-none
+feat/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks
 
 ## Worktree
-none
+.claude/worktrees/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks
 
 ## Head
 none
 
 ## Step
-3 Size
+5 Review
 
 ## Steps
 none
 
 ## Done
-none
+- Worktree, live repro on 8101/3201 (root cause found)
+- Build: live tile lines (SSE done/total, elapsed seconds), equal-width tiles, aria-hidden arrows; vitest 141/141, lint, typecheck green
 
 ## In flight
 none
 
 ## Next action
-Isolate: worktree, then Build: live repro on the 8101/3201 stack, then StageTimeline arrows and equal widths.
+Review from git diff main..., then Final review, QA on 8101/3201 (gallery, drilldown, pipeline-live, run-view specs).
 
 ## Plan
 1. Live: reproduce a running ingestion on the worktree stack (8101/3201), watch SSE delivery through the Next proxy and the UI; fix the root cause found (no polling band-aid).
@@ -37,19 +38,22 @@ Isolate: worktree, then Build: live repro on the 8101/3201 stack, then StageTime
 4. Test: Vitest or Playwright for the timeline; record QA evidence.
 
 ## Decisions
-none
+- my call: a running tile shows live done/total from the SSE chunk.progress events, else seconds since started_at (1 s tick only while the run is active) — why: root cause, the stream already arrived but tiles only read the API row, whose counts and duration_ms stay null until the stage ends
+- my call: tiles grid 3 per row below 768 with arrows hidden, a flex row of equal tiles from 768 with aria-hidden ChevronRight arrows; no horizontal scroll — why: Accept allows hidden arrows when stacked, and a wrapped row has no single direction
+- my call: the gallery mobile spec that expected inner scroll now checks equal widths at 1280/900/390 — why: scrolling was the old behaviour this card replaces
 
 ## Open findings
 none
 
 ## Tests
-none
+cd frontend && npm run lint && npm run typecheck && npx vitest run: 22 files, 141 tests passed
 
 ## External state
 none
 
 ## Notes
 The pasted text is the run view's stage tiles (name, status, duration) for a completed run. Recent ships on the same screens: v0.15.0 run view tiles, v0.22.0 Material Design 3, v0.26.0 run history, v0.27.0 rerun (Pipeline Explorer lands on past runs). T07/T12 built SSE progress with replay for the run view; check why the user does not see live updates before building anything new.
+Root cause: SSE events arrive and refetch stages, but a running tile line came only from the API row (counts null while running, duration_ms null until done), so Partition or Summarize read a static "Running" for up to a minute. Repro run 1cd95c07 also hit "2 of 36 chunks failed" in summarize: an AI provider error, unrelated to this card.
 
 ## Release
 none
