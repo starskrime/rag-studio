@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.29.0] - 2026-12-06
+
+### Added
+- Run view stage tiles: equal width at every breakpoint, arrows between stages, and running stages show live progress or elapsed seconds without a reload.
+
 ## [0.28.0] - 2026-12-06
 
 ### Added
