@@ -4,8 +4,14 @@ Board: running (2026-12-06) — cards left: 0
 
 ## Doing
 
-- **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: project. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/convert-the-whole-ui-to-material-design.md`.
+- **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: project. Phase: spec. Spec: `docs/superpowers/specs/2026-12-06-material-design-design.md`. Plan: `docs/superpowers/plans/2026-12-06-material-design.md`. Scratchpad: `docs/superpowers/scratchpads/convert-the-whole-ui-to-material-design.md`.
   Accept: the globals.css token layer is the Material 3 dark scheme (colour roles, Roboto type scale, shape scale, motion) and every screen inherits it; primitives and shell follow M3 anatomy (pill buttons with state layers, outlined text fields, primary tab indicator, pill nav indicator, 28px dialogs) with no legacy hard-coded hex colours; AGENTS.md section 4, spec section 19 and docs/decisions.md name Material 3, and frontend lint, typecheck, build and the e2e ui specs pass
+  ## Plan
+  - [ ] Task 1 Tokens, fonts, state layer
+  - [ ] Task 2 Primitives
+  - [ ] Task 3 Shell and nav
+  - [ ] Task 4 Screens sweep
+  - [ ] Task 5 Docs and full verification
 
 ## Ready for review
 

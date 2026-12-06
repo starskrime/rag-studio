@@ -1,7 +1,7 @@
 # Scratchpad: Convert the whole UI to Material Design
 
 ## Card
-user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated" Asked 2026-12-06. Size: project. Spec: none. Plan: none.
+user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated" Asked 2026-12-06. Size: project. Spec: docs/superpowers/specs/2026-12-06-material-design-design.md. Plan: docs/superpowers/plans/2026-12-06-material-design.md.
 
 ## Branch
 none
@@ -13,19 +13,20 @@ none
 none
 
 ## Step
-3 Size
+4 Spec and plan
 
 ## Steps
 none
 
 ## Done
 - Step 3 Size: project, Accept written (gate passed).
+- Step 4: spec and plan written (5 tasks), linked on the card.
 
 ## In flight
 none
 
 ## Next action
-Step 4: write spec docs/superpowers/specs/2026-12-06-material-design-design.md and plan docs/superpowers/plans/2026-12-06-material-design.md, link, commit, approval spec.
+approval spec, then Step 5 worktree feat/convert-the-whole-ui-to-material-design.
 
 ## Decisions
 - Route (b): re-theme the existing Tailwind tokens and shadcn primitives to M3 values and anatomy. Not MUI (rewrite ~100 files, Emotion runtime, SSR friction, new dep) nor @material/web (maintenance mode, web components SSR/React friction). Tokens are central in globals.css; e2e selectors do not depend on classes.
