@@ -20,12 +20,13 @@ none
 
 ## Done
 - [x] Build (TDD): nav.test.ts red then green; nav.ts label, configuration/page.tsx heading, vectors/sources-panel.tsx link text, e2e/ui/navigation.spec.ts item, RAG_STUDIO_SPEC.md nav list + screen table renamed. Commit 2b385d0.
+- [x] Review: clean, no findings.
 
 ## In flight
 none
 
 ## Next action
-Review: reviewer then final-reviewer on git diff main...
+Final review on the whole branch, then rebase and QA.
 
 ## Decisions
 - my call: Size small, no spec/plan — why: label and heading text only (nav.ts:32, configuration/page.tsx:287), plus tests.
@@ -34,7 +35,7 @@ Review: reviewer then final-reviewer on git diff main...
 - my call: route stays /configuration — why: user asked for the name only; URL change would break links.
 
 ## Open findings
-none
+none (review clean: 6-file label rename; no stale screen-label refs in frontend/src, e2e, README, docs; stack specs match by substring)
 
 ## Tests
 frontend vitest: 22 files, 136 passed (red first: 1 failed, nav.test.ts). lint 0, typecheck 0.
