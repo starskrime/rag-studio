@@ -8,14 +8,6 @@ Board: running (2026-12-06) — cards left: 0
 
 ## QA
 
-- **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: project. Phase: spec. Spec: `docs/superpowers/specs/2026-12-06-material-design-design.md`. Plan: `docs/superpowers/plans/2026-12-06-material-design.md`. Scratchpad: `docs/superpowers/scratchpads/convert-the-whole-ui-to-material-design.md`. Branch: `feat/convert-the-whole-ui-to-material-design`.
-  Accept: the globals.css token layer is the Material 3 dark scheme (colour roles, Roboto type scale, shape scale, motion) and every screen inherits it; primitives and shell follow M3 anatomy (pill buttons with state layers, outlined text fields, primary tab indicator, pill nav indicator, 28px dialogs) with no legacy hard-coded hex colours; AGENTS.md section 4, spec section 19 and docs/decisions.md name Material 3, and frontend lint, typecheck, build and the e2e ui specs pass
-  ## Plan
-  - [ ] Task 1 Tokens, fonts, state layer
-  - [ ] Task 2 Primitives
-  - [ ] Task 3 Shell and nav
-  - [ ] Task 4 Screens sweep
-  - [ ] Task 5 Docs and full verification
 
 ## Backlog
 
@@ -33,6 +25,7 @@ Board: running (2026-12-06) — cards left: 0
 
 ## Shipped
 
+- **Convert the whole UI to Material Design** — v0.22.0 (2026-12-06): next version after v0.21.0 (set by ship), 2026-12-06, commits 2e97456..6318f67. Story: `docs/superpowers/cards/convert-the-whole-ui-to-material-design.md`.
 - **UI polish: one KB switcher, no duplicate page titles, index-variant chat link, run setup preview, default selections, Configuration under Pipeline Explorer** — v0.21.0 (2026-12-06): next version after v0.20.0 (set by ship), 2026-12-06, commits d45ee49..825c8e2. Story: `docs/superpowers/cards/ui-polish-one-kb-switcher-no-duplicate-page-titles-index-variant-chat-link-run-setup-preview-default-selections-configuration-under-pipeline-explorer.md`.
 - **T18 Evaluation metrics and experiment comparison dashboard** — v0.20.0 (2026-12-01): an experiment results page with deterministic metrics (Recall@K, MRR, citation and evidence accuracy, abstention, latency, tokens, cost) checked against a hand-calculated fixture, a blinded idempotent LLM judge with human review override, sortable leaderboard, accessible charts, per-question drilldown with answer, prompt and config diffs, and CSV, JSON and Markdown exports with hashes. Story: `docs/superpowers/cards/t18-evaluation-metrics-and-experiment-comparison-dashboard.md`.
 - **T17 Experiment Studio and batch evaluation execution** — v0.19.0 (2026-12-01): an Experiments screen to plan and launch ingestion matrices with variant reuse and budgets, build experiments over a dataset version and index variants, run them in batch with live progress, cancel, retry of failed cases and per-question results, each with a frozen manifest. Story: `docs/superpowers/cards/t17-experiment-studio-and-batch-evaluation-execution.md`.

@@ -1,24 +1,26 @@
 # Scratchpad: Convert the whole UI to Material Design
 
+## Card line
+
+- **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: project. Phase: spec. Spec: `docs/superpowers/specs/2026-12-06-material-design-design.md`. Plan: `docs/superpowers/plans/2026-12-06-material-design.md`. Scratchpad: `docs/superpowers/scratchpads/convert-the-whole-ui-to-material-design.md`. Branch: `feat/convert-the-whole-ui-to-material-design`.
+  Accept: the globals.css token layer is the Material 3 dark scheme (colour roles, Roboto type scale, shape scale, motion) and every screen inherits it; primitives and shell follow M3 anatomy (pill buttons with state layers, outlined text fields, primary tab indicator, pill nav indicator, 28px dialogs) with no legacy hard-coded hex colours; AGENTS.md section 4, spec section 19 and docs/decisions.md name Material 3, and frontend lint, typecheck, build and the e2e ui specs pass
+  ## Plan
+  - [ ] Task 1 Tokens, fonts, state layer
+  - [ ] Task 2 Primitives
+  - [ ] Task 3 Shell and nav
+  - [ ] Task 4 Screens sweep
+  - [ ] Task 5 Docs and full verification
+
 ## Card
+
 user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated" Asked 2026-12-06. Size: project. Spec: docs/superpowers/specs/2026-12-06-material-design-design.md. Plan: docs/superpowers/plans/2026-12-06-material-design.md.
 
-## Branch
-feat/convert-the-whole-ui-to-material-design
-
-## Worktree
-.claude/worktrees/convert-the-whole-ui-to-material-design
-
-## Head
-none
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - Step 3 Size: project, Accept written (gate passed).
 - Step 4: spec and plan written (5 tasks), linked on the card; approval spec exit 0.
 - Step 5: worktree created from main 2e97456.
@@ -31,13 +33,8 @@ none
 - Step 7 Review: approved, no findings (40 files; state-layer `relative` precedes `.absolute` in built CSS so dialog/sheet close buttons keep their position; no hex left outside globals.css; tokens+contrast vitest 8 pass).
 - Step 6 Task 5 done: 6318f67 docs: Material Design 3 is the UI design source (npm ci, lint, typecheck, 136 unit, build pass; Playwright desktop+tablet+mobile 150 passed 0 failed 51 skipped vs worktree stack API 8100).
 
-## In flight
-none
-
-## Next action
-Step 8: ship, then stack down.
-
 ## Decisions
+
 - Route (b): re-theme the existing Tailwind tokens and shadcn primitives to M3 values and anatomy. Not MUI (rewrite ~100 files, Emotion runtime, SSR friction, new dep) nor @material/web (maintenance mode, web components SSR/React friction). Tokens are central in globals.css; e2e selectors do not depend on classes.
 - Roboto + Roboto Mono via next/font/google (ships with Next: no new dependency).
 - my call: inputs keep h-8 (M3 field anatomy via border/focus only) — why: no layout shift across screens.
@@ -46,17 +43,21 @@ Step 8: ship, then stack down.
 - my call: no new unit test for Task 2 — why: class-only change, covered by gallery.spec.ts + lint/typecheck per plan.
 
 ## Open findings
+
 - Review (Step 7): none.
 - Final review (Step 7): none.
 - (resolved) navigation.spec.ts:35 passes on all 3 projects against the clean worktree stack (API 8100); the failure was data on the owner's stack.
 
 ## Tests
+
 none
 
 ## External state
+
 none
 
 ## Notes
+
 Started from the web board (user pressed Start on this card, 2026-12-06). Previous ship v0.21.0 (UI polish) is on main and origin.
 Known context: frontend is Next.js with Tailwind tokens from spec §19 and shadcn-style primitives in frontend/src/components/ui/; AGENTS.md §4 currently says to follow docs/mockups/pipeline-original.svg and the §19 tokens, which this card replaces as the design source.
 
@@ -81,7 +82,5 @@ Known context: frontend is Next.js with Tailwind tokens from spec §19 and shadc
 Lesson candidate: Run e2e against the worktree stack (API_PORT 8100) first; owner-stack data can fail specs unrelated to the card.
 
 ## Release
-next version after v0.21.0 (set by ship), 2026-12-06, commits 2e97456..6318f67
 
-## Ledger
-none
+next version after v0.21.0 (set by ship), 2026-12-06, commits 2e97456..6318f67
