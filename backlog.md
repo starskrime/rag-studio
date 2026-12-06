@@ -9,11 +9,10 @@ Board: running
 
 ## Ready for review
 
-- **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`. Branch: `feat/rename-configuration-to-pipeline-configuration`.
-  Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
-
 ## QA
 
+- **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`. Branch: `feat/rename-configuration-to-pipeline-configuration`.
+  Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
 - **Project name: RAG Studio** (asked 2026-12-06) — user: "project name should be RAG Studio". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/project-name-rag-studio.md`. Branch: `feat/project-name-rag-studio`.
   Accept: The browser tab title, the OpenAPI title and the README, CLAUDE.md and AGENTS.md headings say "RAG Studio" (no user-visible "openRag"/"OpenRAG" left); data-bearing identifiers (directory, git remote, compose project and volumes, Python package name, OPENRAG_ROOT) stay unchanged; docs/decisions.md records what was renamed and what was left and why
 - **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`. Branch: `feat/chat-playground-second-in-the-menu`.
