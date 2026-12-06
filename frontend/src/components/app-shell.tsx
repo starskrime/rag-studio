@@ -63,6 +63,7 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
             collapsed ? "xl:w-rail" : "xl:w-sidebar",
           )}
           data-rail
+          data-collapsed={collapsed || undefined}
         >
           <div
             className={cn(
@@ -78,6 +79,7 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
               </div>
             )}
           </div>
+          <div className="px-2 pt-2">{selector}</div>
           <nav aria-label="Primary" className="flex-1 overflow-y-auto p-2">
             <Suspense>
               <NavList collapsed={collapsed} />
@@ -95,7 +97,8 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
               <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-sidebar" showCloseButton={false}>
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <SheetDescription className="sr-only">Primary navigation</SheetDescription>
-                <nav aria-label="Primary" className="flex-1 overflow-y-auto p-2 pt-4">
+                <div className="px-2 pt-4">{selector}</div>
+                <nav aria-label="Primary" className="flex-1 overflow-y-auto p-2">
                   <Suspense>
                     <NavList tooltips={false} onNavigate={() => setNavOpen(false)} />
                   </Suspense>
@@ -111,7 +114,6 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
             >
               <PanelLeft aria-hidden />
             </Button>
-            <div className="flex min-w-0 items-center gap-3">{selector}</div>
           </header>
           {notice}
           <main id="main" tabIndex={-1} className="flex-1 overflow-auto p-6 outline-none">

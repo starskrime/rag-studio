@@ -169,11 +169,14 @@ test("clicking a KB name opens its documents", async ({ page, request }) => {
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(kb.name);
 });
 
-test("the KB selector sits top left, between the sidebar toggle and the header centre", async ({ page, request }) => {
+test("the KB selector sits in the sidebar, below the brand and directly above Overview", async ({ page, request }) => {
   await createKb(request, "pos");
   await page.goto("/knowledge-bases");
-  const toggle = await page.getByRole("button", { name: /Open navigation|Collapse sidebar/ }).locator("visible=true").boundingBox();
-  const selector = await page.getByRole("button", { name: "Knowledge base", exact: true }).boundingBox();
-  expect(selector!.x).toBeGreaterThan(toggle!.x);
-  expect(selector!.x).toBeLessThan(page.viewportSize()!.width / 2);
+  const sidebar = page.locator("aside");
+  const selector = sidebar.getByRole("button", { name: "Knowledge base", exact: true });
+  await expect(selector).toBeVisible();
+  const box = (await selector.boundingBox())!;
+  const overview = (await sidebar.getByRole("link", { name: "Overview" }).boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(overview.y);
+  await expect(page.locator("header").getByRole("button", { name: "Knowledge base", exact: true })).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown, Library } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/error-state";
@@ -55,11 +55,19 @@ export function KbSelector() {
         <Button
           variant="outline"
           size="sm"
-          className={cn("max-w-56 max-md:h-10", (status === "missing" || status === "error") && "border-error/40 text-error")}
+          className={cn(
+            // In the shell's icon rail (below 1280, or collapsed) only the icon shows; the drawer shows the full trigger.
+            "w-full max-md:h-10 max-xl:group-data-rail/rail:px-0 group-data-collapsed/rail:px-0",
+            (status === "missing" || status === "error") && "border-error/40 text-error",
+          )}
           aria-label="Knowledge base"
+          title={kb?.name ?? triggerLabels[status]}
         >
-          <span className="truncate">{kb?.name ?? triggerLabels[status]}</span>
-          <ChevronsUpDown aria-hidden="true" className="opacity-60" />
+          <Library aria-hidden="true" className="text-brand" />
+          <span className="flex-1 truncate text-left max-xl:group-data-rail/rail:hidden group-data-collapsed/rail:hidden">
+            {kb?.name ?? triggerLabels[status]}
+          </span>
+          <ChevronsUpDown aria-hidden="true" className="opacity-60 max-xl:group-data-rail/rail:hidden group-data-collapsed/rail:hidden" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72">
