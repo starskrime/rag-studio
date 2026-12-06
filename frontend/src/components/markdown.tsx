@@ -52,7 +52,7 @@ export function Markdown({ text, streaming, sources, activeSource, onOpen }: Pro
             const source = sources[id];
             if (!source) {
               return (
-                <span title="Not one of the sources sent to the model" className="mx-0.5 rounded-[3px] border border-line bg-raised px-1 text-[10px] text-fg-muted">
+                <span title="Not one of the sources sent to the model" className="mx-0.5 rounded-sm border border-line bg-raised px-1 text-[10px] text-fg-muted">
                   {id} invalid
                 </span>
               );
@@ -63,7 +63,7 @@ export function Markdown({ text, streaming, sources, activeSource, onOpen }: Pro
                 aria-label={source.label}
                 aria-pressed={activeSource === id}
                 onClick={() => onOpen(id)}
-                className={cn("mx-0.5 rounded-[3px] border border-brand bg-running-bg px-1 text-[10px] text-code-key focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand", activeSource === id && "border-2")}
+                className={cn("mx-0.5 rounded-sm border border-brand bg-running-bg px-1 text-[10px] text-code-key focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand", activeSource === id && "border-2")}
               >
                 {id}
               </button>

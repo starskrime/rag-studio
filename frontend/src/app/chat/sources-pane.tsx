@@ -29,10 +29,10 @@ export function SourcesPane({ messageId, sources, citations, active, onSelect }:
                 className={cn("flex w-full min-w-0 flex-col gap-1 rounded-md border border-line bg-card p-2 text-left focus-visible:outline-2 focus-visible:outline-brand", s.source_id === active && "border-brand")}
               >
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-[3px] border border-brand bg-running-bg px-1 text-[10px] text-code-key">{s.source_id}</span>
+                  <span className="rounded-sm border border-brand bg-running-bg px-1 text-[10px] text-code-key">{s.source_id}</span>
                   <span className="min-w-0 truncate text-meta font-bold text-fg">{s.document.filename}</span>
-                  {isCited && <span className="rounded-[3px] bg-success-bg px-1 text-[10px] text-success">cited</span>}
-                  {!s.evidence_available && <span className="rounded-[3px] border border-line px-1 text-[10px] text-error">source deleted</span>}
+                  {isCited && <span className="rounded-sm bg-success-bg px-1 text-[10px] text-success">cited</span>}
+                  {!s.evidence_available && <span className="rounded-sm border border-line px-1 text-[10px] text-error">source deleted</span>}
                 </span>
                 {s.section_path.length > 0 && <span className="truncate text-[10px] text-fg-2">{s.section_path.join(" > ")}</span>}
                 <span className="text-[10px] text-fg-2">

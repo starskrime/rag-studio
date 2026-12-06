@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type Stage = { id: string; label: string; status: Status; line?: string };
 
 // The mockup tile: 88 wide, radius 5, 12px mark; 56 tall so a two-line 12px label fits; shared with the setup stepper so both read as one pipeline.
-export const TILE = "flex min-h-14 w-22 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[5px] border py-1 text-meta transition-colors";
+export const TILE = "flex min-h-14 w-22 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border py-1 text-meta transition-colors";
 export const TILE_MARK = "size-3 shrink-0";
 
 // A running tile spins (static under reduced motion). Each tile is tinted by its status like the pipeline mockup; the glyph and a screen-reader label repeat it without color.

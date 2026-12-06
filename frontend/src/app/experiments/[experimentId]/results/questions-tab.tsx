@@ -41,7 +41,7 @@ export function QuestionsTab({ experimentId, filters, variants, page, caseId, on
           </thead>
           <tbody>
             {data.items.map((row) => (
-              <tr key={row.case_id} className={cn("text-[#cbd5e1] [&>td]:px-2 [&>td]:py-1.5", row.case_id === caseId ? "bg-nav-active" : "bg-raised")}>
+              <tr key={row.case_id} className={cn("text-fg-2 [&>td]:px-2 [&>td]:py-1.5", row.case_id === caseId ? "bg-nav-active" : "bg-raised")}>
                 <th scope="row" className="min-w-48 px-2 py-1.5 text-left font-normal">
                   <button type="button" aria-current={row.case_id === caseId} onClick={() => onCase(row.case_id)} className="text-left font-semibold text-code-key underline focus-visible:outline-2 focus-visible:outline-brand">{row.question}</button>
                   <span className="block text-fg-muted">{row.modality}; {row.category}{!row.answerable && "; unanswerable"}</span>

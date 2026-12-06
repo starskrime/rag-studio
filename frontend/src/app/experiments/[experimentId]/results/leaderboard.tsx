@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { COLUMNS, formatMetric, shortHash, type MetricKind, type VariantResult } from "@/lib/evaluation-results";
 import { cn } from "@/lib/utils";
 
-/** Pill geometry of the SVG (rx5, #202b3a fill, #344153 border); the label is the differentiator, not the colour. */
+/** M3 chip: raised fill, outline border; the label is the differentiator, not the colour. */
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex h-5 items-center rounded-[5px] border border-line bg-[#202b3a] px-1.5 text-meta font-normal text-[#dbe5ef]", className)}>{children}</span>;
+  return <span className={cn("inline-flex h-5 items-center rounded-md border border-line bg-raised px-1.5 text-meta font-normal text-fg-2", className)}>{children}</span>;
 }
 export const KindPill = ({ kind }: { kind: MetricKind }) => <Pill>{kind}</Pill>;
 
@@ -31,13 +31,13 @@ export function Leaderboard({ variants, sortKey, order, onSort }: Props) {
         </thead>
         <tbody>
           {variants.map((v) => (
-            <tr key={v.variant_id} className="bg-raised text-[#cbd5e1] [&>td]:px-2 [&>td]:py-1.5 [&>td:first-child]:rounded-l-[3px] [&>td:last-child]:rounded-r-[3px]">
-              <th scope="row" className="min-w-40 rounded-l-[3px] px-2 py-1.5 text-left align-top font-normal">
+            <tr key={v.variant_id} className="bg-raised text-fg-2 [&>td]:px-2 [&>td]:py-1.5 [&>td:first-child]:rounded-l-sm [&>td:last-child]:rounded-r-sm">
+              <th scope="row" className="min-w-40 rounded-l-sm px-2 py-1.5 text-left align-top font-normal">
                 <span className="font-semibold text-code-key">{v.label}</span>
                 {v.diagnostic && <Pill className="ml-1.5 text-warning">DIAGNOSTIC: raw-text baseline</Pill>}
                 <span className="mt-1 flex flex-wrap gap-1">
                   {Object.entries(v.config_hashes).map(([name, hash]) => (
-                    <span key={name} title={`${name}: ${hash}`} className="rounded-[5px] border border-line px-1 font-mono text-fg-muted">{name.slice(0, 3)} {shortHash(hash)}</span>
+                    <span key={name} title={`${name}: ${hash}`} className="rounded-md border border-line px-1 font-mono text-fg-muted">{name.slice(0, 3)} {shortHash(hash)}</span>
                   ))}
                 </span>
               </th>

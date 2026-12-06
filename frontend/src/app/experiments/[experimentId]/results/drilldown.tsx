@@ -17,7 +17,7 @@ import { diffRows } from "@/lib/prompts";
 import { Pill } from "./leaderboard";
 
 const BOX = "min-w-0 rounded-md border border-line bg-panel p-3";
-const WELL = "rounded-[4px] bg-canvas";
+const WELL = "rounded-sm bg-canvas";
 
 /** The answer with its citation chips; a chip is valid only when the stored result accepted that source id. */
 export function AnswerText({ rep, onOpen }: { rep: Repetition; onOpen: (sourceId: string) => void }) {
@@ -30,7 +30,7 @@ function Judgment({ j, criteria }: { j: Judgment; criteria: string[] }) {
   const parsed = j.output?.parsed;
   return (
     <div className={`${BOX} flex flex-col gap-1.5 text-meta`}>
-      <p className="font-bold text-[#e2e8f0]">Judgment <Pill>judge</Pill></p>
+      <p className="font-bold text-fg">Judgment <Pill>judge</Pill></p>
       {j.status !== "succeeded" && <p>Status: {j.status}{j.error_code && <> - <code className="font-mono">{j.error_code}</code>: {j.error_message}</>}</p>}
       {j.scores && (["correctness", "faithfulness"] as const).map((f) => (
         <p key={f}>{f}: <b>{j.scores![f].score}/2</b> <Pill>{j.scores![f].source}</Pill></p>
@@ -55,7 +55,7 @@ function Column({ v, rep, setRep, criteria }: { v: DrillVariant; rep: Repetition
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className={BOX}>
-        <h3 className="flex flex-wrap items-center gap-2 font-bold text-[#e2e8f0]">
+        <h3 className="flex flex-wrap items-center gap-2 font-bold text-fg">
           {v.label}
           {v.repetitions.length > 1 && (
             <select aria-label={`Repetition of ${v.label}`} className={SELECT} value={rep.repetition} onChange={(e) => setRep(Number(e.target.value))}>
@@ -71,18 +71,18 @@ function Column({ v, rep, setRep, criteria }: { v: DrillVariant; rep: Repetition
         <AnswerText rep={rep} onOpen={openSource} />
       </div>
       <div className={BOX}>
-        <h4 className="mb-1 text-body font-bold text-[#e2e8f0]">Candidates</h4>
+        <h4 className="mb-1 text-body font-bold text-fg">Candidates</h4>
         {rep.candidates.length === 0 ? <p className="text-meta text-fg-muted">No candidates stored.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-y-1 text-meta">
               <thead><tr className="text-left text-fg-muted"><th scope="col" className="px-2 font-normal">Rank</th><th scope="col" className="px-2 font-normal">Chunk</th><th scope="col" className="px-2 font-normal">Hit</th><th scope="col" className="px-2 font-normal">Match basis</th></tr></thead>
               <tbody>
                 {rep.candidates.map((c) => (
-                  <tr key={c.rank} className="bg-raised text-[#cbd5e1] [&>td]:px-2 [&>td]:py-1">
+                  <tr key={c.rank} className="bg-raised text-fg-2 [&>td]:px-2 [&>td]:py-1">
                     <td className="font-semibold text-code-key">{c.rank}</td>
                     <td className="font-mono" title={c.chunk_id}>{c.chunk_id.slice(0, 8)}</td>
                     <td title={c.hit === null ? "unavailable (chunk_unavailable)" : undefined}>
-                      <span aria-hidden="true" className={c.hit ? "text-[#6ee7b7]" : "text-[#64748b]"}>{c.hit ? "✓" : "○"}</span>
+                      <span aria-hidden="true" className={c.hit ? "text-success" : "text-fg-muted"}>{c.hit ? "✓" : "○"}</span>
                       <span className="sr-only">{c.hit === null ? "unavailable" : c.hit ? "covers an anchor" : "covers no anchor"}</span>
                     </td>
                     <td>{c.match_basis ?? "none"}</td>
@@ -94,11 +94,11 @@ function Column({ v, rep, setRep, criteria }: { v: DrillVariant; rep: Repetition
         )}
       </div>
       <div className={BOX}>
-        <h4 className="mb-1 text-body font-bold text-[#e2e8f0]">Citations</h4>
+        <h4 className="mb-1 text-body font-bold text-fg">Citations</h4>
         {rep.citations.length === 0 ? <p className="text-meta text-fg-muted">No citations.</p> : (
           <ul className="flex flex-col gap-1 text-meta">
             {rep.citations.map((c, i) => (
-              <li key={i} className="rounded-[3px] bg-raised px-2 py-1">
+              <li key={i} className="rounded-sm bg-raised px-2 py-1">
                 {c.valid ? (
                   <button type="button" onClick={() => setOpen(c)} className="text-left underline focus-visible:outline-2 focus-visible:outline-brand">
                     {c.source_id} valid: {c.filename}, page {c.pages.join(", ")}
@@ -148,7 +148,7 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <section aria-label="Question" className={BOX}>
-        <h2 className="text-body font-bold text-[#e2e8f0]">{c.question}</h2>
+        <h2 className="text-body font-bold text-fg">{c.question}</h2>
         <p className="text-meta text-fg-muted">{c.case_id}; {c.modality}; {c.category}; {c.answerable ? "answerable" : "unanswerable"}</p>
         <p className="mt-1 whitespace-pre-wrap break-words text-meta">Expected answer: {c.expected_answer || "none"}</p>
         <ul className="list-disc pl-5 text-meta">{c.answer_criteria.map((x, i) => <li key={i}>{x}</li>)}</ul>
@@ -170,11 +170,11 @@ export function Drilldown({ experimentId, caseId }: { experimentId: string; case
       </div>
       {b && ra && rb && (
         <section aria-label="Comparison" className="flex flex-col gap-3">
-          <h3 className="text-body font-bold text-[#e2e8f0]">Answer diff</h3>
+          <h3 className="text-body font-bold text-fg">Answer diff</h3>
           {ra.answer === null || rb.answer === null ? <p className="text-meta text-fg-muted">A diff needs an answer on both sides (unavailable).</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(ra.answer, rb.answer)} labels={[a.label, b.label]} /></div>}
-          <h3 className="text-body font-bold text-[#e2e8f0]">Answer prompt diff</h3>
+          <h3 className="text-body font-bold text-fg">Answer prompt diff</h3>
           {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton aria-busy="true" aria-label="Loading prompts" className="h-16" /> : aGen!.prompts.answer.hash === bGen!.prompts.answer.hash ? <p className="text-meta text-fg-muted">Same answer prompt version content.</p> : <div className="overflow-x-auto"><DiffView rows={diffRows(promptText(aGen!), promptText(bGen!))} labels={[a.label, b.label]} /></div>}
-          <h3 className="text-body font-bold text-[#e2e8f0]">Config diff</h3>
+          <h3 className="text-body font-bold text-fg">Config diff</h3>
           {snapError?.error ? <ErrorState error={snapError.error as ApiError} onRetry={() => snaps.forEach((q) => void (q.error && q.refetch()))} /> : !snapsReady ? <Skeleton aria-busy="true" aria-label="Loading config" className="h-16" /> : diff.length === 0 ? <p className="text-meta text-fg-muted">No differences in the ingestion, retrieval and generation settings.</p> : (
             <div className={WELL}><JsonViewer value={Object.fromEntries(diff.map((d) => [d.key, { left: d.before ?? "(absent)", right: d.after ?? "(absent)" }]))} /></div>
           )}

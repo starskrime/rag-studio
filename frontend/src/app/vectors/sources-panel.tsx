@@ -30,7 +30,7 @@ export function SourcesPanel({ kb, evidence, pending }: { kb: string; evidence?:
             s.assets.some((a) => !a.available) && "asset file unavailable",
           ].filter(Boolean);
           return (
-            <li key={s.source_id} className="flex min-w-0 flex-col gap-0.5 rounded-[3px] bg-raised px-3 py-1.5 md:flex-row md:items-baseline md:gap-3">
+            <li key={s.source_id} className="flex min-w-0 flex-col gap-0.5 rounded-sm bg-raised px-3 py-1.5 md:flex-row md:items-baseline md:gap-3">
               <span className="shrink-0 text-meta font-bold text-code-key">{s.source_id}</span>
               <span className="min-w-0 flex-1 break-words text-meta text-fg-2">
                 {s.document.filename} {pagesLabel(s.pages)} {s.section_path.join(" > ")}

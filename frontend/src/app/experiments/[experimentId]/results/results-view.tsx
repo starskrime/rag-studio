@@ -110,7 +110,7 @@ export function ResultsView() {
           ) : (
             <>
               <section aria-labelledby="board-title" className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-panel p-3">
-                <h2 id="board-title" className="text-body font-bold text-[#e2e8f0]">Leaderboard</h2>
+                <h2 id="board-title" className="text-body font-bold text-fg">Leaderboard</h2>
                 <Leaderboard
                   variants={variants}
                   sortKey={sortKey}

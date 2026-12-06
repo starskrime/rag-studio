@@ -210,7 +210,7 @@ export function RunWizard() {
             const running = error?.code === "run_in_progress" ? (error.details as { run_id?: string } | null)?.run_id : undefined;
             return (
               <li key={target.versionId} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-raised px-3 py-2">
-                <span className="min-w-0 flex-1 truncate text-[#cbd5e1]">{target.filename}</span>
+                <span className="min-w-0 flex-1 truncate text-fg-2">{target.filename}</span>
                 {runId ? (
                   <Link href={`/pipeline?run=${runId}`} className="text-brand underline">
                     Open run

@@ -175,7 +175,7 @@ export function ConfigForm({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="max-w-full justify-start overflow-x-auto">
           {groups.map(({ group, issues }) => (
-            <TabsTrigger key={group.key} value={group.key} className="rounded-[5px] border-b-0 text-[#b6c2d1] data-[state=active]:bg-[#28465b] data-[state=active]:text-[#e0f2fe]">
+            <TabsTrigger key={group.key} value={group.key}>
               {group.title}
               {issues > 0 && (
                 <Badge variant="outline" className="border-error text-error" aria-label={`${issues} to fix`}>

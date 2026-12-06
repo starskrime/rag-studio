@@ -43,7 +43,7 @@ export function InspectorPane({ message, run }: { message: Message; run: Retriev
         <p className="text-[10px] text-fg-2">Distance by {run.metric.name}: lower is closer, not a normalized similarity. Top {run.top_k}{run.score_threshold != null ? `, threshold ${run.score_threshold}` : ""}.</p>
         <ol className="flex flex-col gap-1">
           {run.candidates.map((c) => (
-            <li key={c.chunk_id} className="flex h-[25px] items-center gap-2 rounded-[3px] bg-raised px-2 text-[9px]">
+            <li key={c.chunk_id} className="flex h-[25px] items-center gap-2 rounded-sm bg-raised px-2 text-[9px]">
               <span className="w-5 text-code-key">#{c.rank}</span>
               <code className="font-mono text-fg-2">{c.chunk_id.slice(0, 8)}</code>
               <span className="text-fg-2">{c.distance.toFixed(4)}</span>

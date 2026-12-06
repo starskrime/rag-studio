@@ -49,7 +49,7 @@ export function MessageList({ messages, stream, activeSource, inspectedId, retry
           <article key={m.id} aria-label="Answer" className={cn("min-w-0 max-w-full rounded-md border border-line bg-card px-3 py-2 text-fg", m.id === inspectedId && "border-brand/60")}>
             {streaming && !stream.text && <p className="text-fg-muted">Searching the evidence...</p>}
             <Markdown text={streaming ? stream.text : m.content} streaming={streaming} sources={chips} activeSource={m.id === inspectedId ? activeSource : null} onOpen={(id) => onOpen(m.id, id)} />
-            {m.abstained && <p className="mt-1 inline-block rounded-[3px] border border-line px-1.5 text-[10px] text-fg-2">No supporting evidence found</p>}
+            {m.abstained && <p className="mt-1 inline-block rounded-sm border border-line px-1.5 text-[10px] text-fg-2">No supporting evidence found</p>}
             {(m.status === "failed" || m.status === "interrupted") && (
               <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-meta text-error">
                 <span>{m.status === "interrupted" ? "Interrupted before the answer finished." : (m.error?.message ?? "The answer failed.")}</span>

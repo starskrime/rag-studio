@@ -80,7 +80,7 @@ export function ChatPlayground() {
     <PageHeader
       title="Chat Playground"
       subtitle={variant ? `Index variant ${variant.revision} - ${variant.embedding_model} - ${variant.embedding_dimensions} d` : "Ask questions and inspect the evidence behind every answer"}
-      actions={active && <span className="rounded-[5px] bg-success-bg px-2 py-1 text-[10px] text-success">● {pill}</span>}
+      actions={active && <span className="rounded-md bg-success-bg px-2 py-1 text-[10px] text-success">● {pill}</span>}
     />
   );
 

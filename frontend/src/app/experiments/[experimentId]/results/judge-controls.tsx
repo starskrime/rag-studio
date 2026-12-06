@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 
 /** Variant tile geometry of the SVG (88x48 rx5): done, running and waiting fills, borders and marks. */
 const TILE = {
-  done: { box: "border-[#347b64] bg-[#163c33]", mark: "✓", markColor: "text-[#6ee7b7]", text: "all judged" },
-  running: { box: "border-brand bg-[#173a53]", mark: "◉", markColor: "text-[#7dd3fc]", text: "judging" },
-  waiting: { box: "border-line bg-[#202b3a]", mark: "○", markColor: "text-[#64748b]", text: "not judged" },
+  done: { box: "border-success-line bg-success-bg", mark: "✓", markColor: "text-success", text: "all judged" },
+  running: { box: "border-brand bg-running-bg", mark: "◉", markColor: "text-brand", text: "judging" },
+  waiting: { box: "border-line bg-raised", mark: "○", markColor: "text-fg-muted", text: "not judged" },
 } as const;
 
 export function JudgeControls({ experimentId, data, terminal, hideVariants }: { experimentId: string; data: AggregateResponse | undefined; terminal: boolean; /** The Review tab is blind: variant names stay off the page. */ hideVariants: boolean }) {
@@ -34,7 +34,7 @@ export function JudgeControls({ experimentId, data, terminal, hideVariants }: { 
           {j && j.failed > 0 ? "Retry failed judgments" : "Run judge"}
         </Button>
         {reason && <span className="text-meta text-fg-muted">{reason}</span>}
-        {judging && <span className="inline-flex h-6 w-[98px] items-center justify-center rounded-[5px] bg-[#173e36] text-meta text-[#6ee7b7]">● Processing</span>}
+        {judging && <span className="inline-flex h-6 w-[98px] items-center justify-center rounded-md bg-success-bg text-meta text-success">● Processing</span>}
         {j && <span className="text-meta text-fg-2">{done}/{j.planned} judged{j.failed > 0 && `, ${j.failed} failed`}{j.stopped_reason && `; stopped: ${j.stopped_reason}`}</span>}
       </div>
       {start.error && <ErrorState error={start.error} onRetry={() => start.mutate()} />}
@@ -45,9 +45,9 @@ export function JudgeControls({ experimentId, data, terminal, hideVariants }: { 
             const state = m.value !== null && !m.partial ? "done" : judging ? "running" : "waiting";
             const t = TILE[state];
             return (
-              <li key={v.variant_id} className={cn("flex h-12 w-[88px] min-w-[88px] flex-col items-center justify-center rounded-[5px] border text-center", t.box)}>
+              <li key={v.variant_id} className={cn("flex h-12 w-[88px] min-w-[88px] flex-col items-center justify-center rounded-md border text-center", t.box)}>
                 <span aria-hidden="true" className={cn("text-body", t.markColor)}>{t.mark}</span>
-                <span className="max-w-full truncate px-1 text-meta text-[#dbe5ef]" title={`${v.label}: ${t.text} (${m.n}/${m.denominator})`}>{v.label}</span>
+                <span className="max-w-full truncate px-1 text-meta text-fg-2" title={`${v.label}: ${t.text} (${m.n}/${m.denominator})`}>{v.label}</span>
                 <span className="sr-only">{t.text}, {m.n} of {m.denominator}</span>
               </li>
             );

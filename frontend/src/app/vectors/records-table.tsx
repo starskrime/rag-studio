@@ -85,8 +85,8 @@ export function RecordsTable({
                 {ranked && (
                   <td>
                     <span className="flex items-center gap-2">
-                      <span aria-hidden className="h-1.5 w-20 shrink-0 rounded-[3px] bg-raised outline outline-1 outline-line">
-                        <span className="block h-full rounded-[3px] bg-brand" style={{ width: `${barWidth(distance, max) * 100}%` }} />
+                      <span aria-hidden className="h-1.5 w-20 shrink-0 rounded-sm bg-raised outline outline-1 outline-line">
+                        <span className="block h-full rounded-sm bg-brand" style={{ width: `${barWidth(distance, max) * 100}%` }} />
                       </span>
                       <span className="font-mono text-meta">{distance.toFixed(4)}</span>
                     </span>
@@ -95,7 +95,7 @@ export function RecordsTable({
                 <td>
                   <span className="flex gap-1">
                     {modalitiesOf(item.metadata).map((m) => (
-                      <Badge key={m} variant="outline" className="rounded-[5px] border-line bg-raised text-code-key">{m}</Badge>
+                      <Badge key={m} variant="outline" className="rounded-md border-line bg-raised text-code-key">{m}</Badge>
                     ))}
                   </span>
                 </td>

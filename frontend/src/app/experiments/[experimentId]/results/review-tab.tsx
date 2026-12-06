@@ -36,7 +36,7 @@ function ReviewForm({ experimentId, caseId, judgment, onSaved }: { experimentId:
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       {(["correctness", "faithfulness"] as const).map((field) => (
         <fieldset key={field} className="flex flex-col gap-1 text-meta">
-          <legend className="font-bold text-[#e2e8f0]">{field}: now {judgment.scores![field].score}/2 <Pill>{judgment.scores![field].source}</Pill></legend>
+          <legend className="font-bold text-fg">{field}: now {judgment.scores![field].score}/2 <Pill>{judgment.scores![field].source}</Pill></legend>
           <div className="flex flex-wrap gap-3">
             {SCALES[field].map((label, score) => (
               <label key={score} className="flex items-center gap-1.5 max-md:min-h-10">
@@ -92,16 +92,16 @@ export function ReviewTab({ experimentId }: { experimentId: string }) {
         <span className="text-meta text-fg-muted">Question {pos.c + 1} of {cases.data.total}{items.length > 0 && `; judgment ${index + 1} of ${items.length}`}</span>
         <Button variant="outline" className="max-md:h-10" aria-pressed={reveal} onClick={() => setReveal(!reveal)}>{reveal ? "Hide labels" : "Reveal"}</Button>
       </div>
-      <p className="text-body font-bold text-[#e2e8f0]">{drill.data!.case.question}</p>
+      <p className="text-body font-bold text-fg">{drill.data!.case.question}</p>
       {!item ? (
         <p className="text-meta text-fg-muted">No judged answer for this question (unavailable: run the judge, or the rows failed). Use Next to continue.</p>
       ) : (
         <div className="grid min-w-0 gap-3 lg:grid-cols-2">
           <section aria-label="Answer and judge output" className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-panel p-3">
-            <h3 className="font-bold text-[#e2e8f0]">{shownLabel(item.v, reveal)}, repetition {item.r.repetition}</h3>
+            <h3 className="font-bold text-fg">{shownLabel(item.v, reveal)}, repetition {item.r.repetition}</h3>
             <AnswerText rep={item.r} onOpen={() => {}} />
             <h4 className="text-meta font-bold">Judge output <Pill>judge</Pill></h4>
-            <div className="rounded-[4px] bg-canvas"><JsonViewer value={item.j.output?.parsed} /></div>
+            <div className="rounded-sm bg-canvas"><JsonViewer value={item.j.output?.parsed} /></div>
           </section>
           <section aria-label="Your review" className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-panel p-3">
             <ReviewForm key={item.j.id} experimentId={experimentId} caseId={caseId} judgment={item.j} onSaved={() => setSaved("Review saved")} />
@@ -109,7 +109,7 @@ export function ReviewTab({ experimentId }: { experimentId: string }) {
             {item.j.reviews.length === 0 ? <p className="text-meta text-fg-muted">No reviews yet; the scores above are the judge&apos;s.</p> : (
               <ul className="flex flex-col gap-1 text-meta">
                 {item.j.reviews.map((r) => (
-                  <li key={r.id} className="rounded-[3px] bg-raised px-2 py-1"><Pill>human</Pill> {new Date(r.created_at).toLocaleString()}: correctness {r.correctness ?? "unchanged"}, faithfulness {r.faithfulness ?? "unchanged"}{r.note && `; ${r.note}`}</li>
+                  <li key={r.id} className="rounded-sm bg-raised px-2 py-1"><Pill>human</Pill> {new Date(r.created_at).toLocaleString()}: correctness {r.correctness ?? "unchanged"}, faithfulness {r.faithfulness ?? "unchanged"}{r.note && `; ${r.note}`}</li>
                 ))}
               </ul>
             )}

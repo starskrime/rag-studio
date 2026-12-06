@@ -38,7 +38,7 @@ export function ConversationList({ kb, items, variants, activeId, onSelect, onDe
           {items.map((c) => {
             const active = c.id === activeId;
             return (
-              <li key={c.id} className={cn("flex items-center gap-1 rounded-[5px] pr-1", active ? "bg-nav-active text-on-nav-active" : "text-fg-2")}>
+              <li key={c.id} className={cn("flex items-center gap-1 rounded-md pr-1", active ? "bg-nav-active text-on-nav-active" : "text-fg-2")}>
                 {renaming === c.id ? (
                   <form className="flex-1 p-1" onSubmit={(e) => { e.preventDefault(); if (title.trim()) rename.mutate(c.id); }}>
                     <input
@@ -54,7 +54,7 @@ export function ConversationList({ kb, items, variants, activeId, onSelect, onDe
                     {rename.error && <p role="alert" className="text-meta text-error">{rename.error.message}</p>}
                   </form>
                 ) : (
-                  <button type="button" aria-current={active ? "true" : undefined} onClick={() => onSelect(c.id)} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-[5px] px-2 text-left focus-visible:outline-2 focus-visible:outline-brand">
+                  <button type="button" aria-current={active ? "true" : undefined} onClick={() => onSelect(c.id)} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-brand">
                     <span aria-hidden="true" className={cn("size-[7px] shrink-0 rounded-full", active ? "bg-code-key" : "bg-fg-muted")} />
                     <span className="min-w-0">
                       <span className="block truncate text-meta">{c.title}</span>

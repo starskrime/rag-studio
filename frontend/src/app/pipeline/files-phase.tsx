@@ -40,10 +40,10 @@ function FileRow({ name, size, state, reused, detail, children }: { name: string
   return (
     <li className="flex flex-col gap-1 rounded-sm bg-raised px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 flex-1 truncate text-[#cbd5e1]" title={name}>
+        <span className="min-w-0 flex-1 truncate text-fg-2" title={name}>
           {name}
         </span>
-        <span className="text-meta text-[#9aaec2]">{formatBytes(size)}</span>
+        <span className="text-meta text-fg-muted">{formatBytes(size)}</span>
         <StatusBadge status={mark.status} label={reused ? "Already in this knowledge base" : mark.label} />
         {children}
       </div>

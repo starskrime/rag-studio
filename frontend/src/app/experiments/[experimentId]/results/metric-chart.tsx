@@ -18,7 +18,7 @@ export function MetricChart({ variants, initialKey }: { variants: VariantResult[
   return (
     <section aria-labelledby="chart-title" className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-panel p-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="chart-title" className="text-body font-bold text-[#e2e8f0]">Metric by variant</h2>
+        <h2 id="chart-title" className="text-body font-bold text-fg">Metric by variant</h2>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-meta text-fg-muted">
             Metric
