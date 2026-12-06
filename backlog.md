@@ -11,8 +11,8 @@ Board: running (2026-12-06) — cards left: 1
 
 ## Backlog
 
-- **Run history in Pipeline Explorer: revisit past runs with inputs, config, steps, logs and outputs** (asked 2026-11-30) — user: "And add another ticket. So in Pipeline Explorer, actually, we should see the previous run, like their output. Like when I am clicking run, I see all the process, like from read to chunk, all this. So that history should save it. So when user can go back to history, click to that run and see what was uploaded, what was the configuration, how was the chunk, like how it sees before, like when I am trying to run pipeline, it's running, and after run complete, I see that steps. I want to keep that steps after also to have ability to go back and try to see that status, run, logs, outputs, everything, configuration.". Size: ?. Phase: intake.
 - **Convert the whole UI to Material Design** (asked 2026-12-06) — user: "i want to convert whole project to Materail Desing Systems otherwise current desing is ai generated". Size: ?. Phase: intake.
+- **Run history in Pipeline Explorer: revisit past runs with inputs, config, steps, logs and outputs** (asked 2026-11-30) — user: "And add another ticket. So in Pipeline Explorer, actually, we should see the previous run, like their output. Like when I am clicking run, I see all the process, like from read to chunk, all this. So that history should save it. So when user can go back to history, click to that run and see what was uploaded, what was the configuration, how was the chunk, like how it sees before, like when I am trying to run pipeline, it's running, and after run complete, I see that steps. I want to keep that steps after also to have ability to go back and try to see that status, run, logs, outputs, everything, configuration.". Size: ?. Phase: intake.
 
 ## Blocked
 
