@@ -18,7 +18,7 @@ feat/white-and-blue-ui-knowledge-base-selector-above-overview
 c1e2fe2
 
 ## Step
-6 Review
+7 QA
 
 ## Steps
 none
@@ -26,7 +26,7 @@ none
 ## Done
 - [x] Size: small, Accept written, drift check clean
 - [x] Build: light blue tokens + contrast test, layout light, KB selector in sidebar/rail/drawer, e2e position test, docs
-- [ ] Review, final review
+- [x] Review, final review
 - [ ] QA: frontend checks, rendered stack check
 - [ ] Ship
 
@@ -45,6 +45,7 @@ Run full frontend checks, then reviewer and final reviewer.
 
 ## Open findings
 Review (inline, git diff main..., 8 files): no blocking findings. Every Accept item met. Minor: dark mockup SVG is now a layout reference only (noted in decisions.md).
+Final review: pass. Whole branch matches both asks, nothing extra; tokens.test guard sentence kept in AGENTS.md; old e2e position test replaced (behaviour changed by request); shadcn `dark:` variants now inert (no .dark class), harmless. No findings.
 
 ## Tests
 lint 0, typecheck 0, vitest 141 passed (contrast.test 8 incl. white+blue check)
