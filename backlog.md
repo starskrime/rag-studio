@@ -4,6 +4,8 @@ Board: running
 
 ## Doing
 
+- **Rename Multimodal AI Platform to Multimodal RAG Platform** (asked 2026-12-06) — user: "rename from multimodal ai platform to multimodal rag platform". Size: ?. Phase: intake.
+  Prompt: Rename the tagline multimodal ai platform to multimodal rag platform wherever it appears; done when no screen shows multimodal ai platform and the sidebar shows multimodal rag platform.
 - **White and blue UI; knowledge base selector above Overview** (asked 2026-12-06) — user: "update ui with white and shades of blue. and move knowladge base selection drop down under the log in menu before Overview menu.". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/white-and-blue-ui-knowledge-base-selector-above-overview.md`.
   Prompt: Update the whole UI to a white and shades of blue color scheme, and move the knowledge base selection dropdown in the menu so it sits under the log in menu, before the Overview menu item; done when every screen shows white surfaces with blue shades and the knowledge base dropdown appears directly above Overview in the menu.
 
@@ -16,9 +18,6 @@ Board: running
   Accept: decorative aria-hidden arrows between all stage tiles, pointing down or hidden when stacked; equal-width stage tiles at 1280+, 768-1279 and below 768 with no horizontal page overflow; a running ingestion's stage status and time update live without a reload, with the cause found and fixed (my call)
 
 ## Backlog
-
-- **Rename Multimodal AI Platform to Multimodal RAG Platform** (asked 2026-12-06) — user: "rename from multimodal ai platform to multimodal rag platform". Size: ?. Phase: intake.
-  Prompt: Rename the tagline multimodal ai platform to multimodal rag platform wherever it appears; done when no screen shows multimodal ai platform and the sidebar shows multimodal rag platform.
 
 ## Blocked
 
