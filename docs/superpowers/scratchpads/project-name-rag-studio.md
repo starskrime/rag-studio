@@ -13,7 +13,7 @@ feat/project-name-rag-studio
 b8cb58d
 
 ## Step
-6 Build (done), next 7 Review
+7 Review (done), next 8 Final review
 
 ## Steps
 none
@@ -27,7 +27,7 @@ none
 none
 
 ## Next action
-Review: board.py move review, reviewer skill on git diff main...
+Final review: final-reviewer skill on git diff main...
 
 ## Decisions
 - my call: rename only user-visible titles (frontend/src/app/layout.tsx metadata title, backend/app/main.py FastAPI title, README/CLAUDE/AGENTS headings and prose) — why: the shell already says RAG Studio; package name openrag-backend, OPENRAG_ROOT, compose project/volumes (dir-derived) and the directory are internal or data-bearing; renaming them orphans volumes or churns uv.lock for no user-visible gain.
@@ -35,7 +35,7 @@ Review: board.py move review, reviewer skill on git diff main...
 - my call: one Playwright tab-title test, no backend title test — why: OpenAPI title is a literal, checked by curl at QA.
 
 ## Open findings
-none
+none (review 2026-12-06: approve, 0 findings; no openRag/OpenRAG left in frontend/src, e2e, backend/app, tests, compose, start.sh)
 
 ## Tests
 - red: navigation.spec.ts -g "tab title" Expected "RAG Studio" Received "OpenRAG"
