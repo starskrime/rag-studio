@@ -4,9 +4,10 @@ Board: running
 
 ## Doing
 
-- **we need to have ability to rerun past** (asked 2026-12-06) — user: "we need to have ability to rerun past runs and ability specify configuration. i see Retry but it retries direcly. but i want to have same experience like first ingestion piline from beginnig, off course doe snot need to upload file again, also we need to emak sure e are not doing dublicate code and logic". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/we-need-to-have-ability-to-rerun-past.md`.
+- **we need to have ability to rerun past** (asked 2026-12-06) — user: "we need to have ability to rerun past runs and ability specify configuration. i see Retry but it retries direcly. but i want to have same experience like first ingestion piline from beginnig, off course doe snot need to upload file again, also we need to emak sure e are not doing dublicate code and logic". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/we-need-to-have-ability-to-rerun-past.md`.
   Prompt: Let a user rerun a past run with the same experience as the first ingestion pipeline, from the beginning, so they can specify the configuration, with the run's files already in place and no re-upload, instead of only the direct Retry; reuse the existing run setup and pipeline code with no duplicate code or logic; done when a past run can be rerun through the setup steps with a chosen configuration and starts a new run without uploading the file again.
   Note (you, 2026-12-06): according mmy previouse ticket pipeline explorer should show the the history of previouse runs and abilityt to rerun and other things which may need for this also have button new run which should open current Run Setup page
+  Accept: /pipeline opens on the knowledge base's past-runs list with a New run button that opens the current Run Setup wizard; Rerun on a past run (list row and run view) opens that same wizard with its document version, profile, config version, prompt version and overrides pre-filled and starts a new run without an upload; Playwright covers New run and Rerun end to end and the run-URL assertions pass with the &kb= suffix
 
 ## Ready for review
 
