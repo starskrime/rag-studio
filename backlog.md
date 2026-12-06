@@ -8,9 +8,6 @@ Board: running
 
 ## QA
 
-- **White and blue UI; knowledge base selector above Overview** (asked 2026-12-06) — user: "update ui with white and shades of blue. and move knowladge base selection drop down under the log in menu before Overview menu.". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/white-and-blue-ui-knowledge-base-selector-above-overview.md`. Branch: `feat/white-and-blue-ui-knowledge-base-selector-above-overview`.
-  Prompt: Update the whole UI to a white and shades of blue color scheme, and move the knowledge base selection dropdown in the menu so it sits under the log in menu, before the Overview menu item; done when every screen shows white surfaces with blue shades and the knowledge base dropdown appears directly above Overview in the menu.
-  Accept: every screen uses white surfaces with blue M3 light tokens at WCAG AA; the KB selector sits in the sidebar below the RAG Studio brand and directly above Overview, reachable in the collapsed rail and the mobile drawer, and is gone from the top bar; AGENTS.md section 4 and docs/decisions.md say light white-and-blue M3
 
 ## Backlog
 
@@ -23,6 +20,7 @@ Board: running
 
 ## Shipped
 
+- **White and blue UI; knowledge base selector above Overview** — v0.30.0 (2026-12-06): v-next (set by board.py ship), 2026-12-06, commits d471998..c4cab64. Story: `docs/superpowers/cards/white-and-blue-ui-knowledge-base-selector-above-overview.md`.
 - **Ingestion stages: arrows between them, live updates, equal-width blocks** — v0.29.0 (2026-12-06): Run view stage tiles: equal width at every breakpoint, arrows between stages, and running stages show live progress or elapsed seconds without a reload. Story: `docs/superpowers/cards/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks.md`.
 - **Rename Multimodal AI Platform to Multimodal RAG Platform** — v0.28.0 (2026-12-06): v-next (set by board.py ship), 2026-12-06, commits 012bd60..012bd60. Story: `docs/superpowers/cards/rename-multimodal-ai-platform-to-multimodal-rag-platform.md`.
 - **we need to have ability to rerun past** — v0.27.0 (2026-12-06): Frontend only. /pipeline now lands on the knowledge base's past-runs list with a New run button (opens Run Setup). Rerun on a past run (list row or run view) opens the same Run Setup wizard from step 1, pre-filled from the run's snapshot (document version, profile, config version, prompt version, overrides), and starts a new run without re-upload. Retry is unchanged. Story: `docs/superpowers/cards/we-need-to-have-ability-to-rerun-past.md`.
