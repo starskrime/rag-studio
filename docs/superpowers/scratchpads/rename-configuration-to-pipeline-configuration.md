@@ -1,40 +1,43 @@
 # Scratchpad: Rename Configuration to Pipeline Configuration
 
 ## Card
-user: "and configuration is pipline Configuration" Asked 2026-12-06. Size: ?. Spec: none. Plan: none.
+user: "and configuration is pipline Configuration" Asked 2026-12-06. Size: small. Spec: none. Plan: none.
 
 ## Branch
-none
+feat/rename-configuration-to-pipeline-configuration
 
 ## Worktree
-none
+.claude/worktrees/rename-configuration-to-pipeline-configuration
 
 ## Head
-none
+2b385d0
 
 ## Step
-2 Pick
+6 Review
 
 ## Steps
 none
 
 ## Done
-none
+- [x] Build (TDD): nav.test.ts red then green; nav.ts label, configuration/page.tsx heading, vectors/sources-panel.tsx link text, e2e/ui/navigation.spec.ts item, RAG_STUDIO_SPEC.md nav list + screen table renamed. Commit 2b385d0.
 
 ## In flight
 none
 
 ## Next action
-Card agent: step 3 Size.
+Review: reviewer then final-reviewer on git diff main...
 
 ## Decisions
-none
+- my call: Size small, no spec/plan — why: label and heading text only (nav.ts:32, configuration/page.tsx:287), plus tests.
+- my call: also rename the screen reference "Raise the budget in Configuration" (vectors/sources-panel.tsx:17) — why: it names the screen; "Configuration profile/version/snapshot" labels name things, not the screen, and stay.
+- my call: rename RAG_STUDIO_SPEC.md nav list (L376) and screen table row (L385) — why: the spec is authoritative and names the screen.
+- my call: route stays /configuration — why: user asked for the name only; URL change would break links.
 
 ## Open findings
 none
 
 ## Tests
-none
+frontend vitest: 22 files, 136 passed (red first: 1 failed, nav.test.ts). lint 0, typecheck 0.
 
 ## External state
 none
