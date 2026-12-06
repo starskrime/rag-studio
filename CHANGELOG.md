@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.21.0] - 2026-12-06
+
+### Added
+- next version after v0.20.0 (set by ship), 2026-12-06, commits d45ee49..825c8e2
+
 ## [0.20.0] - 2026-12-01
 
 ### Added
