@@ -4,39 +4,43 @@
 user: "project name should be RAG Studio" Asked 2026-12-06. Size: small. Spec: none. Plan: none.
 
 ## Branch
-none
+feat/project-name-rag-studio
 
 ## Worktree
-none
+.claude/worktrees/project-name-rag-studio
 
 ## Head
-none
+b8cb58d
 
 ## Step
-3 Size (done), next 5 Isolate
+6 Build (done), next 7 Review
 
 ## Steps
 none
 
 ## Done
 - [x] Size small, Accept written
-- [ ] Rename user-visible name
-- [ ] decisions.md entry
+- [x] Rename user-visible name (layout.tsx, main.py, README/CLAUDE/AGENTS headings, AGENTS.md:5)
+- [x] decisions.md entry (Product name: RAG Studio)
 
 ## In flight
 none
 
 ## Next action
-Create worktree .claude/worktrees/project-name-rag-studio on feat/project-name-rag-studio.
+Review: board.py move review, reviewer skill on git diff main...
 
 ## Decisions
 - my call: rename only user-visible titles (frontend/src/app/layout.tsx metadata title, backend/app/main.py FastAPI title, README/CLAUDE/AGENTS headings and prose) — why: the shell already says RAG Studio; package name openrag-backend, OPENRAG_ROOT, compose project/volumes (dir-derived) and the directory are internal or data-bearing; renaming them orphans volumes or churns uv.lock for no user-visible gain.
+
+- my call: one Playwright tab-title test, no backend title test — why: OpenAPI title is a literal, checked by curl at QA.
 
 ## Open findings
 none
 
 ## Tests
-none
+- red: navigation.spec.ts -g "tab title" Expected "RAG Studio" Received "OpenRAG"
+- green: navigation.spec.ts desktop+mobile 23 passed
+- npm lint + typecheck exit 0; uvx ruff check/format pass
 
 ## External state
 none
