@@ -1,6 +1,6 @@
 # Backlog
 
-Board: paused (2026-12-02)
+Board: running
 
 ## Doing
 
