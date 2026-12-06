@@ -16,7 +16,7 @@ feat/rename-multimodal-ai-platform-to-multimodal-rag-platform
 a1a6cd2db3ca6976c0e47a881a5770731a2580f6
 
 ## Step
-7 Review
+7 QA
 
 ## Steps
 none
@@ -24,7 +24,7 @@ none
 ## Done
 - [x] Size: small, Accept written, drift check clean
 - [x] Build: tagline text in app-shell.tsx, mockup SVG, spec SVG — a1a6cd2
-- [ ] Review, final review
+- [x] Review, final review: pass, no findings (word diff = AI->RAG x3) — a1a6cd2
 - [ ] QA: rendered sidebar check, frontend checks
 - [ ] Ship
 
@@ -32,7 +32,7 @@ none
 none
 
 ## Next action
-Step 7 Review: reviewer and final-reviewer on feat branch diff vs main.
+QA: rebase on main, rendered sidebar check on API_PORT=8103 WEB_PORT=3203, tear down.
 
 ## Decisions
 - my call: also rename the tagline in docs/mockups/pipeline-original.svg and the SVG embedded at RAG_STUDIO_SPEC.md:365 — why: Prompt says "wherever it appears" and the mockup is the UI reference (AGENTS.md section 4).
@@ -44,7 +44,7 @@ Step 7 Review: reviewer and final-reviewer on feat branch diff vs main.
 none
 
 ## Tests
-none
+cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build: exit 0, vitest 140 passed, lint 0 errors (1 pre-existing warning e2e/stack-partition/chunk-preview.spec.ts:9) — a1a6cd2
 
 ## External state
 none
