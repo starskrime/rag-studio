@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api";
 import { hrefWithKb } from "@/lib/nav";
-import { listKbRuns, type RunPage } from "@/lib/runs";
+import { getKbRunHistory, type RunHistory } from "@/lib/explorer";
 
 const PAGE_SIZE = 20;
 
@@ -18,9 +18,9 @@ const PAGE_SIZE = 20;
 export function PastRuns({ kbId }: { kbId: string }) {
   const headingId = useId();
   const [offset, setOffset] = useState(0);
-  const { data, error, isPending, refetch } = useQuery<RunPage, ApiError>({
+  const { data, error, isPending, refetch } = useQuery<RunHistory, ApiError>({
     queryKey: ["kb-runs", kbId, offset],
-    queryFn: () => listKbRuns(kbId, offset, PAGE_SIZE),
+    queryFn: () => getKbRunHistory(kbId, offset, PAGE_SIZE),
     placeholderData: keepPreviousData,
   });
 

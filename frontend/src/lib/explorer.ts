@@ -7,6 +7,8 @@ export type RunHistory = { items: Run[]; total: number; limit: number; offset: n
 
 export const getSnapshot = (id: string) => apiFetch<Snapshot>(`/snapshots/${encodeURIComponent(id)}`);
 export const getRunHistory = (documentId: string) => apiFetch<RunHistory>(`/documents/${encodeURIComponent(documentId)}/runs?limit=50`);
+export const getKbRunHistory = (kbId: string, offset: number, limit: number) =>
+  apiFetch<RunHistory>(`/knowledge-bases/${encodeURIComponent(kbId)}/runs?${toQuery({ limit, offset })}`);
 
 /** The query string after applying `patch` to `search`: unrelated params stay, empty values and values equal to their default are dropped. */
 export function withParams(search: string, patch: Record<string, string | undefined>, defaults: Record<string, string> = {}) {
