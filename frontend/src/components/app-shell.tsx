@@ -74,7 +74,7 @@ export function AppShell({ children, selector, notice }: { children: ReactNode; 
             {!collapsed && (
               <div className="min-w-0 leading-tight max-xl:hidden">
                 <div className="truncate text-base font-bold">RAG Studio</div>
-                <div className="text-[10px] text-fg-muted">MULTIMODAL AI PLATFORM</div>
+                <div className="text-[10px] text-fg-muted">MULTIMODAL RAG PLATFORM</div>
               </div>
             )}
           </div>
