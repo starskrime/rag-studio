@@ -4,9 +4,12 @@ Board: running
 
 ## Doing
 
-- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`.
-- **Project name: RAG Studio** (asked 2026-12-06) — user: "project name should be RAG Studio". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/project-name-rag-studio.md`.
-- **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`.
+- **Chat Playground second in the menu** (asked 2026-12-06) — user: "chat playground should be 2nd in menu from top". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/chat-playground-second-in-the-menu.md`.
+  Accept: Chat Playground is the second sidebar item, right after Overview (my call); the Vitest and Playwright nav-order tests assert the new order; the spec section 19 navigation list matches.
+- **Project name: RAG Studio** (asked 2026-12-06) — user: "project name should be RAG Studio". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/project-name-rag-studio.md`.
+  Accept: The browser tab title, the OpenAPI title and the README, CLAUDE.md and AGENTS.md headings say "RAG Studio" (no user-visible "openRag"/"OpenRAG" left); data-bearing identifiers (directory, git remote, compose project and volumes, Python package name, OPENRAG_ROOT) stay unchanged; docs/decisions.md records what was renamed and what was left and why
+- **Rename Configuration to Pipeline Configuration** (asked 2026-12-06) — user: "and configuration is pipline Configuration". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/rename-configuration-to-pipeline-configuration.md`.
+  Accept: the nav sub-item under Pipeline Explorer reads "Pipeline Configuration"; the /configuration page heading reads "Pipeline Configuration"; nav unit test and navigation e2e assert the new label and pass
 - **Run history in Pipeline Explorer: revisit past runs with inputs, config, steps, logs and outputs** (asked 2026-11-30) — user: "And add another ticket. So in Pipeline Explorer, actually, we should see the previous run, like their output. Like when I am clicking run, I see all the process, like from read to chunk, all this. So that history should save it. So when user can go back to history, click to that run and see what was uploaded, what was the configuration, how was the chunk, like how it sees before, like when I am trying to run pipeline, it's running, and after run complete, I see that steps. I want to keep that steps after also to have ability to go back and try to see that status, run, logs, outputs, everything, configuration.". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/run-history-in-pipeline-explorer-revisit-past-runs-with-inputs-config-steps-logs-and-outputs.md`.
 
 ## Ready for review
