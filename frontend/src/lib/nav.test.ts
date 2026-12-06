@@ -44,10 +44,10 @@ describe("Evaluations", () => {
   });
 });
 
-describe("Configuration", () => {
-  test("Configuration is a sub-item listed right under Pipeline Explorer", () => {
+describe("Pipeline Configuration", () => {
+  test("Pipeline Configuration is a sub-item listed right under Pipeline Explorer", () => {
     const at = navItems.findIndex((entry) => entry.label === "Pipeline Explorer");
-    expect(navItems[at + 1]).toMatchObject({ label: "Configuration", href: "/configuration", parent: "/pipeline" });
+    expect(navItems[at + 1]).toMatchObject({ label: "Pipeline Configuration", href: "/configuration", parent: "/pipeline" });
   });
 });
 

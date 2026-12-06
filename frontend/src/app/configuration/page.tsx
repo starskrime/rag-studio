@@ -284,7 +284,7 @@ function ConfigurationStudio() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Configuration" subtitle="Edit pipeline settings as immutable, versioned profiles" />
+      <PageHeader title="Pipeline Configuration" subtitle="Edit pipeline settings as immutable, versioned profiles" />
       <StatusAnnouncer message={announcement} />
       {wide ? (
         <SplitPane

@@ -6,7 +6,7 @@ const items = [
   "Chat Playground",
   "Knowledge Bases",
   "Pipeline Explorer",
-  "Configuration",
+  "Pipeline Configuration",
   "Prompt Studio",
   "Vector Explorer",
   "Evaluations",

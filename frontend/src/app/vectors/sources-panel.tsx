@@ -14,7 +14,7 @@ export function SourcesPanel({ kb, evidence, pending }: { kb: string; evidence?:
       <EmptyState
         title="No source passed the threshold and budgets"
         description={`${candidates.length} candidates were found and none fit.`}
-        action={<Link className="text-brand underline focus-visible:outline-2 focus-visible:outline-brand" href={hrefWithKb("/configuration", kb)}>Raise the budget in Configuration</Link>}
+        action={<Link className="text-brand underline focus-visible:outline-2 focus-visible:outline-brand" href={hrefWithKb("/configuration", kb)}>Raise the budget in Pipeline Configuration</Link>}
       />
     );
   return (
