@@ -13,10 +13,10 @@ feat/rename-multimodal-ai-platform-to-multimodal-rag-platform
 .claude/worktrees/rename-multimodal-ai-platform-to-multimodal-rag-platform
 
 ## Head
-a1a6cd2db3ca6976c0e47a881a5770731a2580f6
+012bd600d0c555c78a3df232ddc9ad3fe0fceb7f
 
 ## Step
-7 QA
+8 Ship
 
 ## Steps
 none
@@ -25,14 +25,14 @@ none
 - [x] Size: small, Accept written, drift check clean
 - [x] Build: tagline text in app-shell.tsx, mockup SVG, spec SVG — a1a6cd2
 - [x] Review, final review: pass, no findings (word diff = AI->RAG x3) — a1a6cd2
-- [ ] QA: rendered sidebar check, frontend checks
+- [x] QA: rebased on main c1a3500; rendered /overview on 3203 shows MULTIMODAL RAG PLATFORM x1, AI x0; stack torn down — 012bd60
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-QA: rebase on main, rendered sidebar check on API_PORT=8103 WEB_PORT=3203, tear down.
+Ship: board.py ship with the frontend tests command.
 
 ## Decisions
 - my call: also rename the tagline in docs/mockups/pipeline-original.svg and the SVG embedded at RAG_STUDIO_SPEC.md:365 — why: Prompt says "wherever it appears" and the mockup is the UI reference (AGENTS.md section 4).
@@ -52,8 +52,25 @@ none
 ## Notes
 Lead's grep: the only hit in frontend/src, backend/app and README is frontend/src/components/app-shell.tsx:77 (sidebar brand tagline, uppercase MULTIMODAL AI PLATFORM). The white-and-blue card (in flight) edits the same sidebar brand block in app-shell.tsx: expect a rebase conflict on that line; keep both changes.
 
+## Evidence
+
+- Tests: `cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build` -> vitest 140 passed; lint 0 errors; build ok (on 012bd60)
+- Diff: 3 files changed, 3 insertions(+), 3 deletions(-)
+- Commits: 012bd60 feat(web): rename sidebar tagline to Multimodal RAG Platform
+- Open findings: none
+- Note: branch not rebased on main
+- [x] sidebar brand tagline reads MULTIMODAL RAG PLATFORM in the rendered app — curl -sL :3203/overview on 012bd60: MULTIMODAL RAG PLATFORM x1, MULTIMODAL AI PLATFORM x0
+- [x] no MULTIMODAL AI PLATFORM in frontend/src, mockup SVG or spec SVG — grep -rn on 012bd60 over frontend/src, docs/mockups/pipeline-original.svg, RAG_STUDIO_SPEC.md: 0 hits
+- [x] frontend lint, typecheck, vitest and build pass — lint 0 errors, typecheck 0, vitest 140 passed, build exit 0
+
+## Retro
+
+- Slowed us: One-line tagline rename across app shell, mockup SVG and spec SVG; review and QA clean, rebase onto white-and-blue card had no conflict.
+- Fix waves: 0
+- Open findings at ship: none
+
 ## Release
-none
+v-next (set by board.py ship), 2026-12-06, commits 012bd60..012bd60
 
 ## Ledger
 none
