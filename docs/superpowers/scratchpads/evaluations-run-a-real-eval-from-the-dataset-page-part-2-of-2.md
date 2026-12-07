@@ -61,6 +61,13 @@ The ship step failed on part 1 until the card line had a `Branch:` field: make s
 - [x] Experiments tab lists that version's experiments, each linking to its results page — dataset-run.spec.ts opens the Experiments tab, checks href /experiments/{id}, clicks through to the results heading
 - [x] Stack e2e (fake AI, real runner and index variant) launches from the dataset page — dataset-run.spec.ts passed on the real compose stack with RAG_FAKE_AI=1, run polled to completed with result rows
 
+## Retro
+
+- Slowed us: Two card agents died from context overflow; reading small and logging long output kept this one alive
+- Fix waves: 0
+- Open findings at ship: none
+Lesson candidate: Card agents log long command output to a file and read only its tail
+
 ## Release
 The dataset page now has a Run experiment button that opens the experiment builder on the saved version being viewed, and an Experiments tab that lists that version's experiments with links to their results.
 
