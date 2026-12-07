@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.33.0] - 2026-12-06
+
+### Added
+- Docs-only: docs/superpowers/plans/local-embeddings-plan.md, the full plan for an Embeddings menu with local Hugging Face models (TEI under Compose profile, download via Celery snapshot_download pinned to a sha, hf: catalog ids, 4 vertical-slice cards). No app code changed.
+
 ## [0.32.0] - 2026-12-06
 
 ### Added
