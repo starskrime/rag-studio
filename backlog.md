@@ -8,10 +8,6 @@ Board: running
 
 ## QA
 
-- **Evaluations: run a real eval from the dataset page (part 2 of 2)** (asked 2026-12-06) — user: "experiementing and evaulating , experience should be real eval". Size: small. Phase: qa. Branch: `feat/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2`. After: evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2. Scratchpad: `docs/superpowers/scratchpads/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.
-  Prompt: From a dataset built in the UI, let the user run a real evaluation of the saved version against a real index variant with the existing experiment runner and metrics, and see its results, so they can experiment and evaluate as they add cases; done when the dataset page starts a real experiment on its saved version and shows the results.
-  Accept: the dataset page "Run experiment" opens the existing experiment builder prefilled with the viewed saved version; the dataset page Experiments tab lists that version's experiments, each linking to its results page; a stack e2e (fake AI, real runner and index variant) launches from the dataset page and sees the results.
-  Note (you, 2026-12-06): split it into two cards
 
 ## Backlog
 
@@ -24,6 +20,7 @@ Board: running
 
 ## Shipped
 
+- **Evaluations: run a real eval from the dataset page (part 2 of 2)** — v0.32.0 (2026-12-06): The dataset page now has a Run experiment button that opens the experiment builder on the saved version being viewed, and an Experiments tab that lists that version's experiments with links to their results. Story: `docs/superpowers/cards/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.
 - **Evaluations: create a dataset in the UI and add cases one by one (part 1 of 2)** — v0.31.0 (2026-12-06): Evaluations has a "New dataset" button next to "Import dataset": it opens a dialog for a name and a description and creates an empty dataset with no file. Story: `docs/superpowers/cards/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.md`.
 - **White and blue UI; knowledge base selector above Overview** — v0.30.0 (2026-12-06): v-next (set by board.py ship), 2026-12-06, commits d471998..c4cab64. Story: `docs/superpowers/cards/white-and-blue-ui-knowledge-base-selector-above-overview.md`.
 - **Ingestion stages: arrows between them, live updates, equal-width blocks** — v0.29.0 (2026-12-06): Run view stage tiles: equal width at every breakpoint, arrows between stages, and running stages show live progress or elapsed seconds without a reload. Story: `docs/superpowers/cards/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks.md`.
