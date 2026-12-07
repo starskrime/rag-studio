@@ -17,7 +17,7 @@ feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused fro
 6e67cd87e58fed8387425d5993c9fdf9af212b7f
 
 ## Step
-7 Review
+7 Final review
 
 ## Steps
 none
@@ -39,10 +39,10 @@ my call: the e2e helper waits for ?case=case-N after Add case — why: router.re
 my call (lead): reuse the split card's branch and worktree — why: task 1 is done there and belongs to this part.
 
 ## Open findings
-none
+Review (reviewer): none. Checked the empty r0 fallback (rubric matches backend Rubric defaults), parent_version_id null on first save, the new GET /evaluation-datasets/{id}, 404 path.
 
 ## Tests
-e2e stack-datasets (3 viewports): 9 passed; frontend lint + typecheck pass
+review: ruff + format pass; unit 529 passed; integration test_dataset_api 16 passed (worker); e2e stack-datasets (3 viewports): 9 passed; frontend lint + typecheck pass
 
 ## External state
 none
