@@ -11,7 +11,7 @@ feat/embeddings-menu-local-hugging-face-embedding-models-plan-first
 .claude/worktrees/embeddings-menu-local-hugging-face-embedding-models-plan-first
 
 ## Head
-7d8d68b900
+a2218fdf03
 
 ## Step
 ship
