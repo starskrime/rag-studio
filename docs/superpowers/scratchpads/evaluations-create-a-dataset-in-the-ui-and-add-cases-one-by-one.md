@@ -1,7 +1,7 @@
 # Scratchpad: Evaluations: create a dataset in the UI and add cases one by one
 
 ## Card
-user: "Evaluations has only import dataset but i want to have manual option for user who wants to create from UI and add one by one experiementing and evaulating , experience should be real eval" Asked 2026-12-06. Size: ?. Spec: none. Plan: none.
+user: "Evaluations has only import dataset but i want to have manual option for user who wants to create from UI and add one by one experiementing and evaulating , experience should be real eval" Asked 2026-12-06. Size: small. Spec: none. Plan: none.
 
 ## Prompt
 Besides import dataset, give Evaluations a manual option so a user can create a dataset from the UI and add cases one by one while experimenting and evaluating, and the experience should be a real eval; done when a user can create a dataset in the UI without importing a file, add cases one at a time, and evaluate them for real.
@@ -16,7 +16,7 @@ none
 none
 
 ## Step
-2 Pick
+3 Size
 
 ## Steps
 none
@@ -28,10 +28,10 @@ none
 none
 
 ## Next action
-Card agent: step 3 Size.
+Card agent: step 4 Isolate, then build.
 
 ## Decisions
-none
+- Size small (my call): backend already supports POST /evaluation-datasets with no cases (version None) and POST /{id}/versions with parent_version_id null; experiment runner + metrics reused unchanged. Gaps are frontend only: (a) "New dataset" dialog on /evaluations, (b) dataset view handles zero versions (empty draft, add case, save first revision), (c) "Run evaluation" link from dataset view to /experiments/new?dataset=&version= prefill (page has no prefill today, already wrapped in Suspense).
 
 ## Open findings
 none

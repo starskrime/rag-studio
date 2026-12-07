@@ -4,8 +4,9 @@ Board: running
 
 ## Doing
 
-- **Evaluations: create a dataset in the UI and add cases one by one** (asked 2026-12-06) — user: "Evaluations has only import dataset but i want to have manual option for user who wants to create from UI and add one by one experiementing and evaulating , experience should be real eval". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one.md`.
+- **Evaluations: create a dataset in the UI and add cases one by one** (asked 2026-12-06) — user: "Evaluations has only import dataset but i want to have manual option for user who wants to create from UI and add one by one experiementing and evaulating , experience should be real eval". Size: small. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one.md`.
   Prompt: Besides import dataset, give Evaluations a manual option so a user can create a dataset from the UI and add cases one by one while experimenting and evaluating, and the experience should be a real eval; done when a user can create a dataset in the UI without importing a file, add cases one at a time, and evaluate them for real.
+  Accept: a user creates a dataset from the Evaluations page without a file; adds cases one at a time and saves each as an immutable version, starting from an empty dataset; runs a real experiment on the saved version from the dataset page and sees its results
 
 ## Ready for review
 
