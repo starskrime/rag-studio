@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.32.0] - 2026-12-06
+
+### Added
+- The dataset page now has a Run experiment button that opens the experiment builder on the saved version being viewed, and an Experiments tab that lists that version's experiments with links to their results.
+
 ## [0.31.0] - 2026-12-06
 
 ### Added
