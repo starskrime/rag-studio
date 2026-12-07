@@ -17,7 +17,7 @@ feat/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2
 none
 
 ## Step
-5 Review
+7 QA
 
 ## Steps
 none
@@ -25,12 +25,14 @@ none
 ## Done
 - [x] 3 Size: small, Accept written (my call); no gates configured
 - [x] 4 Build: a38d13b (dataset-view Run experiment + Experiments tab, builder prefill, stack e2e); lint+typecheck pass
+- [x] 5 Review: approve, no findings (diff 108 lines; builder prefill reaches DatasetStep; vitest pass)
+- [x] 6 Final review: same diff, nothing to add
 
 ## In flight
 none
 
 ## Next action
-Review git diff main...a38d13b, then QA on 8101/3201 (fake AI).
+QA: APP_ENV=test RAG_FAKE_AI=1 API_PORT=8101 WEB_PORT=3201 ./start.sh -d --wait in the worktree, Playwright dataset-run.spec.ts, then compose down.
 
 ## Decisions
 - Frontend only: reuse T17 builder (prefill via query) and ExperimentsTable (filter by version); no backend change, no second eval path.
