@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.0] - 2026-12-06
+
+### Added
+- Evaluations has a "New dataset" button next to "Import dataset": it opens a dialog for a name and a description and creates an empty dataset with no file.
+- The new dataset's page starts empty, and the user adds cases one at a time. Each save is an immutable version: the first has no parent (r1), and each later save builds on the one before.
+- New endpoint GET /api/v1/evaluation-datasets/{id} reads a dataset that has no versions yet (404 for an unknown id).
+- Not in this part: running a real eval from the dataset page (part 2).
+
 ## [0.30.0] - 2026-12-06
 
 ### Added
