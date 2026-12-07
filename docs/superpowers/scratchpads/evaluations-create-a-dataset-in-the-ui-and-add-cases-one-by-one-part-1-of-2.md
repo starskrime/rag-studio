@@ -14,32 +14,35 @@ feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused fro
 .claude/worktrees/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused)
 
 ## Head
-ab5bdc3c95c88bb7500f9d2fd64e1293fa0d5897
+6e67cd87e58fed8387425d5993c9fdf9af212b7f
 
 ## Step
-6 Build, task 2 of 2
+7 Review
 
 ## Steps
 none
 
 ## Done
 - [x] Task 1 create an empty dataset from the UI — a554ffc
-- [ ] Task 2 dataset view: add cases one at a time, each saved as an immutable version (unfinished e2e spec frontend/e2e/stack-datasets/manual-dataset.spec.ts is in the wip(kanban) tip)
+- [x] Task 2 dataset view: add cases one at a time, each saved as an immutable version — 6e67cd8
 
 ## In flight
-none. Tip is a wip(kanban) commit: git reset --soft HEAD~1 first.
+none
 
 ## Next action
-git reset --soft HEAD~1 in the worktree, write the Accept line on the card, then task 2.
+Review (reviewer skill), then Final review, then QA on 8101/3201 (stack is up, keyless).
 
 ## Decisions
+my call: skipped loading the TDD framework skill — why: context limits
+my call: prettier is not a project tool, its output ignored — why: not in package.json scripts
+my call: the e2e helper waits for ?case=case-N after Add case — why: router.replace is async, filling before the editor switched typed into the previous case
 my call (lead): reuse the split card's branch and worktree — why: task 1 is done there and belongs to this part.
 
 ## Open findings
 none
 
 ## Tests
-none on this card yet
+e2e stack-datasets (3 viewports): 9 passed; frontend lint + typecheck pass
 
 ## External state
 none
