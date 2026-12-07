@@ -7,19 +7,22 @@ user: "Evaluations has only import dataset but i want to have manual option for 
 Besides import dataset, give Evaluations a manual option so a user can create a dataset from the UI and add cases one by one while experimenting and evaluating, and the experience should be a real eval; done when a user can create a dataset in the UI without importing a file, add cases one at a time, and evaluate them for real.
 
 ## Branch
-none
+feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one
 
 ## Worktree
-none
+.claude/worktrees/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one
 
 ## Head
 none
 
 ## Step
-3 Size
+5 Build
 
 ## Steps
-none
+- [ ] 1 New dataset dialog on /evaluations
+- [ ] 2 Dataset view handles zero versions (first revision)
+- [ ] 3 Run evaluation link + experiments/new prefill
+- [ ] 4 Playwright spec + docs
 
 ## Done
 none
