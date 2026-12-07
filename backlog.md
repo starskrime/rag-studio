@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Evaluations: run a real eval from the dataset page (part 2 of 2)** (asked 2026-12-06) — user: "experiementing and evaulating , experience should be real eval". Size: small. Phase: intake. After: evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.
+- **Evaluations: run a real eval from the dataset page (part 2 of 2)** (asked 2026-12-06) — user: "experiementing and evaulating , experience should be real eval". Size: small. Phase: intake. After: evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2. Scratchpad: `docs/superpowers/scratchpads/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.
   Prompt: From a dataset built in the UI, let the user run a real evaluation of the saved version against a real index variant with the existing experiment runner and metrics, and see its results, so they can experiment and evaluate as they add cases; done when the dataset page starts a real experiment on its saved version and shows the results.
   Note (you, 2026-12-06): split it into two cards
 
