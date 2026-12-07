@@ -8,11 +8,6 @@ Board: running
 
 ## QA
 
-- **Evaluations: create a dataset in the UI and add cases one by one (part 1 of 2)** (asked 2026-12-06) — user: "i want to have manual option for user who wants to create from UI and add one by one". Size: small. Phase: build. Branch: `feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one`. Scratchpad: `docs/superpowers/scratchpads/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.md`.
-  Prompt: Give Evaluations a manual option next to import: a user creates a dataset from the UI without a file and adds cases one at a time, each saved as an immutable version; done when a dataset made in the UI from empty holds cases added one by one.
-  Accept: A user creates an empty dataset on Evaluations without a file; on its page they add cases one at a time, each add saving a new immutable version with every earlier case plus the new one; a Playwright spec proves a dataset made in the UI from empty holds two cases added one by one
-  Note (you, 2026-12-06): split it into two cards
-  Split from: "Evaluations: create a dataset in the UI and add cases one by one" (original words: "Evaluations has only import dataset but i want to have manual option for user who wants to create from UI and add one by one experiementing and evaulating , experience should be real eval"). Continue on branch feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one: a554ffc (create an empty dataset from the UI) is done; its wip tip holds an unfinished e2e spec for adding cases. Old scratchpad: docs/superpowers/scratchpads/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one.md.
 
 ## Backlog
 
@@ -28,6 +23,7 @@ Board: running
 
 ## Shipped
 
+- **Evaluations: create a dataset in the UI and add cases one by one (part 1 of 2)** — v0.31.0 (2026-12-06): Evaluations has a "New dataset" button next to "Import dataset": it opens a dialog for a name and a description and creates an empty dataset with no file. Story: `docs/superpowers/cards/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.md`.
 - **White and blue UI; knowledge base selector above Overview** — v0.30.0 (2026-12-06): v-next (set by board.py ship), 2026-12-06, commits d471998..c4cab64. Story: `docs/superpowers/cards/white-and-blue-ui-knowledge-base-selector-above-overview.md`.
 - **Ingestion stages: arrows between them, live updates, equal-width blocks** — v0.29.0 (2026-12-06): Run view stage tiles: equal width at every breakpoint, arrows between stages, and running stages show live progress or elapsed seconds without a reload. Story: `docs/superpowers/cards/ingestion-stages-arrows-between-them-live-updates-equal-width-blocks.md`.
 - **Rename Multimodal AI Platform to Multimodal RAG Platform** — v0.28.0 (2026-12-06): v-next (set by board.py ship), 2026-12-06, commits 012bd60..012bd60. Story: `docs/superpowers/cards/rename-multimodal-ai-platform-to-multimodal-rag-platform.md`.
