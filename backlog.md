@@ -8,9 +8,6 @@ Board: running
 
 ## QA
 
-- **Embeddings menu: local Hugging Face embedding models (plan first)** (asked 2026-12-06) — user: "we need to have a menu Embeddings whenre user can configure his local embedding, and in that page we should have download option from hugging face and start it. do the research and know the platform do not do coding first come with full plan how idea will work how pipeline, knowladgebase and other required componets will use and how will be hosting and inferencings process". Size: small. Phase: qa. Scratchpad: `docs/superpowers/scratchpads/embeddings-menu-local-hugging-face-embedding-models-plan-first.md`. Branch: `feat/embeddings-menu-local-hugging-face-embedding-models-plan-first`.
-  Prompt: Research the platform and write a full plan, with no coding yet, for a new Embeddings menu page where the user configures their local embedding models, downloads a model from Hugging Face and starts it; the plan covers how the idea works, how the pipeline, knowledge bases and other required components use a local embedding, and how hosting and inference work; done when the plan document answers each of these and no app code has changed.
-  Accept: docs/superpowers/plans/local-embeddings-plan.md answers each point (my call): the Embeddings menu flow (UI states, API, data model); how ingestion, knowledge bases, index variants, retrieval, chat and evaluations use a local model next to OpenAI (snapshots, dimensions, Chroma isolation, re-index); hosting and inference options in Compose (in-worker sentence-transformers, TEI, Ollama) with a Mac CPU/GPU, cache, download, start/stop, memory and concurrency answer; HF token, license, trust_remote_code and disk limits; a recommended option split into vertical-slice cards with checks; claims cite file:line or linked official docs, guesses are marked; git diff main shows no app code change
 
 ## Backlog
 
@@ -23,6 +20,7 @@ Board: running
 
 ## Shipped
 
+- **Embeddings menu: local Hugging Face embedding models (plan first)** — v0.33.0 (2026-12-06): Docs-only: docs/superpowers/plans/local-embeddings-plan.md, the full plan for an Embeddings menu with local Hugging Face models (TEI under Compose profile, download via Celery snapshot_download pinned to a sha, hf: catalog ids, 4 vertical-slice cards). No app code changed. Story: `docs/superpowers/cards/embeddings-menu-local-hugging-face-embedding-models-plan-first.md`.
 - **Evaluations: run a real eval from the dataset page (part 2 of 2)** — v0.32.0 (2026-12-06): The dataset page now has a Run experiment button that opens the experiment builder on the saved version being viewed, and an Experiments tab that lists that version's experiments with links to their results. Story: `docs/superpowers/cards/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.
 - **Evaluations: create a dataset in the UI and add cases one by one (part 1 of 2)** — v0.31.0 (2026-12-06): Evaluations has a "New dataset" button next to "Import dataset": it opens a dialog for a name and a description and creates an empty dataset with no file. Story: `docs/superpowers/cards/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.md`.
 - **White and blue UI; knowledge base selector above Overview** — v0.30.0 (2026-12-06): v-next (set by board.py ship), 2026-12-06, commits d471998..c4cab64. Story: `docs/superpowers/cards/white-and-blue-ui-knowledge-base-selector-above-overview.md`.
