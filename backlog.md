@@ -4,6 +4,10 @@ Board: running
 
 ## Doing
 
+- **Evaluations: run a real eval from the dataset page (part 2 of 2)** (asked 2026-12-06) — user: "experiementing and evaulating , experience should be real eval". Size: small. Phase: intake. After: evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.
+  Prompt: From a dataset built in the UI, let the user run a real evaluation of the saved version against a real index variant with the existing experiment runner and metrics, and see its results, so they can experiment and evaluate as they add cases; done when the dataset page starts a real experiment on its saved version and shows the results.
+  Note (you, 2026-12-06): split it into two cards
+
 ## Ready for review
 
 ## QA
@@ -11,9 +15,6 @@ Board: running
 
 ## Backlog
 
-- **Evaluations: run a real eval from the dataset page (part 2 of 2)** (asked 2026-12-06) — user: "experiementing and evaulating , experience should be real eval". Size: small. Phase: intake. After: evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.
-  Prompt: From a dataset built in the UI, let the user run a real evaluation of the saved version against a real index variant with the existing experiment runner and metrics, and see its results, so they can experiment and evaluate as they add cases; done when the dataset page starts a real experiment on its saved version and shows the results.
-  Note (you, 2026-12-06): split it into two cards
 ## Blocked
 
 - **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: project. Phase: build (task 6 of 6: final stack run). Branch: `feat/t19-system-reliability-security-and-end-to-end-verification`. Spec: `docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t19-reliability-security.md`. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18. Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
