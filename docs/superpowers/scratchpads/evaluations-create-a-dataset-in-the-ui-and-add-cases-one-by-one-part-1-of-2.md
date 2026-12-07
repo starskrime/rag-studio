@@ -17,7 +17,7 @@ feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused fro
 6e67cd87e58fed8387425d5993c9fdf9af212b7f
 
 ## Step
-7 Final review
+8 QA
 
 ## Steps
 none
@@ -40,6 +40,7 @@ my call (lead): reuse the split card's branch and worktree — why: task 1 is do
 
 ## Open findings
 Review (reviewer): none. Checked the empty r0 fallback (rubric matches backend Rubric defaults), parent_version_id null on first save, the new GET /evaluation-datasets/{id}, 404 path.
+Final review (final-reviewer): pass, none. Whole branch matches the Prompt; no part 2 work; no guard or test removed; r0 id "" only feeds the empty history list.
 
 ## Tests
 review: ruff + format pass; unit 529 passed; integration test_dataset_api 16 passed (worker); e2e stack-datasets (3 viewports): 9 passed; frontend lint + typecheck pass
