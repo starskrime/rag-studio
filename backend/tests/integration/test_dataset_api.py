@@ -358,3 +358,19 @@ def test_bundled_transformer_seed_imports_and_lists_real_counts(api):
         < listed["latest_version"]["answerable_count"]
         < listed["latest_version"]["case_count"]
     )
+
+
+def test_empty_dataset_reads_back_and_gets_its_first_version_from_no_parent(api):
+    """A dataset made in the UI starts with no version, reads back by id, and r1 saves with no parent."""
+    r = api.post(URL, json={"name": " Manual ", "description": "by hand"})
+    assert r.status_code == 201, r.text
+    assert r.json()["version"] is None
+    ds = r.json()["dataset"]["id"]
+    read = api.get(f"{URL}/{ds}").json()
+    assert (read["name"], read["description"]) == ("Manual", "by hand")
+    assert api.get(f"{URL}/{ds}/versions").json()["total"] == 0
+    first = save(api, ds, None, case("c1"))
+    assert (first.status_code, first.json()["revision"]) == (201, 1)
+    second = save(api, ds, first.json()["id"], case("c1"), case("c2"))
+    assert (second.status_code, second.json()["revision"]) == (201, 2)
+    assert error(api.get(f"{URL}/missing")) == (404, "dataset_not_found")

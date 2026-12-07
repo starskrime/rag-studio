@@ -84,6 +84,7 @@ export const NEW_CASE: Omit<EvalCase, "case_id"> = {
 export const evalKeys = {
   list: (params: { includeArchived: boolean; offset: number }) => ["evaluation-datasets", params] as const,
   all: ["evaluation-datasets"] as const,
+  dataset: (datasetId: string) => ["evaluation-datasets", datasetId] as const,
   versions: (datasetId: string) => ["evaluation-datasets", datasetId, "versions"] as const,
   version: (datasetId: string, versionId: string) => ["evaluation-datasets", datasetId, "version", versionId] as const,
   diff: (datasetId: string, versionId: string, against: string) => ["evaluation-datasets", datasetId, "diff", versionId, against] as const,
@@ -138,6 +139,12 @@ export function importSeed() {
 
 const datasetPath = (datasetId: string) => `/evaluation-datasets/${encodeURIComponent(datasetId)}`;
 
+/** A dataset made in the UI starts with no version; its first case list is saved as revision 1. */
+export const createDataset = (body: { name: string; description: string }) =>
+  apiFetch<{ dataset: Dataset }>("/evaluation-datasets", json("POST", body));
+
+export const getDataset = (datasetId: string) => apiFetch<Dataset>(datasetPath(datasetId));
+
 export const listVersions = (datasetId: string) => apiFetch<Page<DatasetVersion>>(`${datasetPath(datasetId)}/versions?limit=200`);
 
 export const getVersion = (datasetId: string, versionId: string) =>
@@ -149,7 +156,7 @@ export const getDiff = (datasetId: string, versionId: string, against: string) =
 
 export const saveVersion = (
   datasetId: string,
-  body: { parent_version_id: string; cases: EvalCase[]; source_manifest: ManifestEntry[]; rubric: Rubric; note: string },
+  body: { parent_version_id: string | null; cases: EvalCase[]; source_manifest: ManifestEntry[]; rubric: Rubric; note: string },
 ) => apiFetch<DatasetVersion>(`${datasetPath(datasetId)}/versions`, json("POST", body));
 
 export const archiveDataset = (datasetId: string) => apiFetch<Dataset>(`${datasetPath(datasetId)}/archive`, { method: "POST" });

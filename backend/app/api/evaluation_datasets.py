@@ -318,6 +318,13 @@ def import_dataset(
     return write_with_retry(write)
 
 
+@router.get("/evaluation-datasets/{dataset_id}")
+def read_dataset(
+    dataset_id: str, session: Annotated[Session, Depends(get_session)]
+) -> DatasetOut:
+    return DatasetOut.model_validate(get_dataset(session, dataset_id))
+
+
 @router.post("/evaluation-datasets/{dataset_id}/archive")
 def archive(dataset_id: str) -> DatasetOut:
     def mark(session: Session) -> DatasetOut:

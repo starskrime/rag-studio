@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import type { ApiError } from "@/lib/api";
 import { evalKeys, importSeed, listDatasets, type Created, type DatasetListItem } from "@/lib/evaluation-datasets";
 import type { Page } from "@/lib/prompts";
 import { ImportForm } from "./import-form";
+import { NewDatasetForm } from "./new-dataset-form";
 
 const PAGE_SIZE = 25;
 const HASH_PREFIX = 12;
@@ -28,6 +29,7 @@ export default function EvaluationsPage() {
   const [offset, setOffset] = useState(0);
   const [includeArchived, setIncludeArchived] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const { data, error, isPending, refetch } = useQuery<Page<DatasetListItem>, ApiError>({
@@ -53,10 +55,16 @@ export default function EvaluationsPage() {
         title="Evaluations"
         subtitle="Versioned question sets with evidence anchored to the source PDF"
         actions={
-          <Button className="max-md:h-10" onClick={() => setImporting(true)}>
-            <Upload aria-hidden="true" />
-            Import dataset
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="max-md:h-10" onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" />
+              New dataset
+            </Button>
+            <Button className="max-md:h-10" onClick={() => setImporting(true)}>
+              <Upload aria-hidden="true" />
+              Import dataset
+            </Button>
+          </div>
         }
       />
       <StatusAnnouncer message={announcement} />
@@ -67,6 +75,15 @@ export default function EvaluationsPage() {
             <DialogDescription>Upload a CSV or JSON file. It is checked first; nothing is saved until you import.</DialogDescription>
           </DialogHeader>
           <ImportForm onImported={open} />
+        </DialogContent>
+      </Dialog>
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>New dataset</DialogTitle>
+            <DialogDescription>Start empty and add cases one by one; each save is a new immutable revision.</DialogDescription>
+          </DialogHeader>
+          <NewDatasetForm onCreated={(dataset) => router.push(`/evaluations/${dataset.id}`)} />
         </DialogContent>
       </Dialog>
 
@@ -81,7 +98,7 @@ export default function EvaluationsPage() {
       ) : data.total === 0 && !includeArchived ? (
         <EmptyState
           title="No evaluation datasets yet"
-          description="Import the bundled Transformer dataset to start, or import your own CSV or JSON."
+          description="Import the bundled Transformer dataset, import your own CSV or JSON, or create one and add cases by hand."
           action={
             <div className="flex flex-col items-center gap-2">
               <div className="flex flex-wrap justify-center gap-2">
@@ -90,6 +107,9 @@ export default function EvaluationsPage() {
                 </Button>
                 <Button variant="outline" className="max-md:h-10" onClick={() => setImporting(true)}>
                   Import file
+                </Button>
+                <Button variant="outline" className="max-md:h-10" onClick={() => setCreating(true)}>
+                  Create dataset
                 </Button>
               </div>
               {seed.error && (
