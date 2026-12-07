@@ -8,31 +8,31 @@ Split (user: "split it into two cards") from "Evaluations: create a dataset in t
 From a dataset built in the UI, let the user run a real evaluation of the saved version against a real index variant with the existing experiment runner and metrics, and see its results, so they can experiment and evaluate as they add cases; done when the dataset page starts a real experiment on its saved version and shows the results.
 
 ## Branch
-none
+feat/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2
 
 ## Worktree
-none
+.claude/worktrees/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2
 
 ## Head
 none
 
 ## Step
-2 Pick
+4 Build
 
 ## Steps
 none
 
 ## Done
-none
+- [x] 3 Size: small, Accept written (my call); no gates configured
 
 ## In flight
 none
 
 ## Next action
-Card agent: step 3 Size (Accept line), then isolate and build.
+Build: builder prefill from ?dataset&version; dataset page Run experiment + Experiments tab (ExperimentsTable datasetVersionId prop); stack e2e.
 
 ## Decisions
-none
+- Frontend only: reuse T17 builder (prefill via query) and ExperimentsTable (filter by version); no backend change, no second eval path.
 
 ## Open findings
 none
