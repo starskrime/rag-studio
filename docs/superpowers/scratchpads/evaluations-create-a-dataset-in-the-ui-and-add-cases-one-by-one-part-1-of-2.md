@@ -8,10 +8,10 @@ Split (user: "split it into two cards") from "Evaluations: create a dataset in t
 Give Evaluations a manual option next to import: a user creates a dataset from the UI without a file and adds cases one at a time, each saved as an immutable version; done when a dataset made in the UI from empty holds cases added one by one.
 
 ## Branch
-feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused from the split card)
+feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one
 
 ## Worktree
-.claude/worktrees/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused)
+.claude/worktrees/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one
 
 ## Head
 6e67cd87e58fed8387425d5993c9fdf9af212b7f
@@ -53,8 +53,29 @@ none
 Two card agents died from context overflow on the original card (the second while starting task 2, the dataset view). Read small.
 Reuse the T16 dataset/version/case API (backend/app/api/evaluation_datasets.py create() at L176); immutable versions are enforced by SQLite triggers.
 
+## Evidence
+
+- Tests: `cd frontend && npx playwright test e2e/stack-datasets (API_PORT=8101 WEB_PORT=3201); cd backend && uv run pytest; docker compose exec worker uv run pytest tests/integration/test_dataset_api.py -m integration` -> e2e 9 passed 3 skipped; unit 529 passed; integration 16 passed; ruff, lint, typecheck pass (on dce0151)
+- Diff: 7 files changed, 192 insertions(+), 18 deletions(-)
+- Commits: dce0151 feat(evaluations): add cases one at a time to a dataset made in the UI; c49828b feat(evaluations): create an empty dataset from the UI
+- Open findings: Review (reviewer): none. Checked the empty r0 fallback (rubric matches backend Rubric defaults), parent_version_id null on first save, the new GET /evaluation-datasets/{id}, 404 path. Final review (final-reviewer): pass, none. Whole branch matches the Prompt; no part 2 work; no guard or test removed; r0 id "" only feeds the empty history list.
+- [x] User creates a dataset from the UI without a file — manual-dataset.spec New dataset dialog -> dataset page, 3 viewports; curl POST returns version null
+- [x] Cases added one at a time, each an immutable version — manual-dataset.spec adds case 1 and 2, each save makes r1 then r2; test_empty_dataset_reads_back_and_gets_its_first_version_from_no_parent
+- [x] Dataset made from empty holds the cases — manual-dataset.spec reloads and sees both cases in the latest revision
+
+## Retro
+
+- Slowed us: Context overflow killed two earlier card agents; this run had to compact once. A scratchpad note on the Branch line broke board.py evidence parsing.
+- Fix waves: 0
+- Open findings at ship: Review (reviewer): none. Checked the empty r0 fallback (rubric matches backend Rubric defaults), parent_version_id null on first save, the new GET /evaluation-datasets/{id}, 404 path. Final review (final-reviewer): pass, none. Whole branch matches the Prompt; no part 2 work; no guard or test removed; r0 id "" only feeds the empty history list.
+Lesson candidate: Keep the scratchpad Branch and Worktree lines bare (no trailing notes): board.py parses them.
+
 ## Release
-none
+
+- Evaluations has a "New dataset" button next to "Import dataset": it opens a dialog for a name and a description and creates an empty dataset with no file.
+- The new dataset's page starts empty, and the user adds cases one at a time. Each save is an immutable version: the first has no parent (r1), and each later save builds on the one before.
+- New endpoint GET /api/v1/evaluation-datasets/{id} reads a dataset that has no versions yet (404 for an unknown id).
+- Not in this part: running a real eval from the dataset page (part 2).
 
 ## Ledger
 none
