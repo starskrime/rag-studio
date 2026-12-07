@@ -17,19 +17,20 @@ feat/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2
 none
 
 ## Step
-4 Build
+5 Review
 
 ## Steps
 none
 
 ## Done
 - [x] 3 Size: small, Accept written (my call); no gates configured
+- [x] 4 Build: a38d13b (dataset-view Run experiment + Experiments tab, builder prefill, stack e2e); lint+typecheck pass
 
 ## In flight
-none: the first card agent died from context overflow mid-build (after starting the implementer role). Its uncommitted edits (experiments-table.tsx, experiments/new/page.tsx, e2e dataset-run.spec.ts) are in a wip(kanban) tip commit: git reset --soft HEAD~1 first, then review them before continuing.
+none
 
 ## Next action
-Build: builder prefill from ?dataset&version; dataset page Run experiment + Experiments tab (ExperimentsTable datasetVersionId prop); stack e2e.
+Review git diff main...a38d13b, then QA on 8101/3201 (fake AI).
 
 ## Decisions
 - Frontend only: reuse T17 builder (prefill via query) and ExperimentsTable (filter by version); no backend change, no second eval path.
