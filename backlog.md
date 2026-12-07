@@ -6,13 +6,12 @@ Board: running
 
 ## Ready for review
 
+## QA
+
 - **Evaluations: run a real eval from the dataset page (part 2 of 2)** (asked 2026-12-06) — user: "experiementing and evaulating , experience should be real eval". Size: small. Phase: qa. Branch: `feat/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2`. After: evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2. Scratchpad: `docs/superpowers/scratchpads/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.
   Prompt: From a dataset built in the UI, let the user run a real evaluation of the saved version against a real index variant with the existing experiment runner and metrics, and see its results, so they can experiment and evaluate as they add cases; done when the dataset page starts a real experiment on its saved version and shows the results.
   Accept: the dataset page "Run experiment" opens the existing experiment builder prefilled with the viewed saved version; the dataset page Experiments tab lists that version's experiments, each linking to its results page; a stack e2e (fake AI, real runner and index variant) launches from the dataset page and sees the results.
   Note (you, 2026-12-06): split it into two cards
-
-## QA
-
 
 ## Backlog
 
