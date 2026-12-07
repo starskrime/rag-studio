@@ -17,7 +17,7 @@ feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one (reused fro
 6e67cd87e58fed8387425d5993c9fdf9af212b7f
 
 ## Step
-8 QA
+9 Ship
 
 ## Steps
 none
@@ -44,6 +44,7 @@ Final review (final-reviewer): pass, none. Whole branch matches the Prompt; no p
 
 ## Tests
 review: ruff + format pass; unit 529 passed; integration test_dataset_api 16 passed (worker); e2e stack-datasets (3 viewports): 9 passed; frontend lint + typecheck pass
+QA (8101/3201, keyless): e2e stack-datasets 9 passed, 3 skipped (manual-dataset at 3 viewports); curl: POST empty dataset -> version null, GET /evaluation-datasets/{id} 200, unknown id 404; stack torn down
 
 ## External state
 none
