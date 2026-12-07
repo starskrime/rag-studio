@@ -22,11 +22,13 @@ import type { ApiError } from "@/lib/api";
 import {
   archiveDataset,
   evalKeys,
+  getDataset,
   getVersion,
   listVersions,
   NEW_CASE,
   saveVersion,
   summarizeDraft,
+  type Dataset,
   type DatasetVersion,
   type EvalCase,
   type ManifestEntry,
@@ -75,14 +77,31 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   const latest = versions.data?.items[0];
   // A draft pins its base: when the latest moves under it (a stale save), the draft stays visible instead of vanishing.
   const versionId = searchParams.get("version") ?? edit?.base ?? latest?.id;
-  const summary = versions.data?.items.find((v) => v.id === versionId);
   const detail = useQuery<VersionDetail, ApiError>({
     queryKey: evalKeys.version(datasetId, versionId as string),
     queryFn: () => getVersion(datasetId, versionId as string),
     enabled: !!versionId,
   });
-  const version = detail.data;
-  const readOnly = !!version && version.id !== latest?.id;
+  const empty = versions.data?.items.length === 0;
+  const dataset = useQuery<Dataset, ApiError>({ queryKey: evalKeys.dataset(datasetId), queryFn: () => getDataset(datasetId), enabled: empty });
+  // A dataset made in the UI has no revision yet: its draft starts from an unsaved r0 with no cases, and the first save makes r1.
+  const version: VersionDetail | undefined =
+    detail.data ??
+    (empty && dataset.data
+      ? {
+          ...dataset.data,
+          id: "",
+          dataset_id: datasetId,
+          revision: 0,
+          parent_version_id: null,
+          content_hash: "",
+          note: "",
+          source_manifest: [],
+          rubric: { correctness: "", faithfulness: "", abstention: "" },
+          cases: [],
+        }
+      : undefined);
+  const readOnly = !!version && !!latest && version.id !== latest.id;
   const draft = version && (edit?.base === version.id ? edit : { base: version.id, cases: version.cases, manifest: version.source_manifest });
   const changes = version && draft ? summarizeDraft(version.cases, draft.cases) : { added: 0, removed: 0, changed: 0 };
   const dirty = !!version && !!draft && (changes.added + changes.removed + changes.changed > 0 || JSON.stringify(draft.manifest) !== JSON.stringify(version.source_manifest));
@@ -92,7 +111,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   const save = useMutation<DatasetVersion, ApiError>({
     mutationFn: () =>
       saveVersion(datasetId, {
-        parent_version_id: version!.id,
+        parent_version_id: detail.data?.id ?? null,
         cases: draft!.cases,
         source_manifest: draft!.manifest,
         rubric: version!.rubric,
@@ -135,7 +154,8 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
 
   if (versions.error) return <ErrorState error={versions.error} onRetry={() => versions.refetch()} />;
   if (detail.error) return <ErrorState error={detail.error} onRetry={() => detail.refetch()} />;
-  if (!version || !draft || !summary || !latest) {
+  if (dataset.error) return <ErrorState error={dataset.error} onRetry={() => dataset.refetch()} />;
+  if (!version || !draft) {
     return (
       <div aria-busy="true" className="flex flex-col gap-3">
         <Skeleton className="h-12" />
@@ -145,6 +165,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     );
   }
 
+  const answerable = version.cases.filter((c) => c.answerable).length;
   const selected = draft.cases.find((c) => c.case_id === caseId);
   const invalid = new Set(
     save.error?.code === "invalid_cases" ? (save.error.details as { case_id: string | null }[]).flatMap((d) => (d.case_id ? [d.case_id] : [])) : [],
@@ -216,18 +237,18 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
       />
       <StatusAnnouncer message={announcement} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <MetricCard label="Revision" value={`r${summary.revision}`} hint={summary.id === latest.id ? "● Latest" : undefined} />
-        <MetricCard label="Cases" value={summary.case_count} />
-        <MetricCard label="Answerable" value={summary.answerable_count} />
-        <MetricCard label="Unanswerable" value={summary.case_count - summary.answerable_count} />
+        <MetricCard label="Revision" value={latest ? `r${version.revision}` : "None yet"} hint={version.id === latest?.id ? "● Latest" : undefined} />
+        <MetricCard label="Cases" value={version.cases.length} />
+        <MetricCard label="Answerable" value={answerable} />
+        <MetricCard label="Unanswerable" value={version.cases.length - answerable} />
       </div>
       {readOnly && (
         <p role="status" className="rounded-md border border-line bg-card px-3 py-2 text-fg-2">
-          Viewing revision {summary.revision} (read only). Open the latest to edit.{" "}
+          Viewing revision {version.revision} (read only). Open the latest to edit.{" "}
           {guard(
             (onClick) => (
               <Button variant="link" size="sm" className="h-auto p-0 max-md:h-10" onClick={onClick}>
-                Open revision {latest.revision}
+                Open revision {latest?.revision}
               </Button>
             ),
             () => open(undefined),
