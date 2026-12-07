@@ -13,10 +13,10 @@ feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one
 .claude/worktrees/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one
 
 ## Head
-none
+ab5bdc3c95c88bb7500f9d2fd64e1293fa0d5897
 
 ## Step
-5 Build
+6 Build, task 2 (dataset view: add cases one by one)
 
 ## Steps
 - [ ] 1 New dataset dialog on /evaluations
@@ -25,13 +25,16 @@ none
 - [ ] 4 Playwright spec + docs
 
 ## Done
-none
+- [x] Size small, Accept written — 94509bc
+- [x] Task 1 create an empty dataset from the UI — a554ffc
+- [ ] Task 2 dataset view: add cases one at a time, each saved as an immutable version (e2e spec started, uncommitted work saved in the wip commit)
+- [ ] Task 3 run a real experiment on the saved version from the dataset page and show results
 
 ## In flight
-none
+none: two card agents died from context overflow (Autocompact thrashing): the first right after sizing, the second while starting task 2 (the dataset view). Tip is the wip(kanban) commit holding frontend/e2e/stack-datasets/manual-dataset.spec.ts.
 
 ## Next action
-Card agent: step 4 Isolate, then build.
+On resume: git reset --soft HEAD~1 on the branch (wip tip), then task 2 in a fresh agent with small reads.
 
 ## Decisions
 - Size small (my call): backend already supports POST /evaluation-datasets with no cases (version None) and POST /{id}/versions with parent_version_id null; experiment runner + metrics reused unchanged. Gaps are frontend only: (a) "New dataset" dialog on /evaluations, (b) dataset view handles zero versions (empty draft, add case, save first revision), (c) "Run evaluation" link from dataset view to /experiments/new?dataset=&version= prefill (page has no prefill today, already wrapped in Suspense).
