@@ -35,6 +35,7 @@ import {
   type VersionDetail,
 } from "@/lib/evaluation-datasets";
 import type { Page } from "@/lib/prompts";
+import { ExperimentsTable } from "@/app/experiments/experiments-table";
 import { ImportForm } from "../import-form";
 import { CaseEditor } from "./case-editor";
 import { CasesTable } from "./cases-table";
@@ -220,7 +221,22 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
         title={version.name}
         subtitle={version.description || undefined}
         actions={
-          <ConfirmDialog
+          <div className="flex flex-wrap gap-2">
+            {/* Experiments run on a saved revision, so an unsaved r0 has nothing to run yet. */}
+            {version.id && (
+              <DiscardGuard
+                dirty={dirty}
+                description="The experiment runs on the saved revision; leaving discards the edits to this one."
+                onDiscard={() => setEdit(null)}
+                render={(onClick) => (
+                  <Button size="sm" className="max-md:h-10" onClick={onClick}>
+                    Run experiment
+                  </Button>
+                )}
+                go={() => router.push(`/experiments/new?dataset=${datasetId}&version=${version.id}`)}
+              />
+            )}
+            <ConfirmDialog
             title={`Archive ${version.name}?`}
             description="An archived dataset can no longer get new versions. Its revisions stay available."
             confirmLabel="Archive"
@@ -233,6 +249,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
               await archive.mutateAsync();
             }}
           />
+          </div>
         }
       />
       <StatusAnnouncer message={announcement} />
@@ -261,6 +278,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
           <TabsTrigger value="cases">Cases</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="import">Import</TabsTrigger>
+          <TabsTrigger value="experiments">Experiments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cases" className="flex flex-col gap-3">
@@ -323,6 +341,14 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
               }}
             />
           </section>
+        </TabsContent>
+
+        <TabsContent value="experiments">
+          {version.id ? (
+            <ExperimentsTable key={version.id} datasetVersionId={version.id} />
+          ) : (
+            <EmptyState title="No experiments yet" description="Save the first revision, then run an experiment on it." />
+          )}
         </TabsContent>
       </Tabs>
 

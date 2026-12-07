@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -50,7 +50,9 @@ const variantReady = (variant: BuilderForm["base"]) => VARIANT_FIELDS.every((fie
 function Builder() {
   const router = useRouter();
   const { kbId, status: kbStatus } = useSelectedKb();
-  const [draft, setDraft] = useState<Draft>(INITIAL);
+  const searchParams = useSearchParams();
+  // The dataset page links here with ?dataset&version so the experiment runs on the version being viewed.
+  const [draft, setDraft] = useState<Draft>(() => ({ ...INITIAL, datasetId: searchParams.get("dataset") ?? "", datasetVersionId: searchParams.get("version") ?? "" }));
   const [step, setStep] = useState(0);
   const [planned, setPlanned] = useState<{ key: string; plan: ExperimentPlan } | null>(null);
   const [idempotencyKey] = useState(() => crypto.randomUUID());

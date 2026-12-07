@@ -17,10 +17,10 @@ import type { Page } from "@/lib/prompts";
 const PAGE_SIZE = 25;
 const SELECT = "h-10 rounded-lg border border-input bg-card px-2.5 md:h-8";
 
-export function ExperimentsTable() {
+export function ExperimentsTable({ datasetVersionId: initialVersion = "" }: { datasetVersionId?: string } = {}) {
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState("");
-  const [datasetVersionId, setDatasetVersionId] = useState("");
+  const [datasetVersionId, setDatasetVersionId] = useState(initialVersion);
   const filtered = !!status || !!datasetVersionId;
 
   const datasets = useQuery({ queryKey: evalKeys.list({ includeArchived: true, offset: 0 }), queryFn: () => listDatasets({ limit: 200, offset: 0, includeArchived: true }) });
