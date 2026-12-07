@@ -4,13 +4,13 @@ Board: running
 
 ## Doing
 
+## Ready for review
+
 - **Evaluations: create a dataset in the UI and add cases one by one (part 1 of 2)** (asked 2026-12-06) — user: "i want to have manual option for user who wants to create from UI and add one by one". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.md`.
   Prompt: Give Evaluations a manual option next to import: a user creates a dataset from the UI without a file and adds cases one at a time, each saved as an immutable version; done when a dataset made in the UI from empty holds cases added one by one.
   Accept: A user creates an empty dataset on Evaluations without a file; on its page they add cases one at a time, each add saving a new immutable version with every earlier case plus the new one; a Playwright spec proves a dataset made in the UI from empty holds two cases added one by one
   Note (you, 2026-12-06): split it into two cards
   Split from: "Evaluations: create a dataset in the UI and add cases one by one" (original words: "Evaluations has only import dataset but i want to have manual option for user who wants to create from UI and add one by one experiementing and evaulating , experience should be real eval"). Continue on branch feat/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one: a554ffc (create an empty dataset from the UI) is done; its wip tip holds an unfinished e2e spec for adding cases. Old scratchpad: docs/superpowers/scratchpads/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one.md.
-
-## Ready for review
 
 ## QA
 
