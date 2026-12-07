@@ -26,7 +26,7 @@ none
 - [x] 3 Size: small, Accept written (my call); no gates configured
 
 ## In flight
-none
+none: the first card agent died from context overflow mid-build (after starting the implementer role). Its uncommitted edits (experiments-table.tsx, experiments/new/page.tsx, e2e dataset-run.spec.ts) are in a wip(kanban) tip commit: git reset --soft HEAD~1 first, then review them before continuing.
 
 ## Next action
 Build: builder prefill from ?dataset&version; dataset page Run experiment + Experiments tab (ExperimentsTable datasetVersionId prop); stack e2e.
