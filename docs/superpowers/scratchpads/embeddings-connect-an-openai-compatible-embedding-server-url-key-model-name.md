@@ -64,6 +64,25 @@ Ship: evidence, Release, retro, ship, cleanup
 - 2026-12-08: first card agent died of context overflow while starting writing-plans; spec was written (uncommitted, now committed by the Lead).
 - Drift check (sizing): Prompt adds page placement, key redaction, index+search done-line; Accept adds name, Test connection, delete refusal (Lead brief). Nothing dropped.
 
+## Evidence
+
+- Tests: `cd backend && ~/.local/bin/uv run ruff check . && ~/.local/bin/uv run ruff format --check . && ~/.local/bin/uv run pytest -q && cd ../frontend && npm ci && npm run lint && npm run typecheck && npx vitest run && npm run build` -> backend 589 passed, ruff clean; frontend lint/typecheck clean, vitest 146 passed, build ok (on 2eebeb6) (on 2eebeb6)
+- Diff: 22 files changed, 875 insertions(+), 41 deletions(-)
+- Commits: 2eebeb6 docs(limitations): connection models count as free; 04dca08 fix(embeddings): actionable connection error messages; 3e09d88 feat(embeddings): connections UI, stack e2e and docs; keyless connections; 94bf9cb feat(embeddings): index and search through a connection, integration-tested; 172ef62 feat(embeddings): connection API, ingestion and search paths; a6cc548 feat: embedding connections storage, catalog and client
+- Open findings: none
+- Note: branch not rebased on main
+- [x] Embeddings page add/test/delete connection, vector size or actionable error, delete refused while in use, appears in catalog — Playwright e2e/stack/embedding-connections.spec.ts green (176 passed/0 failed on QA stack); unit test_connection_error_messages, test_test_connection, test_delete_connection_refused_while_in_use, test_catalog_lists_connection_without_key
+- [x] Integration via TEI /v1 indexes and searches; snapshot records base_url and model; collection isolated per model and size — worker pytest tests/integration/test_embedding_connection.py::test_connection_indexes_and_searches_without_leaking_the_key -m integration 1 passed
+- [x] Canary key in no API response, log or snapshot — unit test_add_connection_probes_and_hides_key (responses, caplog, capsys) + integration snapshot/log assertion, 589 unit passed
+
+## Retro
+
+- Slowed us: One card agent per plan task (brief + scratchpad hand-off) stopped the autocompact-thrashing deaths: all 4 build tasks, review, final review and QA finished without a context-overflow loss.
+- Fix waves: 0
+- Open findings at ship: none
+
 ## Release
+
+You can now connect your own OpenAI-compatible embedding server: on the Embeddings page enter a name, its URL, the model name and a secret key. Test connection embeds one sentence and shows the vector size, or a clear error if the server is unreachable or the key is rejected. The key stays on the server: it never appears in responses, logs or run snapshots. A connected server shows up as an embedding model in the configuration, so you can index documents and search through it; a connection an index still uses cannot be deleted.
 
 ## Ledger
