@@ -27,7 +27,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [ ] Docs: experiment results (README/decisions) after the run
 
 ## In flight
-2026-12-08 economic run: probe OK (text-embedding-3-small "hi", 1 token). Run A (OpenAI, d91d0c5f) retry -> completed (attempt 3, 12 summaries). Run B (hf bge-small, b734c4c5) retry -> completed (attempt 3). Economic setup: config version b3667101-5926-422e-b44c-acfb4c797df6 (le4-compare rev 3: top_k 3, gpt-6-luna answer+judge, max_output 512, luna price 0.10/0.50 per 1M from docs/research), dataset version 3c361070-42bf-4785-96bf-8e1d3349a36d (rev 2, cases q1 q3 q4 q7). Dry run: 2 variants (v1 OpenAI 9304d15b, v2 hf 5d122a95), 4 cases, 8 answer calls + 8 judge calls planned, est $0.008448. Next: one real run.
+2026-12-08 economic run: probe OK (text-embedding-3-small "hi", 1 token). Run A (OpenAI, d91d0c5f) retry -> completed (attempt 3, 12 summaries). Run B (hf bge-small, b734c4c5) retry -> completed (attempt 3). Economic setup: config version b3667101-5926-422e-b44c-acfb4c797df6 (le4-compare rev 3: top_k 3, gpt-6-luna answer+judge, max_output 512, luna price 0.10/0.50 per 1M from docs/research), dataset version 3c361070-42bf-4785-96bf-8e1d3349a36d (rev 2, cases q1 q3 q4 q7). Dry run: 2 variants (v1 OpenAI 9304d15b, v2 hf 5d122a95), 4 cases, 8 answer calls + 8 judge calls planned, est $0.008448. Run 1 (experiment 5d253c36) -> budget_stopped after 2 of 8 rows (2 luna answer calls, ~3.1k tokens): cost_unknown, because config pricing had no price for the embedding models (text-embedding-3-small, hf:bge-small), so message_cost is null and the ceiling stops the run. My setup error; finding: an hf (local) model has no price by design, so any experiment over a local variant with a cost ceiling stops at once. Next: config rev 4 with embedding prices (OpenAI 0.02/1M, hf 0), new experiment, the one allowed retry.
 2026-12-08 retry: one probe (text-embedding-3-small, input "hi", in the worker) -> RateLimitError credit_balance_exhausted 429. Still Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
 
 ## Next action
@@ -37,6 +37,7 @@ After credits are added: POST /api/v1/pipeline-runs/{d91d0c5f-69c2-4a0c-8bc7-256
 my call: retry the failed runs rather than re-ingest — why: /retry re-calls only the failed chunks and keeps the same KB, document version and dataset version (controlled comparison).
 
 ## Open findings
+- Experiments with a cost ceiling stop as budget_stopped/cost_unknown after the first row when a variant uses an hf: (TEI) embedding model: the catalog gives local models no price (decisions.md:355), estimate_cost returns None, message_cost nulls the total, stop_reason (experiments/run.py:275) stops. Workaround: price the hf model at 0 in config pricing.
 - backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
 
 ## Tests
