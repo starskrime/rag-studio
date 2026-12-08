@@ -12,6 +12,7 @@ feat/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 .claude/worktrees/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 
 ## Head
+949459f
 
 ## Step
 build
@@ -25,11 +26,12 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - isolate
 - build task 1 (7e391be: migration 0018, ORM, catalog conn:, cost 0, embedding_model conn:, connection_error; 74 unit tests green)
 - build task 2 (740c0d4: connection API GET/POST/test/DELETE, embed_stage + search conn: paths; 586 unit tests green, ruff clean)
+- build task 3 (949459f: integration test_embedding_connection via TEI /v1 — index, oversize skip, search hits, no key in snapshot/responses/logs; conn: oversize skip, embed StageError, search 502; 25 integration (touched files) + 588 unit green, ruff clean)
 
 ## In flight
 
 ## Next action
-Build task 3 (integration: index and search through a connection)
+Build task 4 (UI, Playwright, docs)
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
@@ -38,7 +40,8 @@ Build task 3 (integration: index and search through a connection)
 - Key plain in server-only SQLite (same trust boundary as .env); never returned (key_set bool), logged or snapshotted. ponytail note + limitations.md.
 - my call: conn: looks up the row in embedding_model when not passed and raises LookupError if it was deleted — why: the snapshot never carries the key, so the worker must read it from the row at embed time.
 - my call: name-taken check inside the write after the probe — why: one check also covers the race; with_variants shared by models and connections.
-- my call: too-long chunks fail for conn: like OpenAI (hf: skips) — why: unknown server truncation behaviour.
+- my call: conn: skips over-long chunks like hf: — why: a model with a declared catalog max_input_tokens skips what it cannot read whole; only OpenAI's fixed context fails the run (Lead: same rule as hf:).
+- my call: connection_error returns (code, message), reused by probe 422, index StageError, search 502 — why: one mapping, one actionable message everywhere.
 - my call: snapshot no-key canary and embed_stage conn: indexing are checked in task 3 integration — why: embed_stage/snapshot tests need DB+Chroma; unit covers API, responses and logs.
 - Hooks for later cards: drop-down reads the same catalog; llama.cpp host can register itself as a connection.
 
