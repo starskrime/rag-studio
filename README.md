@@ -22,6 +22,16 @@ Open **Documents** with a knowledge base selected. **Upload** takes PDF, DOCX, H
 
 Open **Prompt Studio** (`/prompts`). The tree lists the four prompt purposes (search text, query rewrite, answer, judge) and their variants; the seeded "Default" of each is the default. Editing a template and saving creates a new immutable revision (with an optional note); History lists revisions, compares any two (side by side or as plain text), restores an old one as a new revision and sets the default per purpose. A live preview shows the variables, the rendered messages and approximate token counts. Variants can be cloned or archived; nothing is deleted.
 
+## Local embeddings
+
+Open **Embeddings** to download a Hugging Face sentence-transformers model (pinned by commit, safetensors only; gated repos need `HF_TOKEN` in `.env`). Local models run in Hugging Face text-embeddings-inference (TEI) under the Compose profile `local-embeddings`, one model at a time; **Set as running model** copies the start command, for example:
+
+```bash
+TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=BAAI--bge-small-en-v1.5/<sha> docker compose --profile local-embeddings up -d embeddings
+```
+
+(`TEI_TAG=cpu-1.10` on x86_64.) An ingestion profile that picks the local model builds its own index variant, and search, chat and experiments use it while that model runs. Limits: `docs/limitations.md` (Local embedding models in use).
+
 ## Docs
 
 - Spec: `RAG_STUDIO_SPEC.md` (T01 design: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`)

@@ -338,6 +338,8 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The model is pre-downloaded into the `hf_models` volume and mounted read-only at `/data`;** TEI gets `--model-id /data/<org>--<name>/<sha>`. Why: the service starts with no network and no HF token, the revision is pinned by commit sha, and the container cannot change the weights.
 - **The spike talks to TEI through `langchain_openai.OpenAIEmbeddings` on `/v1` with a dummy key and `check_embedding_ctx_length=False`.** Why: it gave vectors identical to TEI's native `/embed` (minimum cosine 0.9999999999998), so the later cards need no new dependency.
 
+- **TEI as a separate service, not sentence-transformers inside the api and worker, and not Ollama.** Why: in-process loading would add torch to the api image and load one copy of the weights per Celery child (concurrency 2, against the per-child memory cap), while TEI holds one copy and both api and worker call it over HTTP; Ollama serves its own library and GGUF files, not arbitrary Hugging Face sentence-transformers repos. TEI implements the supported architectures natively, so no repository Python code runs (`docs/superpowers/plans/local-embeddings-plan.md` section 2).
+
 ## Local model download and the Embeddings page (2026-12-07)
 
 - **`huggingface-hub` (2.5.0, already locked transitively) is a direct dependency.** Why: the API reads repo metadata and the worker downloads with `snapshot_download`; relying on a transitive pin would break silently when another package drops it.

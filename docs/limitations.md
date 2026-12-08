@@ -241,4 +241,6 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **One local model runs at a time.** Knowledge bases indexed with another local model answer search and chat with `local_embeddings_unavailable` until that model is started; there is no automatic switch.
 - **The app cannot start TEI itself.** It shows the `docker compose --profile local-embeddings up -d embeddings` command to run in the project folder.
 - **Chunks longer than the model's `max_input_tokens` are skipped, not split or truncated.** The run reports them as `exceeds_embedding_context`; pick a smaller chunk size for short-context models.
+- **On a Mac, local embeddings run on the CPU only.** Docker Desktop has no GPU or Metal passthrough on macOS, so TEI uses the `cpu-arm64` image; a native host TEI with Metal is not built or tested.
+- **Model weights live on the Docker VM's disk, not the Mac's.** The `hf_models` volume grows inside Docker Desktop's virtual disk, whose size is set in Docker Desktop; the free-disk check before a download sees that disk, and deleting models or the volume is what frees it.
 - **A model used by an index cannot be deleted** (409 `model_in_use`) until those index variants are purged.
