@@ -12,7 +12,7 @@ feat/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-
 .claude/worktrees/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model
 
 ## Head
-966468d (task 2)
+24e4f64 (task 3)
 
 ## Step
 build
@@ -26,11 +26,12 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - spec approval passed; worktree created
 - task 1 e423bba: SetupOverrides.embedding + 2 integration tests (30 integration, 589 unit passed, ruff clean)
 - task 2 966468d: Overrides.embedding + rerun prefill keeps embedding (vitest 146 passed, lint + typecheck clean)
+- task 3 24e4f64: EmbeddingModelSelect in the profile step + e2e/stack/run-embedding-model.spec.ts (vitest 146 passed; new spec 1 passed; run-rerun 3 passed; navigation 13 passed/5 skipped; lint, typecheck, build clean)
 
 ## In flight
 
 ## Next action
-Build task 3 (drop-down in the wizard + Playwright)
+Task 4: one real run per kind + docs
 
 ## Decisions
 - my call: size project — why: backend override + wizard UI + availability checks + QA run per kind span API, UI and three runtimes.
@@ -39,6 +40,10 @@ Build task 3 (drop-down in the wizard + Playwright)
 - my call: backend change is one field, SetupOverrides.embedding — why: build_snapshot, check_config and index.py already validate, freeze and use the model.
 - my call: choosing a model sends dimensions: null — why: TEI and connected models reject dimensions (dimensions_unsupported).
 - my call: optgroups by runtime; availability from getSettingsStatus, getRuntime, testConnection, probed once when the step opens — why: existing endpoints, no new backend logic.
+- my call: SELECT className passed as a prop — why: avoids a circular import or a duplicate constant.
+- my call: drop-down component in its own file (embedding-model-select.tsx) — why: over 40 lines.
+- my call: e2e uses a connection to the TEI server (http://embeddings:80/v1) — why: covers the Connected servers group without a key.
+- my call: spec runs in stack-runs (desktop only) and reaches the profile step via Rerun of the seed run — why: needs test stages so the seed run completes without a key; New run needs a fresh upload.
 - Lead's call: unavailable models shown disabled with the reason — why: the user must not start a run that will fail.
 
 ## Open findings
@@ -46,7 +51,7 @@ Build task 3 (drop-down in the wizard + Playwright)
 ## Tests
 
 ## External state
-- worktree stack up on API_PORT=8100 WEB_PORT=3200 (rebuilt after task 1)
+- worktree stack up on API_PORT=8100 WEB_PORT=3200 with APP_ENV=test RAG_TEST_STAGES=true and --profile local-embeddings (TEI paraphrase-MiniLM-L3-v2, TEI_TAG=cpu-arm64-1.10); task 4 needs it restarted without test stages
 
 ## Notes
 
