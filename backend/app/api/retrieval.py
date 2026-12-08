@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import session_scope
 from app.errors import ApiError
-from app.ingestion.index import ENCODING
+from app.ingestion.index import ENCODING, embedding_spec
 from app.models import Chunk, RetrievalRun, RunSnapshot
 from app.prompts import encoding_for
 from app.retrieval.search import (
@@ -131,7 +131,8 @@ async def search(body: SearchBody) -> SearchResponse | EvidenceResponse:
 
     variant, where, snapshot = await asyncio.to_thread(load)
     store, (_, configuration) = await asyncio.to_thread(live_store, variant)
-    check_search_rate()  # only a resolvable KB and variant uses the quota
+    # only a resolvable KB and variant uses the quota; a local model needs no OpenAI key
+    check_search_rate(embedding_spec(snapshot)[0].startswith("hf:"))
     vector = await embed_query(variant, snapshot, body.query)
     embedded = time.perf_counter()
     found = await asyncio.to_thread(

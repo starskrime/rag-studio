@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
@@ -348,3 +349,32 @@ def test_catalog_lists_ready_local_models_only(client):
     )
     assert entry["supports_dimensions"] is False and "pricing" not in entry
     assert entry["source_url"] == f"https://huggingface.co/org/name/tree/{SHA}"
+
+
+CAPS = {"repo_id": "org/name", "revision": SHA}
+
+
+def tei_serving(monkeypatch, info):
+    def get(url, timeout):
+        if isinstance(info, Exception):
+            raise info
+        return SimpleNamespace(json=lambda: info)
+
+    monkeypatch.setattr(local_models.httpx, "get", get)
+
+
+def test_tei_problem_none_when_the_model_runs(monkeypatch):
+    """TEI /info naming this model's mounted dir means the index can be used."""
+    tei_serving(monkeypatch, {"model_id": f"/data/org--name/{SHA}"})
+    assert local_models.tei_problem(CAPS) is None
+
+
+@pytest.mark.parametrize(
+    "info",
+    [{"model_id": "/data/other--model/" + "b" * 40}, httpx.ConnectError("x"), {}],
+)
+def test_tei_problem_gives_start_command(monkeypatch, info):
+    """Another running model, an unreachable TEI or a malformed /info all give the start command for this model."""
+    tei_serving(monkeypatch, info)
+    problem = local_models.tei_problem(CAPS)
+    assert f"LOCAL_EMBEDDINGS_MODEL=org--name/{SHA} docker compose" in problem

@@ -126,3 +126,49 @@ def test_rate_limit_returns_429_with_retry_after(monkeypatch):
     assert e.value.status_code == 429 and e.value.headers == {"Retry-After": "60"}
     now[0] += 61
     search.check_search_rate()
+
+
+def local_snapshot():
+    snap = snapshot("hf:org/name@aaaaaaa", None)
+    snap["models"]["embedding"]["capabilities"] = {
+        "repo_id": "org/name",
+        "revision": "a" * 40,
+        "query_prefix": "query: ",
+        "document_prefix": "passage: ",
+        "max_input_tokens": 512,
+    }
+    return snap
+
+
+def test_local_query_gets_query_prefix_without_openai_key(monkeypatch):
+    """A local index embeds the query with the model's query prefix and needs no OpenAI key."""
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("RAG_FAKE_AI", "0")
+    monkeypatch.setattr(search, "tei_problem", lambda caps: None)
+    seen = []
+
+    class Recording(DeterministicFakeEmbedding):
+        async def aembed_query(self, text):
+            seen.append(text)
+            return await super().aembed_query(text)
+
+    monkeypatch.setattr(
+        search, "embedding_model", lambda model, dims, **kw: Recording(size=384)
+    )
+    search.check_search_rate(True)
+    variant = SimpleNamespace(embedding_dimensions=384)
+    asyncio.run(search.embed_query(variant, local_snapshot(), "q"))
+    assert seen == ["query: q"]
+
+
+def test_local_query_without_running_model_is_503(monkeypatch):
+    """A local index whose model is not the running TEI is a 503 with the start command, before any embedding."""
+    monkeypatch.setattr(search, "tei_problem", lambda caps: "Start org/name@aaaaaaa")
+    monkeypatch.setattr(search, "embedding_model", None)
+    with pytest.raises(ApiError) as e:
+        asyncio.run(
+            search.embed_query(
+                SimpleNamespace(embedding_dimensions=384), local_snapshot(), "q"
+            )
+        )
+    assert e.value.status_code == 503 and e.value.code == "local_embeddings_unavailable"

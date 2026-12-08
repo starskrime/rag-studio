@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import httpx
 import httpx2
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 from huggingface_hub.errors import (
@@ -81,6 +82,24 @@ def hf_token() -> str | None:
 
 def model_dir(repo_id: str, sha: str) -> Path:
     return Path(get_settings().hf_models_dir) / repo_id.replace("/", "--") / sha
+
+
+def tei_problem(caps: dict) -> str | None:
+    """None when the running TEI serves this catalog model (its /info is the only truth); otherwise the actionable message."""
+    want = f"/data/{caps['repo_id'].replace('/', '--')}/{caps['revision']}"
+    try:
+        running = httpx.get(
+            f"{get_settings().local_embeddings_url}/info", timeout=5
+        ).json()["model_id"]
+    except (httpx.HTTPError, ValueError, KeyError):
+        running = None
+    if running == want:
+        return None
+    return (
+        f"Start {caps['repo_id']}@{caps['revision'][:7]} to use this index: "
+        f"LOCAL_EMBEDDINGS_MODEL={want.removeprefix('/data/')} "
+        "docker compose --profile local-embeddings up -d embeddings"
+    )
 
 
 def preview(repo_id: str, revision: str | None) -> dict:

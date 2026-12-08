@@ -10,6 +10,7 @@ from langchain_core.documents import Document as LCDocument
 from langchain_core.embeddings import Embeddings
 from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from tokenizers import Tokenizer
 
 from app.ai import FAKE_EMBEDDING_MODEL, embedding_model
 from app.canonical import canonical_hash
@@ -23,6 +24,7 @@ from app.ingestion.pipeline import (
     TransientStageError,
 )
 from app.ingestion.summarize import is_transient
+from app.local_models import model_dir, tei_problem
 from app.models import (
     Artifact,
     Chunk,
@@ -99,7 +101,21 @@ def embedding_spec(snapshot: dict) -> tuple[str, int | None]:
 def prepare_documents_stage(ctx: StageContext) -> StageResult:
     """One IndexRecord per chunk: a Document ready to embed, or a skip with its reason. All or nothing."""
     model, dimensions = embedding_spec(ctx.snapshot)
-    encoding = encoding_for(ENCODING)
+    if model.startswith("hf:"):
+        caps = ctx.snapshot["models"]["embedding"]["capabilities"]
+        # The model's own tokenizer, with the document prefix and special tokens, is what TEI counts.
+        tokenizer = Tokenizer.from_file(
+            str(model_dir(caps["repo_id"], caps["revision"]) / "tokenizer.json")
+        )
+
+        def count(text: str) -> int:
+            return len(tokenizer.encode(caps["document_prefix"] + text).ids)
+    else:
+        encoding = encoding_for(ENCODING)
+
+        def count(text: str) -> int:
+            return len(encoding.encode(text, disallowed_special=()))
+
     with session_scope() as s:
         chunks = list(
             s.scalars(
@@ -182,9 +198,7 @@ def prepare_documents_stage(ctx: StageContext) -> StageResult:
                     "representation_type": rep.representation_type,
                     "document_json": build_document(c, rep, doc_ids, assets.get(first)),
                     "embedding_input_hash": digest,
-                    "token_estimate": len(
-                        encoding.encode(rep.search_text, disallowed_special=())
-                    ),
+                    "token_estimate": count(rep.search_text),
                 }
             )
     if failed:
@@ -218,6 +232,9 @@ def embed_stage(ctx: StageContext) -> StageResult:
     """Vectors for every pending record: reused by hash, or embedded in bounded concurrent batches; each batch is stored as it returns."""
     cfg = ctx.snapshot["config"]["effective"]["embedding"]
     model, dimensions = embedding_spec(ctx.snapshot)
+    local = model.startswith("hf:")
+    caps = ctx.snapshot["models"]["embedding"]["capabilities"] if local else {}
+    limit = caps["max_input_tokens"] if local else EMBEDDING_CONTEXT_TOKENS
     settings = get_settings()
     if cfg["batch_size"] > MAX_BATCH_SIZE:
         raise StageError(
@@ -246,14 +263,11 @@ def embed_stage(ctx: StageContext) -> StageResult:
             )
     reused = [r for r in pending if r.embedding_input_hash in known]
     rest = [r for r in pending if r.embedding_input_hash not in known]
-    too_long = [r for r in rest if r.token_estimate > EMBEDDING_CONTEXT_TOKENS]
-    texts = {
-        r.embedding_input_hash: r
-        for r in rest
-        if r.token_estimate <= EMBEDDING_CONTEXT_TOKENS
-    }
+    too_long = [r for r in rest if r.token_estimate > limit]
+    texts = {r.embedding_input_hash: r for r in rest if r.token_estimate <= limit}
     if (
         texts
+        and not local
         and not settings.rag_fake_ai
         and not settings.openai_api_key.get_secret_value()
     ):
@@ -288,17 +302,24 @@ def embed_stage(ctx: StageContext) -> StageResult:
                     IndexRecord.run_id == ctx.run_id,
                     IndexRecord.chunk_id.in_([r.chunk_id for r in too_long]),
                 )
-                .values(status="failed", reason="exceeds_embedding_context")
+                # TEI runs without truncation, so a local model skips what it cannot read whole; OpenAI still fails the run.
+                .values(
+                    status="skipped" if local else "failed",
+                    reason="exceeds_embedding_context",
+                )
             )
         )
     if reused:
         save(
             {h: known[h] for h in {r.embedding_input_hash for r in reused}}, len(reused)
         )
-    items = [(h, r.document_json["page_content"]) for h, r in texts.items()]
+    prefix = caps["document_prefix"] if local else ""
+    items = [(h, prefix + r.document_json["page_content"]) for h, r in texts.items()]
     size = cfg["batch_size"]
     batches = [items[i : i + size] for i in range(0, len(items), size)]
     if batches:
+        if local and (problem := tei_problem(caps)):
+            raise StageError(f"local_embeddings_unavailable: {problem}")
         embedder = embedding_model(
             model,
             dimensions,
@@ -351,7 +372,7 @@ def embed_stage(ctx: StageContext) -> StageResult:
         )
     if failed:
         raise StageError(
-            f"{len(failed)} chunks exceed the embedding context of {EMBEDDING_CONTEXT_TOKENS} tokens "
+            f"{len(failed)} chunks exceed the embedding context of {limit} tokens "
             f"(first: {', '.join(failed[:10])}); re-chunk with a smaller size."
         )
     return StageResult(

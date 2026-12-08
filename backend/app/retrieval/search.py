@@ -20,6 +20,7 @@ from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.ingestion.index import ENCODING, embedding_spec
 from app.ingestion.summarize import failure_values
+from app.local_models import tei_problem
 from app.models import (
     Artifact,
     Chunk,
@@ -135,12 +136,16 @@ def resolve_variant(
 _search_times: deque[float] = deque()
 
 
-def check_search_rate() -> None:
+def check_search_rate(local: bool = False) -> None:
     """Allow SEARCH_RATE_PER_MINUTE searches per rolling minute, since each one is a paid embedding call.
-    A missing OPENAI_API_KEY is a 503 first, so it never spends quota.
+    A missing OPENAI_API_KEY is a 503 first, so it never spends quota; a local-model raw search needs no key.
     shortcut: the window is per API process, so several workers multiply the limit; a shared store is the upgrade."""
     settings = get_settings()
-    if not settings.rag_fake_ai and not settings.openai_api_key.get_secret_value():
+    if (
+        not local
+        and not settings.rag_fake_ai
+        and not settings.openai_api_key.get_secret_value()
+    ):
         raise ApiError(
             "openai_not_configured", "OPENAI_API_KEY is not configured.", 503
         )
@@ -164,6 +169,11 @@ async def embed_query(variant: IndexVariant, snapshot: dict, query: str) -> list
     current global setting, so it lives in the same space as the stored vectors."""
     model, dimensions = embedding_spec(snapshot)
     cfg = snapshot["config"]["effective"]["embedding"]
+    if model.startswith("hf:"):
+        caps = snapshot["models"]["embedding"]["capabilities"]
+        if problem := await asyncio.to_thread(tei_problem, caps):
+            raise ApiError("local_embeddings_unavailable", problem, 503)
+        query = caps["query_prefix"] + query
     embedder = embedding_model(
         model,
         dimensions,
