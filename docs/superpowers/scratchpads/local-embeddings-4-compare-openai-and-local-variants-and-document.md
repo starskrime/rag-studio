@@ -11,34 +11,37 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 .claude/worktrees/local-embeddings-4-compare-openai-and-local-variants-and-document
 
 ## Head
+f7133a0
 
 ## Step
-5 Isolate
+6 Build
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
 - [x] Size: small; Accept written (3 items)
-- [ ] Main green: unit, worker integration, frontend lint/typecheck/vitest/build, Playwright embeddings+nav
+- [x] Main green: unit, worker integration, frontend lint/typecheck/vitest/build, Playwright embeddings+nav — f7133a0 (nav spec stale after LE2 + light tokens, fixed)
 - [ ] Experiment OpenAI vs hf: variant, results recorded from the run
 - [ ] Docs: decisions, limitations, README
 
 ## In flight
 
 ## Next action
-Create the worktree, start the QA stack on 8100/3200, run the main-green suite.
+Download BAAI/bge-small-en-v1.5 on :8100, start TEI, build OpenAI and hf: variants, run the one_factor experiment.
 
 ## Decisions
 
 ## Open findings
-- From card 3: one host run of the full suite showed 14 failed / 72 errors, believed to be integration tests without Redis/Chroma/APP_ENV=test on the host; never re-run after ship. Confirm in the worker container and fix any real failure in this card.
+none (card-3 host failures confirmed environment-only: worker -m integration 663 passed, 7 skipped)
 
 ## Tests
+f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 663 passed 7 skipped; frontend lint/typecheck/vitest 146/build ok; Playwright nav+embeddings-states 3 projects ok; stack embeddings spec 1 passed
 
 ## External state
 
 ## Notes
+- API prefix /api/v1. TEI: TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=<org>--<name>/<sha> docker compose --profile local-embeddings up -d embeddings (compose.yaml:146-161).
 - Experiment API: POST /experiments with matrix {mode: one_factor, base: Variant, factors: {index_variant_id: [a, b]}} (backend/app/experiments/plan.py:46-91); index variants come from ingestion runs whose config sets the embedding model; hf: prefix routes to TEI (backend/app/ai.py:177, ingestion/index.py:104).
 
 ## Release
