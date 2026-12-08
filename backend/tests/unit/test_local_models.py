@@ -34,7 +34,14 @@ FILES = {
 }
 
 
-def fake_hub(monkeypatch, config=BERT, files=FILES, license="apache-2.0", sbert=None):
+def fake_hub(
+    monkeypatch,
+    config=BERT,
+    files=FILES,
+    license="apache-2.0",
+    sbert=None,
+    prompts=None,
+):
     """Point the hub calls at an in-memory repo."""
     info = SimpleNamespace(
         sha=SHA,
@@ -45,6 +52,7 @@ def fake_hub(monkeypatch, config=BERT, files=FILES, license="apache-2.0", sbert=
     contents = {
         "config.json": config,
         "sentence_bert_config.json": sbert or {"max_seq_length": 256},
+        "config_sentence_transformers.json": {"prompts": prompts or {}},
     }
 
     def download(repo_id, filename, *, revision, local_dir, token):
@@ -97,6 +105,18 @@ def test_preview_reads_metadata_and_counts_only_allowed_files(monkeypatch, sqlit
     assert out["size_bytes"] == 90_000_000 + 600 + 400_000 + 200 + 50
     assert out["catalog_id"] == "hf:sentence-transformers/all-MiniLM-L6-v2@aaaaaaa"
     assert out["license_needs_accept"] is False
+    assert (out["query_prefix"], out["document_prefix"]) == ("", "")
+
+
+@pytest.mark.parametrize("doc_key", ["document", "passage"])
+def test_preview_reads_prompt_prefixes(monkeypatch, sqlite_env, doc_key):
+    """Prefixes come from config_sentence_transformers.json, so e5-style models embed as trained."""
+    files = {**FILES, "config_sentence_transformers.json": 80}
+    fake_hub(
+        monkeypatch, files=files, prompts={"query": "query: ", doc_key: "passage: "}
+    )
+    out = local_models.preview("intfloat/e5-small-v2", None)
+    assert (out["query_prefix"], out["document_prefix"]) == ("query: ", "passage: ")
 
 
 @pytest.mark.parametrize(
@@ -296,3 +316,35 @@ def test_hf_token_never_leaves_the_server(client, monkeypatch, caplog):
     bodies += [client.get("/api/v1/embeddings/models").text, status.text]
     assert status.json()["credentials"]["hf_token"] == {"configured": True}
     assert all("hf_testtoken123" not in text for text in [*bodies, caplog.text])
+
+
+def test_catalog_lists_ready_local_models_only(client):
+    """Only a ready download becomes a pickable, unpriced catalog entry pinned to its sha."""
+    from app.pipeline_config import load_catalog
+
+    add_row("ready")
+    with session_scope(write=True) as session:
+        session.add(
+            LocalEmbeddingModel(
+                repo_id="org/other",
+                revision="b" * 40,
+                catalog_id="hf:org/other@bbbbbbb",
+                dimensions=768,
+                max_input_tokens=512,
+                size_bytes=10,
+                status="downloading",
+            )
+        )
+    with session_scope() as session:
+        catalog = load_catalog(session)
+    assert "text-embedding-3-small" in catalog
+    assert "hf:org/other@bbbbbbb" not in catalog
+    entry = catalog["hf:org/name@aaaaaaa"]
+    assert entry["kind"] == "embedding" and entry["runtime"] == "tei"
+    assert (entry["revision"], entry["dimensions"], entry["max_input_tokens"]) == (
+        SHA,
+        384,
+        256,
+    )
+    assert entry["supports_dimensions"] is False and "pricing" not in entry
+    assert entry["source_url"] == f"https://huggingface.co/org/name/tree/{SHA}"

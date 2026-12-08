@@ -193,7 +193,7 @@ def build_snapshot(
             "template": data.template,
             "variable_schema": data.variable_schema,
         }
-    catalog = load_catalog()
+    catalog = load_catalog(session)
     models = {}
     for role, (group, field, params) in MODEL_ROLES[kind].items():
         model_id = effective[group][field]

@@ -1181,6 +1181,8 @@ class LocalEmbeddingModel(Base):
     catalog_id: Mapped[str] = mapped_column(String)
     dimensions: Mapped[int]
     max_input_tokens: Mapped[int]
+    query_prefix: Mapped[str] = mapped_column(String, default="")
+    document_prefix: Mapped[str] = mapped_column(String, default="")
     license: Mapped[str | None]
     size_bytes: Mapped[int]
     progress_bytes: Mapped[int] = mapped_column(default=0)

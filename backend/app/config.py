@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     search_rate_per_minute: int = 30
     hf_token: SecretStr = SecretStr("")
     hf_models_dir: str = "/hf_models"
+    local_embeddings_url: str = "http://embeddings:80"
     local_models_max_gb: int = 10
     local_models_min_free_gb: int = 5
     dataset_max_cases: int = 500

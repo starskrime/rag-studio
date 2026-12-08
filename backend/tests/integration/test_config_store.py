@@ -91,10 +91,10 @@ def test_temperature_on_a_model_without_support_is_an_error(seeded, monkeypatch)
     """AC6: a set temperature on a no-temperature model fails; null only marks it disabled."""
     from app import pipeline_config as pc
 
-    catalog = {k: dict(v) for k, v in pc.load_catalog().items()}
+    catalog = {k: dict(v) for k, v in pc.static_catalog().items()}
     model = _default()["generation"]["model"]
     catalog[model]["supports_temperature"] = False
-    monkeypatch.setattr(pc, "load_catalog", lambda: catalog)
+    monkeypatch.setattr(pc, "load_catalog", lambda session: catalog)
     cfg = _default()
     ok = _check(cfg)
     assert ok.valid

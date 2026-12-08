@@ -124,10 +124,10 @@ def test_validate_answers_200_with_errors_and_disabled_fields(api, monkeypatch):
     )
     assert bad.status_code == 200 and bad.json()["valid"] is False
     assert bad.json()["errors"]
-    catalog = {k: dict(v) for k, v in pc.load_catalog().items()}
+    catalog = {k: dict(v) for k, v in pc.static_catalog().items()}
     model = api.get(f"{URL}/config-schema").json()["defaults"]["generation"]["model"]
     catalog[model]["supports_temperature"] = False
-    monkeypatch.setattr(pc, "load_catalog", lambda: catalog)
+    monkeypatch.setattr(pc, "load_catalog", lambda session: catalog)
     ok = api.post(f"{URL}/config/validate", json={"effective": {}}).json()
     assert ok["valid"] is True
     assert any(d["path"] == "generation.temperature" for d in ok["disabled_fields"])

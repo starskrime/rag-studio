@@ -103,7 +103,7 @@ def preview(repo_id: str, revision: str | None) -> dict:
             raise refuse("The repo needs config.json and safetensors weights.")
 
         with TemporaryDirectory() as tmp:
-            config, sbert = (
+            config, sbert, st_config = (
                 json.loads(
                     Path(
                         hf_hub_download(
@@ -113,7 +113,11 @@ def preview(repo_id: str, revision: str | None) -> dict:
                 )
                 if name in sizes
                 else {}
-                for name in ("config.json", "sentence_bert_config.json")
+                for name in (
+                    "config.json",
+                    "sentence_bert_config.json",
+                    "config_sentence_transformers.json",
+                )
             )
     # GatedRepoError subclasses RepositoryNotFoundError, so it goes first.
     except GatedRepoError:
@@ -147,6 +151,8 @@ def preview(repo_id: str, revision: str | None) -> dict:
     if not (dimensions and max_input_tokens):
         raise refuse("The model config does not state its width and input length.")
     license_ = info.card_data.license if info.card_data else None
+    # e5-style models are trained with these prefixes; sentence-transformers names the document one either way.
+    prompts = st_config.get("prompts") or {}
     return {
         "repo_id": repo_id,
         "revision": info.sha,
@@ -158,6 +164,8 @@ def preview(repo_id: str, revision: str | None) -> dict:
         ),
         "license": license_,
         "license_needs_accept": license_ not in OPEN_LICENSES,
+        "query_prefix": prompts.get("query", ""),
+        "document_prefix": prompts.get("document") or prompts.get("passage") or "",
         "gated": bool(info.gated),
     }
 

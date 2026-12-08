@@ -38,3 +38,19 @@ def test_openai_embeddings_arguments(monkeypatch):
     )
     assert (model.max_retries, model.request_timeout) == (0, 5)
     assert model.check_embedding_ctx_length is False
+
+
+def test_local_model_points_at_tei(monkeypatch):
+    """An hf: model goes to the TEI OpenAI-compatible endpoint, never to OpenAI with the real key."""
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("RAG_FAKE_AI", "false")
+    monkeypatch.setenv("LOCAL_EMBEDDINGS_URL", "http://tei:80")
+    model = embedding_model("hf:org/name@aaaaaaa", None, **ARGS)
+    assert isinstance(model, OpenAIEmbeddings)
+    assert (model.openai_api_base, model.model, model.dimensions) == (
+        "http://tei:80/v1",
+        "hf:org/name@aaaaaaa",
+        None,
+    )
+    assert model.openai_api_key.get_secret_value() == "local"
+    assert model.check_embedding_ctx_length is False

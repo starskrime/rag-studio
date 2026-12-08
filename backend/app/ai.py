@@ -171,14 +171,17 @@ def embedding_model(
     timeout_s: float,
     max_retries: int,
 ) -> Embeddings:
-    if get_settings().rag_fake_ai:
+    settings = get_settings()
+    if settings.rag_fake_ai:
         return FakeEmbeddings(size=dimensions or 1536)
+    local = model.startswith("hf:")  # TEI serves the OpenAI embeddings API
     return OpenAIEmbeddings(
         model=model,
-        dimensions=dimensions,
+        dimensions=None if local else dimensions,
         chunk_size=batch_size,
         max_retries=max_retries,
         timeout=timeout_s,
         check_embedding_ctx_length=False,  # token-array input is not portable; stage batches by count
-        api_key=get_settings().openai_api_key.get_secret_value(),
+        base_url=f"{settings.local_embeddings_url}/v1" if local else None,
+        api_key="local" if local else settings.openai_api_key.get_secret_value(),
     )

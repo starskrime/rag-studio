@@ -1,10 +1,13 @@
 import os
 import shutil
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.db import get_session
 from app.pipeline_config import load_catalog
 
 router = APIRouter(tags=["settings"])
@@ -18,7 +21,7 @@ CAPABILITIES = (
 
 
 @router.get("/settings/status")
-def settings_status() -> dict:
+def settings_status(session: Annotated[Session, Depends(get_session)]) -> dict:
     """Deployment facts for the Settings screen; no provider call, no key characters, no paths."""
     s = get_settings()
     configured = bool(s.openai_api_key.get_secret_value())
@@ -36,7 +39,7 @@ def settings_status() -> dict:
                 "capabilities": [c for c in CAPABILITIES if m.get(c)],
                 "verified": m["verified"],
             }
-            for m in load_catalog().values()
+            for m in load_catalog(session).values()
         ],
         "limits": {
             "max_upload_mb": s.max_upload_mb,

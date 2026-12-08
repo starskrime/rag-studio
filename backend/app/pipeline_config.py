@@ -15,7 +15,13 @@ from app.canonical import canonical_hash
 from app.config import get_settings
 from app.db import write_with_retry
 from app.errors import ApiError
-from app.models import ConfigProfile, ConfigVersion, Prompt, PromptVersion
+from app.models import (
+    ConfigProfile,
+    ConfigVersion,
+    LocalEmbeddingModel,
+    Prompt,
+    PromptVersion,
+)
 from app.prompts import (
     NOTE_MAX_CHARS,
     PromptError,
@@ -370,9 +376,35 @@ class PipelineConfig(_Group):
 
 
 @lru_cache
-def load_catalog() -> dict[str, dict]:
+def static_catalog() -> dict[str, dict]:
     entries = json.loads(Path(__file__).with_name("model_catalog.json").read_text())
     return {e["id"]: e for e in entries}
+
+
+def load_catalog(session: Session) -> dict[str, dict]:
+    """The static OpenAI catalog plus every downloaded (ready) local embedding model."""
+    rows = session.scalars(
+        select(LocalEmbeddingModel).where(LocalEmbeddingModel.status == "ready")
+    )
+    # Unpriced on purpose: estimate_cost returns None and the UI says "local, no API cost".
+    local = {
+        r.catalog_id: {
+            "id": r.catalog_id,
+            "kind": "embedding",
+            "runtime": "tei",
+            "repo_id": r.repo_id,
+            "revision": r.revision,
+            "dimensions": r.dimensions,
+            "max_input_tokens": r.max_input_tokens,
+            "query_prefix": r.query_prefix,
+            "document_prefix": r.document_prefix,
+            "supports_dimensions": False,
+            "verified": True,
+            "source_url": f"https://huggingface.co/{r.repo_id}/tree/{r.revision}",
+        }
+        for r in rows
+    }
+    return {**static_catalog(), **local}
 
 
 @lru_cache
@@ -539,7 +571,7 @@ def check_config(session: Session, data: dict) -> ConfigCheck:
         return ConfigCheck(
             valid=False, errors=errors, warnings=[], resolved=None, disabled_fields=[]
         )
-    settings, catalog, flat = get_settings(), load_catalog(), flatten(resolved)
+    settings, catalog, flat = get_settings(), load_catalog(session), flatten(resolved)
     errors, warnings, disabled = [], [], []
 
     def error(path: str, code: str, message: str) -> None:

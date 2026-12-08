@@ -104,7 +104,14 @@ def download_model(body: DownloadIn) -> ModelOut:
         local_models.check_limits(info["size_bytes"], used)
         fields = {
             k: info[k]
-            for k in ("catalog_id", "dimensions", "max_input_tokens", "license")
+            for k in (
+                "catalog_id",
+                "dimensions",
+                "max_input_tokens",
+                "license",
+                "query_prefix",
+                "document_prefix",
+            )
         }
         if row is None:
             row = LocalEmbeddingModel(repo_id=body.repo_id, revision=info["revision"])

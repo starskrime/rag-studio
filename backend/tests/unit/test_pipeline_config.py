@@ -13,8 +13,8 @@ from app.pipeline_config import (
     field_meta,
     flatten,
     index_variant_key,
-    load_catalog,
     overlay,
+    static_catalog,
 )
 
 SELECTORS = {
@@ -211,7 +211,7 @@ def test_estimate_cost_exact_with_pricing() -> None:
 
 def test_catalog_entries_cite_source_and_flag_unverified() -> None:
     """Every catalog entry has a source URL and a boolean verified flag; ids come from the project docs."""
-    catalog = load_catalog()
+    catalog = static_catalog()
     assert {"text-embedding-3-small", "gpt-6.2-astra"} <= set(catalog)
     for model_id, e in catalog.items():
         assert e["id"] == model_id

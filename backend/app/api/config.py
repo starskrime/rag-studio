@@ -177,7 +177,7 @@ def read_schema(session: Annotated[Session, Depends(get_session)]) -> dict:
         "index_affecting_paths": [
             p for p, m in meta.items() if m["requires_new_index_variant"]
         ],
-        "model_catalog": list(load_catalog().values()),
+        "model_catalog": list(load_catalog(session).values()),
     }
 
 
