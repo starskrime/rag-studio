@@ -6,25 +6,38 @@ Context: same message as the shipped v0.38.0 card (connect an OpenAI-compatible 
 Prompt: In the ingestion pipeline setup, let the user pick the embedding model from a drop-down that lists all three kinds: OpenAI directly, a connected OpenAI-compatible server, and a model downloaded from Hugging Face and hosted in the app; done when a run started with each kind uses the chosen model.
 
 ## Branch
+feat/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model
 
 ## Worktree
+.claude/worktrees/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model
 
 ## Head
+222bb35 (spec + plan)
 
 ## Step
-pick
+build
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
+- size: project; Accept on the card; Ready gate passed
+- spec docs/superpowers/specs/2026-12-08-embedding-model-dropdown-design.md, plan docs/superpowers/plans/2026-12-08-embedding-model-dropdown.md (on the branch)
+- spec approval passed; worktree created
 
 ## In flight
 
 ## Next action
-Chunk 1: size, Accept, short spec + plan (3-4 tasks).
+Build task 1 (backend SetupOverrides.embedding, integration tests in test_snapshots.py and test_runs_api.py).
 
 ## Decisions
+- my call: size project — why: backend override + wizard UI + availability checks + QA run per kind span API, UI and three runtimes.
+- my call: Accept = grouped drop-down with disabled+reason; override checked by check_config and frozen in the snapshot, rerun prefills; one run per kind embeds with the chosen model — why: matches the Prompt's done-when and invariant 4.
+- my call: no drift between the Prompt and the user's words — why: the Prompt names the same three kinds and the drop-down in ingestion setup.
+- my call: backend change is one field, SetupOverrides.embedding — why: build_snapshot, check_config and index.py already validate, freeze and use the model.
+- my call: choosing a model sends dimensions: null — why: TEI and connected models reject dimensions (dimensions_unsupported).
+- my call: optgroups by runtime; availability from getSettingsStatus, getRuntime, testConnection, probed once when the step opens — why: existing endpoints, no new backend logic.
+- Lead's call: unavailable models shown disabled with the reason — why: the user must not start a run that will fail.
 
 ## Open findings
 
