@@ -91,15 +91,24 @@ def test_keyless_connection_builds_a_client(monkeypatch):
         ),
         (
             api_error(openai.AuthenticationError, 401),
-            ("connection_key_rejected", "embedding connection rejected the key"),
+            (
+                "connection_key_rejected",
+                "The embedding server rejected the key. Check the secret key.",
+            ),
         ),
         (
             api_error(openai.PermissionDeniedError, 403),
-            ("connection_key_rejected", "embedding connection rejected the key"),
+            (
+                "connection_key_rejected",
+                "The embedding server rejected the key. Check the secret key.",
+            ),
         ),
         (
             api_error(openai.NotFoundError, 404),
-            ("connection_failed", "embedding connection returned HTTP 404"),
+            (
+                "connection_failed",
+                "The embedding server returned HTTP 404. Check the model name and URL.",
+            ),
         ),
         (ValueError("not http"), None),
     ],

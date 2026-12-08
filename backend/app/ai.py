@@ -221,9 +221,12 @@ def connection_error(exc: Exception) -> tuple[str, str] | None:
         )
     if isinstance(exc, openai.APIStatusError):
         if exc.status_code in (401, 403):
-            return "connection_key_rejected", "embedding connection rejected the key"
+            return (
+                "connection_key_rejected",
+                "The embedding server rejected the key. Check the secret key.",
+            )
         return (
             "connection_failed",
-            f"embedding connection returned HTTP {exc.status_code}",
+            f"The embedding server returned HTTP {exc.status_code}. Check the model name and URL.",
         )
     return None
