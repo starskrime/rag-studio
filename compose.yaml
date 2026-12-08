@@ -136,7 +136,22 @@ services:
     depends_on:
       api: {condition: service_healthy}
 
+  embeddings:
+    # Opt-in local embeddings (docs/superpowers/plans/local-embeddings-plan.md 3.4): `docker compose --profile local-embeddings up -d embeddings`.
+    # The TEI images are single-arch (docs/spike.md S14), so Apple silicon sets TEI_TAG=cpu-arm64-1.10.
+    image: ghcr.io/huggingface/text-embeddings-inference:${TEI_TAG:-cpu-1.10}
+    profiles: [local-embeddings]
+    # Served from a pre-downloaded snapshot in hf_models, so the container never reaches the hub.
+    command: --model-id /data/${LOCAL_EMBEDDINGS_MODEL:-}
+    volumes:
+      - hf_models:/data:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:80/health"]
+      start_period: 60s
+
 volumes:
   app_data:
   chroma_data:
   hf_cache:
+  hf_models:

@@ -34,7 +34,7 @@ A new **Embeddings** menu where the user configures local embedding models: down
 - Verdict: rejected. It duplicates memory and breaks the api image boundary (AGENTS.md section 3: the pdf group is worker-only).
 
 ### Option B: Hugging Face Text Embeddings Inference (TEI) as a Compose service — **recommended**
-- Image: `ghcr.io/huggingface/text-embeddings-inference:cpu-1.10` for x86_64 and `:cpu-arm64-1.10` for Apple silicon and other aarch64 hosts. Source: [TEI supported models and hardware](https://huggingface.co/docs/text-embeddings-inference/supported_models), which states "ARM64 (aarch64) is supported for both CPU-only and CUDA". GPU images need NVIDIA CUDA 12.2 or later.
+- Image: `ghcr.io/huggingface/text-embeddings-inference:cpu-1.10` for x86_64 and `:cpu-arm64-1.10` for Apple silicon and other aarch64 hosts. Source: [TEI supported models and hardware](https://huggingface.co/docs/text-embeddings-inference/supported_models), which states "ARM64 (aarch64) is supported for both CPU-only and CUDA". GPU images need NVIDIA CUDA 12.2 or later. Slice 1 confirmed both tags are single-arch and run TEI 1.10.1; Compose picks one through `TEI_TAG` (`docs/spike.md` S14).
 - Run: `--model-id <repo or /data/path>` with a volume on `/data`. The API serves `POST /embed {"inputs": ...}` and an OpenAI-compatible `POST /v1/embeddings`. Source: [TEI quick tour](https://huggingface.co/docs/text-embeddings-inference/quick_tour).
 - Supported architectures (from the same page): BERT, XLM-RoBERTa, NomicBERT, JinaBERT, Mistral, GTE, Qwen2 and Qwen3, MPNet, ModernBERT and Gemma3. TEI implements these natively, so it **does not execute repository Python code**, and `trust_remote_code` does not apply.
 - For: one process holds the weights; api and worker both call it over HTTP; it does dynamic batching; and it matches the existing "one stateful client" style (`ai.py:166`).
@@ -48,19 +48,19 @@ A new **Embeddings** menu where the user configures local embedding models: down
 ### Mac CPU and GPU
 - Docker Desktop GPU passthrough is "only available on Windows with the WSL 2 backend" (NVIDIA): [Docker Desktop GPU support](https://docs.docker.com/desktop/features/gpu/). Containers on a Mac therefore run **CPU only**, with no Metal access.
 - Native Metal would need TEI or Ollama installed on the host, outside Compose, with `LOCAL_EMBEDDINGS_URL=http://host.docker.internal:<port>`. That is an optional advanced setup, documented but not built **[guess: it works with the same client]**.
-- Small models (about 100 to 600M parameters, the TEI examples `all-mpnet-base-v2` at 109M, `nomic-embed-text-v1.5` at 137M and `Qwen3-Embedding-0.6B`) are practical on CPU. Measured throughput goes into `docs/spike.md` in slice 1, with no estimates written in advance.
+- Small models (about 100 to 600M parameters, the TEI examples `all-mpnet-base-v2` at 109M, `nomic-embed-text-v1.5` at 137M and `Qwen3-Embedding-0.6B`) are practical on CPU. Measured in slice 1 (`docs/spike.md` S14): `all-mpnet-base-v2` on this Mac's Docker CPU embeds 2.4 docs/s for ~200-word docs, with a peak RSS of 664 MiB.
 
 ### Cache and download
 - Weights go into a new named volume `hf_models`, mounted read-write in the worker (the downloader) and **read-only** at `/data` in TEI.
-- Download uses `huggingface_hub.snapshot_download(repo_id, revision=<commit sha>, local_dir=/hf_models/<org>--<name>/<sha>, allow_patterns=[...], token=...)` ([huggingface_hub download guide](https://huggingface.co/docs/huggingface_hub/guides/download)). It runs in a Celery task in the worker, which already has huggingface-hub 2.5.0. The docs show 2.6.0, so slice 1 re-checks the signature against 2.5.0 **[guess: dry_run exists in 2.5.0]**.
+- Download uses `huggingface_hub.snapshot_download(repo_id, revision=<commit sha>, local_dir=/hf_models/<org>--<name>/<sha>, allow_patterns=[...], token=...)` ([huggingface_hub download guide](https://huggingface.co/docs/huggingface_hub/guides/download)). It runs in a Celery task in the worker, which already has huggingface-hub 2.5.0. The docs show 2.6.0, so slice 1 re-checks the signature against 2.5.0 (slice 1: confirmed, `dry_run` exists in 2.5.0, `docs/spike.md` S14).
 - `allow_patterns`: `*.safetensors`, `*.json`, `tokenizer*`, `*.txt`, `1_Pooling/*`, `modules.json`. Pickle `*.bin` and `*.pt` files are never fetched (they can run code when loaded).
 - Progress: `tqdm_class` reports bytes, which the task writes to the model row (polled by the UI, the same way ingestion runs are polled).
 
 ### Memory and concurrency
-- TEI flags `--max-concurrent-requests`, `--max-batch-tokens` and `--max-client-batch-size` bound the load **[guess: names per quick tour; verify on 1.10 `--help`]**.
-- A Compose `mem_limit` on the TEI service (for example 4g, tuned from the slice 1 measurement) protects the api and worker.
+- TEI flags `--max-concurrent-requests`, `--max-batch-tokens` and `--max-client-batch-size` bound the load (slice 1: names confirmed on 1.10 `--help`; there is also `--max-batch-requests`, which TEI's CPU backend forces to 4).
+- A Compose `mem_limit` on the TEI service (slice 1 measured a 664 MiB peak for `all-mpnet-base-v2`, so 2g leaves room for a larger model) protects the api and worker.
 - Embedding work leaves the Celery children, so `WORKER_MAX_MEMORY_KB` stays as is.
-- The worker's ingestion batch size for a local model is capped by TEI's `--max-client-batch-size` (default 32 **[guess]**) instead of `MAX_BATCH_SIZE=2048` (`index.py:45`).
+- The worker's ingestion batch size for a local model is capped by TEI's `--max-client-batch-size` (default 32, confirmed in slice 1) instead of `MAX_BATCH_SIZE=2048` (`index.py:45`).
 
 ## 3. The design
 
@@ -97,11 +97,11 @@ Rules:
 ### 3.3 Inference seam (the only runtime branch)
 
 - `embedding_model()` (`ai.py:166`) gains one branch: an id starting with `hf:` returns a client for `settings.local_embeddings_url`.
-- First choice: reuse `OpenAIEmbeddings(base_url=f"{url}/v1", api_key="local", model=..., check_embedding_ctx_length=False)` against TEI's OpenAI-compatible route, with no new dependency. **[guess: check in slice 3 that langchain-openai 1.8.5 sends plain strings when `check_embedding_ctx_length=False` and that TEI 1.10 accepts the payload. If not, write a ~20-line `Embeddings` subclass over `httpx` calling `/embed`.]**
+- First choice: reuse `OpenAIEmbeddings(base_url=f"{url}/v1", api_key="local", model=..., check_embedding_ctx_length=False)` against TEI's OpenAI-compatible route, with no new dependency. (slice 1: confirmed; with a dummy key and `check_embedding_ctx_length=False` it returns the same 768-dim vectors as `/embed`, minimum cosine 0.9999999999998, `docs/spike.md` S14)
 - Callers do not change: worker `index.py:302`, api `search.py:167`.
 - Embed stage changes:
   - Skip the `openai_not_configured` check for `hf:` models (`index.py:261`). Fail instead with `local_embeddings_unavailable` when TEI's `/info` does not report the same model and revision, so vectors from model X are never filed under model Y.
-  - Use the model's `max_input_tokens` instead of `EMBEDDING_CONTEXT_TOKENS` (`index.py:44`). The count stays a tiktoken estimate. TEI's tokenizer is authoritative, so oversize inputs come back as a TEI error and are reported per chunk exactly as today (`index.py:354`), or TEI `truncate` is used **[decision in slice 3; default: report, do not silently truncate]**.
+  - Use the model's `max_input_tokens` instead of `EMBEDDING_CONTEXT_TOKENS` (`index.py:44`). The count stays a tiktoken estimate. TEI's tokenizer is authoritative, so oversize inputs come back as a TEI error and are reported per chunk exactly as today (`index.py:354`), or TEI `truncate` is used **[decision in slice 3; default: report, do not silently truncate. Changed in slice 1: TEI 1.10 defaults to `--auto-truncate true`, so slice 3 must pass `--auto-truncate false` to keep this default]**.
   - Query and passage prefixes (e5 `query: ` and `passage: `, nomic `search_query: ` and `search_document: `) are carried in the catalog row (`query_prefix` and `document_prefix`, read from `config_sentence_transformers.json` `prompts` when present), applied in `embed_query` and the embed stage, and recorded in the snapshot.
 
 ### 3.4 Hosting: what "Start" means
@@ -163,7 +163,7 @@ Errors carry the correlation id like other routes.
 - **License.** The card's `license` field is shown before download and stored on the row. The app does not judge licenses. It shows them and requires a confirmation click for anything not in an allowlist (apache-2.0, mit, bsd-3-clause, cc-by-4.0). This is UX, not legal advice.
 - **trust_remote_code.** TEI implements architectures natively (section 2B), so no repository code runs. The preview rejects models whose `config.json` `architectures` are not in TEI's supported list, and flags repos that ship `*.py` files with `auto_map` as "needs remote code, not supported". Pickle weights are never downloaded (`allow_patterns`).
 - **Disk.**
-  - Before download: the sum of the allowed file sizes (from `HfApi().model_info(files_metadata=True)` or `dry_run` **[guess per 2.5.0]**) is compared with `shutil.disk_usage("/hf_models").free` minus a reserve (`LOCAL_MODELS_MIN_FREE_GB`, default 5). The download is refused if it does not fit.
+  - Before download: the sum of the allowed file sizes (from `HfApi().model_info(files_metadata=True)` or `dry_run`, confirmed in 2.5.0) is compared with `shutil.disk_usage("/hf_models").free` minus a reserve (`LOCAL_MODELS_MIN_FREE_GB`, default 5). The download is refused if it does not fit.
   - A hard cap `LOCAL_MODELS_MAX_GB` (default 10) on the total across rows.
   - Delete frees the files. Partial downloads are removed on failure.
   - Docker Desktop's VM disk is the real limit on a Mac. That goes into `docs/limitations.md`.
