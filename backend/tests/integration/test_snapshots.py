@@ -52,29 +52,19 @@ def env(migrated_db, storage_root):
         for n in ("d1", "d2"):
             s.add(
                 Document(
-                    id=n,
-                    knowledge_base_id="kb",
-                    filename=f"{n}.pdf",
-                    format="pdf",
-                    checksum=n * 32,
-                    size_bytes=1,
-                    page_count=3,
-                    file_path=f"documents/{n}/original.pdf",
-                    status="uploaded",
-                    created_at=now,
-                    updated_at=now,
+                    id=n, knowledge_base_id="kb", filename=f"{n}.pdf", format="pdf",
+                    checksum=n * 32, size_bytes=1, page_count=3,
+                    file_path=f"documents/{n}/original.pdf", status="uploaded",
+                    created_at=now, updated_at=now,
                 )
-            )
+            )  # fmt: skip
             s.flush()
             s.add(
                 DocumentVersion(
-                    id=f"v-{n}",
-                    document_id=n,
-                    version_number=1,
-                    status="uploaded",
-                    created_at=now,
+                    id=f"v-{n}", document_id=n, version_number=1,
+                    status="uploaded", created_at=now,
                 )
-            )
+            )  # fmt: skip
         return s.scalar(select(ConfigVersion.id))
 
 

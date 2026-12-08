@@ -210,7 +210,8 @@ export function RunWizard({ seed }: { seed?: Prefill }) {
             models={schema.data.model_catalog.filter((model) => model.kind === "embedding")}
             value={String(overrides?.embedding?.model ?? (config.effective.embedding as Effective).model)}
             disabled={start.isPending}
-            onChange={(model) => mergeOverrides({ embedding: { model, dimensions: null } })}
+            // The config's own model clears the override so its configured dimensions stay.
+            onChange={(model) => mergeOverrides({ embedding: model === (config.effective.embedding as Effective).model ? undefined : { model, dimensions: null } })}
           />
         ) : (
           <Skeleton aria-busy="true" className="h-10" />

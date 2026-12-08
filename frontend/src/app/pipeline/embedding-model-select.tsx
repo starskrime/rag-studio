@@ -29,16 +29,19 @@ export function EmbeddingModelSelect({ id, className, models, value, disabled, o
   return (
     <>
       <select id={id} className={className} value={value} disabled={disabled} aria-describedby={unavailable.length ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.value)}>
-        {GROUPS.map((group) => (
-          <optgroup key={group.runtime} label={group.label}>
-            {models.filter((model) => (model.runtime ?? "openai") === group.runtime).map((model) => (
-              <option key={model.id} value={model.id} disabled={!!reason(model)}>
-                {model.id}
-                {reason(model) ? ` (${reason(model)})` : ""}
-              </option>
-            ))}
-          </optgroup>
-        ))}
+        {GROUPS.map((group) => {
+          const inGroup = models.filter((model) => (model.runtime ?? "openai") === group.runtime);
+          return inGroup.length > 0 && (
+            <optgroup key={group.runtime} label={group.label}>
+              {inGroup.map((model) => (
+                <option key={model.id} value={model.id} disabled={!!reason(model)}>
+                  {model.id}
+                  {reason(model) ? ` (${reason(model)})` : ""}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
       </select>
       {unavailable.length > 0 && (
         <p id={`${id}-hint`} className="text-meta text-fg-2">
