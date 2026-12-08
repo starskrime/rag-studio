@@ -8,9 +8,6 @@ Board: running
 
 ## QA
 
-- **Local embeddings 2: model download and the Embeddings page** (asked 2026-12-07) — user: "go ahead. full forward". Size: project. Phase: spec and plan. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-2-model-download-and-the-embeddings-page.md`. Spec: `docs/superpowers/specs/2026-12-07-local-embeddings-2-design.md`. Plan: `docs/superpowers/plans/2026-12-07-local-embeddings-2.md`. After: local-embeddings-1-tei-spike-on-this-stack. Branch: `feat/local-embeddings-2-model-download-and-the-embeddings-page`.
-  Prompt: Build card 2 of the local embeddings plan (section 5): the model registry, Hugging Face download in the background, and the Embeddings menu page, as the plan describes; done when the section 5 card 2 checks pass.
-  Accept: repo_id validation, the size and disk refusals and the architecture allowlist have unit tests, and a slow integration test downloads sentence-transformers/paraphrase-MiniLM-L3-v2 into the hf_models volume; the Embeddings page (nav enabled) shows the empty, add, preview, downloading, failed and delete states from the real API, covered by Playwright; HF_TOKEN never appears in API responses or logs (grep test) and the compose embeddings service has a 2g mem_limit
 
 ## Backlog
 
@@ -27,6 +24,7 @@ Board: running
 
 ## Shipped
 
+- **Local embeddings 2: model download and the Embeddings page** — v0.35.0 (2026-12-07): Embeddings menu page and local model registry: add a Hugging Face sentence-transformers repo, preview it (dimensions, max tokens, license, size, gated/allowlist/disk checks), download it in the background on the worker into hf_models, see progress/ready/failed (with correlation id and Retry) and delete it. HF_TOKEN stays server-side (only a configured flag reaches the browser). TEI capped at 2g. Proven by 553 unit tests, a slow real MiniLM-L3 download, UI-state and real-stack Playwright specs. Story: `docs/superpowers/cards/local-embeddings-2-model-download-and-the-embeddings-page.md`.
 - **Local embeddings 1: TEI spike on this stack** — v0.34.0 (2026-12-07): Opt-in TEI `embeddings` service under Compose profile `local-embeddings` (hf_models volume, healthcheck, TEI_TAG/LOCAL_EMBEDDINGS_MODEL in .env.example) and spike S14: all-mpnet-base-v2 on this Mac, 768 dims via /embed and OpenAI-compatible /v1 (cosine 0.9999999999998), 2.4 docs/s, peak RSS 664 MiB. Default stack unchanged. Plan corrected (auto-truncate defaults true, single-arch tags). Story: `docs/superpowers/cards/local-embeddings-1-tei-spike-on-this-stack.md`.
 - **Embeddings menu: local Hugging Face embedding models (plan first)** — v0.33.0 (2026-12-06): Docs-only: docs/superpowers/plans/local-embeddings-plan.md, the full plan for an Embeddings menu with local Hugging Face models (TEI under Compose profile, download via Celery snapshot_download pinned to a sha, hf: catalog ids, 4 vertical-slice cards). No app code changed. Story: `docs/superpowers/cards/embeddings-menu-local-hugging-face-embedding-models-plan-first.md`.
 - **Evaluations: run a real eval from the dataset page (part 2 of 2)** — v0.32.0 (2026-12-06): The dataset page now has a Run experiment button that opens the experiment builder on the saved version being viewed, and an Experiments tab that lists that version's experiments with links to their results. Story: `docs/superpowers/cards/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.

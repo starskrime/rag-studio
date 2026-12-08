@@ -1,20 +1,15 @@
 # Scratchpad: Local embeddings 2: model download and the Embeddings page
 
+## Card line
+
+- **Local embeddings 2: model download and the Embeddings page** (asked 2026-12-07) — user: "go ahead. full forward". Size: project. Phase: spec and plan. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-2-model-download-and-the-embeddings-page.md`. Spec: `docs/superpowers/specs/2026-12-07-local-embeddings-2-design.md`. Plan: `docs/superpowers/plans/2026-12-07-local-embeddings-2.md`. After: local-embeddings-1-tei-spike-on-this-stack. Branch: `feat/local-embeddings-2-model-download-and-the-embeddings-page`.
+  Prompt: Build card 2 of the local embeddings plan (section 5): the model registry, Hugging Face download in the background, and the Embeddings menu page, as the plan describes; done when the section 5 card 2 checks pass.
+  Accept: repo_id validation, the size and disk refusals and the architecture allowlist have unit tests, and a slow integration test downloads sentence-transformers/paraphrase-MiniLM-L3-v2 into the hf_models volume; the Embeddings page (nav enabled) shows the empty, add, preview, downloading, failed and delete states from the real API, covered by Playwright; HF_TOKEN never appears in API responses or logs (grep test) and the compose embeddings service has a 2g mem_limit
+
 ## Card
+
 Local embeddings 2: model download and the Embeddings page. User words (verbatim, they win): "go ahead. full forward" (reply to the shipped plan docs/superpowers/plans/local-embeddings-plan.md, approving its section 5 cards).
 Prompt: Build card 2 of the local embeddings plan (section 5): the model registry, Hugging Face download in the background, and the Embeddings menu page, as the plan describes; done when the section 5 card 2 checks pass.
-
-## Branch
-feat/local-embeddings-2-model-download-and-the-embeddings-page
-
-## Worktree
-.claude/worktrees/local-embeddings-2-model-download-and-the-embeddings-page
-
-## Head
-3cf045f
-
-## Step
-QA
 
 ## Steps
 
@@ -27,18 +22,15 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - 6 requesting-code-review — 2026-12-07T21:36:02 — review + final review pass at b835981
 
 ## Done
+
 - Spec and plan written (54 lines); drift check: every Accept item maps to a plan task.
 - [x] Task 1 table, migration, validation and API (db471de; 548 unit pass)
 - [x] Task 2 download task, token handling, slow integration test (62a9388; 551 unit pass; slow MiniLM-L3 pass vs temp Chroma)
 - [x] Task 3 UI page and nav (e814997; vitest 146 pass, lint and typecheck clean)
 - [x] Task 4 Playwright, docs, compose limit (d731923; ui embeddings-states 6 pass desktop+mobile; navigation 45 pass; stack spec runs at QA)
 
-## In flight
-
-## Next action
-Ship: release section, rebase on main, full tests, board.py ship, archive, retro.
-
 ## Decisions
+
 - my call: uv.lock kept at revision 3 (container uv wrote 5) — why: smallest lock diff, `uv lock --check` passes.
 - Preview POST writes nothing; the row appears on Download (my call).
 - Failed state covered by a route-mocked UI spec; the rest by a real-stack spec.
@@ -48,6 +40,7 @@ Ship: release section, rebase on main, full tests, board.py ship, archive, retro
 - hf_models mounted in api (delete, disk check) and worker.
 
 ## Open findings
+
 Review (inline, 2026-12-07) verdict: fix then ship.
 - [x] (b835981) Important: backend/app/local_models.py:118 hf_hub_download of config.json runs outside the hub try; a gated repo with no token (metadata public, files 401) or a network drop gives a bare 500, not the gated_repo/hub_unreachable refusal. Fix: one try around both hub calls; test with hf_hub_download raising GatedRepoError.
 - [x] (b835981) Important: backend/app/local_models.py:145 config["hidden_size"] KeyErrors (500) on allowlisted DistilBertModel (its config uses "dim"); missing max_position_embeddings same. Fix: hidden_size or dim, refuse 422 when absent; test.
@@ -55,13 +48,17 @@ Final review (b835981, 2026-12-07) verdict: pass, no findings. Card 2 checks: re
 - Not a finding: httpx2 import (hub 2.x errors subclass httpx2.HTTPError by design); API delete/upsert/stale logic correct.
 
 ## Tests
+
 - QA 9db5c9c: stack e2e/stack/embeddings.spec.ts 1 pass on 8100/3200 (first run failed: test matched the empty-state suggestion text after delete; fixed the assertion). API delete 204, no errors in api/worker logs. Stack torn down.
 - fix round b835981: unit 553 pass, ruff clean
 - unit 551 pass; slow tests/integration/test_local_model_download.py 1 pass (docker, temp chroma on network le2net)
 
 ## External state
 
+
+
 ## Notes
+
 - 2026-12-07: second card agent died of context overflow at the start of Task 3 (while looking at frontend patterns); Tasks 1-2 are committed on the branch.
 - 2026-12-07: first card agent died of context overflow (autocompact thrashing) right after sizing; nothing built yet.
 
@@ -87,5 +84,3 @@ Lesson candidate: Card agents read files in sed ranges only; whole-file reads ov
 ## Release
 
 Embeddings menu page and local model registry: add a Hugging Face sentence-transformers repo, preview it (dimensions, max tokens, license, size, gated/allowlist/disk checks), download it in the background on the worker into hf_models, see progress/ready/failed (with correlation id and Retry) and delete it. HF_TOKEN stays server-side (only a configured flag reaches the browser). TEI capped at 2g. Proven by 553 unit tests, a slow real MiniLM-L3 download, UI-state and real-stack Playwright specs.
-
-## Ledger
