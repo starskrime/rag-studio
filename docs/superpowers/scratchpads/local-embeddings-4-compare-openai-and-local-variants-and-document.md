@@ -11,7 +11,7 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 .claude/worktrees/local-embeddings-4-compare-openai-and-local-variants-and-document
 
 ## Head
-f7133a0
+5b9ea9c
 
 ## Step
 6 Build (user said try again, 2026-12-08)
@@ -23,13 +23,14 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [x] Size: small; Accept written (3 items)
 - [x] Main green: unit, worker integration, frontend lint/typecheck/vitest/build, Playwright embeddings+nav — f7133a0 (nav spec stale after LE2 + light tokens, fixed)
 - [ ] Experiment OpenAI vs hf: variant, results recorded from the run
-- [ ] Docs: decisions, limitations, README
+- [x] Docs without numbers (5b9ea9c): decisions TEI over in-process/Ollama; limitations Mac CPU only, Docker VM disk; README Local embeddings section
+- [ ] Docs: experiment results (README/decisions) after the run
 
 ## In flight
-Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
+2026-12-08 retry: one probe (text-embedding-3-small, input "hi", in the worker) -> RateLimitError credit_balance_exhausted 429. Still Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
 
 ## Next action
-After credits are added: POST /api/v1/pipeline-runs/{d91d0c5f-69c2-4a0c-8bc7-2568544da090,b734c4c5-ed25-4350-8548-9b90056b3f4d}/retry on :8100, then GET /knowledge-bases/0096c77d-44d9-43f2-b728-73a597bdf903/index-variants and run the one_factor experiment (dry_run, run, judge, results, export), then write the docs with its numbers.
+After credits are added: POST /api/v1/pipeline-runs/{d91d0c5f-69c2-4a0c-8bc7-2568544da090,b734c4c5-ed25-4350-8548-9b90056b3f4d}/retry on :8100, then GET /knowledge-bases/0096c77d-44d9-43f2-b728-73a597bdf903/index-variants and run the one_factor experiment (dry_run, run, judge, results, export), then add the measured numbers to the README section and limitations (only from the run). Ingesting the local variant alone does not help: the same document has 12 multimodal chunks that need summarization, and answer/judge need OpenAI too.
 
 ## Decisions
 my call: retry the failed runs rather than re-ingest — why: /retry re-calls only the failed chunks and keeps the same KB, document version and dataset version (controlled comparison).
