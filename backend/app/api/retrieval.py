@@ -131,8 +131,8 @@ async def search(body: SearchBody) -> SearchResponse | EvidenceResponse:
 
     variant, where, snapshot = await asyncio.to_thread(load)
     store, (_, configuration) = await asyncio.to_thread(live_store, variant)
-    # only a resolvable KB and variant uses the quota; a local model needs no OpenAI key
-    check_search_rate(embedding_spec(snapshot)[0].startswith("hf:"))
+    # only a resolvable KB and variant uses the quota; a local model or connection needs no OpenAI key
+    check_search_rate(embedding_spec(snapshot)[0].startswith(("hf:", "conn:")))
     vector = await embed_query(variant, snapshot, body.query)
     embedded = time.perf_counter()
     found = await asyncio.to_thread(

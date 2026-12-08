@@ -12,7 +12,7 @@ from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from tokenizers import Tokenizer
 
-from app.ai import FAKE_EMBEDDING_MODEL, embedding_model
+from app.ai import FAKE_EMBEDDING_MODEL, connection_error, embedding_model
 from app.canonical import canonical_hash
 from app.config import get_settings
 from app.db import session_scope
@@ -233,8 +233,9 @@ def embed_stage(ctx: StageContext) -> StageResult:
     cfg = ctx.snapshot["config"]["effective"]["embedding"]
     model, dimensions = embedding_spec(ctx.snapshot)
     local = model.startswith("hf:")
-    caps = ctx.snapshot["models"]["embedding"]["capabilities"] if local else {}
-    limit = caps["max_input_tokens"] if local else EMBEDDING_CONTEXT_TOKENS
+    conn = model.startswith("conn:")
+    caps = ctx.snapshot["models"]["embedding"]["capabilities"] if local or conn else {}
+    limit = caps["max_input_tokens"] if local or conn else EMBEDDING_CONTEXT_TOKENS
     settings = get_settings()
     if cfg["batch_size"] > MAX_BATCH_SIZE:
         raise StageError(
@@ -268,6 +269,7 @@ def embed_stage(ctx: StageContext) -> StageResult:
     if (
         texts
         and not local
+        and not conn
         and not settings.rag_fake_ai
         and not settings.openai_api_key.get_secret_value()
     ):
@@ -361,6 +363,8 @@ def embed_stage(ctx: StageContext) -> StageResult:
         except Exception as exc:
             if is_transient(exc):
                 raise TransientStageError(f"embedding request failed: {exc}") from exc
+            if conn and (message := connection_error(exc)):
+                raise StageError(message) from exc
             raise
     with session_scope() as s:
         failed = list(
