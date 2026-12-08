@@ -32,6 +32,21 @@ TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=BAAI--bge-small-en-v1.5/<sha> dock
 
 (`TEI_TAG=cpu-1.10` on x86_64.) An ingestion profile that picks the local model builds its own index variant, and search, chat and experiments use it while that model runs. Limits: `docs/limitations.md` (Local embedding models in use).
 
+### OpenAI against local, measured
+
+One `one_factor` experiment on the same document version and dataset version (4 cases, `top_k` 3, `gpt-6-luna` for answer and judge), varying only the index variant (2026-12-08, experiment `cc9b2815`, all 8 rows succeeded, judged 8 of 8):
+
+| | OpenAI `text-embedding-3-small` | Local `hf:BAAI/bge-small-en-v1.5@5c38ec7` (TEI, Mac CPU) |
+|---|---|---|
+| recall@1, recall@3, MRR | 1.0 | 1.0 |
+| citation validity, evidence accuracy | 1.0 | 1.0 |
+| judge correctness, faithfulness | 1.0 | 1.0 |
+| latency p50 / p95 | 3341 / 6271 ms | 1543 / 2024 ms |
+| retrieval time per case | 560-1303 ms | 50-82 ms |
+| query cost (answer calls) | $0.00065158 | $0.0006537 |
+
+Four cases is a tiny sample and both variants hit the ceiling, so this run does not separate them on quality; it shows the local model matching on these questions while retrieval no longer waits on an API call. Ingestion cost was not recorded for these runs (`rows_missing_cost`).
+
 ## Docs
 
 - Spec: `RAG_STUDIO_SPEC.md` (T01 design: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`)

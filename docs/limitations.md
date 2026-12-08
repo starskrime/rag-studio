@@ -244,3 +244,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **On a Mac, local embeddings run on the CPU only.** Docker Desktop has no GPU or Metal passthrough on macOS, so TEI uses the `cpu-arm64` image; a native host TEI with Metal is not built or tested.
 - **Model weights live on the Docker VM's disk, not the Mac's.** The `hf_models` volume grows inside Docker Desktop's virtual disk, whose size is set in Docker Desktop; the free-disk check before a download sees that disk, and deleting models or the volume is what frees it.
 - **A model used by an index cannot be deleted** (409 `model_in_use`) until those index variants are purged.
+- **The OpenAI against local comparison covers 4 cases on one paper.** Both variants scored 1.0, so it shows parity on these questions, not which model retrieves better in general.
+- **Ingestion cost is missing for the compared runs** (`rows_missing_cost` in the experiment's cost block), so the table compares query and judge cost only.
+- **An exhausted OpenAI quota shows as `rate_limited`.** `summarize.py` maps every `openai.RateLimitError`, including `insufficient_quota`, to `rate_limited`, so a chunk that failed for missing credits reads like a temporary limit and a retry fails the same way until credits are added.
+
