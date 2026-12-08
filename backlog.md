@@ -4,6 +4,9 @@ Board: running
 
 ## Doing
 
+- **Embeddings: connect an OpenAI-compatible embedding server (URL, key, model name)** (asked 2026-12-08) — user: "user can hist open ai supportted local inference. And provide url, token, embedding name. So idea is a user can host embedding model [...] or user can just host it in somewhere and just provide a URL, that embedding model name, a secret key, and that platform will connect there." Size: ?. Phase: intake.
+  Prompt: Let a user connect an embedding model they host elsewhere through an OpenAI-compatible API by entering its URL, model name and secret key on the Embeddings page, so the platform embeds with it; keep the key server-side and out of responses, logs and snapshots; done when a connected server shows up as an embedding model the app can index and search with.
+
 ## Ready for review
 
 ## QA
@@ -16,8 +19,6 @@ Board: running
 
 ## Backlog
 
-- **Embeddings: connect an OpenAI-compatible embedding server (URL, key, model name)** (asked 2026-12-08) — user: "user can hist open ai supportted local inference. And provide url, token, embedding name. So idea is a user can host embedding model [...] or user can just host it in somewhere and just provide a URL, that embedding model name, a secret key, and that platform will connect there." Size: ?. Phase: intake.
-  Prompt: Let a user connect an embedding model they host elsewhere through an OpenAI-compatible API by entering its URL, model name and secret key on the Embeddings page, so the platform embeds with it; keep the key server-side and out of responses, logs and snapshots; done when a connected server shows up as an embedding model the app can index and search with.
 - **Ingestion: choose the embedding model from a drop-down (OpenAI, own server, in-app model)** (asked 2026-12-08) — user: "And when we will have this, when we will do that ingestion pipeline, we will have ability to choose that embedding model from the drop-down list. That way, we will have like 3 solutions: using OpenAI directly, or using local OpenAI supported inference, or download it from Hugging Face and host it in our app directly." Size: ?. Phase: intake. After: embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name.
   Prompt: In the ingestion pipeline setup, let the user pick the embedding model from a drop-down that lists all three kinds: OpenAI directly, a connected OpenAI-compatible server, and a model downloaded from Hugging Face and hosted in the app; done when a run started with each kind uses the chosen model.
 - **Embeddings: host the downloaded model in the app with llama.cpp** (asked 2026-12-08) — user: "we can provide 2 solution:  host embedding here using llamacpp [...] like directly downloading from Hugging Face in an app and serve it from there". Size: ?. Phase: intake. After: ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.
