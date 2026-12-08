@@ -63,6 +63,24 @@ Ship
 - task 4 QA (b) connection qa-tei (TEI http://embeddings:80/v1, test 384 dims) run 90a66c7f completed, snapshot 2bead5df model conn:qa-tei, variant 57f76eb5 384 dims, Chroma 1 record dim 384, search 1 hit; no paid calls
 - task 4 QA (c) in-app hf:sentence-transformers/paraphrase-MiniLM-L3-v2@4ca7077 run 78cb63f7 completed, snapshot be17f44b model hf:..., variant 7f3067cc 384 dims, Chroma 1 record dim 384, search 1 hit; no paid calls. Paid OpenAI calls total for task 4: 3 (1 ingest embed, 2 search embeds: the first measure pass read a wrong collection field, re-measured once)
 
+## Evidence
+
+- Tests: `cd backend && ~/.local/bin/uv run ruff check . && ~/.local/bin/uv run ruff format --check . && ~/.local/bin/uv run pytest -q -p no:warnings && cd ../frontend && npm run lint && npm run typecheck && npm test && npm run build` -> 589 passed, 675 deselected; vitest 146 passed (23 files); ruff, lint, typecheck, build green (on e1932f0)
+- Diff: 13 files changed, 303 insertions(+), 11 deletions(-)
+- Commits: e1932f0 fix(review): keep the config's embedding when re-selected, skip empty groups, drop unrelated reformat; 958291b docs: embedding model per run decision and availability limitation; e9d8733 feat(pipeline): embedding model drop-down in the run wizard's profile step; 84d730b feat(runs): carry the embedding override in rerun prefill; 87dcb64 feat(snapshots): accept an embedding override on runs and previews; 6c7efbd docs: spec and plan for the embedding model drop-down
+- Open findings: - final review (whole branch e1932f0 vs main): pass, no new findings. Prompt/Accept covered (3 groups, disabled+reason, check_config + snapshot freeze, rerun prefill, one run per kind in task 4); nothing added beyond the card; key stays in the DB row; no guard or test removed; playwright.config.ts only adds run-embedding-model to stack testIgnore and stack-runs testMatch, mirroring run-setup/run-rerun
+- Note: branch not rebased on main
+- [x] The pipeline setup has an Embedding model drop-down grouped OpenAI / Connected servers / In-app models, with unavailable models disabled and their reason shown — Playwright run-embedding-model spec (stack) passed in QA (run-embedding-model + run-rerun 4/4, dd-logs/qa-pw-stack.log); desktop 68 passed/7 skipped; vitest 146
+- [x] The chosen model is a run override checked against the catalog and frozen in the run snapshot (config.effective.embedding and models.embedding), and a rerun prefills it — backend unit 589 + integration 30 passed (check_config override tests, snapshot freeze); Playwright run-rerun prefills the embedding model
+- [x] A run started with each kind (OpenAI, conn:, in-app hf:) embeds with the chosen model, shown by tests and a QA run per kind — real QA runs on KB 72d8e638: 2858ab26 OpenAI text-embedding-3-large 3072 dims, 90a66c7f conn:qa-tei 384 dims, 78cb63f7 hf:paraphrase-MiniLM-L3-v2 384 dims, each completed with Chroma records at that dim and a search hit
+
+## Retro
+
+- Slowed us: Chunked one-agent-per-task kept the card alive; ship's retest needs the arm64 uv (~/.local/bin/uv), since /usr/local/bin/uv is x86_64 and arch -arm64 fails
+- Fix waves: 0
+- Open findings at ship: - final review (whole branch e1932f0 vs main): pass, no new findings. Prompt/Accept covered (3 groups, disabled+reason, check_config + snapshot freeze, rerun prefill, one run per kind in task 4); nothing added beyond the card; key stays in the DB row; no guard or test removed; playwright.config.ts only adds run-embedding-model to stack testIgnore and stack-runs testMatch, mirroring run-setup/run-rerun
+
 ## Release
+Run Setup now has an Embedding model drop-down grouped OpenAI / Connected servers / In-app models. Models that cannot be used right now are disabled with the reason shown. The chosen model is frozen in the run's configuration snapshot, and a rerun keeps it.
 
 ## Ledger
