@@ -46,6 +46,7 @@ my call: summarize.py insufficient_quota->rate_limited stays a finding, document
 my call: retry the failed runs rather than re-ingest — why: /retry re-calls only the failed chunks and keeps the same KB, document version and dataset version (controlled comparison).
 
 ## Open findings
+- Ship attempt 2 (2026-12-08): back to Doing because --tests got prose, not a command (tooling misuse, no code failure). Resolved: rerun ship with the real command (ruff + unit pytest).
 - Final review (4d215a2): approve, no Critical/Important. Minor carried: summarize.py:59 quota->rate_limited (limitations line).
 - Review (4d215a2): Run 2 and cost-ceiling findings below are fixed by 4873be5 (snapshot overlays variant model; hf: cost 0). Minor, pre-existing: summarize.py:59 quota->rate_limited stays a limitations line, no code change on this card. Retrieval snapshot config hash now records the variant's model (intended).
 - Run 2: config rev 4 pricing did not reach the variant pricing for text-embedding-3-small (merged models: gpt-6-luna, hf bge only); check how the retrieval snapshot's pricing is taken (run.py:225-231).
