@@ -26,14 +26,16 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [ ] Docs: decisions, limitations, README
 
 ## In flight
+Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
 
 ## Next action
-Download BAAI/bge-small-en-v1.5 on :8100, start TEI, build OpenAI and hf: variants, run the one_factor experiment.
+After credits are added: POST /api/v1/pipeline-runs/{d91d0c5f-69c2-4a0c-8bc7-2568544da090,b734c4c5-ed25-4350-8548-9b90056b3f4d}/retry on :8100, then GET /knowledge-bases/0096c77d-44d9-43f2-b728-73a597bdf903/index-variants and run the one_factor experiment (dry_run, run, judge, results, export), then write the docs with its numbers.
 
 ## Decisions
+my call: retry the failed runs rather than re-ingest — why: /retry re-calls only the failed chunks and keeps the same KB, document version and dataset version (controlled comparison).
 
 ## Open findings
-none (card-3 host failures confirmed environment-only: worker -m integration 663 passed, 7 skipped)
+- backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
 
 ## Tests
 f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 663 passed 7 skipped; frontend lint/typecheck/vitest 146/build ok; Playwright nav+embeddings-states 3 projects ok; stack embeddings spec 1 passed
@@ -44,6 +46,12 @@ f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 66
 - API prefix /api/v1. TEI: TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=<org>--<name>/<sha> docker compose --profile local-embeddings up -d embeddings (compose.yaml:146-161).
 - Experiment API: POST /experiments with matrix {mode: one_factor, base: Variant, factors: {index_variant_id: [a, b]}} (backend/app/experiments/plan.py:46-91); index variants come from ingestion runs whose config sets the embedding model; hf: prefix routes to TEI (backend/app/ai.py:177, ingestion/index.py:104).
 
+- IDs on the :8100 stack: KB 0096c77d-44d9-43f2-b728-73a597bdf903; document version 42f3c263-9ea3-49a6-b5e9-accdc74fae12; profile versions OpenAI text-embedding-3-small 4de97e11-ca99-491b-a795-6a29a043c565, hf 3bdab3ca-21ff-407b-9098-57f1d733fef3; prompts answer 581b1e3e-0c7c-45d9-b3c7-dc872dfc4fe0, eval_judge 765413ad-a1a3-46dd-b844-f8ea229deaee, query_rewrite 9178d7a5-8462-44ef-9702-02771edf4ffc; dataset "LE4 Transformer facts" c0fd95ad-ddd7-418c-ab8a-9f068cb48327 rev 1 (8 cases), version 795df4b8-839e-43ab-bc74-595c88e5a26a; runs OpenAI d91d0c5f-69c2-4a0c-8bc7-2568544da090, hf b734c4c5-ed25-4350-8548-9b90056b3f4d.
+- TEI start: TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=BAAI--bge-small-en-v1.5/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a API_PORT=8100 WEB_PORT=3200 docker compose --profile local-embeddings up -d embeddings (in the worktree).
+- Docs to extend, not duplicate: docs/decisions.md:334,341,350 (TEI profile, no Docker socket already covered); docs/limitations.md:232,239; README has no local-embeddings section yet.
+
 ## Release
+none
 
 ## Ledger
+none
