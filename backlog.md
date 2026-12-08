@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. After: local-embeddings-3-index-search-and-chat-with-a-local-model.
+- **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-4-compare-openai-and-local-variants-and-document.md`. After: local-embeddings-3-index-search-and-chat-with-a-local-model.
   Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
 
 ## Ready for review
