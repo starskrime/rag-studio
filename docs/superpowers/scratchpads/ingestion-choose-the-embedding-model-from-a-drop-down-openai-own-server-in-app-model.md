@@ -12,10 +12,10 @@ feat/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-
 .claude/worktrees/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model
 
 ## Head
-24e4f64 (task 3)
+ff3073e (task 4)
 
 ## Step
-build
+review
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -27,11 +27,12 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - task 1 e423bba: SetupOverrides.embedding + 2 integration tests (30 integration, 589 unit passed, ruff clean)
 - task 2 966468d: Overrides.embedding + rerun prefill keeps embedding (vitest 146 passed, lint + typecheck clean)
 - task 3 24e4f64: EmbeddingModelSelect in the profile step + e2e/stack/run-embedding-model.spec.ts (vitest 146 passed; new spec 1 passed; run-rerun 3 passed; navigation 13 passed/5 skipped; lint, typecheck, build clean)
+- task 4 ff3073e: one real run per kind (OpenAI 3-large 3072, conn:qa-tei 384, hf MiniLM 384), all completed, snapshot model and Chroma dim match, search 1 hit each; docs decisions + limitations; paid calls 3
 
 ## In flight
 
 ## Next action
-Task 4: one real run per kind + docs
+Review (reviewer skill) the whole branch diff
 
 ## Decisions
 - my call: size project — why: backend override + wizard UI + availability checks + QA run per kind span API, UI and three runtimes.
