@@ -4,6 +4,9 @@ Board: running
 
 ## Doing
 
+- **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. After: local-embeddings-3-index-search-and-chat-with-a-local-model.
+  Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
+
 ## Ready for review
 
 ## QA
@@ -11,8 +14,6 @@ Board: running
 
 ## Backlog
 
-- **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. After: local-embeddings-3-index-search-and-chat-with-a-local-model.
-  Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
 ## Blocked
 
 - **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: project. Phase: build (task 6 of 6: final stack run). Branch: `feat/t19-system-reliability-security-and-end-to-end-verification`. Spec: `docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t19-reliability-security.md`. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18. Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
