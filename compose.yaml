@@ -6,6 +6,8 @@ x-app-env: &app-env
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-6.2-astra}
   OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+  # Read-only token for gated Hugging Face repos; stays server-side.
+  HF_TOKEN: ${HF_TOKEN:-}
   STORAGE_ROOT: /data/storage
   SQLITE_PATH: /data/app.db
   SQLITE_BUSY_TIMEOUT_MS: ${SQLITE_BUSY_TIMEOUT_MS:-30000}
@@ -73,6 +75,8 @@ services:
       - "${API_PORT:-8000}:8000"
     volumes:
       - app_data:/data
+      # The API deletes model folders and checks free disk before a download.
+      - hf_models:/hf_models
     healthcheck:
       <<: *health
       test:
@@ -104,6 +108,7 @@ services:
     volumes:
       - app_data:/data
       - hf_cache:/hf_cache
+      - hf_models:/hf_models
     healthcheck:
       <<: *health
       test: ["CMD-SHELL", "celery -A app.worker inspect ping -d celery@$$HOSTNAME"]
@@ -143,6 +148,8 @@ services:
     profiles: [local-embeddings]
     # Served from a pre-downloaded snapshot in hf_models, so the container never reaches the hub.
     command: --model-id /data/${LOCAL_EMBEDDINGS_MODEL:-}
+    # A 2g cap keeps a large model from starving the worker; MiniLM-class models need far less.
+    mem_limit: 2g
     volumes:
       - hf_models:/data:ro
     healthcheck:

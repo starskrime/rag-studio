@@ -228,3 +228,9 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Icons are Lucide, not Material Symbols**: same outlined style, no icon swap.
 - **Dark theme only**: there is no M3 light scheme or theme switch.
 - **M3 is approximated on shadcn/radix**: state layers are a CSS overlay, there is no ripple, and text fields keep the compact 32px height instead of M3's 56px.
+
+## Local model download
+
+- **Downloads need the Hugging Face Hub on the network.** There is no offline import of model files; a download that loses the network fails and can be retried.
+- **Gated repos need `HF_TOKEN` in `.env`.** Without it the add dialog shows why Download is disabled.
+- **The TEI memory cap of 2 GiB may be too small for large models** (for example Qwen3-Embedding-0.6B with long inputs); raise `mem_limit` in `compose.yaml` for those.

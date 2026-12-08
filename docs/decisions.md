@@ -337,3 +337,12 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The image tag is a variable, `TEI_TAG`, defaulting to `cpu-1.10`.** Why: TEI's CPU images are single-arch (`cpu-1.10` is amd64, `cpu-arm64-1.10` is arm64), so one default cannot serve both; an Apple-silicon Mac sets `TEI_TAG=cpu-arm64-1.10` in `.env` rather than running the amd64 image under emulation.
 - **The model is pre-downloaded into the `hf_models` volume and mounted read-only at `/data`;** TEI gets `--model-id /data/<org>--<name>/<sha>`. Why: the service starts with no network and no HF token, the revision is pinned by commit sha, and the container cannot change the weights.
 - **The spike talks to TEI through `langchain_openai.OpenAIEmbeddings` on `/v1` with a dummy key and `check_embedding_ctx_length=False`.** Why: it gave vectors identical to TEI's native `/embed` (minimum cosine 0.9999999999998), so the later cards need no new dependency.
+
+## Local model download and the Embeddings page (2026-12-07)
+
+- **`huggingface-hub` (2.5.0, already locked transitively) is a direct dependency.** Why: the API reads repo metadata and the worker downloads with `snapshot_download`; relying on a transitive pin would break silently when another package drops it.
+- **Preview (`POST /embeddings/models`) writes nothing; a row appears only on Download.** Why: no half-made rows for repos someone only looked at, and the preview stays safe to repeat.
+- **Retry of a failed row sends `accept_license: true`.** Why: the row exists only after a download whose license was accepted, so a retry repeats that acceptance rather than asking again.
+- **Suggested models on the empty page are a static list of repo ids that prefill the add dialog.** Why: no Hub search call or cache is needed to give a first-time user a working start.
+- **`hf_models` is mounted in the api and the worker; `HF_TOKEN` stays server-side.** Why: the worker downloads, the api deletes folders and checks free disk before queueing; the browser sees only `credentials.hf_token.configured`.
+- **The `embeddings` TEI service gets `mem_limit: 2g`.** Why: a large model loaded into TEI must not starve the worker's partitioning; 2 GiB fits the small and base sentence-transformers models with room to spare (S14 measured ~0.6 GiB for MiniLM).
