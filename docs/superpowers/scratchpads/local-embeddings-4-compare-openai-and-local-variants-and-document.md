@@ -14,7 +14,7 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 4873be5
 
 ## Step
-8 QA
+9 Ship
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -27,6 +27,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [x] Docs: experiment results (README/decisions/limitations) 4d215a2
 - [x] Review 2026-12-08: approve, no Critical/Important; unit test_pipeline_config 19 passed, ruff ok
 - [x] Final review 2026-12-08: approve (9 files +87/-12 vs main); Accept: real run cc9b2815 on same doc+dataset version, docs numbers match the run, nothing extra; no guard or test removed; build_snapshot callers (snapshots.py:279, matrix.py:128, plan.py:154, api/config.py:320) all get the variant overlay
+- [x] QA 2026-12-08 on :8100: experiment cc9b2815 status completed, stop_reason null; JSON export fake_provider false, v1 (OpenAI) and v2 (index variant 5d122a95, hf) 4/4 succeeded each; web /evaluations 200
 
 ## In flight
 2026-12-08 experiment cc9b2815-e3f1-4a2e-829d-5cf03c5ad774 (config 7cfb2633, dataset version 3c361070, 4 cases) completed, stop_reason null, 8/8 rows, 8 answer calls 11,442 in / 320 out tokens, $0.00130528; judge 8/8 $0.0014405. v1 OpenAI and v2 hf both 1.0 on recall@1/@3, MRR, citation validity, evidence accuracy, judge correctness/faithfulness; p50/p95 latency 3341/6271 ms vs 1543/2024 ms; retrieval_ms 560-1303 vs 50-82. Ingestion cost unavailable (rows_missing_cost). Next: docs on the branch.
