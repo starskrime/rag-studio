@@ -12,10 +12,10 @@ feat/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 .claude/worktrees/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 
 ## Head
-04dca08
+2eebeb6
 
 ## Step
-review
+QA
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -29,11 +29,13 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - build task 3 (949459f: integration test_embedding_connection via TEI /v1 — index, oversize skip, search hits, no key in snapshot/responses/logs; conn: oversize skip, embed StageError, search 502; 25 integration (touched files) + 588 unit green, ruff clean)
 - build task 4 (8d829aa: Connections section + add dialog on /embeddings, config form treats openai-compatible like TEI, stack e2e embedding-connections, README/decisions/limitations; keyless fix: key placeholder "none". 589 unit, 146 vitest, lint/typecheck/build green; pw conn spec 1 passed, nav 35 passed/19 skipped, embeddings-states 12 passed)
 - review (rebased on main df9f0cc; 04dca08: whole-diff review; finding fixed: actionable 401/403 and HTTP connection messages; 21 unit (touched file) green, ruff clean; 507 disk_full e2e stays open, environmental)
+- final review (2eebeb6: final-reviewer pass; Minor fixed: conn: counts as $0 cost, limitations.md line)
+- QA (stack API 8100/WEB 3200, --profile local-embeddings, rebuilt rc=0 healthy): `npx playwright test` all projects 176 passed/51 skipped, incl. stack embedding-connections.spec.ts:6 and embeddings.spec.ts:7 (HF download, now green), embeddings-states, navigation; backend `uv run pytest -q` 589 passed; ruff check+format clean; worker `pytest tests/integration/test_embedding_connection.py -m integration -q` 1 passed; frontend lint, typecheck, vitest 146 passed (23 files), build green
 
 ## In flight
 
 ## Next action
-Final review (final-reviewer skill), then move qa
+Ship: evidence, Release, retro, ship, cleanup
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
@@ -52,7 +54,6 @@ Final review (final-reviewer skill), then move qa
 - Hooks for later cards: drop-down reads the same catalog; llama.cpp host can register itself as a connection.
 
 ## Open findings
-- Environmental, not this branch: stack e2e/stack/embeddings.spec.ts:7 (HF download) failed in QA stack — download POST got 507 disk_full: Docker VM /data has 4.7 GB free < local_models_min_free_gb 5. local_models.py untouched by branch. Needs Docker disk freed (owner's call; not pruning other projects' images), then re-run.
 
 ## Tests
 
