@@ -78,6 +78,13 @@ f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 66
 - [x] Real experiment OpenAI vs TEI hf: on one dataset version — experiment cc9b2815, dataset version 3c361070, 8/8 rows completed, judged 8/8; both 1.0 quality; p50/p95 3341/6271 ms vs 1543/2024 ms
 - [x] Docs updated (decisions, limitations, README local embeddings) — 5b9ea9c and 4d215a2, numbers taken from the cc9b2815 export
 
+## Retro
+
+- Slowed us: OpenAI quota exhaustion and the cost-ceiling stop on unpriced hf: models cost two experiment runs before the root-cause fix
+- Fix waves: 0
+- Open findings at ship: - Final review (4d215a2): approve, no Critical/Important. Minor carried: summarize.py:59 quota->rate_limited (limitations line). - Review (4d215a2): Run 2 and cost-ceiling findings below are fixed by 4873be5 (snapshot overlays variant model; hf: cost 0). Minor, pre-existing: summarize.py:59 quota->rate_limited stays a limitations line, no code change on this card. Retrieval snapshot config hash now records the variant's model (intended). - Run 2: config rev 4 pricing did not reach the variant pricing for text-embedding-3-small (merged models: gpt-6-luna, hf bge only); check how the retrieval snapshot's pricing is taken (run.py:225-231). - Experiments with a cost ceiling stop as budget_stopped/cost_unknown after the first row when a variant uses an hf: (TEI) embedding model: the catalog gives local models no price (decisions.md:355), estimate_cost returns None, message_cost nulls the total, stop_reason (experiments/run.py:275) stops. Workaround: price the hf model at 0 in config pricing. - backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
+Lesson candidate: Before a paid experiment, run a dry cost estimate for every variant model so an unpriced model fails fast
+
 ## Release
 none
 
