@@ -55,7 +55,7 @@ def test_head_tables_constraints_and_roundtrip(alembic, db):
     """The 0014 revision is applied; the unique keys exist; there is no drift; downgrade and re-upgrade restore the triggers."""
     conn, path = db
     assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
-        "0016_local_embedding_models",
+        "0017_local_embedding_prefixes",
     )
     engine = create_engine(f"sqlite:///{path}")
     try:
