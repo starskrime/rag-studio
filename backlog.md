@@ -6,12 +6,11 @@ Board: running
 
 ## Ready for review
 
+## QA
+
 - **Local embeddings 3: index, search and chat with a local model** (asked 2026-12-07) — user: "go ahead. full forward". Size: project. Phase: spec and plan. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-3-index-search-and-chat-with-a-local-model.md`. Spec: `docs/superpowers/specs/2026-12-07-local-embeddings-3-design.md`. Plan: `docs/superpowers/plans/2026-12-07-local-embeddings-3.md`. After: local-embeddings-2-model-download-and-the-embeddings-page. Branch: `feat/local-embeddings-3-index-search-and-chat-with-a-local-model`.
   Prompt: Build card 3 of the local embeddings plan (section 5): set a downloaded model as the running model and use it to index, search and chat in a knowledge base, as the plan describes; done when the section 5 card 3 checks pass and the OpenAI path still works.
   Accept: unit tests cover the hf: seam, catalog merge, prefixes, local_embeddings_unavailable in the embed stage and embed_query, local token counting, the delete in-use refusal and the snapshot (revision, no token); a real TEI QA run ingests the sample paper into a KB with a bge-small variant whose Chroma collection has 384 dimensions, chat cites from it and stopping TEI gives the actionable error; the Embeddings page shows Set as running model with the start command and runtime status (Playwright) and the OpenAI path is unchanged (existing tests green).
-
-## QA
-
 
 ## Backlog
 
