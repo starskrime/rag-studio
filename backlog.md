@@ -4,18 +4,17 @@ Board: running
 
 ## Doing
 
+- **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-4-compare-openai-and-local-variants-and-document.md`. After: local-embeddings-3-index-search-and-chat-with-a-local-model. Branch: `feat/local-embeddings-4-compare-openai-and-local-variants-and-document`.
+  Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
+  Accept: main is green after cards 1-3 (backend unit and `-m integration` inside the worker container, frontend lint, typecheck, vitest, build, and Playwright for the Embeddings page and navigation), every real failure fixed at its root cause; a real experiment through the app's evaluations flow compares an OpenAI-embedded and a local TEI (hf:) variant of the same knowledge base on one dataset version, and its numbers are recorded from that run; docs/decisions.md (TEI over in-process, no Docker socket), docs/limitations.md (Mac CPU only, one running model, Docker VM disk) and the README local-embeddings section are updated and reviewed (my call).
+  Note (you, 2026-12-08): try again optimize and do it small chunks
+  Note (you, 2026-12-08): Credits added but use economic
 - **Embeddings: connect an OpenAI-compatible embedding server (URL, key, model name)** (asked 2026-12-08) — user: "user can hist open ai supportted local inference. And provide url, token, embedding name. So idea is a user can host embedding model [...] or user can just host it in somewhere and just provide a URL, that embedding model name, a secret key, and that platform will connect there." Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name.md`.
   Prompt: Let a user connect an embedding model they host elsewhere through an OpenAI-compatible API by entering its URL, model name and secret key on the Embeddings page, so the platform embeds with it; keep the key server-side and out of responses, logs and snapshots; done when a connected server shows up as an embedding model the app can index and search with.
 
 ## Ready for review
 
 ## QA
-
-- **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-4-compare-openai-and-local-variants-and-document.md`. After: local-embeddings-3-index-search-and-chat-with-a-local-model. Branch: `feat/local-embeddings-4-compare-openai-and-local-variants-and-document`.
-  Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
-  Accept: main is green after cards 1-3 (backend unit and `-m integration` inside the worker container, frontend lint, typecheck, vitest, build, and Playwright for the Embeddings page and navigation), every real failure fixed at its root cause; a real experiment through the app's evaluations flow compares an OpenAI-embedded and a local TEI (hf:) variant of the same knowledge base on one dataset version, and its numbers are recorded from that run; docs/decisions.md (TEI over in-process, no Docker socket), docs/limitations.md (Mac CPU only, one running model, Docker VM disk) and the README local-embeddings section are updated and reviewed (my call).
-  Note (you, 2026-12-08): try again optimize and do it small chunks
-  Note (you, 2026-12-08): Credits added but use economic
 
 ## Backlog
 
