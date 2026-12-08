@@ -200,6 +200,11 @@ def test_estimate_cost_none_without_pricing() -> None:
     assert estimate_cost({"currency": "USD", "models": {}}, "m", 1000, 10) is None
 
 
+def test_estimate_cost_zero_for_local_models() -> None:
+    """A local (hf:, TEI) model costs nothing, so a cost ceiling never stops on it."""
+    assert estimate_cost({"models": {}}, "hf:org/name@aaaaaaa", 1000) == 0
+
+
 def test_estimate_cost_exact_with_pricing() -> None:
     """Cost is exact Decimal arithmetic over per-million prices."""
     pricing = {"models": {"m": {"input_per_1m": 0.1, "output_per_1m": 0.5}}}

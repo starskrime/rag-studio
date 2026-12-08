@@ -147,7 +147,8 @@ def build_snapshot(
             "index_variant_required",
             "Retrieval needs an index_variant_id; other kinds take none.",
         )
-    if index_variant_id and session.get(IndexVariant, index_variant_id) is None:
+    variant = session.get(IndexVariant, index_variant_id) if index_variant_id else None
+    if index_variant_id and variant is None:
         raise ApiError(
             "index_variant_not_found", "The index variant does not exist.", 404
         )
@@ -173,6 +174,17 @@ def build_snapshot(
                 "validation_error", "The overrides are invalid.", 422, check.errors
             )
         effective = check.resolved
+    if variant:
+        # Queries embed with the variant's model, whatever the config names now.
+        effective = overlay(
+            effective,
+            {
+                "embedding": {
+                    "model": variant.embedding_model,
+                    "dimensions": variant.embedding_dimensions,
+                }
+            },
+        )
     flat = flatten(effective)
     prompts = {}
     for purpose in KIND_PROMPTS[kind]:

@@ -175,6 +175,23 @@ def test_kind_rules(env, add_variant):
     assert set(r["prompts"]) == {"query_rewrite"} and r["source"] is None
 
 
+def test_retrieval_snapshot_prices_the_variants_embedding_model(env, add_variant):
+    """Queries embed with the index variant's model, so the snapshot names and prices it."""
+
+    def price(eff):
+        eff["pricing"]["models"]["v-model"] = {
+            "input_per_1m": 0.02,
+            "output_per_1m": None,
+        }
+
+    add_variant("iv-v", embedding_model="v-model", embedding_dimensions=8)
+    r = _canonical(
+        _snap(_new_version(env, price), kind="retrieval", index_variant_id="iv-v").id
+    )
+    assert r["models"]["embedding"]["id"] == "v-model"
+    assert "v-model" in r["pricing"]["models"]
+
+
 def test_overrides_and_prompt_ids(env, add_variant):
     """Overrides are applied, recorded and re-validated; prompt ids win and are purpose-checked."""
     add_variant("iv")

@@ -386,7 +386,7 @@ def load_catalog(session: Session) -> dict[str, dict]:
     rows = session.scalars(
         select(LocalEmbeddingModel).where(LocalEmbeddingModel.status == "ready")
     )
-    # Unpriced on purpose: estimate_cost returns None and the UI says "local, no API cost".
+    # No catalog price: estimate_cost treats hf: models as free and the UI says "local, no API cost".
     local = {
         r.catalog_id: {
             "id": r.catalog_id,
@@ -537,7 +537,9 @@ def index_variant_key(
 def estimate_cost(
     pricing: dict, model_id: str, input_tokens: int, output_tokens: int = 0
 ) -> Decimal | None:
-    """Exact cost from configured prices; None when the model has no price (never 0)."""
+    """Exact cost from configured prices; 0 for local (hf:) models; None when a paid model has no price."""
+    if model_id.startswith("hf:"):
+        return Decimal(0)
     price = pricing["models"].get(model_id)
     if price is None:
         return None
