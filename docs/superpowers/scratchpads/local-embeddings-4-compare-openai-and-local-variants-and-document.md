@@ -27,6 +27,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [ ] Docs: experiment results (README/decisions) after the run
 
 ## In flight
+2026-12-08 economic run: probe OK (text-embedding-3-small "hi", 1 token). Next: retry run A.
 2026-12-08 retry: one probe (text-embedding-3-small, input "hi", in the worker) -> RateLimitError credit_balance_exhausted 429. Still Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
 
 ## Next action
