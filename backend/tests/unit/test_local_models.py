@@ -378,3 +378,99 @@ def test_tei_problem_gives_start_command(monkeypatch, info):
     tei_serving(monkeypatch, info)
     problem = local_models.tei_problem(CAPS)
     assert f"LOCAL_EMBEDDINGS_MODEL=org--name/{SHA} docker compose" in problem
+
+
+def add_variant(embedding_model: str) -> None:
+    """Seed one ready index variant (and its parents) built with this embedding model."""
+    from datetime import UTC, datetime
+
+    from app.models import IndexVariant, KnowledgeBase, RunSnapshot
+
+    now = datetime.now(UTC)
+    with session_scope(write=True) as session:
+        session.add(
+            KnowledgeBase(
+                id="kb1",
+                name="Papers",
+                name_key="papers",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        session.add(
+            RunSnapshot(
+                id="s1", kind="ingestion", canonical={}, hash="h", created_at=now
+            )
+        )
+        session.flush()
+        session.add(
+            IndexVariant(
+                id="v1",
+                knowledge_base_id="kb1",
+                index_variant_key="k",
+                revision=2,
+                ingestion_snapshot_id="s1",
+                source_manifest=[],
+                source_manifest_hash="h",
+                collection_name="idx_v1",
+                status="ready",
+                embedding_model=embedding_model,
+                embedding_dimensions=384,
+                distance_metric="cosine",
+                embedding_params={},
+                created_at=now,
+            )
+        )
+
+
+def fake_info(monkeypatch, model_id: str | None) -> None:
+    """Stand in for TEI /info: serve model_id, or refuse the connection when None."""
+
+    def get(url, timeout):
+        if model_id is None:
+            raise httpx.ConnectError("refused")
+        return httpx.Response(
+            200, json={"model_id": model_id}, request=httpx.Request("GET", url)
+        )
+
+    monkeypatch.setattr(local_models.httpx, "get", get)
+
+
+def test_runtime_names_the_running_catalog_model(client, monkeypatch):
+    """The runtime reports what TEI serves and which downloaded model that is."""
+    add_row("ready")
+    fake_info(monkeypatch, f"/data/org--name/{SHA}")
+    assert client.get("/api/v1/embeddings/runtime").json() == {
+        "reachable": True,
+        "model_id": f"/data/org--name/{SHA}",
+        "catalog_id": "hf:org/name@aaaaaaa",
+    }
+
+
+def test_runtime_unreachable(client, monkeypatch):
+    """A stopped TEI reads as unreachable, never as an error page."""
+    fake_info(monkeypatch, None)
+    assert client.get("/api/v1/embeddings/runtime").json() == {
+        "reachable": False,
+        "model_id": None,
+        "catalog_id": None,
+    }
+    status = client.get("/api/v1/settings/status").json()
+    assert status["local_embeddings"] == {"reachable": False, "model_id": None}
+
+
+def test_delete_refused_while_a_variant_uses_the_model(client):
+    """An index built with the model keeps its model; the list names that index."""
+    model_id = add_row("ready")
+    add_variant("hf:org/name@aaaaaaa")
+    resp = client.delete(f"/api/v1/embeddings/models/{model_id}")
+    assert resp.status_code == 409 and resp.json()["error"]["code"] == "model_in_use"
+    variants = client.get("/api/v1/embeddings/models").json()[0]["variants"]
+    assert variants == [
+        {
+            "id": "v1",
+            "knowledge_base_id": "kb1",
+            "knowledge_base": "Papers",
+            "revision": 2,
+        }
+    ]

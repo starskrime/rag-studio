@@ -84,16 +84,20 @@ def model_dir(repo_id: str, sha: str) -> Path:
     return Path(get_settings().hf_models_dir) / repo_id.replace("/", "--") / sha
 
 
-def tei_problem(caps: dict) -> str | None:
-    """None when the running TEI serves this catalog model (its /info is the only truth); otherwise the actionable message."""
-    want = f"/data/{caps['repo_id'].replace('/', '--')}/{caps['revision']}"
+def tei_model_id() -> str | None:
+    """What the running TEI serves (its /info is the only truth), or None when it is unreachable."""
     try:
-        running = httpx.get(
+        return httpx.get(
             f"{get_settings().local_embeddings_url}/info", timeout=5
         ).json()["model_id"]
     except (httpx.HTTPError, ValueError, KeyError):
-        running = None
-    if running == want:
+        return None
+
+
+def tei_problem(caps: dict) -> str | None:
+    """None when the running TEI serves this catalog model; otherwise the actionable message."""
+    want = f"/data/{caps['repo_id'].replace('/', '--')}/{caps['revision']}"
+    if tei_model_id() == want:
         return None
     return (
         f"Start {caps['repo_id']}@{caps['revision'][:7]} to use this index: "
