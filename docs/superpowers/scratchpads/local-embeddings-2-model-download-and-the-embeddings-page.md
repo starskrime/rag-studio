@@ -11,7 +11,7 @@ Prompt: Build card 2 of the local embeddings plan (section 5): the model registr
 ## Head
 
 ## Step
-pick
+spec and plan (sized: project; Accept written on the card)
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -21,7 +21,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 ## In flight
 
 ## Next action
-Read plan sections 3.1, 3.2, 3.6, 3.7, 4 and 5 card 2, plus docs/spike.md s14 results; size; write Accept; pass the Ready gate.
+Write the spec and plan (numbered tasks), run the spec approval gate, then isolate.
 
 ## Decisions
 
@@ -33,6 +33,7 @@ Read plan sections 3.1, 3.2, 3.6, 3.7, 4 and 5 card 2, plus docs/spike.md s14 re
 ## External state
 
 ## Notes
+- 2026-12-07: first card agent died of context overflow (autocompact thrashing) right after sizing; nothing built yet.
 
 ## Release
 
