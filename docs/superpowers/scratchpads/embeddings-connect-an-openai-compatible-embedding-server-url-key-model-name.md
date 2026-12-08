@@ -12,17 +12,19 @@ Prompt: Let a user connect an embedding model they host elsewhere through an Ope
 ## Head
 
 ## Step
-spec and plan (spec written: docs/superpowers/specs/2026-12-08-embedding-connections-design.md)
+isolate
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
+- size
+- spec and plan (plan docs/superpowers/plans/2026-12-08-embedding-connections.md)
 
 ## In flight
 
 ## Next action
-Write spec (superpowers brainstorming) and plan (3-4 tasks), commit both, run approval spec + migration.
+Approvals spec+migration, create worktree, build task 1.
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
