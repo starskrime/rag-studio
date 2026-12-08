@@ -11,19 +11,28 @@ Prompt: Build card 2 of the local embeddings plan (section 5): the model registr
 ## Head
 
 ## Step
-spec and plan (sized: project; Accept written on the card)
+spec and plan done; next isolate
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
+- Spec and plan written (54 lines); drift check: every Accept item maps to a plan task.
+- [ ] Task 1 table, migration, validation and API
+- [ ] Task 2 download task, token handling, slow integration test
+- [ ] Task 3 UI page and nav
+- [ ] Task 4 Playwright, docs, compose limit
 
 ## In flight
 
 ## Next action
-Write the spec and plan (numbered tasks), run the spec approval gate, then isolate.
+Run the spec approval gate, create the worktree, build Task 1 (tests in the worker container).
 
 ## Decisions
+- Preview POST writes nothing; the row appears on Download (my call).
+- Failed state covered by a route-mocked UI spec; the rest by a real-stack spec.
+- huggingface-hub 2.5.0 made a direct dependency (already locked transitively): needs the dependency gate.
+- hf_models mounted in api (delete, disk check) and worker.
 
 ## Open findings
 - From card 1: the embeddings TEI service has no memory limit; the plan suggests 2g in this card.

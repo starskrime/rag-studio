@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Local embeddings 2: model download and the Embeddings page** (asked 2026-12-07) — user: "go ahead. full forward". Size: project. Phase: spec and plan. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-2-model-download-and-the-embeddings-page.md`. After: local-embeddings-1-tei-spike-on-this-stack.
+- **Local embeddings 2: model download and the Embeddings page** (asked 2026-12-07) — user: "go ahead. full forward". Size: project. Phase: spec and plan. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-2-model-download-and-the-embeddings-page.md`. Spec: `docs/superpowers/specs/2026-12-07-local-embeddings-2-design.md`. Plan: `docs/superpowers/plans/2026-12-07-local-embeddings-2.md`. After: local-embeddings-1-tei-spike-on-this-stack.
   Prompt: Build card 2 of the local embeddings plan (section 5): the model registry, Hugging Face download in the background, and the Embeddings menu page, as the plan describes; done when the section 5 card 2 checks pass.
   Accept: repo_id validation, the size and disk refusals and the architecture allowlist have unit tests, and a slow integration test downloads sentence-transformers/paraphrase-MiniLM-L3-v2 into the hf_models volume; the Embeddings page (nav enabled) shows the empty, add, preview, downloading, failed and delete states from the real API, covered by Playwright; HF_TOKEN never appears in API responses or logs (grep test) and the compose embeddings service has a 2g mem_limit
 
