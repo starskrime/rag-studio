@@ -1,25 +1,22 @@
 # Scratchpad: Local embeddings 3: index, search and chat with a local model
 
+## Card line
+
+- **Local embeddings 3: index, search and chat with a local model** (asked 2026-12-07) — user: "go ahead. full forward". Size: project. Phase: spec and plan. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-3-index-search-and-chat-with-a-local-model.md`. Spec: `docs/superpowers/specs/2026-12-07-local-embeddings-3-design.md`. Plan: `docs/superpowers/plans/2026-12-07-local-embeddings-3.md`. After: local-embeddings-2-model-download-and-the-embeddings-page. Branch: `feat/local-embeddings-3-index-search-and-chat-with-a-local-model`.
+  Prompt: Build card 3 of the local embeddings plan (section 5): set a downloaded model as the running model and use it to index, search and chat in a knowledge base, as the plan describes; done when the section 5 card 3 checks pass and the OpenAI path still works.
+  Accept: unit tests cover the hf: seam, catalog merge, prefixes, local_embeddings_unavailable in the embed stage and embed_query, local token counting, the delete in-use refusal and the snapshot (revision, no token); a real TEI QA run ingests the sample paper into a KB with a bge-small variant whose Chroma collection has 384 dimensions, chat cites from it and stopping TEI gives the actionable error; the Embeddings page shows Set as running model with the start command and runtime status (Playwright) and the OpenAI path is unchanged (existing tests green).
+
 ## Card
+
 Local embeddings 3: index, search and chat with a local model. User words (verbatim, they win): "go ahead. full forward" (reply to the shipped plan docs/superpowers/plans/local-embeddings-plan.md, approving its section 5 cards); later: "do not stop process. continue till we have perfect solution implemented".
 Prompt: Build card 3 of the local embeddings plan (section 5): set a downloaded model as the running model and use it to index, search and chat in a knowledge base, as the plan describes; done when the section 5 card 3 checks pass and the OpenAI path still works.
 
-## Branch
-feat/local-embeddings-3-index-search-and-chat-with-a-local-model
-
-## Worktree
-.claude/worktrees/local-embeddings-3-index-search-and-chat-with-a-local-model
-
-## Head
-3db74ed
-
-## Step
-Ship
-
 ## Steps
+
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
+
 - [x] Size: project; Accept written; spec and plan written
 - [x] Task 1 catalog, seam, prefixes
 - [x] Task 2 embed stage and query
@@ -30,12 +27,8 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [x] Final review: pass; fix: migration head pin 0016->0017 (3db74ed)
 - [x] QA on 8100/3200 with TEI cpu-arm64-1.10 + bge-small: all checks confirmed
 
-## In flight
-
-## Next action
-Ship: evidence, Release, retro, ship, cleanup.
-
 ## Decisions
+
 - No active-model row: TEI /info is the truth; UI shows the start command (no Docker socket).
 - Local token counting via tokenizers (tokenizer.json in model dir); oversize skipped, TEI --auto-truncate false.
 - QA model BAAI/bge-small-en-v1.5.
@@ -48,9 +41,11 @@ Ship: evidence, Release, retro, ship, cleanup.
 - my call: model variants shape {id, knowledge_base_id, knowledge_base, revision}; in-use = status != purged.
 
 ## Open findings
+
 - (closed) hf: branch in embedding_model() verified in review. Final review: no Critical/Important.
 
 ## Tests
+
 - Task 2 integration: 12 passed. Task 3: unit 566 passed; ruff clean; settings integration 3 passed; compose config ok.
 - Task 4: Playwright embeddings-states 12 passed (all projects); lint 0 errors; typecheck ok. Task 5: unit 566 passed, ruff clean.
 - QA: unit 566 passed (host). Worker integration `docker compose exec -e APP_ENV=test worker uv run pytest tests/integration -m integration`: 72 passed.
@@ -60,9 +55,11 @@ Ship: evidence, Release, retro, ship, cleanup.
 - QA: TEI stopped -> POST /retrieval/search 503 local_embeddings_unavailable "Start BAAI/bge-small-en-v1.5@5c38ec7 to use this index: LOCAL_EMBEDDINGS_MODEL=... up -d embeddings"; /embeddings/runtime reachable:false. TEI restarted.
 
 ## External state
+
 - Host integration run: 14 failed/72 errors from env (no redis, variant_not_ready), same as main; worker container run is the evidence.
 
 ## Notes
+
 - Summarize stage hit output_truncated at max_output_tokens 1024 on the QA run (reasoning tokens); pre-existing, already in docs/limitations.md; QA used 4096 in its profile.
 - test_embed_live in the worker fails only because the image has no examples/data (environmental).
 
@@ -88,8 +85,7 @@ Ship: evidence, Release, retro, ship, cleanup.
 Lesson candidate: Run integration tests in the worker container with -e APP_ENV=test; the host run lacks redis and is not evidence.
 
 ## Release
+
 - Shipped: a ready local model (hf:) is in the catalog; the embed stage, search and chat use it through TEI; /embeddings/runtime and settings_status report the running model; the Embeddings page has "Set as running model" (start command, copy, runtime polling) and lists variants per model; delete refuses with 409 model_in_use; Configuration shows a "local" badge.
 - Version: assigned by board.py ship.
 - Limits (docs/limitations.md): one TEI model runs at a time and an index built with another model is gated, not re-embedded; oversize chunks are skipped as exceeds_embedding_context; the app shows the start command because it has no Docker socket.
-
-## Ledger
