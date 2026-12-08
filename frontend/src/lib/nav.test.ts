@@ -56,3 +56,9 @@ describe("Chat Playground", () => {
     expect(navItems.slice(0, 2).map((entry) => entry.label)).toEqual(["Overview", "Chat Playground"]);
   });
 });
+
+describe("Embeddings", () => {
+  test("Embeddings is enabled at /embeddings", () => {
+    expect(navItems.find((entry) => entry.label === "Embeddings")).toMatchObject({ href: "/embeddings", enabled: true });
+  });
+});
