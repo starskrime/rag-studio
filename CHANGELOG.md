@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0] - 2026-12-08
+
+### Added
+- Retrieval snapshots now embed queries with the index variant's own model and dimensions, so OpenAI and local (hf:) variants compare fairly in one experiment.
+- Local hf: embedding models cost 0, so a cost ceiling no longer stops experiments that use them.
+- Docs: measured OpenAI vs local TEI comparison (decisions, limitations, README local-embeddings section).
+
 ## [0.36.0] - 2026-12-07
 
 ### Added
