@@ -233,4 +233,5 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 - **Downloads need the Hugging Face Hub on the network.** There is no offline import of model files; a download that loses the network fails and can be retried.
 - **Gated repos need `HF_TOKEN` in `.env`.** Without it the add dialog shows why Download is disabled.
+- **Deleting a model leaves its empty `hf_models/<org>--<name>/` folder.** Only the revision folder is removed; the empty parent is harmless and is reused by the next download of that repo.
 - **The TEI memory cap of 2 GiB may be too small for large models** (for example Qwen3-Embedding-0.6B with long inputs); raise `mem_limit` in `compose.yaml` for those.

@@ -25,6 +25,8 @@ test("adds, previews, downloads to ready and deletes a real local model", async 
 
   await main.getByRole("button", { name: `Delete ${REPO}` }).click();
   await page.getByRole("alertdialog", { name: `Delete ${REPO}?` }).getByRole("button", { name: "Delete" }).click();
-  await expect(main.getByText(REPO)).toHaveCount(0, { timeout: 30_000 });
+  // The empty state suggests this same repo id, so check the row control, not the text.
+  await expect(main.getByRole("button", { name: `Delete ${REPO}` })).toHaveCount(0, { timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: "No local models yet" })).toBeVisible();
   expect((await rows()).some((r) => r.repo_id === REPO)).toBe(false);
 });
