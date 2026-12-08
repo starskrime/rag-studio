@@ -4,8 +4,9 @@ Board: running
 
 ## Doing
 
-- **Local embeddings 1: TEI spike on this stack** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-1-tei-spike-on-this-stack.md`.
+- **Local embeddings 1: TEI spike on this stack** (asked 2026-12-07) — user: "go ahead. full forward". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-1-tei-spike-on-this-stack.md`.
   Prompt: Build card 1 of the local embeddings plan (docs/superpowers/plans/local-embeddings-plan.md section 5): add the TEI embeddings service under a Compose profile and prove it on this Mac; done when the section 5 card 1 checks pass and the measured results are in docs/spike.md.
+  Accept: An embeddings TEI service under the Compose profile local-embeddings (arch image, /data model volume, healthcheck) serves sentence-transformers/all-mpnet-base-v2 from a pre-downloaded path while the default stack config stays unchanged; /info and /embed respond and OpenAIEmbeddings with a dummy key against TEI /v1 returns 768-dim vectors with cosine > 0.999 to /embed; docs/spike.md records measured docs/sec and RSS on this Mac, the TEI flag names from --help and the snapshot_download signature with command and verdict, and any wrong plan assumption is corrected in the plan
 
 ## Ready for review
 

@@ -11,7 +11,7 @@ Prompt: Build card 1 of the local embeddings plan (docs/superpowers/plans/local-
 ## Head
 
 ## Step
-pick
+size
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
