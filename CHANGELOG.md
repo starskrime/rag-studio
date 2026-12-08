@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0] - 2026-12-07
+
+### Added
+- Shipped: a ready local model (hf:) is in the catalog; the embed stage, search and chat use it through TEI; /embeddings/runtime and settings_status report the running model; the Embeddings page has "Set as running model" (start command, copy, runtime polling) and lists variants per model; delete refuses with 409 model_in_use; Configuration shows a "local" badge.
+- Version: assigned by board.py ship.
+- Limits (docs/limitations.md): one TEI model runs at a time and an index built with another model is gated, not re-embedded; oversize chunks are skipped as exceeds_embedding_context; the app shows the start command because it has no Docker socket.
+
 ## [0.35.0] - 2026-12-07
 
 ### Added
