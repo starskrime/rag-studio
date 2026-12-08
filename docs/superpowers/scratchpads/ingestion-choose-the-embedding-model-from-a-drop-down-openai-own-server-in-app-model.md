@@ -15,7 +15,7 @@ feat/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-
 e1932f0 (review fixes)
 
 ## Step
-review
+QA
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -29,11 +29,13 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - task 3 24e4f64: EmbeddingModelSelect in the profile step + e2e/stack/run-embedding-model.spec.ts (vitest 146 passed; new spec 1 passed; run-rerun 3 passed; navigation 13 passed/5 skipped; lint, typecheck, build clean)
 - task 4 ff3073e: one real run per kind (OpenAI 3-large 3072, conn:qa-tei 384, hf MiniLM 384), all completed, snapshot model and Chroma dim match, search 1 hit each; docs decisions + limitations; paid calls 3
 - review: rebased on main (87dcb64, 84d730b, e9d8733, 958291b); 3 findings fixed in e1932f0 (Important: re-selecting the config's model cleared its dimensions, now clears the override; Minor: empty optgroups skipped; Minor: unrelated test_snapshots reformat reverted); lint, typecheck clean, vitest 146 passed, ruff clean
+- final review: pass on e1932f0, no new findings
+- QA on e1932f0 (worktree stack 8100/3200, test mode APP_ENV=test RAG_TEST_STAGES=true, local-embeddings profile): playwright stack-runs run-embedding-model + run-rerun 4 passed; desktop project 68 passed/7 skipped (navigation 13 passed); backend unit 589 passed; ruff check + format clean; worker `pytest -m integration tests/integration/test_snapshots.py tests/integration/test_runs_api.py` 30 passed; frontend lint, typecheck clean, vitest 146 passed, build clean; stack restored to real mode
 
 ## In flight
 
 ## Next action
-Final review + QA
+Ship
 
 ## Decisions
 - my call: size project — why: backend override + wizard UI + availability checks + QA run per kind span API, UI and three runtimes.
@@ -49,11 +51,12 @@ Final review + QA
 - Lead's call: unavailable models shown disabled with the reason — why: the user must not start a run that will fail.
 
 ## Open findings
+- final review (whole branch e1932f0 vs main): pass, no new findings. Prompt/Accept covered (3 groups, disabled+reason, check_config + snapshot freeze, rerun prefill, one run per kind in task 4); nothing added beyond the card; key stays in the DB row; no guard or test removed; playwright.config.ts only adds run-embedding-model to stack testIgnore and stack-runs testMatch, mirroring run-setup/run-rerun
 
 ## Tests
 
 ## External state
-- worktree stack up on API_PORT=8100 WEB_PORT=3200 in real mode (APP_ENV=development, RAG_TEST_STAGES=false, COMPOSE_PROFILES=local-embeddings, TEI paraphrase-MiniLM-L3-v2); QA KB 72d8e638 with doc 7fc8966a
+- worktree stack up on API_PORT=8100 WEB_PORT=3200 in real mode, restored after QA (APP_ENV=development, RAG_TEST_STAGES=false, COMPOSE_PROFILES=local-embeddings, TEI paraphrase-MiniLM-L3-v2); QA KB 72d8e638 with doc 7fc8966a
 
 ## Notes
 - task 4 QA (real stack, no test stages, KB 72d8e638, tiny text doc 7fc8966a): (a) OpenAI text-embedding-3-large run 2858ab26 completed, snapshot 33dd8142 model text-embedding-3-large, variant 01619373 3072 dims, Chroma idx_01619373 1 record dim 3072, search 1 hit; paid calls so far 2 (1 ingest embed, 1 search embed)
