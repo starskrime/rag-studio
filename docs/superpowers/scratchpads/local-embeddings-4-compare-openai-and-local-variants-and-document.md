@@ -11,7 +11,7 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 .claude/worktrees/local-embeddings-4-compare-openai-and-local-variants-and-document
 
 ## Head
-5b9ea9c
+4873be5
 
 ## Step
 6 Build (user added credits 2026-12-08: use economic)
@@ -27,6 +27,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [ ] Docs: experiment results (README/decisions) after the run
 
 ## In flight
+2026-12-08 fix 4873be5: build_snapshot overlays the index variant's embedding model+dimensions on the effective config (queries embed with the variant's model), so variant pricing keeps text-embedding-3-small; estimate_cost returns 0 for hf: models. Next: rebuild api+worker on :8100, new experiment (frozen snapshots after the fix), dry run, run, judge, results, export.
 2026-12-08 run 2 (the one allowed retry, experiment 70893395, config rev 4 7cfb2633: embedding prices added) -> budget_stopped again after 2 of 8 rows (2 luna answer calls, 3091 in / 50 out tokens, ~22 query-embedding tokens). Both rows cost_usd null. The merged variant pricing in the experiment holds only gpt-6-luna and hf:BAAI/bge-small-en-v1.5@5c38ec7: text-embedding-3-small is missing, so the OpenAI variant's query_embedding is unpriced and the ceiling stops as cost_unknown. Retry used up; Blocked.
 2026-12-08 economic run: probe OK (text-embedding-3-small "hi", 1 token). Run A (OpenAI, d91d0c5f) retry -> completed (attempt 3, 12 summaries). Run B (hf bge-small, b734c4c5) retry -> completed (attempt 3). Economic setup: config version b3667101-5926-422e-b44c-acfb4c797df6 (le4-compare rev 3: top_k 3, gpt-6-luna answer+judge, max_output 512, luna price 0.10/0.50 per 1M from docs/research), dataset version 3c361070-42bf-4785-96bf-8e1d3349a36d (rev 2, cases q1 q3 q4 q7). Dry run: 2 variants (v1 OpenAI 9304d15b, v2 hf 5d122a95), 4 cases, 8 answer calls + 8 judge calls planned, est $0.008448. Run 1 (experiment 5d253c36) -> budget_stopped after 2 of 8 rows (2 luna answer calls, ~3.1k tokens): cost_unknown, because config pricing had no price for the embedding models (text-embedding-3-small, hf:bge-small), so message_cost is null and the ceiling stops the run. My setup error; finding: an hf (local) model has no price by design, so any experiment over a local variant with a cost ceiling stops at once. Next: config rev 4 with embedding prices (OpenAI 0.02/1M, hf 0), new experiment, the one allowed retry.
 2026-12-08 retry: one probe (text-embedding-3-small, input "hi", in the worker) -> RateLimitError credit_balance_exhausted 429. Still Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
@@ -36,6 +37,9 @@ Waits on the user: OK for one more paid run (about 8 answer + 8 judge luna calls
 After credits are added: POST /api/v1/pipeline-runs/{d91d0c5f-69c2-4a0c-8bc7-2568544da090,b734c4c5-ed25-4350-8548-9b90056b3f4d}/retry on :8100, then GET /knowledge-bases/0096c77d-44d9-43f2-b728-73a597bdf903/index-variants and run the one_factor experiment (dry_run, run, judge, results, export), then add the measured numbers to the README section and limitations (only from the run). Ingesting the local variant alone does not help: the same document has 12 multimodal chunks that need summarization, and answer/judge need OpenAI too.
 
 ## Decisions
+my call: fix the snapshot (variant's embedding model) rather than add prices to config — why: root cause; chat.py merges pricing the same way and gets the fix too.
+my call: hf: models cost 0 in estimate_cost — why: local TEI has no API cost; a None would stop every cost-ceilinged run.
+my call: summarize.py insufficient_quota->rate_limited stays a finding, documented in limitations — why: not a one-line fix (ERROR_CODES maps by exception type).
 my call: retry the failed runs rather than re-ingest — why: /retry re-calls only the failed chunks and keeps the same KB, document version and dataset version (controlled comparison).
 
 ## Open findings
@@ -44,6 +48,7 @@ my call: retry the failed runs rather than re-ingest — why: /retry re-calls on
 - backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
 
 ## Tests
+4873be5: red first (unit 1 failed; integration 1 failed 10 passed); then unit 567 passed; worker integration 664 passed 7 skipped; ruff ok
 f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 663 passed 7 skipped; frontend lint/typecheck/vitest 146/build ok; Playwright nav+embeddings-states 3 projects ok; stack embeddings spec 1 passed
 
 ## External state
