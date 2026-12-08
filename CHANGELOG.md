@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.34.0] - 2026-12-07
+
+### Added
+- Opt-in TEI `embeddings` service under Compose profile `local-embeddings` (hf_models volume, healthcheck, TEI_TAG/LOCAL_EMBEDDINGS_MODEL in .env.example) and spike S14: all-mpnet-base-v2 on this Mac, 768 dims via /embed and OpenAI-compatible /v1 (cosine 0.9999999999998), 2.4 docs/s, peak RSS 664 MiB. Default stack unchanged. Plan corrected (auto-truncate defaults true, single-arch tags).
+
 ## [0.33.0] - 2026-12-06
 
 ### Added
