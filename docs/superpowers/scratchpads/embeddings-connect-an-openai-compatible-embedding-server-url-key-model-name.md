@@ -24,11 +24,12 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - spec and plan (plan docs/superpowers/plans/2026-12-08-embedding-connections.md)
 - isolate
 - build task 1 (7e391be: migration 0018, ORM, catalog conn:, cost 0, embedding_model conn:, connection_error; 74 unit tests green)
+- build task 2 (740c0d4: connection API GET/POST/test/DELETE, embed_stage + search conn: paths; 586 unit tests green, ruff clean)
 
 ## In flight
 
 ## Next action
-Build task 2 (API, ingestion and search paths): RED tests first in backend/tests/unit/test_embedding_connections.py.
+Build task 3 (integration: index and search through a connection)
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
@@ -36,6 +37,9 @@ Build task 2 (API, ingestion and search paths): RED tests first in backend/tests
 - Same OpenAIEmbeddings client: embedding_model() takes base_url/key/model from the row. No registry, no factory.
 - Key plain in server-only SQLite (same trust boundary as .env); never returned (key_set bool), logged or snapshotted. ponytail note + limitations.md.
 - my call: conn: looks up the row in embedding_model when not passed and raises LookupError if it was deleted — why: the snapshot never carries the key, so the worker must read it from the row at embed time.
+- my call: name-taken check inside the write after the probe — why: one check also covers the race; with_variants shared by models and connections.
+- my call: too-long chunks fail for conn: like OpenAI (hf: skips) — why: unknown server truncation behaviour.
+- my call: snapshot no-key canary and embed_stage conn: indexing are checked in task 3 integration — why: embed_stage/snapshot tests need DB+Chroma; unit covers API, responses and logs.
 - Hooks for later cards: drop-down reads the same catalog; llama.cpp host can register itself as a connection.
 
 ## Open findings
