@@ -21,6 +21,7 @@ dependencies = [
     "pymupdf",
     "unstructured==0.27.38",
     "langchain-text-splitters==1.2.0",
+    "huggingface-hub==2.5.0",
 ]
 
 [dependency-groups]

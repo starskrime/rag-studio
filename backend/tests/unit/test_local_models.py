@@ -1,0 +1,214 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+from huggingface_hub import ModelCardData
+from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
+from sqlalchemy import select
+
+from app import local_models
+from app.api import local_models as route
+from app.config import get_settings
+from app.db import get_engine, session_scope
+from app.errors import ApiError
+from app.models import Base, LocalEmbeddingModel
+
+SHA = "a" * 40
+GIB = 1024**3
+BERT = {
+    "architectures": ["BertModel"],
+    "hidden_size": 384,
+    "max_position_embeddings": 512,
+}
+FILES = {
+    "model.safetensors": 90_000_000,
+    "pytorch_model.bin": 90_000_000,
+    "onnx/model.onnx": 90_000_000,
+    "config.json": 600,
+    "tokenizer.json": 400_000,
+    "1_Pooling/config.json": 200,
+    "sentence_bert_config.json": 50,
+}
+
+
+def fake_hub(monkeypatch, config=BERT, files=FILES, license="apache-2.0", sbert=None):
+    """Point the hub calls at an in-memory repo."""
+    info = SimpleNamespace(
+        sha=SHA,
+        gated=False,
+        card_data=ModelCardData(license=license),
+        siblings=[SimpleNamespace(rfilename=f, size=s) for f, s in files.items()],
+    )
+    contents = {
+        "config.json": config,
+        "sentence_bert_config.json": sbert or {"max_seq_length": 256},
+    }
+
+    def download(repo_id, filename, *, revision, local_dir, token):
+        path = Path(local_dir) / filename
+        path.write_text(json.dumps(contents[filename]))
+        return str(path)
+
+    monkeypatch.setattr(
+        local_models,
+        "HfApi",
+        lambda token: SimpleNamespace(model_info=lambda *a, **k: info),
+    )
+    monkeypatch.setattr(local_models, "hf_hub_download", download)
+
+
+@pytest.fixture
+def client(sqlite_env, tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_MODELS_DIR", str(tmp_path / "hf_models"))
+    get_settings.cache_clear()
+    (tmp_path / "hf_models").mkdir()
+    Base.metadata.create_all(get_engine())
+    from app.main import app
+
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def refusal(fn, *args) -> ApiError:
+    with pytest.raises(ApiError) as exc:
+        fn(*args)
+    return exc.value
+
+
+@pytest.mark.parametrize(
+    "bad", ["", "noslash", "a/b/c", "../x", "a/..", "a b/c", "a/b?x"]
+)
+def test_validate_repo_id_rejects_bad_shapes(bad):
+    """A repo id that is not org/name cannot reach the hub or the file system."""
+    assert refusal(local_models.validate_repo_id, bad).status_code == 422
+
+
+def test_preview_reads_metadata_and_counts_only_allowed_files(monkeypatch, sqlite_env):
+    """Preview resolves the sha, dims and size of the safetensors download set only."""
+    fake_hub(monkeypatch)
+    out = local_models.preview("sentence-transformers/all-MiniLM-L6-v2", None)
+    assert (out["revision"], out["dimensions"], out["max_input_tokens"]) == (
+        SHA,
+        384,
+        256,
+    )
+    assert out["size_bytes"] == 90_000_000 + 600 + 400_000 + 200 + 50
+    assert out["catalog_id"] == "hf:sentence-transformers/all-MiniLM-L6-v2@aaaaaaa"
+    assert out["license_needs_accept"] is False
+
+
+@pytest.mark.parametrize(
+    "config,files",
+    [
+        ({"architectures": ["LlamaForCausalLM"], "hidden_size": 4096}, FILES),
+        ({**BERT, "auto_map": {"AutoModel": "x.Model"}}, FILES),
+        (BERT, {**FILES, "modeling.py": 10}),
+        (BERT, {"config.json": 600, "pytorch_model.bin": 1}),
+    ],
+    ids=["architecture", "auto_map", "python_file", "no_safetensors"],
+)
+def test_preview_refuses_unsupported_repos(monkeypatch, sqlite_env, config, files):
+    """Only allowlisted encoders with safetensors and no remote code pass."""
+    fake_hub(monkeypatch, config=config, files=files)
+    assert refusal(local_models.preview, "org/name", None).status_code == 422
+
+
+def test_preview_maps_hub_errors(monkeypatch, sqlite_env):
+    """Missing repos are 404, gated repos 422 and an unreachable hub 502."""
+    req = httpx2.Request("GET", "https://huggingface.co")
+    cases = [
+        (RepositoryNotFoundError("x", response=httpx2.Response(404, request=req)), 404),
+        (GatedRepoError("x", response=httpx2.Response(401, request=req)), 422),
+        (httpx2.ConnectError("down", request=req), 502),
+    ]
+    for error, status in cases:
+
+        def boom(*a, error=error, **k):
+            raise error
+
+        monkeypatch.setattr(
+            local_models, "HfApi", lambda token: SimpleNamespace(model_info=boom)
+        )
+        assert refusal(local_models.preview, "org/name", None).status_code == status
+
+
+def test_check_limits_refuses_cap_and_low_disk(monkeypatch, sqlite_env, tmp_path):
+    """Downloads stop at the 10 GiB total cap and at 5 GiB of free disk."""
+    monkeypatch.setenv("HF_MODELS_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        local_models.shutil, "disk_usage", lambda p: SimpleNamespace(free=6 * GIB)
+    )
+    assert refusal(local_models.check_limits, 2 * GIB, 9 * GIB).code == "models_cap"
+    assert refusal(local_models.check_limits, 2 * GIB, 0).code == "disk_full"
+    local_models.check_limits(GIB // 2, 0)
+
+
+def test_preview_post_writes_no_row(client, monkeypatch):
+    """The preview call is read-only: no row appears until Download."""
+    fake_hub(monkeypatch)
+    resp = client.post("/api/v1/embeddings/models", json={"repo_id": "org/name"})
+    assert resp.status_code == 200 and resp.json()["revision"] == SHA
+    assert client.get("/api/v1/embeddings/models").json() == []
+
+
+def test_download_needs_license_acceptance(client, monkeypatch):
+    """A license outside the open list needs an explicit accept."""
+    fake_hub(monkeypatch, license="llama2")
+    body = {"repo_id": "org/name", "revision": SHA}
+    assert (
+        client.post("/api/v1/embeddings/models/download", json=body).status_code == 422
+    )
+
+
+def test_download_queues_row_and_task(client, monkeypatch):
+    """Download stores a queued row and sends the worker task once."""
+    fake_hub(monkeypatch)
+    sent = []
+    monkeypatch.setattr(
+        route.celery_app, "send_task", lambda name, args: sent.append((name, args))
+    )
+    body = {"repo_id": "org/name", "revision": SHA, "accept_license": False}
+    resp = client.post("/api/v1/embeddings/models/download", json=body)
+    assert resp.status_code == 202 and resp.json()["status"] == "queued"
+    assert sent == [("app.download_local_model", [resp.json()["id"]])]
+    assert (
+        client.post("/api/v1/embeddings/models/download", json=body).status_code == 409
+    )
+
+
+def add_row(status: str) -> str:
+    row = LocalEmbeddingModel(
+        repo_id="org/name",
+        revision=SHA,
+        catalog_id="hf:org/name@aaaaaaa",
+        dimensions=384,
+        max_input_tokens=256,
+        license="mit",
+        size_bytes=10,
+        status=status,
+        progress_bytes=0,
+    )
+    with session_scope(write=True) as session:
+        session.add(row)
+        session.flush()
+        return row.id
+
+
+def test_delete_refused_while_downloading(client):
+    """A running download cannot be deleted from under the worker."""
+    model_id = add_row("downloading")
+    assert client.delete(f"/api/v1/embeddings/models/{model_id}").status_code == 409
+
+
+def test_delete_removes_files_and_row(client):
+    """Delete removes the model folder and its row."""
+    model_id = add_row("ready")
+    folder = local_models.model_dir("org/name", SHA)
+    folder.mkdir(parents=True)
+    (folder / "model.safetensors").write_bytes(b"x")
+    assert client.delete(f"/api/v1/embeddings/models/{model_id}").status_code == 204
+    assert not folder.exists()
+    with session_scope() as session:
+        assert session.scalars(select(LocalEmbeddingModel)).all() == []

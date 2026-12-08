@@ -1161,3 +1161,34 @@ class ExperimentEvent(Base):
     event_type: Mapped[str] = mapped_column(String)
     payload: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class LocalEmbeddingModel(Base):
+    """A Hugging Face embedding model downloaded into hf_models, pinned to one commit sha."""
+
+    __tablename__ = "local_embedding_models"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued', 'downloading', 'ready', 'failed', 'deleting')",
+            name="status",
+        ),
+        UniqueConstraint("repo_id", "revision"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_new_id)
+    repo_id: Mapped[str] = mapped_column(String)
+    revision: Mapped[str] = mapped_column(String)
+    catalog_id: Mapped[str] = mapped_column(String)
+    dimensions: Mapped[int]
+    max_input_tokens: Mapped[int]
+    license: Mapped[str | None]
+    size_bytes: Mapped[int]
+    progress_bytes: Mapped[int] = mapped_column(default=0)
+    status: Mapped[str] = mapped_column(String)
+    error: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=lambda: datetime.now(UTC)
+    )
