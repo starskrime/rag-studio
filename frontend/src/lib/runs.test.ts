@@ -109,9 +109,9 @@ describe("rerun", () => {
     const canonical = {
       config: { profile_id: "p1", version_id: "c1" },
       prompts: { search_text: { version_id: "pv1" } },
-      overrides: { chunking: { max_characters: 900 }, summarize: { search_text_prompt: "pv1" } },
+      overrides: { chunking: { max_characters: 900 }, embedding: { model: "conn:lab", dimensions: null }, summarize: { search_text_prompt: "pv1" } },
     };
-    expect(prefillFromSnapshot(canonical)).toEqual({ profileId: "p1", configVersionId: "c1", promptVersionId: "pv1", overrides: { chunking: { max_characters: 900 } } });
+    expect(prefillFromSnapshot(canonical)).toEqual({ profileId: "p1", configVersionId: "c1", promptVersionId: "pv1", overrides: { chunking: { max_characters: 900 }, embedding: { model: "conn:lab", dimensions: null } } });
   });
 
   test("leaves overrides empty when the past run had none", () => {
