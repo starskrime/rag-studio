@@ -1194,3 +1194,20 @@ class LocalEmbeddingModel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=lambda: datetime.now(UTC)
     )
+
+
+class EmbeddingConnection(Base):
+    """A user-hosted OpenAI-compatible embedding server, offered in the catalog as conn:<name>."""
+
+    __tablename__ = "embedding_connections"
+
+    name: Mapped[str] = mapped_column(String, primary_key=True)
+    base_url: Mapped[str] = mapped_column(String)
+    model: Mapped[str] = mapped_column(String)
+    # ponytail: plain text in the server-only SQLite (same trust boundary as .env); encrypt at rest if the DB ever leaves the host.
+    api_key: Mapped[str] = mapped_column(String)
+    dimensions: Mapped[int]
+    max_input_tokens: Mapped[int] = mapped_column(default=8191)
+    created_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=lambda: datetime.now(UTC)
+    )

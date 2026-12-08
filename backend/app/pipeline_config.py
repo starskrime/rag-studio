@@ -18,6 +18,7 @@ from app.errors import ApiError
 from app.models import (
     ConfigProfile,
     ConfigVersion,
+    EmbeddingConnection,
     LocalEmbeddingModel,
     Prompt,
     PromptVersion,
@@ -382,7 +383,7 @@ def static_catalog() -> dict[str, dict]:
 
 
 def load_catalog(session: Session) -> dict[str, dict]:
-    """The static OpenAI catalog plus every downloaded (ready) local embedding model."""
+    """The static OpenAI catalog, every downloaded (ready) local model and every embedding connection."""
     rows = session.scalars(
         select(LocalEmbeddingModel).where(LocalEmbeddingModel.status == "ready")
     )
@@ -404,7 +405,22 @@ def load_catalog(session: Session) -> dict[str, dict]:
         }
         for r in rows
     }
-    return {**static_catalog(), **local}
+    # The connection's key stays in its row: the catalog reaches responses and snapshots.
+    conns = {
+        f"conn:{c.name}": {
+            "id": f"conn:{c.name}",
+            "kind": "embedding",
+            "runtime": "openai-compatible",
+            "base_url": c.base_url,
+            "model": c.model,
+            "dimensions": c.dimensions,
+            "max_input_tokens": c.max_input_tokens,
+            "supports_dimensions": False,
+            "verified": True,
+        }
+        for c in session.scalars(select(EmbeddingConnection))
+    }
+    return {**static_catalog(), **local, **conns}
 
 
 @lru_cache
@@ -537,8 +553,8 @@ def index_variant_key(
 def estimate_cost(
     pricing: dict, model_id: str, input_tokens: int, output_tokens: int = 0
 ) -> Decimal | None:
-    """Exact cost from configured prices; 0 for local (hf:) models; None when a paid model has no price."""
-    if model_id.startswith("hf:"):
+    """Exact cost from configured prices; 0 for local (hf:) and connection (conn:) models; None when a paid model has no price."""
+    if model_id.startswith(("hf:", "conn:")):
         return Decimal(0)
     price = pricing["models"].get(model_id)
     if price is None:

@@ -13,6 +13,8 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from app.config import get_settings
+from app.db import session_scope
+from app.models import EmbeddingConnection
 
 FAKE_MODEL = "fake-chat"
 FAKE_EMBEDDING_MODEL = "fake-embedding"
@@ -170,18 +172,49 @@ def embedding_model(
     batch_size: int,
     timeout_s: float,
     max_retries: int,
+    connection: EmbeddingConnection | None = None,
 ) -> Embeddings:
+    """One OpenAI-API client for OpenAI, the local TEI (hf:) and stored connections (conn:)."""
     settings = get_settings()
     if settings.rag_fake_ai:
         return FakeEmbeddings(size=dimensions or 1536)
-    local = model.startswith("hf:")  # TEI serves the OpenAI embeddings API
+    base_url, api_key = None, settings.openai_api_key.get_secret_value()
+    if model.startswith("conn:"):
+        if connection is None:
+            with session_scope() as session:
+                connection = session.get(
+                    EmbeddingConnection, model.removeprefix("conn:")
+                )
+            if connection is None:
+                raise LookupError(f"embedding connection {model} no longer exists")
+        base_url, api_key, model, dimensions = (
+            connection.base_url,
+            connection.api_key,
+            connection.model,
+            None,
+        )
+    elif model.startswith("hf:"):  # TEI serves the OpenAI embeddings API
+        base_url, api_key, dimensions = (
+            f"{settings.local_embeddings_url}/v1",
+            "local",
+            None,
+        )
     return OpenAIEmbeddings(
         model=model,
-        dimensions=None if local else dimensions,
+        dimensions=dimensions,
         chunk_size=batch_size,
         max_retries=max_retries,
         timeout=timeout_s,
         check_embedding_ctx_length=False,  # token-array input is not portable; stage batches by count
-        base_url=f"{settings.local_embeddings_url}/v1" if local else None,
-        api_key="local" if local else settings.openai_api_key.get_secret_value(),
+        base_url=base_url,
+        api_key=api_key,
     )
+
+
+def connection_error(exc: Exception) -> str | None:
+    """An actionable message for a failed connection call; never echoes the server's body."""
+    if isinstance(exc, openai.APIStatusError):
+        if exc.status_code in (401, 403):
+            return "embedding connection rejected the key"
+        return f"embedding connection returned HTTP {exc.status_code}"
+    return None
