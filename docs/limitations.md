@@ -255,3 +255,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **There is no URL allow-list.** The API calls whatever base URL the user enters, so on a shared deployment a user could point it at internal hosts. The app is single-user and local-first; add an allow-list before exposing it.
 - **The vector size is read once, at save time.** The stored dimensions are not re-checked; if the server later swaps the model behind the same name, delete the connection and add it again (what indexing does on a mismatch is not tested).
 - **A connection counts as free.** Cost estimates and run costs show $0 for a `conn:` model, and the rate check skips it: the app has no price for a server it does not run. A hosted server that bills per token is not counted.
+
+## Choosing the embedding model per run (2026-12-08)
+
+- **Availability is checked once, when the profile step opens.** The OpenAI key status, the in-app runtime state and each connection test are read at that moment and not refreshed. A model that goes down afterwards stays selectable, and the run then fails at the embed step with the model's error.
