@@ -86,7 +86,9 @@ f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 66
 Lesson candidate: Before a paid experiment, run a dry cost estimate for every variant model so an unpriced model fails fast
 
 ## Release
-none
+- Retrieval snapshots now embed queries with the index variant's own model and dimensions, so OpenAI and local (hf:) variants compare fairly in one experiment.
+- Local hf: embedding models cost 0, so a cost ceiling no longer stops experiments that use them.
+- Docs: measured OpenAI vs local TEI comparison (decisions, limitations, README local-embeddings section).
 
 ## Ledger
 none
