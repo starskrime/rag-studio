@@ -14,7 +14,7 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 f7133a0
 
 ## Step
-6 Build
+blocked: 6 Build (waits on you: add OpenAI API credits)
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
