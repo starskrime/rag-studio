@@ -346,3 +346,12 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **Suggested models on the empty page are a static list of repo ids that prefill the add dialog.** Why: no Hub search call or cache is needed to give a first-time user a working start.
 - **`hf_models` is mounted in the api and the worker; `HF_TOKEN` stays server-side.** Why: the worker downloads, the api deletes folders and checks free disk before queueing; the browser sees only `credentials.hf_token.configured`.
 - **The `embeddings` TEI service gets `mem_limit: 2g`.** Why: a large model loaded into TEI must not starve the worker's partitioning; 2 GiB fits the small and base sentence-transformers models with room to spare (S14 measured ~0.6 GiB for MiniLM).
+
+## Index, search and chat with a local model (2026-12-07)
+
+- **TEI `/info` is the only record of which local model runs; there is no "active model" row.** Its `model_id` must equal `/data/<org>--<name>/<sha>` of the index's model. Why: a stored choice could drift from the container that actually runs, and a wrong model would write or query vectors in another space without any error.
+- **The app shows the start command instead of starting TEI.** Why: starting containers needs the Docker socket, which would give the api root-equivalent access to the host; "Set as running model" copies the command and polls `GET /embeddings/runtime` until TEI serves the model.
+- **A mismatch or an unreachable TEI is `local_embeddings_unavailable`**: a 503 for search and chat, a StageError in the embed stage, both naming the model to start. Why: an index built with one model is gated, never silently re-embedded with another.
+- **A downloaded model joins the catalog as `hf:<org>/<name>@<sha>` with `runtime: "tei"`, fixed `dimensions` and no price.** Why: the run snapshot records its catalog entry (repo, revision, prefixes, max input tokens) like any OpenAI model, with no token or URL credentials, and cost estimates read "local, no API cost".
+- **Local token counts use the model's own `tokenizer.json` (`tokenizers`, already locked via chromadb, now direct); oversize chunks are skipped as `exceeds_embedding_context`, and TEI runs with `--auto-truncate false`.** Why: silent truncation would index text that no longer matches its vector; OpenAI oversize handling is unchanged.
+- **Query and document prefixes come from the model's `config_sentence_transformers.json` prompts.** Why: models such as e5 and bge retrieve worse without them, and the model card is the source of truth.

@@ -235,3 +235,10 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Gated repos need `HF_TOKEN` in `.env`.** Without it the add dialog shows why Download is disabled.
 - **Deleting a model leaves its empty `hf_models/<org>--<name>/` folder.** Only the revision folder is removed; the empty parent is harmless and is reused by the next download of that repo.
 - **The TEI memory cap of 2 GiB may be too small for large models** (for example Qwen3-Embedding-0.6B with long inputs); raise `mem_limit` in `compose.yaml` for those.
+
+## Local embedding models in use
+
+- **One local model runs at a time.** Knowledge bases indexed with another local model answer search and chat with `local_embeddings_unavailable` until that model is started; there is no automatic switch.
+- **The app cannot start TEI itself.** It shows the `docker compose --profile local-embeddings up -d embeddings` command to run in the project folder.
+- **Chunks longer than the model's `max_input_tokens` are skipped, not split or truncated.** The run reports them as `exceeds_embedding_context`; pick a smaller chunk size for short-context models.
+- **A model used by an index cannot be deleted** (409 `model_in_use`) until those index variants are purged.
