@@ -56,6 +56,7 @@ Task 4: one real run per kind + docs
 ## Notes
 - task 4 QA (real stack, no test stages, KB 72d8e638, tiny text doc 7fc8966a): (a) OpenAI text-embedding-3-large run 2858ab26 completed, snapshot 33dd8142 model text-embedding-3-large, variant 01619373 3072 dims, Chroma idx_01619373 1 record dim 3072, search 1 hit; paid calls so far 2 (1 ingest embed, 1 search embed)
 - task 4 QA (b) connection qa-tei (TEI http://embeddings:80/v1, test 384 dims) run 90a66c7f completed, snapshot 2bead5df model conn:qa-tei, variant 57f76eb5 384 dims, Chroma 1 record dim 384, search 1 hit; no paid calls
+- task 4 QA (c) in-app hf:sentence-transformers/paraphrase-MiniLM-L3-v2@4ca7077 run 78cb63f7 completed, snapshot be17f44b model hf:..., variant 7f3067cc 384 dims, Chroma 1 record dim 384, search 1 hit; no paid calls. Paid OpenAI calls total for task 4: 3 (1 ingest embed, 2 search embeds: the first measure pass read a wrong collection field, re-measured once)
 
 ## Release
 
