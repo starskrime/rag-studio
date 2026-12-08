@@ -4,11 +4,11 @@ Board: running
 
 ## Doing
 
-- **Ingestion: choose the embedding model from a drop-down (OpenAI, own server, in-app model)** (asked 2026-12-08) — user: "And when we will have this, when we will do that ingestion pipeline, we will have ability to choose that embedding model from the drop-down list. That way, we will have like 3 solutions: using OpenAI directly, or using local OpenAI supported inference, or download it from Hugging Face and host it in our app directly." Size: project. Phase: spec. Scratchpad: `docs/superpowers/scratchpads/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.md`. After: embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name.
+## Ready for review
+
+- **Ingestion: choose the embedding model from a drop-down (OpenAI, own server, in-app model)** (asked 2026-12-08) — user: "And when we will have this, when we will do that ingestion pipeline, we will have ability to choose that embedding model from the drop-down list. That way, we will have like 3 solutions: using OpenAI directly, or using local OpenAI supported inference, or download it from Hugging Face and host it in our app directly." Size: project. Phase: spec. Scratchpad: `docs/superpowers/scratchpads/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.md`. After: embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name. Branch: `feat/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model`.
   Prompt: In the ingestion pipeline setup, let the user pick the embedding model from a drop-down that lists all three kinds: OpenAI directly, a connected OpenAI-compatible server, and a model downloaded from Hugging Face and hosted in the app; done when a run started with each kind uses the chosen model.
   Accept: The pipeline setup has an "Embedding model" drop-down grouped OpenAI / Connected servers / In-app models, with unavailable models disabled and their reason shown; The chosen model is a run override checked against the catalog and frozen in the run snapshot (config.effective.embedding and models.embedding), and a rerun prefills it; A run started with each kind (OpenAI, conn:, in-app hf:) embeds with the chosen model, shown by tests and a QA run per kind (my call)
-
-## Ready for review
 
 ## QA
 
