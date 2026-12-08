@@ -86,3 +86,10 @@ def run_judge(experiment_id: str) -> None:
     from app.evaluation.judge import run_judge_task
 
     run_judge_task(experiment_id)
+
+
+@celery_app.task(name="app.download_local_model")
+def download_local_model(model_id: str) -> None:
+    from app.local_models import download_model
+
+    download_model(model_id)

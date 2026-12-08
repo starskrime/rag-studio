@@ -6,7 +6,7 @@ from contextvars import ContextVar
 
 correlation_id_var: ContextVar[str] = ContextVar("correlation_id", default="-")
 
-_KEY = re.compile(r"sk-[A-Za-z0-9_-]+")
+_KEY = re.compile(r"sk-[A-Za-z0-9_-]+|hf_[A-Za-z0-9]+")
 
 
 def redact(text: str) -> str:

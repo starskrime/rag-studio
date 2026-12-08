@@ -212,3 +212,59 @@ def test_delete_removes_files_and_row(client):
     assert not folder.exists()
     with session_scope() as session:
         assert session.scalars(select(LocalEmbeddingModel)).all() == []
+
+
+def fake_snapshot(monkeypatch, fail: Exception | None = None):
+    """Stand in for snapshot_download: write one weight file, report its bytes, maybe fail."""
+
+    def snapshot(repo_id, *, revision, local_dir, token, allow_patterns, tqdm_class):
+        Path(local_dir).mkdir(parents=True, exist_ok=True)
+        (Path(local_dir) / "model.safetensors").write_bytes(b"x" * 10)
+        bar = tqdm_class(total=10, name="huggingface_hub.snapshot_download")
+        bar.update(4)
+        if fail:
+            raise fail
+        bar.update(6)
+        bar.close()
+
+    monkeypatch.setattr(local_models, "snapshot_download", snapshot)
+
+
+def test_download_model_marks_ready(client, monkeypatch):
+    """The worker task fills the folder and ends ready with every byte counted."""
+    fake_snapshot(monkeypatch)
+    model_id = add_row("queued")
+    local_models.download_model(model_id)
+    row = client.get("/api/v1/embeddings/models").json()[0]
+    assert (row["status"], row["progress_bytes"], row["error"]) == ("ready", 10, None)
+    assert (local_models.model_dir("org/name", SHA) / "model.safetensors").exists()
+
+
+def test_download_failure_cleans_folder_and_redacts(client, monkeypatch):
+    """A failed download leaves no partial files and stores a redacted error."""
+    fake_snapshot(monkeypatch, fail=OSError("auth hf_secret123 refused"))
+    model_id = add_row("queued")
+    local_models.download_model(model_id)
+    row = client.get("/api/v1/embeddings/models").json()[0]
+    assert row["status"] == "failed" and row["error"]["code"] == "download_failed"
+    assert "hf_secret123" not in json.dumps(row) and row["error"]["correlation_id"]
+    assert not local_models.model_dir("org/name", SHA).exists()
+
+
+def test_hf_token_never_leaves_the_server(client, monkeypatch, caplog):
+    """HF_TOKEN reaches the hub calls but no response or log line."""
+    monkeypatch.setenv("HF_TOKEN", "hf_testtoken123")
+    get_settings.cache_clear()
+    fake_hub(monkeypatch)
+    fake_snapshot(monkeypatch)
+    monkeypatch.setattr(route.celery_app, "send_task", lambda name, args: None)
+    body = {"repo_id": "org/name", "revision": SHA}
+    bodies = [
+        client.post("/api/v1/embeddings/models", json=body).text,
+        client.post("/api/v1/embeddings/models/download", json=body).text,
+    ]
+    local_models.download_model(json.loads(bodies[1])["id"])
+    status = client.get("/api/v1/settings/status")
+    bodies += [client.get("/api/v1/embeddings/models").text, status.text]
+    assert status.json()["credentials"]["hf_token"] == {"configured": True}
+    assert all("hf_testtoken123" not in text for text in [*bodies, caplog.text])

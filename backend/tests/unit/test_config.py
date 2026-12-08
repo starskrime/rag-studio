@@ -26,12 +26,12 @@ def test_secret_not_in_repr_or_startup_log(monkeypatch, caplog):
 
 @pytest.mark.parametrize("name", ["redact-test", "celery.app.trace", "uvicorn.access"])
 def test_every_logger_is_json_and_redacted(capsys, name):
-    """App, Celery and uvicorn loggers all emit JSON lines with sk- tokens redacted."""
+    """App, Celery and uvicorn loggers all emit JSON lines with sk- and hf_ tokens redacted."""
     dictConfig(LOGGING_CONFIG)  # uvicorn's own handlers, as at server start
     setup_logging.send(sender=None)
-    logging.getLogger(name).info("calling with sk-test-123 now")
+    logging.getLogger(name).info("calling with sk-test-123 and hf_abcDEF123 now")
     line = json.loads(capsys.readouterr().err)
-    assert line["message"] == "calling with [REDACTED] now"
+    assert line["message"] == "calling with [REDACTED] and [REDACTED] now"
     assert line["logger"] == name
 
 

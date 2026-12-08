@@ -23,7 +23,10 @@ def settings_status() -> dict:
     s = get_settings()
     configured = bool(s.openai_api_key.get_secret_value())
     return {
-        "credentials": {"openai_api_key": {"configured": configured}},
+        "credentials": {
+            "openai_api_key": {"configured": configured},
+            "hf_token": {"configured": bool(s.hf_token.get_secret_value())},
+        },
         # Catalog membership is all we know; probing the provider needs a billable call.
         "models": [
             {

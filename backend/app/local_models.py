@@ -1,22 +1,32 @@
 """Hugging Face embedding models: repo checks, hub preview, size limits and folders."""
 
 import json
+import logging
 import re
 import shutil
+import threading
+import time
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import httpx2
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 from huggingface_hub.errors import (
     GatedRepoError,
     RepositoryNotFoundError,
     RevisionNotFoundError,
 )
 from huggingface_hub.utils import filter_repo_objects
+from huggingface_hub.utils import tqdm as hf_tqdm
+from sqlalchemy import update
 
 from app.config import get_settings
+from app.db import session_scope, write_with_retry
 from app.errors import ApiError
+from app.logging import redact
+from app.models import LocalEmbeddingModel
 
 REPO_ID = re.compile(r"^[\w.-]+/[\w.-]+$")
 ARCHITECTURES = {
@@ -160,3 +170,66 @@ def check_limits(size: int, used: int) -> None:
             "disk_full",
             507,
         )
+
+
+def set_row(model_id: str, **values) -> None:
+    write_with_retry(
+        lambda s: s.execute(
+            update(LocalEmbeddingModel)
+            .where(LocalEmbeddingModel.id == model_id)
+            .values(**values, updated_at=datetime.now(UTC))
+        )
+    )
+
+
+def download_model(model_id: str) -> None:
+    """Worker task: fetch the safetensors set into hf_models, reporting bytes as they arrive."""
+    with session_scope() as session:
+        row = session.get(LocalEmbeddingModel, model_id)
+        repo_id, revision, size = row.repo_id, row.revision, row.size_bytes
+    folder = model_dir(repo_id, revision)
+    set_row(model_id, status="downloading", progress_bytes=0)
+    lock, done, last = threading.Lock(), [0], [0.0]
+
+    class Progress(hf_tqdm):
+        # snapshot_download makes one bytes bar shared by its download threads; disabled bars
+        # keep n at 0, so count the bytes here and write them at most once a second.
+        def __init__(self, *args, name=None, **kwargs):
+            self.is_bytes = name == "huggingface_hub.snapshot_download"
+            super().__init__(*args, name=name, **kwargs)
+
+        def update(self, n=1):
+            super().update(n)
+            if not self.is_bytes:
+                return
+            with lock:
+                done[0] += n or 0
+                if time.monotonic() - last[0] < 1:
+                    return
+                last[0] = time.monotonic()
+                progress = done[0]
+            set_row(model_id, progress_bytes=progress)
+
+    try:
+        snapshot_download(
+            repo_id,
+            revision=revision,
+            local_dir=str(folder),
+            token=hf_token(),
+            allow_patterns=ALLOW_PATTERNS,
+            tqdm_class=Progress,
+        )
+    except Exception as exc:
+        shutil.rmtree(folder, ignore_errors=True)
+        correlation_id = uuid.uuid4().hex
+        logging.getLogger(__name__).exception(
+            "model download failed", extra={"correlation_id": correlation_id}
+        )
+        error = {
+            "code": "download_failed",
+            "message": redact(str(exc)),
+            "correlation_id": correlation_id,
+        }
+        set_row(model_id, status="failed", error=error)
+        return
+    set_row(model_id, status="ready", progress_bytes=size, error=None)
