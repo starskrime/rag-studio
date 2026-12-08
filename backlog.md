@@ -8,9 +8,6 @@ Board: running
 
 ## QA
 
-- **Local embeddings 1: TEI spike on this stack** (asked 2026-12-07) — user: "go ahead. full forward". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-1-tei-spike-on-this-stack.md`. Branch: `feat/local-embeddings-1-tei-spike-on-this-stack`.
-  Prompt: Build card 1 of the local embeddings plan (docs/superpowers/plans/local-embeddings-plan.md section 5): add the TEI embeddings service under a Compose profile and prove it on this Mac; done when the section 5 card 1 checks pass and the measured results are in docs/spike.md.
-  Accept: An embeddings TEI service under the Compose profile local-embeddings (arch image, /data model volume, healthcheck) serves sentence-transformers/all-mpnet-base-v2 from a pre-downloaded path while the default stack config stays unchanged; /info and /embed respond and OpenAIEmbeddings with a dummy key against TEI /v1 returns 768-dim vectors with cosine > 0.999 to /embed; docs/spike.md records measured docs/sec and RSS on this Mac, the TEI flag names from --help and the snapshot_download signature with command and verdict, and any wrong plan assumption is corrected in the plan
 
 ## Backlog
 
@@ -29,6 +26,7 @@ Board: running
 
 ## Shipped
 
+- **Local embeddings 1: TEI spike on this stack** — v0.34.0 (2026-12-07): Opt-in TEI `embeddings` service under Compose profile `local-embeddings` (hf_models volume, healthcheck, TEI_TAG/LOCAL_EMBEDDINGS_MODEL in .env.example) and spike S14: all-mpnet-base-v2 on this Mac, 768 dims via /embed and OpenAI-compatible /v1 (cosine 0.9999999999998), 2.4 docs/s, peak RSS 664 MiB. Default stack unchanged. Plan corrected (auto-truncate defaults true, single-arch tags). Story: `docs/superpowers/cards/local-embeddings-1-tei-spike-on-this-stack.md`.
 - **Embeddings menu: local Hugging Face embedding models (plan first)** — v0.33.0 (2026-12-06): Docs-only: docs/superpowers/plans/local-embeddings-plan.md, the full plan for an Embeddings menu with local Hugging Face models (TEI under Compose profile, download via Celery snapshot_download pinned to a sha, hf: catalog ids, 4 vertical-slice cards). No app code changed. Story: `docs/superpowers/cards/embeddings-menu-local-hugging-face-embedding-models-plan-first.md`.
 - **Evaluations: run a real eval from the dataset page (part 2 of 2)** — v0.32.0 (2026-12-06): The dataset page now has a Run experiment button that opens the experiment builder on the saved version being viewed, and an Experiments tab that lists that version's experiments with links to their results. Story: `docs/superpowers/cards/evaluations-run-a-real-eval-from-the-dataset-page-part-2-of-2.md`.
 - **Evaluations: create a dataset in the UI and add cases one by one (part 1 of 2)** — v0.31.0 (2026-12-06): Evaluations has a "New dataset" button next to "Import dataset": it opens a dialog for a name and a description and creates an empty dataset with no file. Story: `docs/superpowers/cards/evaluations-create-a-dataset-in-the-ui-and-add-cases-one-by-one-part-1-of-2.md`.
