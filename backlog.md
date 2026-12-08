@@ -4,6 +4,9 @@ Board: running
 
 ## Doing
 
+- **Local embeddings 1: TEI spike on this stack** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake.
+  Prompt: Build card 1 of the local embeddings plan (docs/superpowers/plans/local-embeddings-plan.md section 5): add the TEI embeddings service under a Compose profile and prove it on this Mac; done when the section 5 card 1 checks pass and the measured results are in docs/spike.md.
+
 ## Ready for review
 
 ## QA
@@ -11,8 +14,6 @@ Board: running
 
 ## Backlog
 
-- **Local embeddings 1: TEI spike on this stack** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake.
-  Prompt: Build card 1 of the local embeddings plan (docs/superpowers/plans/local-embeddings-plan.md section 5): add the TEI embeddings service under a Compose profile and prove it on this Mac; done when the section 5 card 1 checks pass and the measured results are in docs/spike.md.
 - **Local embeddings 2: model download and the Embeddings page** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. After: local-embeddings-1-tei-spike-on-this-stack.
   Prompt: Build card 2 of the local embeddings plan (section 5): the model registry, Hugging Face download in the background, and the Embeddings menu page, as the plan describes; done when the section 5 card 2 checks pass.
 - **Local embeddings 3: index, search and chat with a local model** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. After: local-embeddings-2-model-download-and-the-embeddings-page.
