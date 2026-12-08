@@ -187,9 +187,10 @@ def embedding_model(
                 )
             if connection is None:
                 raise LookupError(f"embedding connection {model} no longer exists")
+        # The openai SDK refuses an empty key; a keyless server ignores the placeholder.
         base_url, api_key, model, dimensions = (
             connection.base_url,
-            connection.api_key,
+            connection.api_key or "none",
             connection.model,
             None,
         )

@@ -364,3 +364,9 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The comparison is one `one_factor` experiment varying only `index_variant_id`** over the same document version, dataset version and config. Why: a controlled comparison (invariant 13); the measured table is in the README (Local embeddings). Result on 4 cases: both variants scored 1.0 on every retrieval and judge metric, the local variant answered faster (p50 1543 ms against 3341 ms), retrieval 50-82 ms against 560-1303 ms.
 - **The run was kept small on purpose (4 cases, `top_k` 3, `gpt-6-luna`):** 8 answer calls (11,442 input and 320 output tokens, $0.00130528) and 8 judge calls ($0.0014405). Why: the owner asked for an economic run; a larger dataset is the next step to separate the two models on quality.
 
+
+## Connecting an OpenAI-compatible embedding server (2026-12-08)
+
+- **One connection path for any OpenAI-compatible server.** A connection is a row in `embedding_connections` (name, base URL, model, key, probed dimensions); the catalog lists it as `conn:<name>` with runtime `openai-compatible`, and `embedding_model()` builds the same `OpenAIEmbeddings` client from the row. Why: vLLM, TEI and Ollama all speak `/v1/embeddings`, so no per-server code, registry or factory is needed.
+- **The key is stored server-side only.** It is written once from the add form, read by the worker at embed time and never returned (`key_set` only), logged or snapshotted; the snapshot carries `conn:<name>`, not the key. Why: invariant 15; a deleted connection fails the run with a clear error instead of a stale key.
+- **The probe reads the vector size on save** and fixes the dimensions, so the configuration form shows them read-only like a local model. Why: the index dimension must match what the server returns.

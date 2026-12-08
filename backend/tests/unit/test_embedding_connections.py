@@ -68,6 +68,17 @@ def test_embedding_model_uses_the_connection(monkeypatch):
     assert model.openai_api_key.get_secret_value() == CANARY
 
 
+def test_keyless_connection_builds_a_client(monkeypatch):
+    """A server without a key still gets a client: the openai SDK refuses an empty key."""
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("RAG_FAKE_AI", "false")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    row = lab()
+    row.api_key = ""
+    model = embedding_model("conn:lab", 256, connection=row, **ARGS)
+    assert model.openai_api_key.get_secret_value()
+
+
 @pytest.mark.parametrize(
     ("exc", "message"),
     [

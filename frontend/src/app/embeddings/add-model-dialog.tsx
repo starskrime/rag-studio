@@ -11,7 +11,7 @@ import { formatBytes } from "@/lib/documents";
 import { type LocalModel, type ModelPreview, downloadBlocker, downloadLocalModel, localModelsKey, previewLocalModel } from "@/lib/embeddings";
 import { getSettingsStatus } from "@/lib/settings";
 
-function ErrorLine({ error }: { error: ApiError | null }) {
+export function ErrorLine({ error }: { error: ApiError | null }) {
   if (!error) return null;
   return (
     <p role="alert" className="text-meta text-error">

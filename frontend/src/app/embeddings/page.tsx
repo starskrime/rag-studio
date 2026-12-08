@@ -15,6 +15,7 @@ import type { ApiError } from "@/lib/api";
 import { formatBytes } from "@/lib/documents";
 import { type LocalModel, type LocalModelStatus, deleteLocalModel, downloadLocalModel, listLocalModels, localModelsKey } from "@/lib/embeddings";
 import { AddModelDialog } from "./add-model-dialog";
+import { Connections } from "./connections";
 import { RunModelDialog } from "./run-model-dialog";
 
 const BADGE: Record<LocalModelStatus, Status> = { queued: "pending", downloading: "running", ready: "completed", failed: "failed", deleting: "running" };
@@ -148,6 +149,7 @@ export default function EmbeddingsPage() {
         </ul>
       )}
       <AddModelDialog key={addRepo ?? "closed"} initialRepo={addRepo} onClose={() => setAddRepo(null)} />
+      <Connections />
     </div>
   );
 }

@@ -53,3 +53,27 @@ export function downloadBlocker(preview: ModelPreview, accepted: boolean, tokenC
   if (preview.license_needs_accept && !accepted) return `The license is ${preview.license ?? "not stated"}: accept it to download.`;
   return null;
 }
+
+/** A user-hosted OpenAI-compatible embedding server; the key is write-only (key_set only). */
+export type EmbeddingConnection = {
+  name: string;
+  base_url: string;
+  model: string;
+  dimensions: number;
+  max_input_tokens: number;
+  created_at: string;
+  key_set: boolean;
+  variants: LocalModel["variants"];
+};
+
+export const connectionsKey = ["embedding-connections"] as const;
+
+export const listConnections = () => apiFetch<EmbeddingConnection[]>("/embeddings/connections");
+
+/** The server probes the URL first, so a bad connection fails here with an actionable message. */
+export const addConnection = (body: { name: string; base_url: string; model: string; api_key: string }) =>
+  apiFetch<EmbeddingConnection>("/embeddings/connections", json("POST", body));
+
+export const testConnection = (name: string) => apiFetch<{ dimensions: number }>(`/embeddings/connections/${name}/test`, { method: "POST" });
+
+export const deleteConnection = (name: string) => apiFetch<void>(`/embeddings/connections/${name}`, { method: "DELETE" });

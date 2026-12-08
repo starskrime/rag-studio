@@ -24,6 +24,8 @@ Open **Prompt Studio** (`/prompts`). The tree lists the four prompt purposes (se
 
 ## Local embeddings
 
+There are three ways to embed: **OpenAI** (`OPENAI_API_KEY` in `.env`), **your own OpenAI-compatible server**, or **a model hosted in the app** (below). For your own server (vLLM, TEI, Ollama and the like), open **Embeddings**, then **Connections**, then **Add connection**, and enter a name, the base URL as the API container reaches it (for example `http://host.docker.internal:8080/v1`), the model name and an optional secret key. Saving sends one test request to read the vector size; the connection then appears as `conn:<name>` among the embedding models. The key stays on the server: responses show only whether one is set.
+
 Open **Embeddings** to download a Hugging Face sentence-transformers model (pinned by commit, safetensors only; gated repos need `HF_TOKEN` in `.env`). Local models run in Hugging Face text-embeddings-inference (TEI) under the Compose profile `local-embeddings`, one model at a time; **Set as running model** copies the start command, for example:
 
 ```bash

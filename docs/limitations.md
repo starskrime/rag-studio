@@ -248,3 +248,9 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Ingestion cost is missing for the compared runs** (`rows_missing_cost` in the experiment's cost block), so the table compares query and judge cost only.
 - **An exhausted OpenAI quota shows as `rate_limited`.** `summarize.py` maps every `openai.RateLimitError`, including `insufficient_quota`, to `rate_limited`, so a chunk that failed for missing credits reads like a temporary limit and a retry fails the same way until credits are added.
 
+
+## Embedding connections (2026-12-08)
+
+- **A connection's secret key is plain text in the server-only SQLite database.** It is the same trust boundary as `.env`: anyone who can read the data volume can read the key. It is never sent to the browser, logged or written to a snapshot.
+- **There is no URL allow-list.** The API calls whatever base URL the user enters, so on a shared deployment a user could point it at internal hosts. The app is single-user and local-first; add an allow-list before exposing it.
+- **The vector size is read once, at save time.** The stored dimensions are not re-checked; if the server later swaps the model behind the same name, delete the connection and add it again (what indexing does on a mismatch is not tested).

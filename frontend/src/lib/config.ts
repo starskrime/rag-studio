@@ -32,7 +32,7 @@ export type CatalogModel = {
   structured_output: boolean;
   supports_temperature: boolean;
   verified: boolean;
-  /** Local models only: "tei", with the model's fixed output size. */
+  /** Local models ("tei") and connected servers ("openai-compatible"), with the fixed output size. */
   runtime?: string;
   dimensions?: number;
 };
