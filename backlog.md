@@ -6,12 +6,11 @@ Board: running
 
 ## Ready for review
 
+## QA
+
 - **Embeddings: connect an OpenAI-compatible embedding server (URL, key, model name)** (asked 2026-12-08) — user: "user can hist open ai supportted local inference. And provide url, token, embedding name. So idea is a user can host embedding model [...] or user can just host it in somewhere and just provide a URL, that embedding model name, a secret key, and that platform will connect there." Size: project. Phase: size. Scratchpad: `docs/superpowers/scratchpads/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name.md`. Branch: `feat/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name`.
   Prompt: Let a user connect an embedding model they host elsewhere through an OpenAI-compatible API by entering its URL, model name and secret key on the Embeddings page, so the platform embeds with it; keep the key server-side and out of responses, logs and snapshots; done when a connected server shows up as an embedding model the app can index and search with.
   Accept: on the Embeddings page a user adds a connection (name, URL, model, secret key), Test connection embeds one string and shows the vector size or an actionable error (unreachable, key rejected), deleting is refused while an index uses it, and the connection appears as an embedding model in the configuration catalog (Playwright add, test, delete); an integration test points a connection at TEI /v1 and indexes and searches with it, the snapshot recording base_url and model and the collection isolated per model and size; a canary key appears in no API response, log or snapshot (unit grep test) (my call).
-
-## QA
-
 
 ## Backlog
 
