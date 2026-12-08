@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.38.0] - 2026-12-08
+
+### Added
+- You can now connect your own OpenAI-compatible embedding server: on the Embeddings page enter a name, its URL, the model name and a secret key. Test connection embeds one sentence and shows the vector size, or a clear error if the server is unreachable or the key is rejected. The key stays on the server: it never appears in responses, logs or run snapshots. A connected server shows up as an embedding model in the configuration, so you can index documents and search through it; a connection an index still uses cannot be deleted.
+
 ## [0.37.0] - 2026-12-08
 
 ### Added
