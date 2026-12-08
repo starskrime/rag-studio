@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai import chat_model, embedding_model
+from app.ai import chat_model, connection_error, embedding_model
 from app.api.knowledge_bases import get_kb_or_404
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
@@ -186,8 +186,9 @@ async def embed_query(variant: IndexVariant, snapshot: dict, query: str) -> list
     except (
         openai.OpenAIError
     ) as exc:  # the message may echo the request, so it is not forwarded
+        error = model.startswith("conn:") and connection_error(exc)
         raise ApiError(
-            "embedding_failed", "The embedding provider failed.", 502
+            *(error or ("embedding_failed", "The embedding provider failed.")), 502
         ) from exc
     if len(vector) != variant.embedding_dimensions:
         raise ApiError(

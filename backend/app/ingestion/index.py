@@ -304,9 +304,9 @@ def embed_stage(ctx: StageContext) -> StageResult:
                     IndexRecord.run_id == ctx.run_id,
                     IndexRecord.chunk_id.in_([r.chunk_id for r in too_long]),
                 )
-                # TEI runs without truncation, so a local model skips what it cannot read whole; OpenAI still fails the run.
+                # A model with a declared max input (TEI, a connection) skips what it cannot read whole; OpenAI fails the run.
                 .values(
-                    status="skipped" if local else "failed",
+                    status="skipped" if local or conn else "failed",
                     reason="exceeds_embedding_context",
                 )
             )
@@ -363,8 +363,8 @@ def embed_stage(ctx: StageContext) -> StageResult:
         except Exception as exc:
             if is_transient(exc):
                 raise TransientStageError(f"embedding request failed: {exc}") from exc
-            if conn and (message := connection_error(exc)):
-                raise StageError(message) from exc
+            if conn and (error := connection_error(exc)):
+                raise StageError(error[1]) from exc
             raise
     with session_scope() as s:
         failed = list(

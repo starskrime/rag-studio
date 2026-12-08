@@ -275,19 +275,10 @@ def probe(row: EmbeddingConnection) -> int:
     )
     try:
         return len(client.embed_query("ping"))
-    except openai.APIConnectionError:
-        raise ApiError(
-            "connection_unreachable",
-            "The embedding server did not answer. Check the URL and that it is running.",
-            422,
-        ) from None
-    except openai.APIStatusError as exc:
-        code = (
-            "connection_key_rejected"
-            if exc.status_code in (401, 403)
-            else "connection_failed"
-        )
-        raise ApiError(code, connection_error(exc), 422) from None
+    except openai.OpenAIError as exc:
+        if not (error := connection_error(exc)):
+            raise
+        raise ApiError(*error, 422) from None
 
 
 @router.get("/embeddings/connections")

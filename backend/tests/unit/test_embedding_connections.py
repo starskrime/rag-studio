@@ -72,22 +72,29 @@ def test_embedding_model_uses_the_connection(monkeypatch):
     ("exc", "message"),
     [
         (
+            openai.APIConnectionError(request=httpx.Request("POST", "http://lab")),
+            (
+                "connection_unreachable",
+                "The embedding server did not answer. Check the URL and that it is running.",
+            ),
+        ),
+        (
             api_error(openai.AuthenticationError, 401),
-            "embedding connection rejected the key",
+            ("connection_key_rejected", "embedding connection rejected the key"),
         ),
         (
             api_error(openai.PermissionDeniedError, 403),
-            "embedding connection rejected the key",
+            ("connection_key_rejected", "embedding connection rejected the key"),
         ),
         (
             api_error(openai.NotFoundError, 404),
-            "embedding connection returned HTTP 404",
+            ("connection_failed", "embedding connection returned HTTP 404"),
         ),
         (ValueError("not http"), None),
     ],
 )
 def test_connection_error_messages(exc, message):
-    """Server failures become an actionable message that never echoes the server's body."""
+    """Server failures become an actionable code and message that never echo the server's body."""
     assert connection_error(exc) == message
 
 

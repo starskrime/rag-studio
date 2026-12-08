@@ -110,6 +110,23 @@ def test_provider_failure_is_502_embedding_failed(monkeypatch):
         )
     assert e.value.status_code == 502 and e.value.code == "embedding_failed"
     assert "my private query" not in e.value.message + str(e.value.details)
+
+
+def test_connection_failure_is_502_with_actionable_code(monkeypatch):
+    """A connection search failure names the cause (unreachable) instead of a generic provider error."""
+
+    class Failing:
+        async def aembed_query(self, text):
+            raise openai.APIConnectionError(request=httpx.Request("POST", "http://x"))
+
+    monkeypatch.setattr(search, "embedding_model", lambda *a, **k: Failing())
+    with pytest.raises(ApiError) as e:
+        asyncio.run(
+            search.embed_query(
+                SimpleNamespace(embedding_dimensions=3), snapshot("conn:lab"), "q"
+            )
+        )
+    assert (e.value.status_code, e.value.code) == (502, "connection_unreachable")
     assert "sk-secret" not in e.value.message
 
 

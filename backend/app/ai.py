@@ -211,10 +211,18 @@ def embedding_model(
     )
 
 
-def connection_error(exc: Exception) -> str | None:
-    """An actionable message for a failed connection call; never echoes the server's body."""
+def connection_error(exc: Exception) -> tuple[str, str] | None:
+    """An actionable (code, message) for a failed connection call; never echoes the server's body."""
+    if isinstance(exc, openai.APIConnectionError):
+        return (
+            "connection_unreachable",
+            "The embedding server did not answer. Check the URL and that it is running.",
+        )
     if isinstance(exc, openai.APIStatusError):
         if exc.status_code in (401, 403):
-            return "embedding connection rejected the key"
-        return f"embedding connection returned HTTP {exc.status_code}"
+            return "connection_key_rejected", "embedding connection rejected the key"
+        return (
+            "connection_failed",
+            f"embedding connection returned HTTP {exc.status_code}",
+        )
     return None
