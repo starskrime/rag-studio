@@ -6,8 +6,6 @@ import { nextSteps, noHorizontalOverflow, waitForRun } from "../stack/runs";
 const paragraphs = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1} of the sample document, long enough to be a text element of its own.`);
 const file = { name: "sample.txt", mimeType: "text/plain", buffer: Buffer.from(`Sample title\n\n${paragraphs.join("\n\n")}`) };
 
-type Version = { id: string; revision: number; effective: { partition: Record<string, unknown> } & Record<string, unknown> };
-
 test("strategy switch shows only that strategy's fields and refreshes the preview", async ({ page, request }) => {
   test.setTimeout(90_000);
   const kb = (await (await request.post("/api/v1/knowledge-bases", { data: { name: `e2e-chunk-${Math.random().toString(36).slice(2, 8)}` } })).json()) as { id: string };
