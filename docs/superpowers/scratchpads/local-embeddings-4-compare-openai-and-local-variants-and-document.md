@@ -5,23 +5,29 @@ Local embeddings 4: compare OpenAI and local variants and document. User words (
 Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
 
 ## Branch
+feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 
 ## Worktree
+.claude/worktrees/local-embeddings-4-compare-openai-and-local-variants-and-document
 
 ## Head
 
 ## Step
-pick
+5 Isolate
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
+- [x] Size: small; Accept written (3 items)
+- [ ] Main green: unit, worker integration, frontend lint/typecheck/vitest/build, Playwright embeddings+nav
+- [ ] Experiment OpenAI vs hf: variant, results recorded from the run
+- [ ] Docs: decisions, limitations, README
 
 ## In flight
 
 ## Next action
-First verify main's full suite (unit on host; integration inside the worker container) after cards 1-3; then grep plan section 5 card 4; size; write Accept; pass the Ready gate.
+Create the worktree, start the QA stack on 8100/3200, run the main-green suite.
 
 ## Decisions
 
@@ -33,6 +39,7 @@ First verify main's full suite (unit on host; integration inside the worker cont
 ## External state
 
 ## Notes
+- Experiment API: POST /experiments with matrix {mode: one_factor, base: Variant, factors: {index_variant_id: [a, b]}} (backend/app/experiments/plan.py:46-91); index variants come from ingestion runs whose config sets the embedding model; hf: prefix routes to TEI (backend/app/ai.py:177, ingestion/index.py:104).
 
 ## Release
 
