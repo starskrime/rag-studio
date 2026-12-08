@@ -12,7 +12,7 @@ feat/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-
 .claude/worktrees/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model
 
 ## Head
-222bb35 (spec + plan)
+966468d (task 2)
 
 ## Step
 build
@@ -24,11 +24,13 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - size: project; Accept on the card; Ready gate passed
 - spec docs/superpowers/specs/2026-12-08-embedding-model-dropdown-design.md, plan docs/superpowers/plans/2026-12-08-embedding-model-dropdown.md (on the branch)
 - spec approval passed; worktree created
+- task 1 e423bba: SetupOverrides.embedding + 2 integration tests (30 integration, 589 unit passed, ruff clean)
+- task 2 966468d: Overrides.embedding + rerun prefill keeps embedding (vitest 146 passed, lint + typecheck clean)
 
 ## In flight
 
 ## Next action
-Build task 1 (backend SetupOverrides.embedding, integration tests in test_snapshots.py and test_runs_api.py).
+Build task 3 (drop-down in the wizard + Playwright)
 
 ## Decisions
 - my call: size project — why: backend override + wizard UI + availability checks + QA run per kind span API, UI and three runtimes.
@@ -44,6 +46,7 @@ Build task 1 (backend SetupOverrides.embedding, integration tests in test_snapsh
 ## Tests
 
 ## External state
+- worktree stack up on API_PORT=8100 WEB_PORT=3200 (rebuilt after task 1)
 
 ## Notes
 
