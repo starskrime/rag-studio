@@ -40,7 +40,7 @@ export default defineConfig({
       // Real compose stack on WEB_PORT (default 3000). It stops containers, so it runs only after the UI projects finish.
       name: "stack",
       testMatch: /stack\/.*\.spec\.ts/,
-      testIgnore: /stack\/(knowledge-bases|documents|prompt-studio|configuration|run-setup|run-view|run-rerun|pipeline-live)\.spec\.ts/,
+      testIgnore: /stack\/(knowledge-bases|documents|prompt-studio|configuration|run-setup|run-view|run-rerun|run-embedding-model|pipeline-live)\.spec\.ts/,
       dependencies: ["desktop", "tablet", "mobile"],
       use: { ...devices["Desktop Chrome"], baseURL: webUrl },
     },
@@ -122,7 +122,7 @@ export default defineConfig({
     {
       // Needs the worker's test stages (APP_ENV=test RAG_TEST_STAGES=true) and restarts the worker, so it runs last.
       name: "stack-runs",
-      testMatch: /stack\/(run-(setup|view|upload|rerun)|pipeline-live)\.spec\.ts/,
+      testMatch: /stack\/(run-(setup|view|upload|rerun|embedding-model)|pipeline-live)\.spec\.ts/,
       dependencies: ["stack-config-mobile"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl },
     },

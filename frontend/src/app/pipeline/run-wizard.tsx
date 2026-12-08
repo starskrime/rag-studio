@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedKb } from "@/hooks/use-selected-kb";
 import type { ApiError } from "@/lib/api";
-import { configKeys, getPath, getSchema, listConfigVersions, listProfiles } from "@/lib/config";
+import { configKeys, getPath, getSchema, listConfigVersions, listProfiles, type Effective } from "@/lib/config";
 import { getDocument } from "@/lib/documents";
 import { hrefWithKb } from "@/lib/nav";
 import { keyFor, launchRun, previewSnapshot, type LaunchInput, type Overrides, type Preview, type Prefill } from "@/lib/runs";
@@ -27,6 +27,7 @@ import { PartitionFields } from "./partition-fields";
 import { SamplePanel } from "./sample-panel";
 import { ReviewStep } from "./review-step";
 import { ChunkPreview } from "./chunk-preview";
+import { EmbeddingModelSelect } from "./embedding-model-select";
 import { FilesPhase, type Uploaded } from "./files-phase";
 
 const SELECT = "h-10 w-full rounded-lg border border-input bg-card px-2.5 disabled:opacity-50 md:h-8";
@@ -142,7 +143,7 @@ export function RunWizard({ seed }: { seed?: Prefill }) {
     setAnnouncement(`Step ${index + 1} of ${STEPS.length}: ${STEPS[index].label}`);
   };
   const resetOverrides = () => {
-    if (overrides) setAnnouncement("Partition and chunking overrides were reset");
+    if (overrides) setAnnouncement("Partition, chunking and embedding model overrides were reset");
     setOverrides(undefined);
   };
   // Each fields component returns only its own groups, so merge into what the other step set.
@@ -201,7 +202,21 @@ export function RunWizard({ seed }: { seed?: Prefill }) {
       <Field id={`${ids}-prompt`} label="Search-text prompt">
         {prompt ? <PromptVersionSelect id={`${ids}-prompt`} purpose={PURPOSE} value={prompt} disabled={start.isPending} onChange={setPickedPrompt} /> : <Skeleton aria-busy="true" className="h-10" />}
       </Field>
-      <p className="text-meta text-fg-2">Choosing another profile or version resets the partition and chunking settings you edited.</p>
+      <Field id={`${ids}-embedding`} label="Embedding model">
+        {config && schema.data ? (
+          <EmbeddingModelSelect
+            id={`${ids}-embedding`}
+            className={SELECT}
+            models={schema.data.model_catalog.filter((model) => model.kind === "embedding")}
+            value={String(overrides?.embedding?.model ?? (config.effective.embedding as Effective).model)}
+            disabled={start.isPending}
+            onChange={(model) => mergeOverrides({ embedding: { model, dimensions: null } })}
+          />
+        ) : (
+          <Skeleton aria-busy="true" className="h-10" />
+        )}
+      </Field>
+      <p className="text-meta text-fg-2">Choosing another profile or version resets the partition, chunking and embedding model settings you edited.</p>
     </div>,
     <div key="review" className="flex flex-col gap-4">
       <ReviewStep canonical={preview.data?.canonical} />
