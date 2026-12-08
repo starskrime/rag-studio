@@ -27,7 +27,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [ ] Docs: experiment results (README/decisions) after the run
 
 ## In flight
-2026-12-08 economic run: probe OK (text-embedding-3-small "hi", 1 token). Run A (OpenAI, d91d0c5f) retry -> completed (attempt 3, 12 summaries). Run B (hf bge-small, b734c4c5) retry -> completed (attempt 3). Next: experiment dry run.
+2026-12-08 economic run: probe OK (text-embedding-3-small "hi", 1 token). Run A (OpenAI, d91d0c5f) retry -> completed (attempt 3, 12 summaries). Run B (hf bge-small, b734c4c5) retry -> completed (attempt 3). Economic setup: config version b3667101-5926-422e-b44c-acfb4c797df6 (le4-compare rev 3: top_k 3, gpt-6-luna answer+judge, max_output 512, luna price 0.10/0.50 per 1M from docs/research), dataset version 3c361070-42bf-4785-96bf-8e1d3349a36d (rev 2, cases q1 q3 q4 q7). Dry run: 2 variants (v1 OpenAI 9304d15b, v2 hf 5d122a95), 4 cases, 8 answer calls + 8 judge calls planned, est $0.008448. Next: one real run.
 2026-12-08 retry: one probe (text-embedding-3-small, input "hi", in the worker) -> RateLimitError credit_balance_exhausted 429. Still Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
 
 ## Next action
