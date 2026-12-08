@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.39.0] - 2026-12-08
+
+### Added
+- Run Setup now has an Embedding model drop-down grouped OpenAI / Connected servers / In-app models. Models that cannot be used right now are disabled with the reason shown. The chosen model is frozen in the run's configuration snapshot, and a rerun keeps it.
+
 ## [0.38.0] - 2026-12-08
 
 ### Added
