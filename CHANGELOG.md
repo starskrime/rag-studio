@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.35.0] - 2026-12-07
+
+### Added
+- Embeddings menu page and local model registry: add a Hugging Face sentence-transformers repo, preview it (dimensions, max tokens, license, size, gated/allowlist/disk checks), download it in the background on the worker into hf_models, see progress/ready/failed (with correlation id and Retry) and delete it. HF_TOKEN stays server-side (only a configured flag reaches the browser). TEI capped at 2g. Proven by 553 unit tests, a slow real MiniLM-L3 download, UI-state and real-stack Playwright specs.
+
 ## [0.34.0] - 2026-12-07
 
 ### Added
