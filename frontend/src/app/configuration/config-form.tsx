@@ -94,7 +94,9 @@ function Control({ field, value, schema, id, describedBy, onChange }: { field: S
 export function FieldRow({ field, draft, schema, errors, warnings, serverReason, onChange }: { field: ShownField; draft: Effective; schema: ConfigSchema; errors?: string[]; warnings?: string[]; serverReason?: string; onChange: (path: string, value: Json) => void }) {
   const id = `cfg-${field.path}`;
   const hint = `${id}-hint`;
-  const reason = field.disabledReason ?? serverReason ?? null;
+  // A local (TEI) model has a fixed output size and no API cost.
+  const local = field.path.startsWith("embedding.") ? schema.model_catalog.find((m) => m.id === getPath(draft, "embedding.model") && m.runtime === "tei") : undefined;
+  const reason = field.disabledReason ?? serverReason ?? (local && field.path === "embedding.dimensions" ? `Fixed at ${local.dimensions} by the local model.` : null);
   const shown = { ...field, disabledReason: reason };
   const range = [field.minimum !== null && `min ${field.minimum}`, field.maximum !== null && `max ${field.maximum}`].filter(Boolean).join(", ");
   const row = (
@@ -103,6 +105,7 @@ export function FieldRow({ field, draft, schema, errors, warnings, serverReason,
         {field.title ?? field.name}
         {field.unit && <span className="text-meta font-normal text-fg-muted">({field.unit})</span>}
         {field.requires_new_index_variant && <Badge variant="outline">New index variant</Badge>}
+        {local && field.path === "embedding.model" && <Badge variant="outline">local</Badge>}
       </Label>
       <Control field={shown} value={getPath(draft, field.path)} schema={schema} id={id} describedBy={hint} onChange={(value) => onChange(field.path, value)} />
       <div id={hint} className="flex flex-col text-meta">
@@ -110,6 +113,7 @@ export function FieldRow({ field, draft, schema, errors, warnings, serverReason,
           {field.description}
           {range && ` (${range})`}
         </span>
+        {local && field.path === "embedding.model" && <span className="text-fg-2">{local.dimensions} dimensions (fixed) · local, no API cost</span>}
         {errors?.map((message) => (
           <span key={message} role="alert" className="text-error">
             {message}

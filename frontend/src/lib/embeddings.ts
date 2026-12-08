@@ -16,6 +16,7 @@ export type LocalModel = {
   error: { message: string; correlation_id: string | null } | null;
   created_at: string;
   updated_at: string;
+  variants: { id: string; knowledge_base_id: string; knowledge_base: string; revision: number }[];
 };
 
 export type ModelPreview = {
@@ -39,6 +40,10 @@ export const previewLocalModel = (repo_id: string) => apiFetch<ModelPreview>("/e
 
 export const downloadLocalModel = (body: { repo_id: string; revision: string; accept_license: boolean }) =>
   apiFetch<LocalModel>("/embeddings/models/download", json("POST", body));
+
+/** What TEI runs now; catalog_id is null when it runs no downloaded model. */
+export type RuntimeStatus = { reachable: boolean; model_id: string | null; catalog_id: string | null };
+export const getRuntime = () => apiFetch<RuntimeStatus>("/embeddings/runtime");
 
 export const deleteLocalModel = (id: string) => apiFetch<void>(`/embeddings/models/${id}`, { method: "DELETE" });
 

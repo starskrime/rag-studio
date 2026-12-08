@@ -32,6 +32,9 @@ export type CatalogModel = {
   structured_output: boolean;
   supports_temperature: boolean;
   verified: boolean;
+  /** Local models only: "tei", with the model's fixed output size. */
+  runtime?: string;
+  dimensions?: number;
 };
 export type ConfigSchema = {
   groups: { key: string; title: string; order: number }[];
