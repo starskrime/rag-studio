@@ -12,7 +12,7 @@ feat/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 .claude/worktrees/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 
 ## Head
-949459f
+8d829aa
 
 ## Step
 build
@@ -27,11 +27,12 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - build task 1 (7e391be: migration 0018, ORM, catalog conn:, cost 0, embedding_model conn:, connection_error; 74 unit tests green)
 - build task 2 (740c0d4: connection API GET/POST/test/DELETE, embed_stage + search conn: paths; 586 unit tests green, ruff clean)
 - build task 3 (949459f: integration test_embedding_connection via TEI /v1 — index, oversize skip, search hits, no key in snapshot/responses/logs; conn: oversize skip, embed StageError, search 502; 25 integration (touched files) + 588 unit green, ruff clean)
+- build task 4 (8d829aa: Connections section + add dialog on /embeddings, config form treats openai-compatible like TEI, stack e2e embedding-connections, README/decisions/limitations; keyless fix: key placeholder "none". 589 unit, 146 vitest, lint/typecheck/build green; pw conn spec 1 passed, nav 35 passed/19 skipped, embeddings-states 12 passed)
 
 ## In flight
 
 ## Next action
-Build task 4 (UI, Playwright, docs)
+Review (reviewer skill) the whole branch diff
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
@@ -43,9 +44,14 @@ Build task 4 (UI, Playwright, docs)
 - my call: conn: skips over-long chunks like hf: — why: a model with a declared catalog max_input_tokens skips what it cannot read whole; only OpenAI's fixed context fails the run (Lead: same rule as hf:).
 - my call: connection_error returns (code, message), reused by probe 422, index StageError, search 502 — why: one mapping, one actionable message everywhere.
 - my call: snapshot no-key canary and embed_stage conn: indexing are checked in task 3 integration — why: embed_stage/snapshot tests need DB+Chroma; unit covers API, responses and logs.
+- my call: real-stack Playwright spec (TEI /v1) instead of a route-mocked one — why: it proves the OpenAI-compatible path end to end.
+- my call: keyless connection gets placeholder key "none" — why: the openai SDK rejects an empty key; a keyless server ignores it (unit test).
+- Reused ErrorLine from add-model-dialog; add-connection dialog mounts only while open (fresh form state).
+- Config form treats openai-compatible like TEI (no OpenAI-only options).
 - Hooks for later cards: drop-down reads the same catalog; llama.cpp host can register itself as a connection.
 
 ## Open findings
+- Environmental, not this branch: stack e2e/stack/embeddings.spec.ts:7 (HF download) failed in QA stack — download POST got 507 disk_full: Docker VM /data has 4.7 GB free < local_models_min_free_gb 5. local_models.py untouched by branch. Needs Docker disk freed (owner's call; not pruning other projects' images), then re-run.
 
 ## Tests
 
