@@ -7,6 +7,7 @@ Board: running
 - **Local embeddings 4: compare OpenAI and local variants and document** (asked 2026-12-07) — user: "go ahead. full forward". Size: small. Phase: size. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-4-compare-openai-and-local-variants-and-document.md`. After: local-embeddings-3-index-search-and-chat-with-a-local-model. Waits on you: add OpenAI API credits (429 insufficient_quota).
   Prompt: Build card 4 of the local embeddings plan (section 5): compare an OpenAI and a local index variant in a real experiment on the same dataset version and update the docs, as the plan describes; done when the section 5 card 4 checks pass.
   Accept: main is green after cards 1-3 (backend unit and `-m integration` inside the worker container, frontend lint, typecheck, vitest, build, and Playwright for the Embeddings page and navigation), every real failure fixed at its root cause; a real experiment through the app's evaluations flow compares an OpenAI-embedded and a local TEI (hf:) variant of the same knowledge base on one dataset version, and its numbers are recorded from that run; docs/decisions.md (TEI over in-process, no Docker socket), docs/limitations.md (Mac CPU only, one running model, Docker VM disk) and the README local-embeddings section are updated and reviewed (my call).
+  Note (you, 2026-12-08): try again optimize and do it small chunks
 
 ## Ready for review
 
