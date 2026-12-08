@@ -91,6 +91,30 @@ def preview(repo_id: str, revision: str | None) -> dict:
         info = HfApi(token=token).model_info(
             repo_id, revision=revision, files_metadata=True
         )
+        sizes = {f.rfilename: f.size or 0 for f in info.siblings}
+        if any(name.endswith(".py") for name in sizes):
+            raise refuse(
+                "The repo ships Python code (remote code), which is not allowed."
+            )
+        if (
+            not any(name.endswith(".safetensors") for name in sizes)
+            or "config.json" not in sizes
+        ):
+            raise refuse("The repo needs config.json and safetensors weights.")
+
+        with TemporaryDirectory() as tmp:
+            config, sbert = (
+                json.loads(
+                    Path(
+                        hf_hub_download(
+                            repo_id, name, revision=info.sha, local_dir=tmp, token=token
+                        )
+                    ).read_text()
+                )
+                if name in sizes
+                else {}
+                for name in ("config.json", "sentence_bert_config.json")
+            )
     # GatedRepoError subclasses RepositoryNotFoundError, so it goes first.
     except GatedRepoError:
         raise refuse(
@@ -106,28 +130,6 @@ def preview(repo_id: str, revision: str | None) -> dict:
             "Hugging Face is unreachable. Retry later.", "hub_unreachable", 502
         ) from None
 
-    sizes = {f.rfilename: f.size or 0 for f in info.siblings}
-    if any(name.endswith(".py") for name in sizes):
-        raise refuse("The repo ships Python code (remote code), which is not allowed.")
-    if (
-        not any(name.endswith(".safetensors") for name in sizes)
-        or "config.json" not in sizes
-    ):
-        raise refuse("The repo needs config.json and safetensors weights.")
-
-    with TemporaryDirectory() as tmp:
-        config, sbert = (
-            json.loads(
-                Path(
-                    hf_hub_download(
-                        repo_id, name, revision=info.sha, local_dir=tmp, token=token
-                    )
-                ).read_text()
-            )
-            if name in sizes
-            else {}
-            for name in ("config.json", "sentence_bert_config.json")
-        )
     if "auto_map" in config:
         raise refuse(
             "The model config needs remote code (auto_map), which is not allowed."
@@ -137,14 +139,20 @@ def preview(repo_id: str, revision: str | None) -> dict:
     ):
         raise refuse("Only BERT-family encoder models are supported.")
 
+    # DistilBERT names the width "dim"; the rest of the family "hidden_size".
+    dimensions = config.get("hidden_size") or config.get("dim")
+    max_input_tokens = sbert.get("max_seq_length") or config.get(
+        "max_position_embeddings"
+    )
+    if not (dimensions and max_input_tokens):
+        raise refuse("The model config does not state its width and input length.")
     license_ = info.card_data.license if info.card_data else None
     return {
         "repo_id": repo_id,
         "revision": info.sha,
         "catalog_id": f"hf:{repo_id}@{info.sha[:7]}",
-        "dimensions": config["hidden_size"],
-        "max_input_tokens": sbert.get("max_seq_length")
-        or config["max_position_embeddings"],
+        "dimensions": dimensions,
+        "max_input_tokens": max_input_tokens,
         "size_bytes": sum(
             sizes[n] for n in filter_repo_objects(sizes, allow_patterns=ALLOW_PATTERNS)
         ),

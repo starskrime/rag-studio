@@ -134,6 +134,34 @@ def test_preview_maps_hub_errors(monkeypatch, sqlite_env):
         assert refusal(local_models.preview, "org/name", None).status_code == status
 
 
+def test_preview_maps_file_download_errors(monkeypatch, sqlite_env):
+    """A gated repo whose metadata is public still refuses cleanly when config.json is 401."""
+    fake_hub(monkeypatch)
+    req = httpx2.Request("GET", "https://huggingface.co")
+
+    def gated(*a, **k):
+        raise GatedRepoError("x", response=httpx2.Response(401, request=req))
+
+    monkeypatch.setattr(local_models, "hf_hub_download", gated)
+    error = refusal(local_models.preview, "org/name", None)
+    assert (error.status_code, error.code) == (422, "gated_repo")
+
+
+def test_preview_reads_distilbert_dim_and_refuses_unknown_shape(
+    monkeypatch, sqlite_env
+):
+    """DistilBERT names its width "dim"; a config with no width is a 422, not a 500."""
+    distil = {
+        "architectures": ["DistilBertModel"],
+        "dim": 768,
+        "max_position_embeddings": 512,
+    }
+    fake_hub(monkeypatch, config=distil)
+    assert local_models.preview("org/name", None)["dimensions"] == 768
+    fake_hub(monkeypatch, config={"architectures": ["BertModel"]}, sbert={"x": 1})
+    assert refusal(local_models.preview, "org/name", None).status_code == 422
+
+
 def test_check_limits_refuses_cap_and_low_disk(monkeypatch, sqlite_env, tmp_path):
     """Downloads stop at the 10 GiB total cap and at 5 GiB of free disk."""
     monkeypatch.setenv("HF_MODELS_DIR", str(tmp_path))
