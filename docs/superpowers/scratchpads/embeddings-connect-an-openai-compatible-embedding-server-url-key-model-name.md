@@ -12,10 +12,10 @@ feat/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 .claude/worktrees/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 
 ## Head
-8d829aa
+04dca08
 
 ## Step
-build
+review
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -28,11 +28,12 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - build task 2 (740c0d4: connection API GET/POST/test/DELETE, embed_stage + search conn: paths; 586 unit tests green, ruff clean)
 - build task 3 (949459f: integration test_embedding_connection via TEI /v1 — index, oversize skip, search hits, no key in snapshot/responses/logs; conn: oversize skip, embed StageError, search 502; 25 integration (touched files) + 588 unit green, ruff clean)
 - build task 4 (8d829aa: Connections section + add dialog on /embeddings, config form treats openai-compatible like TEI, stack e2e embedding-connections, README/decisions/limitations; keyless fix: key placeholder "none". 589 unit, 146 vitest, lint/typecheck/build green; pw conn spec 1 passed, nav 35 passed/19 skipped, embeddings-states 12 passed)
+- review (rebased on main df9f0cc; 04dca08: whole-diff review; finding fixed: actionable 401/403 and HTTP connection messages; 21 unit (touched file) green, ruff clean; 507 disk_full e2e stays open, environmental)
 
 ## In flight
 
 ## Next action
-Review (reviewer skill) the whole branch diff
+Final review (final-reviewer skill), then move qa
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
