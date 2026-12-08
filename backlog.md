@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Ingestion: choose the embedding model from a drop-down (OpenAI, own server, in-app model)** (asked 2026-12-08) — user: "And when we will have this, when we will do that ingestion pipeline, we will have ability to choose that embedding model from the drop-down list. That way, we will have like 3 solutions: using OpenAI directly, or using local OpenAI supported inference, or download it from Hugging Face and host it in our app directly." Size: ?. Phase: intake. After: embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name.
+- **Ingestion: choose the embedding model from a drop-down (OpenAI, own server, in-app model)** (asked 2026-12-08) — user: "And when we will have this, when we will do that ingestion pipeline, we will have ability to choose that embedding model from the drop-down list. That way, we will have like 3 solutions: using OpenAI directly, or using local OpenAI supported inference, or download it from Hugging Face and host it in our app directly." Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.md`. After: embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name.
   Prompt: In the ingestion pipeline setup, let the user pick the embedding model from a drop-down that lists all three kinds: OpenAI directly, a connected OpenAI-compatible server, and a model downloaded from Hugging Face and hosted in the app; done when a run started with each kind uses the chosen model.
 
 ## Ready for review
