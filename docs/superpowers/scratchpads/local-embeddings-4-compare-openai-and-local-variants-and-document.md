@@ -14,7 +14,7 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 4873be5
 
 ## Step
-6 Build (user added credits 2026-12-08: use economic)
+7 Review
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -24,7 +24,8 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 - [x] Main green: unit, worker integration, frontend lint/typecheck/vitest/build, Playwright embeddings+nav — f7133a0 (nav spec stale after LE2 + light tokens, fixed)
 - [x] Experiment OpenAI vs hf: variant, results recorded from the run (cc9b2815, completed 8/8, judged 8/8, exports in le4-logs)
 - [x] Docs without numbers (5b9ea9c): decisions TEI over in-process/Ollama; limitations Mac CPU only, Docker VM disk; README Local embeddings section
-- [ ] Docs: experiment results (README/decisions) after the run
+- [x] Docs: experiment results (README/decisions/limitations) 4d215a2
+- [x] Review 2026-12-08: approve, no Critical/Important; unit test_pipeline_config 19 passed, ruff ok
 
 ## In flight
 2026-12-08 experiment cc9b2815-e3f1-4a2e-829d-5cf03c5ad774 (config 7cfb2633, dataset version 3c361070, 4 cases) completed, stop_reason null, 8/8 rows, 8 answer calls 11,442 in / 320 out tokens, $0.00130528; judge 8/8 $0.0014405. v1 OpenAI and v2 hf both 1.0 on recall@1/@3, MRR, citation validity, evidence accuracy, judge correctness/faithfulness; p50/p95 latency 3341/6271 ms vs 1543/2024 ms; retrieval_ms 560-1303 vs 50-82. Ingestion cost unavailable (rows_missing_cost). Next: docs on the branch.
@@ -44,6 +45,7 @@ my call: summarize.py insufficient_quota->rate_limited stays a finding, document
 my call: retry the failed runs rather than re-ingest — why: /retry re-calls only the failed chunks and keeps the same KB, document version and dataset version (controlled comparison).
 
 ## Open findings
+- Review (4d215a2): Run 2 and cost-ceiling findings below are fixed by 4873be5 (snapshot overlays variant model; hf: cost 0). Minor, pre-existing: summarize.py:59 quota->rate_limited stays a limitations line, no code change on this card. Retrieval snapshot config hash now records the variant's model (intended).
 - Run 2: config rev 4 pricing did not reach the variant pricing for text-embedding-3-small (merged models: gpt-6-luna, hf bge only); check how the retrieval snapshot's pricing is taken (run.py:225-231).
 - Experiments with a cost ceiling stop as budget_stopped/cost_unknown after the first row when a variant uses an hf: (TEI) embedding model: the catalog gives local models no price (decisions.md:355), estimate_cost returns None, message_cost nulls the total, stop_reason (experiments/run.py:275) stops. Workaround: price the hf model at 0 in config pricing.
 - backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
