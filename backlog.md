@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Embeddings: host the downloaded model in the app with llama.cpp** (asked 2026-12-08) — user: "we can provide 2 solution:  host embedding here using llamacpp [...] like directly downloading from Hugging Face in an app and serve it from there". Size: ?. Phase: intake. After: ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.
+- **Embeddings: host the downloaded model in the app with llama.cpp** (asked 2026-12-08) — user: "we can provide 2 solution:  host embedding here using llamacpp [...] like directly downloading from Hugging Face in an app and serve it from there". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp.md`. After: ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.
   Prompt: Host the embedding model the user downloads from Hugging Face inside the app with llama.cpp and serve it from there; done when a model downloaded in the app is served by llama.cpp and the app embeds with it.
 
 ## Ready for review
