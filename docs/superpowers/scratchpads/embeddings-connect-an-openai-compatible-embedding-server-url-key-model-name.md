@@ -6,13 +6,15 @@ Whole idea (same message, 2026-12-08): three ways to embed — OpenAI directly, 
 Prompt: Let a user connect an embedding model they host elsewhere through an OpenAI-compatible API by entering its URL, model name and secret key on the Embeddings page, so the platform embeds with it; keep the key server-side and out of responses, logs and snapshots; done when a connected server shows up as an embedding model the app can index and search with.
 
 ## Branch
+feat/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 
 ## Worktree
+.claude/worktrees/embeddings-connect-an-openai-compatible-embedding-server-url-key-model-name
 
 ## Head
 
 ## Step
-isolate
+build
 
 ## Steps
 size, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -20,17 +22,20 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 ## Done
 - size
 - spec and plan (plan docs/superpowers/plans/2026-12-08-embedding-connections.md)
+- isolate
+- build task 1 (7e391be: migration 0018, ORM, catalog conn:, cost 0, embedding_model conn:, connection_error; 74 unit tests green)
 
 ## In flight
 
 ## Next action
-Approvals spec+migration, create worktree, build task 1.
+Build task 2 (API, ingestion and search paths): RED tests first in backend/tests/unit/test_embedding_connections.py.
 
 ## Decisions
 - Size: project (migration, API, worker, UI). Accept written in backlog.md (my call).
 - Generalise card 3's hf: path: a stored connection row `embedding_connections` (migration 0018); catalog id `conn:<name>`, runtime "openai-compatible", entry carries base_url, model, dimensions, max_input_tokens, never the key.
 - Same OpenAIEmbeddings client: embedding_model() takes base_url/key/model from the row. No registry, no factory.
 - Key plain in server-only SQLite (same trust boundary as .env); never returned (key_set bool), logged or snapshotted. ponytail note + limitations.md.
+- my call: conn: looks up the row in embedding_model when not passed and raises LookupError if it was deleted — why: the snapshot never carries the key, so the worker must read it from the row at embed time.
 - Hooks for later cards: drop-down reads the same catalog; llama.cpp host can register itself as a connection.
 
 ## Open findings
