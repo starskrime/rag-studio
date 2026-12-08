@@ -11,7 +11,7 @@ feat/local-embeddings-4-compare-openai-and-local-variants-and-document
 .claude/worktrees/local-embeddings-4-compare-openai-and-local-variants-and-document
 
 ## Head
-4873be5
+4d215a2
 
 ## Step
 9 Ship
@@ -37,8 +37,7 @@ size, spec and plan, isolate, build, review, final review, QA, ship, retro
 2026-12-08 retry: one probe (text-embedding-3-small, input "hi", in the worker) -> RateLimitError credit_balance_exhausted 429. Still Blocked. Waits on you: add OpenAI API credits (OpenAI answers 429 insufficient_quota / credit_balance_exhausted, "You have no credits remaining"). Both matrix ingestion runs failed at summarize (12 of 36 chunks, reported as rate_limited); /retry failed the same way. No repo files edited on the branch; tip f7133a0. QA stack on :8100 and TEI (bge-small-en-v1.5) left running; volumes keep all ids below.
 
 ## Next action
-Write the measured numbers into README Local embeddings, decisions.md, limitations.md on the branch; then review, final review, QA, ship, retro.
-After credits are added: POST /api/v1/pipeline-runs/{d91d0c5f-69c2-4a0c-8bc7-2568544da090,b734c4c5-ed25-4350-8548-9b90056b3f4d}/retry on :8100, then GET /knowledge-bases/0096c77d-44d9-43f2-b728-73a597bdf903/index-variants and run the one_factor experiment (dry_run, run, judge, results, export), then add the measured numbers to the README section and limitations (only from the run). Ingesting the local variant alone does not help: the same document has 12 multimodal chunks that need summarization, and answer/judge need OpenAI too.
+Ship: rebase on main, retro, ship, archive, compose down on :8100, cleanup.
 
 ## Decisions
 my call: fix the snapshot (variant's embedding model) rather than add prices to config — why: root cause; chat.py merges pricing the same way and gets the fix too.
@@ -54,6 +53,7 @@ my call: retry the failed runs rather than re-ingest — why: /retry re-calls on
 - backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
 
 ## Tests
+4d215a2 (ship): ruff ok; unit 567 passed; worker integration 663 passed 7 skipped, 1 failed: flaky test_judge_inputs_are_blind_and_shuffled (3/3 isolated reruns pass; only docs changed since 4873be5)
 4873be5: red first (unit 1 failed; integration 1 failed 10 passed); then unit 567 passed; worker integration 664 passed 7 skipped; ruff ok
 f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 663 passed 7 skipped; frontend lint/typecheck/vitest 146/build ok; Playwright nav+embeddings-states 3 projects ok; stack embeddings spec 1 passed
 
@@ -66,6 +66,17 @@ f7133a0: backend unit 566 passed; ruff ok; worker APP_ENV=test -m integration 66
 - IDs on the :8100 stack: KB 0096c77d-44d9-43f2-b728-73a597bdf903; document version 42f3c263-9ea3-49a6-b5e9-accdc74fae12; profile versions OpenAI text-embedding-3-small 4de97e11-ca99-491b-a795-6a29a043c565, hf 3bdab3ca-21ff-407b-9098-57f1d733fef3; prompts answer 581b1e3e-0c7c-45d9-b3c7-dc872dfc4fe0, eval_judge 765413ad-a1a3-46dd-b844-f8ea229deaee, query_rewrite 9178d7a5-8462-44ef-9702-02771edf4ffc; dataset "LE4 Transformer facts" c0fd95ad-ddd7-418c-ab8a-9f068cb48327 rev 1 (8 cases), version 795df4b8-839e-43ab-bc74-595c88e5a26a; runs OpenAI d91d0c5f-69c2-4a0c-8bc7-2568544da090, hf b734c4c5-ed25-4350-8548-9b90056b3f4d.
 - TEI start: TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=BAAI--bge-small-en-v1.5/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a API_PORT=8100 WEB_PORT=3200 docker compose --profile local-embeddings up -d embeddings (in the worktree).
 - Docs to extend, not duplicate: docs/decisions.md:334,341,350 (TEI profile, no Docker socket already covered); docs/limitations.md:232,239; README has no local-embeddings section yet.
+
+## Evidence
+
+- Tests: `ruff check+format; pytest unit; worker pytest -m integration` -> ruff ok; unit 567 passed; integration 663 passed 7 skipped, 1 flaky judge shuffle test (3/3 isolated reruns pass) (on 4d215a2)
+- Diff: 9 files changed, 87 insertions(+), 12 deletions(-)
+- Commits: 4d215a2 docs: measured OpenAI against local embeddings comparison; 4873be5 fix(experiments): price the variant's embedding model; local models cost 0; 5b9ea9c docs: local embeddings: TEI over in-process, Mac CPU only, Docker VM disk, README section; f7133a0 test(e2e): nav spec lists the Embeddings item and the light brand focus ring; drop an unused type
+- Open findings: - Final review (4d215a2): approve, no Critical/Important. Minor carried: summarize.py:59 quota->rate_limited (limitations line). - Review (4d215a2): Run 2 and cost-ceiling findings below are fixed by 4873be5 (snapshot overlays variant model; hf: cost 0). Minor, pre-existing: summarize.py:59 quota->rate_limited stays a limitations line, no code change on this card. Retrieval snapshot config hash now records the variant's model (intended). - Run 2: config rev 4 pricing did not reach the variant pricing for text-embedding-3-small (merged models: gpt-6-luna, hf bge only); check how the retrieval snapshot's pricing is taken (run.py:225-231). - Experiments with a cost ceiling stop as budget_stopped/cost_unknown after the first row when a variant uses an hf: (TEI) embedding model: the catalog gives local models no price (decisions.md:355), estimate_cost returns None, message_cost nulls the total, stop_reason (experiments/run.py:275) stops. Workaround: price the hf model at 0 in config pricing. - backend/app/ingestion/summarize.py:59: openai.RateLimitError maps to rate_limited, so an exhausted quota (code insufficient_quota, not retried per :192) shows the user "rate_limited"; misleading. Candidate follow-up card or limitations line.
+- Note: branch not rebased on main
+- [x] Main green, real failures fixed at root — f7133a0 (stale nav e2e), 4873be5 (snapshot uses variant embedding model; hf: cost 0); unit 567 passed, integration 664 passed at 4873be5
+- [x] Real experiment OpenAI vs TEI hf: on one dataset version — experiment cc9b2815, dataset version 3c361070, 8/8 rows completed, judged 8/8; both 1.0 quality; p50/p95 3341/6271 ms vs 1543/2024 ms
+- [x] Docs updated (decisions, limitations, README local embeddings) — 5b9ea9c and 4d215a2, numbers taken from the cc9b2815 export
 
 ## Release
 none
