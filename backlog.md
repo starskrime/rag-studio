@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Local embeddings 3: index, search and chat with a local model** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. After: local-embeddings-2-model-download-and-the-embeddings-page.
+- **Local embeddings 3: index, search and chat with a local model** (asked 2026-12-07) — user: "go ahead. full forward". Size: ?. Phase: intake. Scratchpad: `docs/superpowers/scratchpads/local-embeddings-3-index-search-and-chat-with-a-local-model.md`. After: local-embeddings-2-model-download-and-the-embeddings-page.
   Prompt: Build card 3 of the local embeddings plan (section 5): set a downloaded model as the running model and use it to index, search and chat in a knowledge base, as the plan describes; done when the section 5 card 3 checks pass and the OpenAI path still works.
 
 ## Ready for review
