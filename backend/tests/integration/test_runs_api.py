@@ -11,7 +11,14 @@ from sqlalchemy import func, select
 from app.db import session_scope, write_with_retry
 from app.ingestion import pipeline
 from app.main import app
-from app.models import Document, Outbox, PipelineRun, RunSnapshot, StageExecution
+from app.models import (
+    Document,
+    EmbeddingConnection,
+    Outbox,
+    PipelineRun,
+    RunSnapshot,
+    StageExecution,
+)
 
 API = "/api/v1"
 D0 = str(uuid.UUID(int=0))  # the first seeded document (see the env fixture)
@@ -277,7 +284,7 @@ def test_chunking_overrides_are_stored_resolved_and_change_the_hash(client, env)
 
 
 def test_overrides_outside_chunking_groups_or_invalid_are_422(client, env):
-    """Only chunking and visual_association may be overridden, and values are validated with field paths."""
+    """Only the setup groups (partition, chunking, visual_association, embedding) may be overridden, and values are validated with field paths."""
     other = _ingest(client, env, overrides={"retrieval": {"top_k": 3}})
     bad = _ingest(
         client,
@@ -292,6 +299,41 @@ def test_overrides_outside_chunking_groups_or_invalid_are_422(client, env):
     )
     assert (other.status_code, bad.status_code) == (422, 422)
     assert bad.json()["error"]["code"] == "validation_error"
+
+
+def test_embedding_override_is_checked_against_the_catalog_and_frozen(client, env):
+    """A connected model chosen with dimensions null starts a run whose snapshot freezes it; unknown models and dimensions on it are 422."""
+    write_with_retry(
+        lambda s: s.add(
+            EmbeddingConnection(
+                name="lab",
+                base_url="http://lab:8080/v1",
+                model="bge",
+                api_key="k",
+                dimensions=768,
+            )
+        )
+    )
+    ov = {"embedding": {"model": "conn:lab", "dimensions": None}}
+    r = _ingest(client, env, key="e", overrides=ov)
+    assert r.status_code == 202
+    with session_scope() as s:
+        c = s.get(RunSnapshot, r.json()["snapshot_id"]).canonical
+    assert c["overrides"] == ov
+    assert c["config"]["effective"]["embedding"]["model"] == "conn:lab"
+    assert c["models"]["embedding"]["id"] == "conn:lab"
+    unknown = _ingest(client, env, key="u", overrides={"embedding": {"model": "nope"}})
+    sized = _ingest(
+        client,
+        env,
+        key="d",
+        overrides={"embedding": {"model": "conn:lab", "dimensions": 256}},
+    )
+    codes = [
+        {d["code"] for d in x.json()["error"]["details"]} for x in (unknown, sized)
+    ]
+    assert (unknown.status_code, sized.status_code) == (422, 422)
+    assert "unknown_model" in codes[0] and "dimensions_unsupported" in codes[1]
 
 
 def test_ingest_rejects_unknown_body_keys(client, env):

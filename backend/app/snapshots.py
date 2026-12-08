@@ -114,6 +114,7 @@ class SetupOverrides(BaseModel):
     partition: dict | None = None
     chunking: dict | None = None
     visual_association: dict | None = None
+    embedding: dict | None = None
 
 
 def _invalid(code: str, message: str) -> ApiError:

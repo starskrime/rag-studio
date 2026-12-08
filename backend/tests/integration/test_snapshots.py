@@ -17,6 +17,7 @@ from app.models import (
     Document,
     DocumentVersion,
     KnowledgeBase,
+    LocalEmbeddingModel,
     Prompt,
     PromptVersion,
     RunSnapshot,
@@ -51,19 +52,29 @@ def env(migrated_db, storage_root):
         for n in ("d1", "d2"):
             s.add(
                 Document(
-                    id=n, knowledge_base_id="kb", filename=f"{n}.pdf", format="pdf",
-                    checksum=n * 32, size_bytes=1, page_count=3,
-                    file_path=f"documents/{n}/original.pdf", status="uploaded",
-                    created_at=now, updated_at=now,
+                    id=n,
+                    knowledge_base_id="kb",
+                    filename=f"{n}.pdf",
+                    format="pdf",
+                    checksum=n * 32,
+                    size_bytes=1,
+                    page_count=3,
+                    file_path=f"documents/{n}/original.pdf",
+                    status="uploaded",
+                    created_at=now,
+                    updated_at=now,
                 )
-            )  # fmt: skip
+            )
             s.flush()
             s.add(
                 DocumentVersion(
-                    id=f"v-{n}", document_id=n, version_number=1,
-                    status="uploaded", created_at=now,
+                    id=f"v-{n}",
+                    document_id=n,
+                    version_number=1,
+                    status="uploaded",
+                    created_at=now,
                 )
-            )  # fmt: skip
+            )
         return s.scalar(select(ConfigVersion.id))
 
 
@@ -297,6 +308,39 @@ def test_builder_refuses_a_canonical_holding_the_key(env, monkeypatch):
         _snap(env, prompt_version_ids={"search_text": leaky})
     with session_scope() as s:
         assert s.scalar(select(func.count()).select_from(RunSnapshot)) == 0
+
+
+def test_preview_embedding_override_changes_the_index_variant_key(env):
+    """Choosing an in-app model with dimensions null previews a snapshot that names it and keys a new index variant."""
+    write_with_retry(
+        lambda s: s.add(
+            LocalEmbeddingModel(
+                repo_id="org/name",
+                revision="a" * 40,
+                catalog_id="hf:org/name@aaaaaaa",
+                dimensions=384,
+                max_input_tokens=512,
+                query_prefix="",
+                document_prefix="",
+                license=None,
+                size_bytes=1,
+                status="ready",
+            )
+        )
+    )
+    body = {
+        "kind": "ingestion",
+        "config_version_id": env,
+        "document_version_id": "v-d1",
+    }
+    client = TestClient(app)
+    plain = client.post(f"{URL}/snapshots/preview", json=body).json()
+    ov = {"embedding": {"model": "hf:org/name@aaaaaaa", "dimensions": None}}
+    r = client.post(f"{URL}/snapshots/preview", json={**body, "overrides": ov})
+    assert r.status_code == 200
+    out = r.json()
+    assert out["canonical"]["models"]["embedding"]["id"] == "hf:org/name@aaaaaaa"
+    assert out["index_variant_key"] != plain["index_variant_key"]
 
 
 def test_preview_persists_nothing_and_get_404s(env):
