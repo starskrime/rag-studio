@@ -6,25 +6,35 @@ Context: same message as v0.38.0 (connect an OpenAI-compatible server) and v0.39
 Prompt: Host the embedding model the user downloads from Hugging Face inside the app with llama.cpp and serve it from there; done when a model downloaded in the app is served by llama.cpp and the app embeds with it.
 
 ## Branch
+feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Worktree
+.claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
+e26f76d
 
 ## Step
-pick
+spec and plan
 
 ## Steps
 size, spike, spec and plan, isolate, build, review, final review, QA, ship, retro
 
 ## Done
+- Spike S15 (docs/spike.md): bge-small q8_0 384 dims, cosine vs native 1.0, 50.4 docs/s, RSS ~92 MiB peak; router mode confirmed; new dir needs restart; over-context = HTTP 500.
+- Size project, Accept in backlog.md; spec docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md; plan docs/superpowers/plans/2026-12-09-llama-cpp-host.md (4 tasks); committed on the branch (e26f76d).
 
 ## In flight
 
 ## Next action
-Chunk 1: spike llama.cpp server embeddings on this Mac, then size, Accept, spec + plan.
+Build task 1
 
 ## Decisions
+- llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
+- Download one .gguf via hf_hub_download into hf_models/<repo--name>@<sha7>/; router id = dir name; catalog id hf:{repo}@{sha7} unchanged.
+- GGUF pick Q8_0 > F16 > smallest; size, license, architecture allowlists stay (arch from GGUF metadata; verify hub 2.5.0 ModelInfo.gguf in task 1).
+- /tokenize replaces tokenizer.json; dims = n_embd, max tokens = n_ctx_train.
+- Legacy safetensors hf: models shown as "needs GGUF re-download".
 
 ## Open findings
 
