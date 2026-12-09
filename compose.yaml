@@ -8,7 +8,7 @@ x-app-env: &app-env
   OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
   # Read-only token for gated Hugging Face repos; stays server-side.
   HF_TOKEN: ${HF_TOKEN:-}
-  # The opt-in TEI service; queries and indexes on an hf: model need it running.
+  # The opt-in llama.cpp embeddings host; queries and indexes on an hf: model need it running.
   LOCAL_EMBEDDINGS_URL: ${LOCAL_EMBEDDINGS_URL:-http://embeddings:80}
   STORAGE_ROOT: /data/storage
   SQLITE_PATH: /data/app.db
@@ -144,13 +144,28 @@ services:
       api: {condition: service_healthy}
 
   embeddings:
-    # Opt-in local embeddings (docs/superpowers/plans/local-embeddings-plan.md 3.4): `docker compose --profile local-embeddings up -d embeddings`.
-    # The TEI images are single-arch (docs/spike.md S14), so Apple silicon sets TEI_TAG=cpu-arm64-1.10.
-    image: ghcr.io/huggingface/text-embeddings-inference:${TEI_TAG:-cpu-1.10}
+    # Opt-in in-app embeddings host: `docker compose --profile local-embeddings up -d embeddings`.
+    # llama.cpp in router mode serves every downloaded GGUF in hf_models; the request's `model` picks one
+    # (the folder name, <org>--<name>@<sha7>) and loads it on demand (docs/spike.md S15). Pooling comes from
+    # the GGUF metadata, which matches the model's native pooling (S15).
+    image: ghcr.io/ggml-org/llama.cpp:server-b13043
     profiles: [local-embeddings]
-    # Served from a pre-downloaded snapshot in hf_models, so the container never reaches the hub.
-    # --auto-truncate false: an oversize input fails loudly; the embed stage skips it before it gets here.
-    command: --model-id /data/${LOCAL_EMBEDDINGS_MODEL:-} --auto-truncate false
+    # The router only sees the folders present at start (S15), so this loop restarts it when the set of
+    # downloaded .gguf files changes or the server exits (checked every 5 s). A download lands in its
+    # folder's .cache first, so the glob sees only finished files. No Docker socket: the app never controls Docker.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          seen=$$(ls /data/*/*.gguf 2>/dev/null)
+          /app/llama-server --models-dir /data --embeddings --no-webui --host 0.0.0.0 --port 80 &
+          pid=$$!
+          while sleep 5 && kill -0 $$pid 2>/dev/null && [ "$$(ls /data/*/*.gguf 2>/dev/null)" = "$$seen" ]; do :; done
+          kill $$pid 2>/dev/null; wait $$pid
+        done
+    # tini forwards `docker stop` to the loop instead of sh ignoring it as PID 1.
+    init: true
     # A 2g cap keeps a large model from starving the worker; MiniLM-class models need far less.
     mem_limit: 2g
     volumes:
