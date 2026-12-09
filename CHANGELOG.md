@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.40.0] - 2026-12-08
+
+### Added
+- Embeddings: the app hosts downloaded models with llama.cpp. Download a GGUF embedding model from Hugging Face on the Local models page; the compose `embeddings` service (llama.cpp router, starts with the stack) serves it with no manual command and it appears in the ingestion Embedding model drop-down. Replaces HF TEI and its `local-embeddings` profile. Older safetensors downloads show "needs GGUF re-download". Dimensions and max tokens come from the GGUF (n_embd, n_ctx_train); token counting uses the router's /tokenize.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added
