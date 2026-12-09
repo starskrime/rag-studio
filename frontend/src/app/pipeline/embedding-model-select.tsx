@@ -8,7 +8,7 @@ import { getSettingsStatus } from "@/lib/settings";
 const GROUPS = [
   { runtime: "openai", label: "OpenAI" },
   { runtime: "openai-compatible", label: "Connected servers" },
-  { runtime: "tei", label: "In-app models" },
+  { runtime: "llama.cpp", label: "In-app models" },
 ];
 const CONN = "conn:";
 
@@ -21,7 +21,7 @@ export function EmbeddingModelSelect({ id, className, models, value, disabled, o
   const connected = models.filter((model) => model.runtime === "openai-compatible");
   const tests = useQueries({ queries: connected.map((model) => ({ queryKey: ["embedding-connection-test", model.id], queryFn: () => testConnection(model.id.slice(CONN.length)), retry: false })) });
   const reason = (model: CatalogModel) => {
-    if (model.runtime === "tei") return runtime.isError || (runtime.data && (!runtime.data.reachable || runtime.data.catalog_id !== model.id)) ? "not running" : null;
+    if (model.runtime === "llama.cpp") return runtime.isError || (runtime.data && (!runtime.data.reachable || !runtime.data.catalog_ids.includes(model.id))) ? "not served" : null;
     if (model.runtime === "openai-compatible") return tests[connected.indexOf(model)]?.isError ? "connection failing" : null;
     return settings.data && !settings.data.credentials.openai_api_key.configured ? "no API key" : null;
   };

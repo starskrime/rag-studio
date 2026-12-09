@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_session
-from app.local_models import tei_model_id
+from app.local_models import served_models
 from app.pipeline_config import load_catalog
 
 router = APIRouter(tags=["settings"])
@@ -26,7 +26,6 @@ def settings_status(session: Annotated[Session, Depends(get_session)]) -> dict:
     """Deployment facts for the Settings screen; no provider call, no key characters, no paths."""
     s = get_settings()
     configured = bool(s.openai_api_key.get_secret_value())
-    model_id = tei_model_id()
     return {
         "credentials": {
             "openai_api_key": {"configured": configured},
@@ -43,7 +42,7 @@ def settings_status(session: Annotated[Session, Depends(get_session)]) -> dict:
             }
             for m in load_catalog(session).values()
         ],
-        "local_embeddings": {"reachable": model_id is not None, "model_id": model_id},
+        "local_embeddings": {"reachable": served_models() is not None},
         "limits": {
             "max_upload_mb": s.max_upload_mb,
             "max_pdf_pages": s.max_pdf_pages,

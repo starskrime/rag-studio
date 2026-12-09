@@ -88,7 +88,7 @@ export function Connections() {
           ))}
         </div>
       ) : connections.data.length === 0 ? (
-        <EmptyState title="No connections yet" description="Connect a server such as vLLM, TEI or Ollama by its URL, model name and key." action={addButton} />
+        <EmptyState title="No connections yet" description="Connect a server such as vLLM, llama.cpp or Ollama by its URL, model name and key." action={addButton} />
       ) : (
         <ul className="flex flex-col gap-2">
           {connections.data.map((connection) => (

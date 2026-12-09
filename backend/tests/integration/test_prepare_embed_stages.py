@@ -14,7 +14,6 @@ from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.ingestion import index, pipeline
 from app.ingestion.pipeline import StageResult
-from app.local_models import model_dir
 from app.models import (
     Chunk,
     ConfigVersion,
@@ -316,18 +315,14 @@ SHA = "a" * 40
 
 
 @pytest.fixture
-def local_model(env, tmp_path, monkeypatch):
-    """A ready local model (10-token limit, whitespace tokenizer) behind a counting stub, TEI running, no OpenAI key."""
-    from tokenizers import Tokenizer, models, pre_tokenizers
-
-    monkeypatch.setenv("HF_MODELS_DIR", str(tmp_path / "hf"))
+def local_model(env, monkeypatch):
+    """A ready local model (10-token limit, whitespace token count) behind a counting stub, router serving it, no OpenAI key."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("RAG_FAKE_AI", "false")
     get_settings.cache_clear()
-    tok = Tokenizer(models.WordLevel({"[UNK]": 0}, unk_token="[UNK]"))
-    tok.pre_tokenizer = pre_tokenizers.Whitespace()
-    model_dir("org/name", SHA).mkdir(parents=True)
-    tok.save(str(model_dir("org/name", SHA) / "tokenizer.json"))
+    monkeypatch.setattr(
+        index, "count_tokens", lambda router_id, text: len(text.split())
+    )
     row = LocalEmbeddingModel(
         repo_id="org/name", revision=SHA, catalog_id="hf:org/name@aaaaaaa",
         dimensions=384, max_input_tokens=10, query_prefix="query: ",
@@ -336,7 +331,7 @@ def local_model(env, tmp_path, monkeypatch):
     write_with_retry(lambda s: s.add(row))
     stub = Counting(dim=384)
     monkeypatch.setattr(index, "embedding_model", lambda *a, **k: stub)
-    monkeypatch.setattr(index, "tei_problem", lambda caps: None)
+    monkeypatch.setattr(index, "local_problem", lambda caps: None)
     return with_embedding(env, model="hf:org/name@aaaaaaa", dimensions=None), stub
 
 
@@ -368,9 +363,9 @@ def test_local_run_snapshot_pins_revision_without_token(env, local_model, monkey
 def test_local_run_without_running_model_fails_unavailable(
     env, local_model, monkeypatch
 ):
-    """When TEI does not serve the model, the embed stage fails with local_embeddings_unavailable and embeds nothing."""
+    """When the router does not serve the model, the embed stage fails with local_embeddings_unavailable and embeds nothing."""
     cfg, stub = local_model
-    monkeypatch.setattr(index, "tei_problem", lambda caps: "Start org/name@aaaaaaa")
+    monkeypatch.setattr(index, "local_problem", lambda caps: "Start org/name@aaaaaaa")
     run_id = seed_run(env, [text_chunk("ok")], monkeypatch, config=cfg)
     stage = stage_of(run_id, "embed")
     assert stage.status == "failed"

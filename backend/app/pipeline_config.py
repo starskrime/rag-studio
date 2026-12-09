@@ -392,7 +392,7 @@ def load_catalog(session: Session) -> dict[str, dict]:
         r.catalog_id: {
             "id": r.catalog_id,
             "kind": "embedding",
-            "runtime": "tei",
+            "runtime": "llama.cpp",
             "repo_id": r.repo_id,
             "revision": r.revision,
             "dimensions": r.dimensions,

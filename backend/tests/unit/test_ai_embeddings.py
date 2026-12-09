@@ -40,16 +40,16 @@ def test_openai_embeddings_arguments(monkeypatch):
     assert model.check_embedding_ctx_length is False
 
 
-def test_local_model_points_at_tei(monkeypatch):
-    """An hf: model goes to the TEI OpenAI-compatible endpoint, never to OpenAI with the real key."""
+def test_local_model_points_at_the_router(monkeypatch):
+    """An hf: model goes to the llama.cpp router under its folder id, never to OpenAI with the real key."""
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("RAG_FAKE_AI", "false")
-    monkeypatch.setenv("LOCAL_EMBEDDINGS_URL", "http://tei:80")
+    monkeypatch.setenv("LOCAL_EMBEDDINGS_URL", "http://embeddings:80")
     model = embedding_model("hf:org/name@aaaaaaa", None, **ARGS)
     assert isinstance(model, OpenAIEmbeddings)
     assert (model.openai_api_base, model.model, model.dimensions) == (
-        "http://tei:80/v1",
-        "hf:org/name@aaaaaaa",
+        "http://embeddings:80/v1",
+        "org--name@aaaaaaa",
         None,
     )
     assert model.openai_api_key.get_secret_value() == "local"

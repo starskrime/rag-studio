@@ -377,3 +377,11 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 - **The drop-down sends `dimensions: null`.** Each model then uses its native size. Why: TEI and connected servers reject a `dimensions` parameter (`dimensions_unsupported`), and an in-app model has a fixed size.
 - **Unavailable models are shown disabled with the reason** (no OpenAI key, runtime not ready, connection test failed). Why: the user should not start a run that is known to fail.
 - **Evidence:** one real run per kind on a tiny text document (no test stages): `text-embedding-3-large` indexed 3072-dimension vectors, `conn:qa-tei` and the in-app MiniLM model indexed 384-dimension vectors; each snapshot recorded the chosen model and each index answered a search.
+
+## Serving in-app models with llama.cpp (2026-12-08)
+
+Supersedes the TEI notes above (`/info`, "Set as running model", `tokenizer.json`, `--auto-truncate`); spike S15 has the measurements.
+
+- **The llama.cpp router serves every downloaded GGUF model at once; `GET /v1/models` is the record of what is served.** The model name is the router id, the folder name `<org>--<name>@<sha7>`. Why: no "running model" to choose or drift, so "Set as running model" is gone; a model the router does not list is `local_embeddings_unavailable` as before.
+- **Dimensions are the model's `n_embd` and max input tokens its `n_ctx_train`, read from `/v1/models` meta after a `/tokenize` call loads the model during download.** Why: the router reports meta only for a loaded model, and the catalog entry must hold real numbers before the model is ready.
+- **Local token counts come from the router's `POST /tokenize`; the direct `tokenizers` dependency is dropped.** Why: a GGUF file carries its own tokenizer and has no `tokenizer.json`; the server's count is the one it enforces. An over-context request is an HTTP 500 there, so oversize chunks are still skipped as `exceeds_embedding_context` before embedding.

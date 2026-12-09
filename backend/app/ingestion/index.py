@@ -10,7 +10,6 @@ from langchain_core.documents import Document as LCDocument
 from langchain_core.embeddings import Embeddings
 from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from tokenizers import Tokenizer
 
 from app.ai import FAKE_EMBEDDING_MODEL, connection_error, embedding_model
 from app.canonical import canonical_hash
@@ -24,7 +23,7 @@ from app.ingestion.pipeline import (
     TransientStageError,
 )
 from app.ingestion.summarize import is_transient
-from app.local_models import model_dir, tei_problem
+from app.local_models import count_tokens, local_problem, model_dir
 from app.models import (
     Artifact,
     Chunk,
@@ -103,13 +102,12 @@ def prepare_documents_stage(ctx: StageContext) -> StageResult:
     model, dimensions = embedding_spec(ctx.snapshot)
     if model.startswith("hf:"):
         caps = ctx.snapshot["models"]["embedding"]["capabilities"]
-        # The model's own tokenizer, with the document prefix and special tokens, is what TEI counts.
-        tokenizer = Tokenizer.from_file(
-            str(model_dir(caps["repo_id"], caps["revision"]) / "tokenizer.json")
-        )
+        router_id = model_dir(caps["repo_id"], caps["revision"]).name
 
+        # The router's own tokenizer, with the document prefix and special tokens, is what it embeds.
+        # ponytail: one /tokenize call per chunk, batch them if a large document makes this slow.
         def count(text: str) -> int:
-            return len(tokenizer.encode(caps["document_prefix"] + text).ids)
+            return count_tokens(router_id, caps["document_prefix"] + text)
     else:
         encoding = encoding_for(ENCODING)
 
@@ -304,7 +302,7 @@ def embed_stage(ctx: StageContext) -> StageResult:
                     IndexRecord.run_id == ctx.run_id,
                     IndexRecord.chunk_id.in_([r.chunk_id for r in too_long]),
                 )
-                # A model with a declared max input (TEI, a connection) skips what it cannot read whole; OpenAI fails the run.
+                # A model with a declared max input (the local router, a connection) skips what it cannot read whole; OpenAI fails the run.
                 .values(
                     status="skipped" if local or conn else "failed",
                     reason="exceeds_embedding_context",
@@ -320,7 +318,7 @@ def embed_stage(ctx: StageContext) -> StageResult:
     size = cfg["batch_size"]
     batches = [items[i : i + size] for i in range(0, len(items), size)]
     if batches:
-        if local and (problem := tei_problem(caps)):
+        if local and (problem := local_problem(caps)):
             raise StageError(f"local_embeddings_unavailable: {problem}")
         embedder = embedding_model(
             model,

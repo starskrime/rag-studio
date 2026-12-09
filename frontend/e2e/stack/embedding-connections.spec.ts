@@ -1,13 +1,15 @@
-// Purpose: real-stack test of the Connections section; connects to the stack's own TEI /v1 (local-embeddings profile running), no OpenAI key.
+// Purpose: real-stack test of the Connections section; connects to the stack's own llama.cpp router /v1 (a model downloaded in the app), no OpenAI key.
 import { expect, test } from "@playwright/test";
 
-const NAME = "e2e-tei";
+const NAME = "e2e-router";
 
 test("adds, tests and deletes a connection to an OpenAI-compatible server", async ({ page, request }) => {
   // A row left by an earlier failed run would block the add, so start clean.
   await request.delete(`/api/v1/embeddings/connections/${NAME}`);
-  const runtime = (await (await request.get("/api/v1/embeddings/runtime")).json()) as { model_id: string | null };
-  expect(runtime.model_id, "start TEI with the local-embeddings profile").toBeTruthy();
+  const runtime = (await (await request.get("/api/v1/embeddings/runtime")).json()) as { catalog_ids: string[] };
+  expect(runtime.catalog_ids[0], "download a model in the app").toBeTruthy();
+  // The router id is the model folder name: hf:<org>/<name>@<sha7> -> <org>--<name>@<sha7>.
+  const routerId = runtime.catalog_ids[0].slice(3).replace("/", "--");
 
   await page.goto("/embeddings");
   const section = page.getByRole("region", { name: "Connections" });
@@ -15,7 +17,7 @@ test("adds, tests and deletes a connection to an OpenAI-compatible server", asyn
   const dialog = page.getByRole("dialog", { name: "Connect an embedding server" });
   await dialog.getByLabel("Name", { exact: true }).fill(NAME);
   await dialog.getByLabel("Base URL").fill("http://embeddings:80/v1");
-  await dialog.getByLabel("Model name").fill(runtime.model_id as string);
+  await dialog.getByLabel("Model name").fill(routerId);
   await dialog.getByRole("button", { name: "Connect" }).click();
   await expect(dialog).toHaveCount(0, { timeout: 30_000 });
 

@@ -161,7 +161,7 @@ def test_local_query_gets_query_prefix_without_openai_key(monkeypatch):
     """A local index embeds the query with the model's query prefix and needs no OpenAI key."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("RAG_FAKE_AI", "0")
-    monkeypatch.setattr(search, "tei_problem", lambda caps: None)
+    monkeypatch.setattr(search, "local_problem", lambda caps: None)
     seen = []
 
     class Recording(DeterministicFakeEmbedding):
@@ -179,8 +179,8 @@ def test_local_query_gets_query_prefix_without_openai_key(monkeypatch):
 
 
 def test_local_query_without_running_model_is_503(monkeypatch):
-    """A local index whose model is not the running TEI is a 503 with the start command, before any embedding."""
-    monkeypatch.setattr(search, "tei_problem", lambda caps: "Start org/name@aaaaaaa")
+    """A local index whose model is not served by the router is a 503 with the start command, before any embedding."""
+    monkeypatch.setattr(search, "local_problem", lambda caps: "Start org/name@aaaaaaa")
     monkeypatch.setattr(search, "embedding_model", None)
     with pytest.raises(ApiError) as e:
         asyncio.run(

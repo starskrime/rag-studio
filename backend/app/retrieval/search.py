@@ -20,7 +20,7 @@ from app.db import session_scope, write_with_retry
 from app.errors import ApiError
 from app.ingestion.index import ENCODING, embedding_spec
 from app.ingestion.summarize import failure_values
-from app.local_models import tei_problem
+from app.local_models import local_problem
 from app.models import (
     Artifact,
     Chunk,
@@ -171,7 +171,7 @@ async def embed_query(variant: IndexVariant, snapshot: dict, query: str) -> list
     cfg = snapshot["config"]["effective"]["embedding"]
     if model.startswith("hf:"):
         caps = snapshot["models"]["embedding"]["capabilities"]
-        if problem := await asyncio.to_thread(tei_problem, caps):
+        if problem := await asyncio.to_thread(local_problem, caps):
             raise ApiError("local_embeddings_unavailable", problem, 503)
         query = caps["query_prefix"] + query
     embedder = embedding_model(

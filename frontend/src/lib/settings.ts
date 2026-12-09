@@ -8,7 +8,7 @@ export type SettingsStatus = {
   models: { id: string; kind: string; available: boolean | null; capabilities: string[]; verified: boolean }[];
   limits: { max_upload_mb: number; max_pdf_pages: number; max_concurrency: number; max_render_dpi: number };
   storage: { db_bytes: number; artifacts_bytes: number; free_bytes: number };
-  local_embeddings: { reachable: boolean; model_id: string | null };
+  local_embeddings: { reachable: boolean };
 };
 
 export const getSettingsStatus = () => apiFetch<SettingsStatus>("/settings/status");

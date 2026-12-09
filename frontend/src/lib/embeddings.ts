@@ -41,8 +41,8 @@ export const previewLocalModel = (repo_id: string) => apiFetch<ModelPreview>("/e
 export const downloadLocalModel = (body: { repo_id: string; revision: string; accept_license: boolean }) =>
   apiFetch<LocalModel>("/embeddings/models/download", json("POST", body));
 
-/** What TEI runs now; catalog_id is null when it runs no downloaded model. */
-export type RuntimeStatus = { reachable: boolean; model_id: string | null; catalog_id: string | null };
+/** Which downloaded models the llama.cpp router serves now. */
+export type RuntimeStatus = { reachable: boolean; catalog_ids: string[] };
 export const getRuntime = () => apiFetch<RuntimeStatus>("/embeddings/runtime");
 
 export const deleteLocalModel = (id: string) => apiFetch<void>(`/embeddings/models/${id}`, { method: "DELETE" });

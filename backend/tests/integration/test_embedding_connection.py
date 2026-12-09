@@ -1,4 +1,4 @@
-"""A stored connection (`conn:`) pointed at the stack's TEI `/v1`: index, search, and the key kept out of snapshots and responses. No paid calls."""
+"""A stored connection (`conn:`) pointed at the stack's llama.cpp router `/v1`: index, search, and the key kept out of snapshots and responses. No paid calls."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,7 +6,7 @@ from sqlalchemy import update
 
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
-from app.local_models import tei_model_id
+from app.local_models import served_models
 from app.main import app
 from app.models import EmbeddingConnection, PipelineRun, RunSnapshot
 from tests.integration.test_index_stages import FOUR, drop_collections, variants  # noqa: F401
@@ -18,18 +18,20 @@ from tests.integration.test_prepare_embed_stages import (
 )
 
 pytestmark = pytest.mark.integration
-CANARY = "sk-canary-7f3e1c"  # sent as the connection key; TEI ignores it
+CANARY = "sk-canary-7f3e1c"  # sent as the connection key; the router ignores it
 
 
 @pytest.fixture
 def api(env, monkeypatch):
-    """A client with no OpenAI key and real AI paths, skipped when the stack's TEI is not running."""
+    """A client with no OpenAI key and real AI paths, skipped when the stack's router serves no model."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("RAG_FAKE_AI", "0")
     monkeypatch.setenv("PIPELINE_BACKOFF_BASE_S", "0.01")
     get_settings.cache_clear()
-    if tei_model_id() is None:
-        pytest.skip("TEI is not running (compose profile local-embeddings)")
+    if not served_models():
+        pytest.skip(
+            "the embeddings router serves no model (compose profile local-embeddings)"
+        )
     return TestClient(app)
 
 
@@ -38,9 +40,9 @@ def test_connection_indexes_and_searches_without_leaking_the_key(
 ):
     """A conn: run embeds through the server, skips over-long chunks, searches with hits, and never stores or returns the key."""
     body = {
-        "name": "tei",
+        "name": "router",
         "base_url": f"{get_settings().local_embeddings_url}/v1",
-        "model": tei_model_id(),
+        "model": next(iter(served_models())),
         "api_key": CANARY,
     }
     responses = [api.post("/api/v1/embeddings/connections", json=body)]
@@ -49,11 +51,11 @@ def test_connection_indexes_and_searches_without_leaking_the_key(
     write_with_retry(
         lambda s: s.execute(
             update(EmbeddingConnection)
-            .where(EmbeddingConnection.name == "tei")
+            .where(EmbeddingConnection.name == "router")
             .values(max_input_tokens=10)
         )
     )
-    config = with_embedding(env, model="conn:tei", dimensions=None)
+    config = with_embedding(env, model="conn:router", dimensions=None)
     specs = [text_chunk(f"chunk number {i}") for i in range(4)]
     run_id = seed_run(
         env, [*specs, text_chunk("word " * 20)], monkeypatch, stages=FOUR, config=config
@@ -84,7 +86,7 @@ def test_connection_indexes_and_searches_without_leaking_the_key(
         search,
         api.get("/api/v1/embeddings/connections"),
         api.get("/api/v1/embeddings/models"),
-        api.post("/api/v1/embeddings/connections/tei/test"),
+        api.post("/api/v1/embeddings/connections/router/test"),
     ]
     assert all(r.status_code < 400 for r in responses)
     assert not [r.url for r in responses if CANARY in r.text]

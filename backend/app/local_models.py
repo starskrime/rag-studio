@@ -68,26 +68,42 @@ def gguf_file(sizes: dict[str, int]) -> str | None:
     return min(names, key=sizes.__getitem__, default=None)
 
 
-def tei_model_id() -> str | None:
-    """What the running TEI serves (its /info is the only truth), or None when it is unreachable."""
+def served_models() -> dict[str, dict | None] | None:
+    """The llama.cpp router's model ids with their meta (None until loaded), or None when it is unreachable."""
     try:
-        return httpx.get(
-            f"{get_settings().local_embeddings_url}/info", timeout=5
-        ).json()["model_id"]
+        data = httpx.get(
+            f"{get_settings().local_embeddings_url}/v1/models", timeout=5
+        ).json()["data"]
     except (httpx.HTTPError, ValueError, KeyError):
         return None
+    return {m["id"]: m.get("meta") for m in data}
 
 
-def tei_problem(caps: dict) -> str | None:
-    """None when the running TEI serves this catalog model; otherwise the actionable message."""
-    want = f"/data/{caps['repo_id'].replace('/', '--')}/{caps['revision']}"
-    if tei_model_id() == want:
-        return None
-    return (
-        f"Start {caps['repo_id']}@{caps['revision'][:7]} to use this index: "
-        f"LOCAL_EMBEDDINGS_MODEL={want.removeprefix('/data/')} "
-        "docker compose --profile local-embeddings up -d embeddings"
+def local_problem(caps: dict) -> str | None:
+    """None when the router serves this catalog model; otherwise the actionable message."""
+    served = served_models()
+    if served is None:
+        return (
+            "The local embeddings server is not running: "
+            "docker compose --profile local-embeddings up -d embeddings"
+        )
+    if model_dir(caps["repo_id"], caps["revision"]).name not in served:
+        return (
+            f"{caps['repo_id']}@{caps['revision'][:7]} is not served: the embeddings server "
+            "is restarting to pick up model changes; retry in a few seconds, or re-download it if it was deleted."
+        )
+    return None
+
+
+def count_tokens(router_id: str, text: str) -> int:
+    """Tokens the router's model sees for text, [CLS]/[SEP] included (its own tokenizer, so counts match)."""
+    response = httpx.post(
+        f"{get_settings().local_embeddings_url}/tokenize",
+        json={"content": text, "model": router_id, "add_special": True},
+        timeout=60,
     )
+    response.raise_for_status()
+    return len(response.json()["tokens"])
 
 
 def preview(repo_id: str, revision: str | None) -> dict:
@@ -216,6 +232,19 @@ def download_model(model_id: str) -> None:
             token=hf_token(),
             tqdm_class=Progress,
         )
+        # ponytail: poll for 60 s (the router restarts ~5 s after a new GGUF), a push signal if that proves flaky.
+        for _ in range(60):
+            if folder.name in (served_models() or {}):
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError(
+                f"the embeddings server did not list {folder.name} within 60 s; is it running?"
+            )
+        count_tokens(
+            folder.name, "x"
+        )  # loads the model, so /v1/models carries its meta
+        meta = served_models()[folder.name]
     except Exception as exc:
         shutil.rmtree(folder, ignore_errors=True)
         correlation_id = uuid.uuid4().hex
@@ -229,4 +258,11 @@ def download_model(model_id: str) -> None:
         }
         set_row(model_id, status="failed", error=error)
         return
-    set_row(model_id, status="ready", progress_bytes=size, error=None)
+    set_row(
+        model_id,
+        status="ready",
+        progress_bytes=size,
+        error=None,
+        dimensions=meta["n_embd"],
+        max_input_tokens=meta["n_ctx_train"],
+    )

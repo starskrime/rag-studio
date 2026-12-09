@@ -237,14 +237,57 @@ def fake_download(monkeypatch, fail: Exception | None = None):
     monkeypatch.setattr(local_models, "hf_hub_download", download)
 
 
+def fake_router(
+    monkeypatch, served: tuple[str, ...] | None = ("org--name@aaaaaaa",)
+) -> list[dict]:
+    """Stand in for the llama.cpp router: list `served` ids (meta once tokenized), refuse the connection when None."""
+    posts: list[dict] = []
+
+    def get(url, timeout):
+        if served is None:
+            raise httpx.ConnectError("refused")
+        assert url.endswith("/v1/models")
+        meta = {"n_embd": 384, "n_ctx_train": 512} if posts else None
+        data = [{"id": i, "status": {"value": "loaded"}, "meta": meta} for i in served]
+        return httpx.Response(
+            200, json={"data": data}, request=httpx.Request("GET", url)
+        )
+
+    def post(url, json, timeout):
+        assert url.endswith("/tokenize")
+        posts.append(json)
+        tokens = list(range(len(json["content"].split()) + 2))  # + [CLS] and [SEP]
+        return httpx.Response(
+            200, json={"tokens": tokens}, request=httpx.Request("POST", url)
+        )
+
+    monkeypatch.setattr(local_models.httpx, "get", get)
+    monkeypatch.setattr(local_models.httpx, "post", post)
+    return posts
+
+
 def test_download_model_marks_ready(client, monkeypatch):
-    """The worker task fills the folder and ends ready with every byte counted."""
+    """The worker task fills the folder, waits for the router and stores its dims and context."""
     fake_download(monkeypatch)
+    fake_router(monkeypatch)
     model_id = add_row("queued")
     local_models.download_model(model_id)
     row = client.get("/api/v1/embeddings/models").json()[0]
     assert (row["status"], row["progress_bytes"], row["error"]) == ("ready", 10, None)
+    assert (row["dimensions"], row["max_input_tokens"]) == (384, 512)
     assert (local_models.model_dir("org/name", SHA) / FILE).exists()
+
+
+def test_download_fails_when_the_router_never_lists_the_model(client, monkeypatch):
+    """A model the router does not pick up ends failed with its folder removed, not ready at 0 dims."""
+    fake_download(monkeypatch)
+    fake_router(monkeypatch, served=())
+    monkeypatch.setattr(local_models.time, "sleep", lambda s: None)
+    model_id = add_row("queued")
+    local_models.download_model(model_id)
+    row = client.get("/api/v1/embeddings/models").json()[0]
+    assert row["status"] == "failed" and row["error"]["code"] == "download_failed"
+    assert not local_models.model_dir("org/name", SHA).exists()
 
 
 def test_download_failure_cleans_folder_and_redacts(client, monkeypatch):
@@ -263,6 +306,7 @@ def test_hf_token_never_leaves_the_server(client, monkeypatch, caplog):
     monkeypatch.setenv("HF_TOKEN", "hf_testtoken123")
     get_settings.cache_clear()
     fake_download(monkeypatch)
+    fake_router(monkeypatch)
     monkeypatch.setattr(route.celery_app, "send_task", lambda name, args: None)
     body = {"repo_id": "org/name", "revision": SHA}
     bodies = [
@@ -298,7 +342,7 @@ def test_catalog_lists_ready_local_models_only(client):
     assert "text-embedding-3-small" in catalog
     assert "hf:org/other@bbbbbbb" not in catalog
     entry = catalog["hf:org/name@aaaaaaa"]
-    assert entry["kind"] == "embedding" and entry["runtime"] == "tei"
+    assert entry["kind"] == "embedding" and entry["runtime"] == "llama.cpp"
     assert (entry["revision"], entry["dimensions"], entry["max_input_tokens"]) == (
         SHA,
         384,
@@ -311,30 +355,28 @@ def test_catalog_lists_ready_local_models_only(client):
 CAPS = {"repo_id": "org/name", "revision": SHA}
 
 
-def tei_serving(monkeypatch, info):
-    def get(url, timeout):
-        if isinstance(info, Exception):
-            raise info
-        return SimpleNamespace(json=lambda: info)
-
-    monkeypatch.setattr(local_models.httpx, "get", get)
-
-
-def test_tei_problem_none_when_the_model_runs(monkeypatch):
-    """TEI /info naming this model's mounted dir means the index can be used."""
-    tei_serving(monkeypatch, {"model_id": f"/data/org--name/{SHA}"})
-    assert local_models.tei_problem(CAPS) is None
-
-
 @pytest.mark.parametrize(
-    "info",
-    [{"model_id": "/data/other--model/" + "b" * 40}, httpx.ConnectError("x"), {}],
+    ("served", "expected"),
+    [
+        (("org--name@aaaaaaa",), None),
+        (None, "docker compose --profile local-embeddings up -d embeddings"),
+        (("other--model@bbbbbbb",), "restarting"),
+    ],
 )
-def test_tei_problem_gives_start_command(monkeypatch, info):
-    """Another running model, an unreachable TEI or a malformed /info all give the start command for this model."""
-    tei_serving(monkeypatch, info)
-    problem = local_models.tei_problem(CAPS)
-    assert f"LOCAL_EMBEDDINGS_MODEL=org--name/{SHA} docker compose" in problem
+def test_local_problem(monkeypatch, served, expected):
+    """A served model is usable; a stopped router gives the start command; an unlisted model says it is restarting."""
+    fake_router(monkeypatch, served=served)
+    problem = local_models.local_problem(CAPS)
+    assert problem is None if expected is None else expected in problem
+
+
+def test_count_tokens_asks_the_router(monkeypatch):
+    """Token counts come from the router's /tokenize for that model, special tokens included."""
+    posts = fake_router(monkeypatch)
+    assert local_models.count_tokens("org--name@aaaaaaa", "two words") == 4
+    assert posts == [
+        {"content": "two words", "model": "org--name@aaaaaaa", "add_special": True}
+    ]
 
 
 def add_variant(embedding_model: str) -> None:
@@ -380,40 +422,25 @@ def add_variant(embedding_model: str) -> None:
         )
 
 
-def fake_info(monkeypatch, model_id: str | None) -> None:
-    """Stand in for TEI /info: serve model_id, or refuse the connection when None."""
-
-    def get(url, timeout):
-        if model_id is None:
-            raise httpx.ConnectError("refused")
-        return httpx.Response(
-            200, json={"model_id": model_id}, request=httpx.Request("GET", url)
-        )
-
-    monkeypatch.setattr(local_models.httpx, "get", get)
-
-
-def test_runtime_names_the_running_catalog_model(client, monkeypatch):
-    """The runtime reports what TEI serves and which downloaded model that is."""
+def test_runtime_lists_the_served_catalog_models(client, monkeypatch):
+    """The runtime maps the router's ids back to downloaded catalog models."""
     add_row("ready")
-    fake_info(monkeypatch, f"/data/org--name/{SHA}")
+    fake_router(monkeypatch, served=("org--name@aaaaaaa", "stray--file@bbbbbbb"))
     assert client.get("/api/v1/embeddings/runtime").json() == {
         "reachable": True,
-        "model_id": f"/data/org--name/{SHA}",
-        "catalog_id": "hf:org/name@aaaaaaa",
+        "catalog_ids": ["hf:org/name@aaaaaaa"],
     }
 
 
 def test_runtime_unreachable(client, monkeypatch):
-    """A stopped TEI reads as unreachable, never as an error page."""
-    fake_info(monkeypatch, None)
+    """A stopped router reads as unreachable, never as an error page."""
+    fake_router(monkeypatch, served=None)
     assert client.get("/api/v1/embeddings/runtime").json() == {
         "reachable": False,
-        "model_id": None,
-        "catalog_id": None,
+        "catalog_ids": [],
     }
     status = client.get("/api/v1/settings/status").json()
-    assert status["local_embeddings"] == {"reachable": False, "model_id": None}
+    assert status["local_embeddings"] == {"reachable": False}
 
 
 def test_delete_refused_while_a_variant_uses_the_model(client):

@@ -114,22 +114,23 @@ def with_variants(session, outs: dict) -> list:
 
 @router.get("/embeddings/runtime")
 def runtime() -> dict:
-    """What TEI runs now and which downloaded model that is; nothing is stored, so it cannot drift."""
-    model_id = local_models.tei_model_id()
-    catalog_id = None
-    if model_id:
-        repo, _, sha = model_id.removeprefix("/data/").partition("/")
-        with session_scope() as session:
-            catalog_id = session.scalar(
-                select(LocalEmbeddingModel.catalog_id).where(
-                    LocalEmbeddingModel.repo_id == repo.replace("--", "/", 1),
-                    LocalEmbeddingModel.revision == sha,
-                )
-            )
+    """Which downloaded models the llama.cpp router serves now; nothing is stored, so it cannot drift."""
+    served = local_models.served_models()
+    with session_scope() as session:
+        rows = session.execute(
+            select(
+                LocalEmbeddingModel.catalog_id,
+                LocalEmbeddingModel.repo_id,
+                LocalEmbeddingModel.revision,
+            ).where(LocalEmbeddingModel.status == "ready")
+        ).all()
     return {
-        "reachable": model_id is not None,
-        "model_id": model_id,
-        "catalog_id": catalog_id,
+        "reachable": served is not None,
+        "catalog_ids": [
+            catalog_id
+            for catalog_id, repo_id, revision in rows
+            if local_models.model_dir(repo_id, revision).name in (served or {})
+        ],
     }
 
 

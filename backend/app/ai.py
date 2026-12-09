@@ -14,6 +14,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from app.config import get_settings
 from app.db import session_scope
+from app.local_models import model_dir
 from app.models import EmbeddingConnection
 
 FAKE_MODEL = "fake-chat"
@@ -174,7 +175,7 @@ def embedding_model(
     max_retries: int,
     connection: EmbeddingConnection | None = None,
 ) -> Embeddings:
-    """One OpenAI-API client for OpenAI, the local TEI (hf:) and stored connections (conn:)."""
+    """One OpenAI-API client for OpenAI, the local llama.cpp router (hf:) and stored connections (conn:)."""
     settings = get_settings()
     if settings.rag_fake_ai:
         return FakeEmbeddings(size=dimensions or 1536)
@@ -194,10 +195,14 @@ def embedding_model(
             connection.model,
             None,
         )
-    elif model.startswith("hf:"):  # TEI serves the OpenAI embeddings API
-        base_url, api_key, dimensions = (
+    elif model.startswith(
+        "hf:"
+    ):  # the llama.cpp router serves the OpenAI embeddings API
+        repo_id, sha7 = model.removeprefix("hf:").rsplit("@", 1)
+        base_url, api_key, model, dimensions = (
             f"{settings.local_embeddings_url}/v1",
             "local",
+            model_dir(repo_id, sha7).name,
             None,
         )
     return OpenAIEmbeddings(

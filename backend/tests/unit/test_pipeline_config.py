@@ -201,7 +201,7 @@ def test_estimate_cost_none_without_pricing() -> None:
 
 
 def test_estimate_cost_zero_for_local_models() -> None:
-    """A local (hf:, TEI) model costs nothing, so a cost ceiling never stops on it."""
+    """A local (hf:, llama.cpp) model costs nothing, so a cost ceiling never stops on it."""
     assert estimate_cost({"models": {}}, "hf:org/name@aaaaaaa", 1000) == 0
 
 

@@ -66,37 +66,3 @@ test("a failed download shows its error with correlation id and Retry restarts i
   await main.getByRole("button", { name: "Retry" }).click();
   await expect.poll(() => retried).toEqual({ repo_id: "acme/tiny-embed", revision: failed.revision, accept_license: true });
 });
-
-test("Set as running model shows the start command and follows TEI until it runs", async ({ page }) => {
-  const ready = {
-    ...failed,
-    status: "ready",
-    error: null,
-    progress_bytes: 1000,
-    variants: [{ id: "v1", knowledge_base_id: "kb1", knowledge_base: "Papers", revision: 2 }],
-  };
-  await mockList(page, [ready]);
-  let started = false;
-  await page.route("**/api/v1/embeddings/runtime", (route) =>
-    route.fulfill(
-      fulfill(
-        started
-          ? { reachable: true, model_id: `/data/acme--tiny-embed/${ready.revision}`, catalog_id: ready.catalog_id }
-          : { reachable: false, model_id: null, catalog_id: null },
-      ),
-    ),
-  );
-  await page.goto("/embeddings");
-  const main = page.getByRole("main");
-  await expect(main.getByText("Used by Papers r2")).toBeVisible();
-  await main.getByRole("button", { name: "Set as running model" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(
-    `LOCAL_EMBEDDINGS_MODEL=acme--tiny-embed/${ready.revision} docker compose --profile local-embeddings up -d embeddings`,
-  )).toBeVisible();
-  await expect(dialog.getByRole("status")).toHaveText("Waiting for the embeddings container…");
-  started = true;
-  await expect(dialog.getByRole("status")).toHaveText("Running");
-  await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(dialog).toBeHidden();
-});
