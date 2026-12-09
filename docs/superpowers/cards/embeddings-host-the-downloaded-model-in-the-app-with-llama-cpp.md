@@ -1,30 +1,23 @@
 # Scratchpad: Embeddings: host the downloaded model in the app with llama.cpp
 
+## Card line
+
+- **Embeddings: host the downloaded model in the app with llama.cpp** (asked 2026-12-08) — user: "we can provide 2 solution:  host embedding here using llamacpp [...] like directly downloading from Hugging Face in an app and serve it from there". Size: project. Phase: qa. Spec: `docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md`. Plan: `docs/superpowers/plans/2026-12-09-llama-cpp-host.md`. Branch: `feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp`. Scratchpad: `docs/superpowers/scratchpads/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp.md`. After: ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.
+  Prompt: Host the embedding model the user downloads from Hugging Face inside the app with llama.cpp and serve it from there; done when a model downloaded in the app is served by llama.cpp and the app embeds with it.
+  Accept: (my call) A GGUF embedding model downloaded from the Local models page (preview picks Q8_0/F16/smallest, size and license checks, architecture allowlist) appears in the drop-down and is served by the compose `embeddings` service running llama.cpp server, with no manual command; An ingestion run on that model indexes and a chat retrieves with it, tested end to end on the stack (integration test against a real llama-server plus a Playwright run); A legacy safetensors `hf:` model shows "needs GGUF re-download" instead of failing at run time, and docs/decisions.md, docs/limitations.md record the TEI to llama.cpp switch
+
 ## Card
+
 Embeddings: host the downloaded model in the app with llama.cpp. User words (verbatim, they win): "we can provide 2 solution:  host embedding here using llamacpp [...] like directly downloading from Hugging Face in an app and serve it from there".
 Context: same message as v0.38.0 (connect an OpenAI-compatible server) and v0.39.0 (ingestion embedding drop-down). Today the in-app host is HF TEI (v0.34.0-v0.36.0, compose profile local-embeddings). User: "be smart and drive the process and i need ro make this done"; earlier: "use economic", "do it small chunks".
 Prompt: Host the embedding model the user downloads from Hugging Face inside the app with llama.cpp and serve it from there; done when a model downloaded in the app is served by llama.cpp and the app embeds with it.
 
-## Branch
-feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
-
-## Worktree
-.claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
-
-## Head
-01314b8
-
-## Step
-ship
-
 ## Steps
+
 size, spike, spec and plan, isolate, build, review, final review, QA, ship, retro
 
-## Findings
-
-- Resolved (environment, not code): ship retest on 26a1df73f failed with "arch: posix_spawnp: uv: Bad CPU type" because /usr/local/bin/uv is x86_64; retest reruns with the arm64 ~/.local/bin/uv.
-
 ## Done
+
 - Spike S15 (docs/spike.md): bge-small q8_0 384 dims, cosine vs native 1.0, 50.4 docs/s, RSS ~92 MiB peak; router mode confirmed; new dir needs restart; over-context = HTTP 500.
 - Size project, Accept in backlog.md; spec docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md; plan docs/superpowers/plans/2026-12-09-llama-cpp-host.md (4 tasks); committed on the branch (e26f76d).
 
@@ -39,12 +32,8 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 
 - Final review + QA (commit 01314b8): F2 fixed test-first (compose profile dropped, router starts with the stack, not-running message `docker compose up -d embeddings`, docs/decisions entry). 591 unit passed, ruff clean, frontend lint+typecheck rc=0. Playwright on worktree stack 8100/3200 (keyless api/worker, APP_ENV=test RAG_TEST_STAGES=true): embeddings.spec 1 passed, run-embedding-model.spec 1 passed (run alone after re-downloading bge-small via API: embeddings.spec deletes its model at the end). Stack cleanup before green: purged QA variant f6142b99 (held model 692a0da4, 409 model_in_use), deleted leftover MiniLM 0589767c. Stack left up with bge-small e8448bef ready.
 
-## In flight
-
-## Next action
-ship
-
 ## Decisions
+
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
 - Download one .gguf via hf_hub_download into hf_models/<repo--name>@<sha7>/; router id = dir name; catalog id hf:{repo}@{sha7} unchanged.
 - GGUF pick Q8_0 > F16 > smallest; size, license, architecture allowlists stay (arch from GGUF metadata; verify hub 2.5.0 ModelInfo.gguf in task 1).
@@ -58,6 +47,7 @@ ship
 - my call: stack e2e derives the router id from the catalog id — why: runtime returns catalog_ids only.
 
 ## Open findings
+
 - Resolved in 01314b8: Final review F2 (Important, Accept 1 "with no manual command"; user "serve it from there"): compose.yaml:147-152 keeps `profiles: [local-embeddings]`, so ./start.sh never starts the llama.cpp router and a downloaded model stays "not served" until a manual `docker compose --profile local-embeddings up -d embeddings` (backend/app/local_models.py:96-99, docs/limitations.md, README, .env.example say so). The profile's reason (TEI image, ~0.6 GiB RAM, decisions.md:336) no longer holds: S15 measured ~92 MiB peak. Smallest fix: drop the profile (service starts with the stack), reword the not-running message, comments and docs, decisions entry supersedes the profile note; unit test asserting the message first.
 - Final review rest OK: security (no Docker socket, hf_models mounted :ro, key never logged or snapshotted), no guard/test removed while its rule holds (TEI tests replaced by router ones), nothing added beyond the card, legacy needs-GGUF path, decisions/limitations record the switch.
 - my call: skipped invoking superpowers:requesting-code-review — why: brief allows one role skill once (final-reviewer), Agent tools off.
@@ -66,9 +56,15 @@ ship
 
 ## Tests
 
+
+
 ## External state
 
+
+
 ## Notes
+
+
 
 ## Evidence
 
@@ -89,6 +85,5 @@ ship
 Lesson candidate: Stack e2e QA: seed one local model via the API first and run api/worker keyless (APP_ENV=test RAG_TEST_STAGES=true) before embeddings specs.
 
 ## Release
-Embeddings: the app hosts downloaded models with llama.cpp. Download a GGUF embedding model from Hugging Face on the Local models page; the compose `embeddings` service (llama.cpp router, starts with the stack) serves it with no manual command and it appears in the ingestion Embedding model drop-down. Replaces HF TEI and its `local-embeddings` profile. Older safetensors downloads show "needs GGUF re-download". Dimensions and max tokens come from the GGUF (n_embd, n_ctx_train); token counting uses the router's /tokenize.
 
-## Ledger
+Embeddings: the app hosts downloaded models with llama.cpp. Download a GGUF embedding model from Hugging Face on the Local models page; the compose `embeddings` service (llama.cpp router, starts with the stack) serves it with no manual command and it appears in the ingestion Embedding model drop-down. Replaces HF TEI and its `local-embeddings` profile. Older safetensors downloads show "needs GGUF re-download". Dimensions and max tokens come from the GGUF (n_embd, n_ctx_train); token counting uses the router's /tokenize.
