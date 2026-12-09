@@ -12,10 +12,10 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 .claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
-e26f76d
+19e0628
 
 ## Step
-spec and plan
+build
 
 ## Steps
 size, spike, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -24,10 +24,12 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 - Spike S15 (docs/spike.md): bge-small q8_0 384 dims, cosine vs native 1.0, 50.4 docs/s, RSS ~92 MiB peak; router mode confirmed; new dir needs restart; over-context = HTTP 500.
 - Size project, Accept in backlog.md; spec docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md; plan docs/superpowers/plans/2026-12-09-llama-cpp-host.md (4 tasks); committed on the branch (e26f76d).
 
+- Task 1: preview/download one GGUF (commit 19e0628; 33 passed in test_local_models, 588 unit passed, ruff clean). Open check: hub 2.5.0 model_info(files_metadata=True) returns ModelInfo.gguf (architecture, context_length) by default; expand cannot combine with files_metadata; arch allowlist runs at preview. No slow download test exists; tiny repo for QA: CompendiumLabs/bge-small-en-v1.5-gguf. dimensions=0 until task 3 reads n_embd. Host uv: use ~/.local/bin/uv (arm64), /usr/local/bin/uv is x86_64.
+
 ## In flight
 
 ## Next action
-Build task 1
+Build task 2 (compose: llama.cpp router service + restart loop)
 
 ## Decisions
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
