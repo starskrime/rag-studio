@@ -95,7 +95,7 @@ def local_problem(caps: dict) -> str | None:
     if served is None:
         return (
             "The local embeddings server is not running: "
-            "docker compose --profile local-embeddings up -d embeddings"
+            "docker compose up -d embeddings"
         )
     if model_dir(caps["repo_id"], caps["revision"]).name not in served:
         return (

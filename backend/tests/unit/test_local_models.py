@@ -365,7 +365,7 @@ def add_gguf() -> None:
     ("served", "gguf", "expected"),
     [
         (("org--name@aaaaaaa",), True, None),
-        (None, True, "docker compose --profile local-embeddings up -d embeddings"),
+        (None, True, "not running: docker compose up -d embeddings"),
         (("other--model@bbbbbbb",), True, "restarting"),
         (("org--name@aaaaaaa",), False, "needs a GGUF re-download"),
     ],

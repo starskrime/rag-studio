@@ -29,9 +29,7 @@ def api(env, monkeypatch):
     monkeypatch.setenv("PIPELINE_BACKOFF_BASE_S", "0.01")
     get_settings.cache_clear()
     if not served_models():
-        pytest.skip(
-            "the embeddings router serves no model (compose profile local-embeddings)"
-        )
+        pytest.skip("the embeddings router serves no model")
     return TestClient(app)
 
 

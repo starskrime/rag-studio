@@ -26,11 +26,7 @@ Open **Prompt Studio** (`/prompts`). The tree lists the four prompt purposes (se
 
 There are three ways to embed: **OpenAI** (`OPENAI_API_KEY` in `.env`), **your own OpenAI-compatible server**, or **a model hosted in the app** (below). For your own server (vLLM, TEI, Ollama and the like), open **Embeddings**, then **Connections**, then **Add connection**, and enter a name, the base URL as the API container reaches it (for example `http://host.docker.internal:8080/v1`), the model name and an optional secret key. Saving sends one test request to read the vector size; the connection then appears as `conn:<name>` among the embedding models. The key stays on the server: responses show only whether one is set.
 
-Open **Embeddings** to download a Hugging Face embedding model as one GGUF file (Q8_0 preferred, pinned by commit; for example `CompendiumLabs/bge-small-en-v1.5-gguf`; gated repos need `HF_TOKEN` in `.env`). A llama.cpp server in router mode serves every downloaded model at once from the Compose profile `local-embeddings`, and restarts itself to pick up a new download. Start it once:
-
-```bash
-docker compose --profile local-embeddings up -d embeddings
-```
+Open **Embeddings** to download a Hugging Face embedding model as one GGUF file (Q8_0 preferred, pinned by commit; for example `CompendiumLabs/bge-small-en-v1.5-gguf`; gated repos need `HF_TOKEN` in `.env`). A llama.cpp server in router mode serves every downloaded model at once from the `embeddings` service, which `./start.sh` starts with the rest of the stack, and restarts itself to pick up a new download.
 
 An ingestion profile that picks a local model builds its own index variant, and search, chat and experiments use it while the `embeddings` container runs. Limits: `docs/limitations.md` (Local embedding models in use).
 

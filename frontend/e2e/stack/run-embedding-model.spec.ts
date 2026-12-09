@@ -1,4 +1,4 @@
-// Purpose: the profile step's Embedding model drop-down lists the three kinds, explains disabled ones, and the choice reaches the snapshot and Rerun; real stack with the llama.cpp router (local-embeddings profile) and the test stages (APP_ENV=test RAG_TEST_STAGES=true), no OpenAI key.
+// Purpose: the profile step's Embedding model drop-down lists the three kinds, explains disabled ones, and the choice reaches the snapshot and Rerun; real stack with the llama.cpp router (the embeddings service) and the test stages (APP_ENV=test RAG_TEST_STAGES=true), no OpenAI key.
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { cleanUp, nextSteps, uploadDocument, waitForRun } from "./runs";
 

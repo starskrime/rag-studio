@@ -239,7 +239,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 ## Local embedding models in use
 
-- **The app does not start the `embeddings` container.** Run `docker compose --profile local-embeddings up -d embeddings` once; until then hf: models show as "not served" and search and chat on them answer `local_embeddings_unavailable`.
+- **hf: models depend on the `embeddings` container.** It starts with the stack; if it is stopped, hf: models show as "not served" and search and chat on them answer `local_embeddings_unavailable` until `docker compose up -d embeddings`.
 - **A new download restarts the llama.cpp router.** The router reads its model folder only at start, so the container's loop restarts it when a folder appears; requests to local models fail for those few seconds.
 - **Models downloaded before llama.cpp (safetensors for TEI) need a GGUF re-download.** They show "Needs GGUF re-download" on the Embeddings page and are disabled in the ingestion drop-down; delete them and download a GGUF build.
 - **Chunks longer than the model's `max_input_tokens` are skipped, not split or truncated.** The run reports them as `exceeds_embedding_context`; pick a smaller chunk size for short-context models. llama.cpp answers an over-context input with HTTP 500, so the check runs before embedding.

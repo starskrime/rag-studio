@@ -380,7 +380,9 @@ Spec: `RAG_STUDIO_SPEC.md` (retrieval, section 13).
 
 ## Serving in-app models with llama.cpp (2026-12-08)
 
-Supersedes the TEI notes above (`/info`, "Set as running model", `tokenizer.json`, `--auto-truncate`); spike S15 has the measurements.
+Supersedes the TEI notes above (`/info`, "Set as running model", `tokenizer.json`, `--auto-truncate`, the `local-embeddings` profile); spike S15 has the measurements.
+
+- **The `embeddings` service starts with the stack; the Compose profile is gone.** Why: the user asked to download a model in the app "and serve it from there", and the profile's reason (TEI's ~0.6 GiB, S14) no longer holds: the router idles with no model and peaked at ~92 MiB with bge-small q8_0 (S15).
 
 - **The llama.cpp router serves every downloaded GGUF model at once; `GET /v1/models` is the record of what is served.** The model name is the router id, the folder name `<org>--<name>@<sha7>`. Why: no "running model" to choose or drift, so "Set as running model" is gone; a model the router does not list is `local_embeddings_unavailable` as before.
 - **Dimensions are the model's `n_embd` and max input tokens its `n_ctx_train`, read from `/v1/models` meta after a `/tokenize` call loads the model during download.** Why: the router reports meta only for a loaded model, and the catalog entry must hold real numbers before the model is ready.
