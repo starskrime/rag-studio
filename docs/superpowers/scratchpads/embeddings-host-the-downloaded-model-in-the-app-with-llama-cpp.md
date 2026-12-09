@@ -12,7 +12,7 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 .claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
-4f648b2
+c7b7685
 
 ## Step
 build
@@ -29,10 +29,12 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 
 - Task 3: llama.cpp router client (commit 4f648b2): model = router id, reachability/model list via /v1/models, dims = n_embd and max tokens = n_ctx_train read at download (via a /tokenize load), token counting via /tokenize, TEI code and RunModelDialog removed, tokenizers dep dropped; 589 unit passed, ruff clean, frontend lint+typecheck pass. QA on worktree stack 8100: deleted + re-downloaded both models -> bge-small and MiniLM ready with dimensions 384 / max_input_tokens 512; /embeddings/runtime reachable with both catalog ids; embedding_model(hf:...).embed_query in the worker -> 384 dims, norm 1.0 for both; count_tokens('hello world') = 4. Stack left up.
 
+- Task 4 (commit c7b7685): needs_gguf() flags legacy safetensors rows (API needs_gguf, Embeddings alert, drop-down reason), slow download test on CompendiumLabs/bge-small-en-v1.5-gguf (1 passed), GGUF copy + e2e specs, README/limitations/decisions; 591 unit passed, ruff clean, frontend lint+typecheck pass. E2E on worktree stack 8100: KB 8dd9a137, doc c590a5ef (tiny.txt), ingest run 3f2ce9de completed (snapshot a19f04cd), variant f6142b99 hf:CompendiumLabs/bge-small-en-v1.5-gguf@d32f8c0 384 dims cosine, 1 record, cost 0; raw search 'Who approved the proposal?' rank 1 chunk dd9f905d distance 0.462. Chat: one call, conversation 4e0753df, assistant failed openai_not_configured -> Blocked (no OPENAI_API_KEY on the worktree stack). Stack left up.
+
 ## In flight
 
 ## Next action
-Build task 4 (ingest end to end through the router on the worktree stack 8100: upload, index with an hf: GGUF model, search/chat cites). Both models are ready in the worktree hf_models volume with real dims.
+review
 
 ## Decisions
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
@@ -48,9 +50,7 @@ Build task 4 (ingest end to end through the router on the worktree stack 8100: u
 - my call: stack e2e derives the router id from the catalog id — why: runtime returns catalog_ids only.
 
 ## Open findings
-- Slow test backend/tests/integration/test_local_model_download.py still asserts safetensors (stale; fix in task 4 or review).
 - graphify graph is stale (still names tei_model_id); refresh with `graphify update .` after merge.
-- Rows downloaded before task 3 keep dimensions 0 until deleted and re-downloaded (stale() does not cover them); only affects pre-task-3 dev stacks.
 
 ## Tests
 
