@@ -12,7 +12,7 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 .claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
-acac935
+4f648b2
 
 ## Step
 build
@@ -27,18 +27,12 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 - Task 1: preview/download one GGUF (commit 19e0628; 33 passed in test_local_models, 588 unit passed, ruff clean). Open check: hub 2.5.0 model_info(files_metadata=True) returns ModelInfo.gguf (architecture, context_length) by default; expand cannot combine with files_metadata; arch allowlist runs at preview. No slow download test exists; tiny repo for QA: CompendiumLabs/bge-small-en-v1.5-gguf. dimensions=0 until task 3 reads n_embd. Host uv: use ~/.local/bin/uv (arm64), /usr/local/bin/uv is x86_64.
 - Task 2: compose llama.cpp router + in-container restart loop, TEI removed from compose/.env.example (commit acac935). Verified on worktree stack 8100/3200: bge-small downloaded via app API, router listed `CompendiumLabs--bge-small-en-v1.5-gguf@d32f8c0`, /v1/embeddings 384 dims from worker; second model (all-MiniLM Q8_0) restarted the loop, both listed and embed 384, old child gone, healthy; S15 addendum in docs/spike.md. Stack left up (both models in the worktree hf_models volume).
 
+- Task 3: llama.cpp router client (commit 4f648b2): model = router id, reachability/model list via /v1/models, dims = n_embd and max tokens = n_ctx_train read at download (via a /tokenize load), token counting via /tokenize, TEI code and RunModelDialog removed, tokenizers dep dropped; 589 unit passed, ruff clean, frontend lint+typecheck pass. QA on worktree stack 8100: deleted + re-downloaded both models -> bge-small and MiniLM ready with dimensions 384 / max_input_tokens 512; /embeddings/runtime reachable with both catalog ids; embedding_model(hf:...).embed_query in the worker -> 384 dims, norm 1.0 for both; count_tokens('hello world') = 4. Stack left up.
+
 ## In flight
 
 ## Next action
-Build task 3 (client: router id + /tokenize + runtime endpoint). TEI references left in app code:
-- backend/app/ai.py ~L177/L197: hf: branch comment "TEI serves..." and model = router id (folder name <org>--<name>@<sha7>).
-- backend/app/local_models.py L71-91: tei_model_id() reads /info (llama.cpp has none: use /v1/models); tei_problem() prints the LOCAL_EMBEDDINGS_MODEL=... compose command (now: profile up only).
-- backend/app/pipeline_config.py L395 "runtime": "tei".
-- backend/app/ingestion/index.py L106 (tokenizer.json -> /tokenize), L307, L324.
-- backend/app/retrieval/search.py L175.
-- backend/app/api/local_models.py L115-117 runtime(); backend/app/api/settings.py L46 local_embeddings reachable/model_id.
-- backend/app/config.py L44 LOCAL_EMBEDDINGS_URL stays http://embeddings:80.
-- dims = n_embd / max tokens = n_ctx_train from /v1/models meta (task 1 left dimensions=0).
+Build task 4 (ingest end to end through the router on the worktree stack 8100: upload, index with an hf: GGUF model, search/chat cites). Both models are ready in the worktree hf_models volume with real dims.
 
 ## Decisions
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
@@ -46,8 +40,17 @@ Build task 3 (client: router id + /tokenize + runtime endpoint). TEI references 
 - GGUF pick Q8_0 > F16 > smallest; size, license, architecture allowlists stay (arch from GGUF metadata; verify hub 2.5.0 ModelInfo.gguf in task 1).
 - /tokenize replaces tokenizer.json; dims = n_embd, max tokens = n_ctx_train.
 - Legacy safetensors hf: models shown as "needs GGUF re-download".
+- my call: monkeypatch local_models.httpx.get/post in unit tests — why: module-level httpx, as existing tests do.
+- my call: delete RunModelDialog / "Set as running model" — why: the router serves every downloaded model.
+- my call: download waits up to 60 s for the router to list the model, then reads n_embd/n_ctx_train via a /tokenize load — why: dims must be real before ready; meta is None until loaded.
+- my call: token counting via one /tokenize call per chunk, tokenizers dep dropped — why: the router's tokenizer is the truth; GGUF has no tokenizer.json.
+- my call: integration tests stub count_tokens with a whitespace count — why: no router in the fixture.
+- my call: stack e2e derives the router id from the catalog id — why: runtime returns catalog_ids only.
 
 ## Open findings
+- Slow test backend/tests/integration/test_local_model_download.py still asserts safetensors (stale; fix in task 4 or review).
+- graphify graph is stale (still names tei_model_id); refresh with `graphify update .` after merge.
+- Rows downloaded before task 3 keep dimensions 0 until deleted and re-downloaded (stale() does not cover them); only affects pre-task-3 dev stacks.
 
 ## Tests
 
