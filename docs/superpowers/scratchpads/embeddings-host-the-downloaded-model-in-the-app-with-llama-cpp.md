@@ -12,7 +12,7 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 .claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
-24375d5
+01314b8
 
 ## Step
 QA
@@ -33,10 +33,12 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 
 - Review (commit 24375d5): one Important finding F1 (prepare_documents tokenized before the local router check) fixed test-first, local_problem check now in prepare's hf: branch; 12 passed in test_prepare_embed_stages (integration, worker), ruff clean. Rest OK: compose restart loop, no dead TEI code, key never logged, needs_gguf notice, docstrings. QA chat on worktree stack 8100 (OPENAI_API_KEY set in worktree .env, not printed): conversation 4e0753df, variant f6142b99 hf:CompendiumLabs/bge-small-en-v1.5-gguf@d32f8c0, 'Who approved the proposal?' -> completed 'The committee approved the proposal. [S1]', citation chunk dd9f905d-8ca3-5f04-a47e-9e6427a58f29. Stack left up.
 
+- Final review + QA (commit 01314b8): F2 fixed test-first (compose profile dropped, router starts with the stack, not-running message `docker compose up -d embeddings`, docs/decisions entry). 591 unit passed, ruff clean, frontend lint+typecheck rc=0. Playwright on worktree stack 8100/3200 (keyless api/worker, APP_ENV=test RAG_TEST_STAGES=true): embeddings.spec 1 passed, run-embedding-model.spec 1 passed (run alone after re-downloading bge-small via API: embeddings.spec deletes its model at the end). Stack cleanup before green: purged QA variant f6142b99 (held model 692a0da4, 409 model_in_use), deleted leftover MiniLM 0589767c. Stack left up with bge-small e8448bef ready.
+
 ## In flight
 
 ## Next action
-final review + QA
+ship
 
 ## Decisions
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
@@ -52,6 +54,9 @@ final review + QA
 - my call: stack e2e derives the router id from the catalog id — why: runtime returns catalog_ids only.
 
 ## Open findings
+- Resolved in 01314b8: Final review F2 (Important, Accept 1 "with no manual command"; user "serve it from there"): compose.yaml:147-152 keeps `profiles: [local-embeddings]`, so ./start.sh never starts the llama.cpp router and a downloaded model stays "not served" until a manual `docker compose --profile local-embeddings up -d embeddings` (backend/app/local_models.py:96-99, docs/limitations.md, README, .env.example say so). The profile's reason (TEI image, ~0.6 GiB RAM, decisions.md:336) no longer holds: S15 measured ~92 MiB peak. Smallest fix: drop the profile (service starts with the stack), reword the not-running message, comments and docs, decisions entry supersedes the profile note; unit test asserting the message first.
+- Final review rest OK: security (no Docker socket, hf_models mounted :ro, key never logged or snapshotted), no guard/test removed while its rule holds (TEI tests replaced by router ones), nothing added beyond the card, legacy needs-GGUF path, decisions/limitations record the switch.
+- my call: skipped invoking superpowers:requesting-code-review — why: brief allows one role skill once (final-reviewer), Agent tools off.
 - Resolved in 24375d5: Review F1 (Important, Accept 3): backend/app/ingestion/index.py:100-110 prepare_documents_stage calls count_tokens (raise_for_status) before any local_problem check, so a down router or legacy safetensors row fails ingestion at prepare with a raw httpx error, not the actionable needs-GGUF / not-running message (embed_stage:321 check never reached). Fix: local_problem check in prepare's hf: branch; test at prepare.
 - graphify graph is stale (still names tei_model_id); refresh with `graphify update .` after merge.
 
@@ -61,6 +66,25 @@ final review + QA
 
 ## Notes
 
+## Evidence
+
+- Tests: `cd backend && uv run pytest -q; cd frontend && npm run lint && npm run typecheck; API_PORT=8100 WEB_PORT=3200 npx playwright test e2e/stack/embeddings.spec.ts --project=stack --no-deps; ... e2e/stack/run-embedding-model.spec.ts --project=stack-runs --no-deps` -> 591 unit passed; lint+typecheck rc=0; embeddings.spec 1 passed; run-embedding-model.spec 1 passed (worktree stack 8100, keyless, test stages) (on 01314b8)
+- Diff: 38 files changed, 622 insertions(+), 527 deletions(-)
+- Commits: 01314b8 fix(embeddings): start the llama.cpp router with the stack (final review F2); 24375d5 fix(embeddings): check the local router before prepare tokenizes; 84858d2 feat(embeddings): flag legacy safetensors models, GGUF copy, docs and e2e; 7c99595 feat(embeddings): llama.cpp router client (router id, /v1/models, /tokenize); f3083e7 feat(compose): llama.cpp router replaces TEI in the embeddings service; b974d77 feat(embeddings): preview and download one GGUF file per model (task 1); fe62857 docs: S15 llama.cpp spike, spec and plan for the llama.cpp embeddings host
+- Open findings: - Final review F2 (Important, Accept 1 "with no manual command"; user "serve it from there"): compose.yaml:147-152 keeps `profiles: [local-embeddings]`, so ./start.sh never starts the llama.cpp router and a downloaded model stays "not served" until a manual `docker compose --profile local-embeddings up -d embeddings` (backend/app/local_models.py:96-99, docs/limitations.md, README, .env.example say so). The profile's reason (TEI image, ~0.6 GiB RAM, decisions.md:336) no longer holds: S15 measured ~92 MiB peak. Smallest fix: drop the profile (service starts with the stack), reword the not-running message, comments and docs, decisions entry supersedes the profile note; unit test asserting the message first. - Final review rest OK: security (no Docker socket, hf_models mounted :ro, key never logged or snapshotted), no guard/test removed while its rule holds (TEI tests replaced by router ones), nothing added beyond the card, legacy needs-GGUF path, decisions/limitations record the switch. - my call: skipped invoking superpowers:requesting-code-review — why: brief allows one role skill once (final-reviewer), Agent tools off. - Resolved in 24375d5: Review F1 (Important, Accept 3): backend/app/ingestion/index.py:100-110 prepare_documents_stage calls count_tokens (raise_for_status) before any local_problem check, so a down router or legacy safetensors row fails ingestion at prepare with a raw httpx error, not the actionable needs-GGUF / not-running message (embed_stage:321 check never reached). Fix: local_problem check in prepare's hf: branch; test at prepare. - graphify graph is stale (still names tei_model_id); refresh with `graphify update .` after merge.
+- Note: branch not rebased on main
+- [x] A GGUF downloaded from the Local models page appears in the drop-down and is served by the compose llama.cpp embeddings service with no manual command — 01314b8 drops the compose profile so the router starts with the stack; download via app API -> router lists CompendiumLabs--bge-small-en-v1.5-gguf@d32f8c0, 384 dims; embeddings.spec (add, preview, download to ready, delete) and run-embedding-model.spec (in-app model in drop-down, frozen in snapshot, Rerun) pass
+- [x] An ingestion run on that model indexes and a chat retrieves with it, tested end to end — test_download_one_gguf (slow, real download) passed; ingest run 3f2ce9de -> variant f6142b99 hf:CompendiumLabs/bge-small-en-v1.5-gguf@d32f8c0 1 record; search rank 1 chunk dd9f905d; chat conversation 4e0753df 'The committee approved the proposal. [S1]' cites dd9f905d; run-embedding-model.spec ingests on the router model
+- [x] A legacy safetensors hf: model shows needs GGUF re-download; decisions.md and limitations.md record the TEI to llama.cpp switch — needs_gguf() in API, Embeddings alert and drop-down reason (c7b7685, unit tests); docs/decisions.md and docs/limitations.md entries for the llama.cpp router and dropped profile
+
+## Retro
+
+- Slowed us: QA e2e failures were stack state, not code (QA variant held the model with 409, leftover model, worktree .env key); the TEI-era compose profile survived step reviews until final review F2.
+- Fix waves: 0
+- Open findings at ship: - Resolved in 01314b8: Final review F2 (Important, Accept 1 "with no manual command"; user "serve it from there"): compose.yaml:147-152 keeps `profiles: [local-embeddings]`, so ./start.sh never starts the llama.cpp router and a downloaded model stays "not served" until a manual `docker compose --profile local-embeddings up -d embeddings` (backend/app/local_models.py:96-99, docs/limitations.md, README, .env.example say so). The profile's reason (TEI image, ~0.6 GiB RAM, decisions.md:336) no longer holds: S15 measured ~92 MiB peak. Smallest fix: drop the profile (service starts with the stack), reword the not-running message, comments and docs, decisions entry supersedes the profile note; unit test asserting the message first. - Final review rest OK: security (no Docker socket, hf_models mounted :ro, key never logged or snapshotted), no guard/test removed while its rule holds (TEI tests replaced by router ones), nothing added beyond the card, legacy needs-GGUF path, decisions/limitations record the switch. - my call: skipped invoking superpowers:requesting-code-review — why: brief allows one role skill once (final-reviewer), Agent tools off. - Resolved in 24375d5: Review F1 (Important, Accept 3): backend/app/ingestion/index.py:100-110 prepare_documents_stage calls count_tokens (raise_for_status) before any local_problem check, so a down router or legacy safetensors row fails ingestion at prepare with a raw httpx error, not the actionable needs-GGUF / not-running message (embed_stage:321 check never reached). Fix: local_problem check in prepare's hf: branch; test at prepare. - graphify graph is stale (still names tei_model_id); refresh with `graphify update .` after merge.
+Lesson candidate: Stack e2e QA: seed one local model via the API first and run api/worker keyless (APP_ENV=test RAG_TEST_STAGES=true) before embeddings specs.
+
 ## Release
+Embeddings: the app hosts downloaded models with llama.cpp. Download a GGUF embedding model from Hugging Face on the Local models page; the compose `embeddings` service (llama.cpp router, starts with the stack) serves it with no manual command and it appears in the ingestion Embedding model drop-down. Replaces HF TEI and its `local-embeddings` profile. Older safetensors downloads show "needs GGUF re-download". Dimensions and max tokens come from the GGUF (n_embd, n_ctx_train); token counting uses the router's /tokenize.
 
 ## Ledger
