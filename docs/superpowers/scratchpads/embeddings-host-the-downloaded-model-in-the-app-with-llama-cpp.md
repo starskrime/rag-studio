@@ -20,6 +20,10 @@ ship
 ## Steps
 size, spike, spec and plan, isolate, build, review, final review, QA, ship, retro
 
+## Findings
+
+- Resolved (environment, not code): ship retest on 26a1df73f failed with "arch: posix_spawnp: uv: Bad CPU type" because /usr/local/bin/uv is x86_64; retest reruns with the arm64 ~/.local/bin/uv.
+
 ## Done
 - Spike S15 (docs/spike.md): bge-small q8_0 384 dims, cosine vs native 1.0, 50.4 docs/s, RSS ~92 MiB peak; router mode confirmed; new dir needs restart; over-context = HTTP 500.
 - Size project, Accept in backlog.md; spec docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md; plan docs/superpowers/plans/2026-12-09-llama-cpp-host.md (4 tasks); committed on the branch (e26f76d).
