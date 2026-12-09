@@ -12,10 +12,10 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 .claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
-c7b7685
+24375d5
 
 ## Step
-review
+QA
 
 ## Steps
 size, spike, spec and plan, isolate, build, review, final review, QA, ship, retro
@@ -31,10 +31,12 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 
 - Task 4 (commit c7b7685): needs_gguf() flags legacy safetensors rows (API needs_gguf, Embeddings alert, drop-down reason), slow download test on CompendiumLabs/bge-small-en-v1.5-gguf (1 passed), GGUF copy + e2e specs, README/limitations/decisions; 591 unit passed, ruff clean, frontend lint+typecheck pass. E2E on worktree stack 8100: KB 8dd9a137, doc c590a5ef (tiny.txt), ingest run 3f2ce9de completed (snapshot a19f04cd), variant f6142b99 hf:CompendiumLabs/bge-small-en-v1.5-gguf@d32f8c0 384 dims cosine, 1 record, cost 0; raw search 'Who approved the proposal?' rank 1 chunk dd9f905d distance 0.462. Chat: one call, conversation 4e0753df, assistant failed openai_not_configured -> Blocked (no OPENAI_API_KEY on the worktree stack). Stack left up.
 
+- Review (commit 24375d5): one Important finding F1 (prepare_documents tokenized before the local router check) fixed test-first, local_problem check now in prepare's hf: branch; 12 passed in test_prepare_embed_stages (integration, worker), ruff clean. Rest OK: compose restart loop, no dead TEI code, key never logged, needs_gguf notice, docstrings. QA chat on worktree stack 8100 (OPENAI_API_KEY set in worktree .env, not printed): conversation 4e0753df, variant f6142b99 hf:CompendiumLabs/bge-small-en-v1.5-gguf@d32f8c0, 'Who approved the proposal?' -> completed 'The committee approved the proposal. [S1]', citation chunk dd9f905d-8ca3-5f04-a47e-9e6427a58f29. Stack left up.
+
 ## In flight
 
 ## Next action
-review
+final review + QA
 
 ## Decisions
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
@@ -50,6 +52,7 @@ review
 - my call: stack e2e derives the router id from the catalog id — why: runtime returns catalog_ids only.
 
 ## Open findings
+- Resolved in 24375d5: Review F1 (Important, Accept 3): backend/app/ingestion/index.py:100-110 prepare_documents_stage calls count_tokens (raise_for_status) before any local_problem check, so a down router or legacy safetensors row fails ingestion at prepare with a raw httpx error, not the actionable needs-GGUF / not-running message (embed_stage:321 check never reached). Fix: local_problem check in prepare's hf: branch; test at prepare.
 - graphify graph is stale (still names tei_model_id); refresh with `graphify update .` after merge.
 
 ## Tests
