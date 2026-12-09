@@ -102,6 +102,9 @@ def prepare_documents_stage(ctx: StageContext) -> StageResult:
     model, dimensions = embedding_spec(ctx.snapshot)
     if model.startswith("hf:"):
         caps = ctx.snapshot["models"]["embedding"]["capabilities"]
+        # Checked here, where the router is first called, so a down router or a legacy row gets the actionable message.
+        if problem := local_problem(caps):
+            raise StageError(f"local_embeddings_unavailable: {problem}")
         router_id = model_dir(caps["repo_id"], caps["revision"]).name
 
         # The router's own tokenizer, with the document prefix and special tokens, is what it embeds.

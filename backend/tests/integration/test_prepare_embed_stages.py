@@ -363,11 +363,12 @@ def test_local_run_snapshot_pins_revision_without_token(env, local_model, monkey
 def test_local_run_without_running_model_fails_unavailable(
     env, local_model, monkeypatch
 ):
-    """When the router does not serve the model, the embed stage fails with local_embeddings_unavailable and embeds nothing."""
+    """When the router does not serve the model, the run fails at prepare_documents (before any /tokenize call) with local_embeddings_unavailable and embeds nothing."""
     cfg, stub = local_model
     monkeypatch.setattr(index, "local_problem", lambda caps: "Start org/name@aaaaaaa")
+    monkeypatch.setattr(index, "count_tokens", lambda *a: pytest.fail("tokenized"))
     run_id = seed_run(env, [text_chunk("ok")], monkeypatch, config=cfg)
-    stage = stage_of(run_id, "embed")
+    stage = stage_of(run_id, "prepare_documents")
     assert stage.status == "failed"
     assert (
         "local_embeddings_unavailable: Start org/name@aaaaaaa" in stage.error["message"]
