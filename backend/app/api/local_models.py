@@ -55,6 +55,7 @@ class ModelOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     variants: list[dict] = []
+    needs_gguf: bool = False
 
 
 def stale(row: LocalEmbeddingModel) -> bool:
@@ -66,6 +67,9 @@ def model_out(row: LocalEmbeddingModel) -> ModelOut:
     if stale(row):
         message = "The download stopped (worker restarted). Download again."
         out.status, out.error = "failed", {"message": message, "correlation_id": None}
+    out.needs_gguf = row.status == "ready" and local_models.needs_gguf(
+        row.repo_id, row.revision
+    )
     return out
 
 
@@ -130,6 +134,11 @@ def runtime() -> dict:
             catalog_id
             for catalog_id, repo_id, revision in rows
             if local_models.model_dir(repo_id, revision).name in (served or {})
+        ],
+        "needs_gguf": [
+            catalog_id
+            for catalog_id, repo_id, revision in rows
+            if local_models.needs_gguf(repo_id, revision)
         ],
     }
 

@@ -1,7 +1,7 @@
-// Purpose: real-stack test of the Embeddings page; downloads a ~70 MB model from the Hugging Face Hub, so it needs network.
+// Purpose: real-stack test of the Embeddings page; downloads a ~37 MB GGUF model from the Hugging Face Hub, so it needs network.
 import { expect, test } from "@playwright/test";
 
-const REPO = "sentence-transformers/paraphrase-MiniLM-L3-v2";
+const REPO = "CompendiumLabs/bge-small-en-v1.5-gguf";
 type Row = { id: string; repo_id: string; status: string };
 
 test("adds, previews, downloads to ready and deletes a real local model", async ({ page, request }) => {
@@ -15,7 +15,7 @@ test("adds, previews, downloads to ready and deletes a real local model", async 
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Repository").fill(REPO);
   await dialog.getByRole("button", { name: "Preview" }).click();
-  await expect(dialog.getByText("384", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByText("read at download", { exact: true })).toBeVisible({ timeout: 30_000 });
   await dialog.getByRole("button", { name: "Download" }).click();
 
   const main = page.getByRole("main");

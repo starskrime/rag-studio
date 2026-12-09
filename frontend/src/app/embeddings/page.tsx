@@ -19,7 +19,7 @@ import { Connections } from "./connections";
 
 const BADGE: Record<LocalModelStatus, Status> = { queued: "pending", downloading: "running", ready: "completed", failed: "failed", deleting: "running" };
 const BUSY: LocalModelStatus[] = ["queued", "downloading", "deleting"];
-const SUGGESTED = ["sentence-transformers/paraphrase-MiniLM-L3-v2", "sentence-transformers/all-mpnet-base-v2", "nomic-ai/nomic-embed-text-v1.5", "Qwen/Qwen3-Embedding-0.6B"];
+const SUGGESTED = ["CompendiumLabs/bge-small-en-v1.5-gguf", "second-state/All-MiniLM-L6-v2-Embedding-GGUF"];
 
 function ModelRow({ model }: { model: LocalModel }) {
   const queryClient = useQueryClient();
@@ -72,6 +72,11 @@ function ModelRow({ model }: { model: LocalModel }) {
           <div className="h-full bg-brand transition-[width] motion-reduce:transition-none" style={{ width: `${pct}%` }} />
         </div>
       )}
+      {model.needs_gguf && (
+        <p role="alert" className="text-meta text-error">
+          Needs GGUF re-download: this model was downloaded as safetensors for the old TEI server, which llama.cpp cannot serve. Delete it and download a GGUF build.
+        </p>
+      )}
       {model.error && (
         <p role="alert" className="text-meta text-error">
           {model.error.message}
@@ -101,7 +106,7 @@ export default function EmbeddingsPage() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Embeddings"
-        subtitle="Local embedding models downloaded from Hugging Face, served by the embeddings container."
+        subtitle="Local embedding models downloaded from Hugging Face, served by the llama.cpp embeddings container."
         actions={
           <Button size="sm" className="max-md:h-10" onClick={() => setAddRepo("")}>
             <Plus aria-hidden="true" />
@@ -121,7 +126,7 @@ export default function EmbeddingsPage() {
       ) : data.length === 0 ? (
         <EmptyState
           title="No local models yet"
-          description="Download a sentence-transformers model to embed without an API key. Start with a small one:"
+          description="Download a GGUF embedding model to embed without an API key. Start with a small one:"
           action={
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGESTED.map((repo) => (

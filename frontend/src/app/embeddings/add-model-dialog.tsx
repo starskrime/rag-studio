@@ -50,7 +50,7 @@ export function AddModelDialog({ initialRepo, onClose }: { initialRepo: string |
         >
           <DialogHeader>
             <DialogTitle>Add an embedding model</DialogTitle>
-            <DialogDescription>Any sentence-transformers repository on Hugging Face. The preview reads its card and config; nothing is downloaded until you confirm.</DialogDescription>
+            <DialogDescription>Any Hugging Face repository with a GGUF embedding model (one file is downloaded, Q8_0 preferred). The preview reads its card and config; nothing is downloaded until you confirm.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="repo-id">Repository</Label>
@@ -67,7 +67,7 @@ export function AddModelDialog({ initialRepo, onClose }: { initialRepo: string |
               <dt className="text-fg-muted">Revision</dt>
               <dd className="truncate font-mono text-fg-2">{shown.revision.slice(0, 12)}</dd>
               <dt className="text-fg-muted">Dimensions</dt>
-              <dd className="text-fg-2">{shown.dimensions}</dd>
+              <dd className="text-fg-2">{shown.dimensions || "read at download"}</dd>
               <dt className="text-fg-muted">Max input tokens</dt>
               <dd className="text-fg-2">{shown.max_input_tokens}</dd>
               <dt className="text-fg-muted">Download size</dt>

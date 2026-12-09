@@ -79,8 +79,18 @@ def served_models() -> dict[str, dict | None] | None:
     return {m["id"]: m.get("meta") for m in data}
 
 
+def needs_gguf(repo_id: str, sha: str) -> bool:
+    """A download from the TEI era holds safetensors only, which llama.cpp cannot serve."""
+    return not any(model_dir(repo_id, sha).glob("*.gguf"))
+
+
 def local_problem(caps: dict) -> str | None:
     """None when the router serves this catalog model; otherwise the actionable message."""
+    if needs_gguf(caps["repo_id"], caps["revision"]):
+        return (
+            f"{caps['repo_id']}@{caps['revision'][:7]} needs a GGUF re-download: it was downloaded "
+            "as safetensors for the old TEI server. Delete it and download a GGUF build on the Embeddings page."
+        )
     served = served_models()
     if served is None:
         return (

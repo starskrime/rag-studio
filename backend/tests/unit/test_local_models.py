@@ -355,17 +355,26 @@ def test_catalog_lists_ready_local_models_only(client):
 CAPS = {"repo_id": "org/name", "revision": SHA}
 
 
+def add_gguf() -> None:
+    folder = local_models.model_dir("org/name", SHA)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "model-q8_0.gguf").touch()
+
+
 @pytest.mark.parametrize(
-    ("served", "expected"),
+    ("served", "gguf", "expected"),
     [
-        (("org--name@aaaaaaa",), None),
-        (None, "docker compose --profile local-embeddings up -d embeddings"),
-        (("other--model@bbbbbbb",), "restarting"),
+        (("org--name@aaaaaaa",), True, None),
+        (None, True, "docker compose --profile local-embeddings up -d embeddings"),
+        (("other--model@bbbbbbb",), True, "restarting"),
+        (("org--name@aaaaaaa",), False, "needs a GGUF re-download"),
     ],
 )
-def test_local_problem(monkeypatch, served, expected):
-    """A served model is usable; a stopped router gives the start command; an unlisted model says it is restarting."""
+def test_local_problem(client, monkeypatch, served, gguf, expected):
+    """A served model is usable; a stopped router gives the start command; an unlisted model says it is restarting; a safetensors-only download asks for a GGUF."""
     fake_router(monkeypatch, served=served)
+    if gguf:
+        add_gguf()
     problem = local_models.local_problem(CAPS)
     assert problem is None if expected is None else expected in problem
 
@@ -425,11 +434,23 @@ def add_variant(embedding_model: str) -> None:
 def test_runtime_lists_the_served_catalog_models(client, monkeypatch):
     """The runtime maps the router's ids back to downloaded catalog models."""
     add_row("ready")
+    add_gguf()
     fake_router(monkeypatch, served=("org--name@aaaaaaa", "stray--file@bbbbbbb"))
     assert client.get("/api/v1/embeddings/runtime").json() == {
         "reachable": True,
         "catalog_ids": ["hf:org/name@aaaaaaa"],
+        "needs_gguf": [],
     }
+
+
+def test_safetensors_download_needs_gguf(client, monkeypatch):
+    """A ready TEI-era download (no .gguf) is flagged on the models list and in the runtime, never silently served."""
+    add_row("ready")
+    fake_router(monkeypatch)
+    assert client.get("/api/v1/embeddings/models").json()[0]["needs_gguf"] is True
+    assert client.get("/api/v1/embeddings/runtime").json()["needs_gguf"] == [
+        "hf:org/name@aaaaaaa"
+    ]
 
 
 def test_runtime_unreachable(client, monkeypatch):
@@ -438,6 +459,7 @@ def test_runtime_unreachable(client, monkeypatch):
     assert client.get("/api/v1/embeddings/runtime").json() == {
         "reachable": False,
         "catalog_ids": [],
+        "needs_gguf": [],
     }
     status = client.get("/api/v1/settings/status").json()
     assert status["local_embeddings"] == {"reachable": False}

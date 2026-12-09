@@ -29,8 +29,8 @@ test("empty list offers suggested models that prefill the add dialog", async ({ 
   await mockList(page, []);
   await page.goto("/embeddings");
   await expect(page.getByRole("heading", { name: "No local models yet" })).toBeVisible();
-  await page.getByRole("button", { name: "sentence-transformers/paraphrase-MiniLM-L3-v2" }).click();
-  await expect(page.getByRole("dialog").getByLabel("Repository")).toHaveValue("sentence-transformers/paraphrase-MiniLM-L3-v2");
+  await page.getByRole("button", { name: "CompendiumLabs/bge-small-en-v1.5-gguf" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Repository")).toHaveValue("CompendiumLabs/bge-small-en-v1.5-gguf");
 });
 
 test("a gated repo without HF_TOKEN shows why Download is disabled", async ({ page }) => {

@@ -26,13 +26,13 @@ Open **Prompt Studio** (`/prompts`). The tree lists the four prompt purposes (se
 
 There are three ways to embed: **OpenAI** (`OPENAI_API_KEY` in `.env`), **your own OpenAI-compatible server**, or **a model hosted in the app** (below). For your own server (vLLM, TEI, Ollama and the like), open **Embeddings**, then **Connections**, then **Add connection**, and enter a name, the base URL as the API container reaches it (for example `http://host.docker.internal:8080/v1`), the model name and an optional secret key. Saving sends one test request to read the vector size; the connection then appears as `conn:<name>` among the embedding models. The key stays on the server: responses show only whether one is set.
 
-Open **Embeddings** to download a Hugging Face sentence-transformers model (pinned by commit, safetensors only; gated repos need `HF_TOKEN` in `.env`). Local models run in Hugging Face text-embeddings-inference (TEI) under the Compose profile `local-embeddings`, one model at a time; **Set as running model** copies the start command, for example:
+Open **Embeddings** to download a Hugging Face embedding model as one GGUF file (Q8_0 preferred, pinned by commit; for example `CompendiumLabs/bge-small-en-v1.5-gguf`; gated repos need `HF_TOKEN` in `.env`). A llama.cpp server in router mode serves every downloaded model at once from the Compose profile `local-embeddings`, and restarts itself to pick up a new download. Start it once:
 
 ```bash
-TEI_TAG=cpu-arm64-1.10 LOCAL_EMBEDDINGS_MODEL=BAAI--bge-small-en-v1.5/<sha> docker compose --profile local-embeddings up -d embeddings
+docker compose --profile local-embeddings up -d embeddings
 ```
 
-(`TEI_TAG=cpu-1.10` on x86_64.) An ingestion profile that picks the local model builds its own index variant, and search, chat and experiments use it while that model runs. Limits: `docs/limitations.md` (Local embedding models in use).
+An ingestion profile that picks a local model builds its own index variant, and search, chat and experiments use it while the `embeddings` container runs. Limits: `docs/limitations.md` (Local embedding models in use).
 
 ### OpenAI against local, measured
 

@@ -234,14 +234,16 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Downloads need the Hugging Face Hub on the network.** There is no offline import of model files; a download that loses the network fails and can be retried.
 - **Gated repos need `HF_TOKEN` in `.env`.** Without it the add dialog shows why Download is disabled.
 - **Deleting a model leaves its empty `hf_models/<org>--<name>/` folder.** Only the revision folder is removed; the empty parent is harmless and is reused by the next download of that repo.
-- **The TEI memory cap of 2 GiB may be too small for large models** (for example Qwen3-Embedding-0.6B with long inputs); raise `mem_limit` in `compose.yaml` for those.
+- **The embeddings container's memory cap of 2 GiB may be too small for large models or many loaded models**; raise `mem_limit` in `compose.yaml` for those.
+- **Only one GGUF file per model is downloaded** (Q8_0, else F16, else the smallest); a repo with no `.gguf` file cannot be added.
 
 ## Local embedding models in use
 
-- **One local model runs at a time.** Knowledge bases indexed with another local model answer search and chat with `local_embeddings_unavailable` until that model is started; there is no automatic switch.
-- **The app cannot start TEI itself.** It shows the `docker compose --profile local-embeddings up -d embeddings` command to run in the project folder.
-- **Chunks longer than the model's `max_input_tokens` are skipped, not split or truncated.** The run reports them as `exceeds_embedding_context`; pick a smaller chunk size for short-context models.
-- **On a Mac, local embeddings run on the CPU only.** Docker Desktop has no GPU or Metal passthrough on macOS, so TEI uses the `cpu-arm64` image; a native host TEI with Metal is not built or tested.
+- **The app does not start the `embeddings` container.** Run `docker compose --profile local-embeddings up -d embeddings` once; until then hf: models show as "not served" and search and chat on them answer `local_embeddings_unavailable`.
+- **A new download restarts the llama.cpp router.** The router reads its model folder only at start, so the container's loop restarts it when a folder appears; requests to local models fail for those few seconds.
+- **Models downloaded before llama.cpp (safetensors for TEI) need a GGUF re-download.** They show "Needs GGUF re-download" on the Embeddings page and are disabled in the ingestion drop-down; delete them and download a GGUF build.
+- **Chunks longer than the model's `max_input_tokens` are skipped, not split or truncated.** The run reports them as `exceeds_embedding_context`; pick a smaller chunk size for short-context models. llama.cpp answers an over-context input with HTTP 500, so the check runs before embedding.
+- **Local embeddings run on the CPU only.** Docker Desktop has no GPU or Metal passthrough on macOS and the compose service uses the CPU image; a GPU build is not built or tested.
 - **Model weights live on the Docker VM's disk, not the Mac's.** The `hf_models` volume grows inside Docker Desktop's virtual disk, whose size is set in Docker Desktop; the free-disk check before a download sees that disk, and deleting models or the volume is what frees it.
 - **A model used by an index cannot be deleted** (409 `model_in_use`) until those index variants are purged.
 - **The OpenAI against local comparison covers 4 cases on one paper.** Both variants scored 1.0, so it shows parity on these questions, not which model retrieves better in general.

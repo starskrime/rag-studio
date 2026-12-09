@@ -13,6 +13,7 @@ export type LocalModel = {
   size_bytes: number;
   progress_bytes: number;
   status: LocalModelStatus;
+  needs_gguf: boolean;
   error: { message: string; correlation_id: string | null } | null;
   created_at: string;
   updated_at: string;
@@ -42,7 +43,7 @@ export const downloadLocalModel = (body: { repo_id: string; revision: string; ac
   apiFetch<LocalModel>("/embeddings/models/download", json("POST", body));
 
 /** Which downloaded models the llama.cpp router serves now. */
-export type RuntimeStatus = { reachable: boolean; catalog_ids: string[] };
+export type RuntimeStatus = { reachable: boolean; catalog_ids: string[]; needs_gguf: string[] };
 export const getRuntime = () => apiFetch<RuntimeStatus>("/embeddings/runtime");
 
 export const deleteLocalModel = (id: string) => apiFetch<void>(`/embeddings/models/${id}`, { method: "DELETE" });
