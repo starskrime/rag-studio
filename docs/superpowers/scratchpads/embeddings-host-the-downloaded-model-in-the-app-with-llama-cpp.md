@@ -12,7 +12,7 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 .claude/worktrees/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 
 ## Head
-19e0628
+acac935
 
 ## Step
 build
@@ -25,11 +25,20 @@ size, spike, spec and plan, isolate, build, review, final review, QA, ship, retr
 - Size project, Accept in backlog.md; spec docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md; plan docs/superpowers/plans/2026-12-09-llama-cpp-host.md (4 tasks); committed on the branch (e26f76d).
 
 - Task 1: preview/download one GGUF (commit 19e0628; 33 passed in test_local_models, 588 unit passed, ruff clean). Open check: hub 2.5.0 model_info(files_metadata=True) returns ModelInfo.gguf (architecture, context_length) by default; expand cannot combine with files_metadata; arch allowlist runs at preview. No slow download test exists; tiny repo for QA: CompendiumLabs/bge-small-en-v1.5-gguf. dimensions=0 until task 3 reads n_embd. Host uv: use ~/.local/bin/uv (arm64), /usr/local/bin/uv is x86_64.
+- Task 2: compose llama.cpp router + in-container restart loop, TEI removed from compose/.env.example (commit acac935). Verified on worktree stack 8100/3200: bge-small downloaded via app API, router listed `CompendiumLabs--bge-small-en-v1.5-gguf@d32f8c0`, /v1/embeddings 384 dims from worker; second model (all-MiniLM Q8_0) restarted the loop, both listed and embed 384, old child gone, healthy; S15 addendum in docs/spike.md. Stack left up (both models in the worktree hf_models volume).
 
 ## In flight
 
 ## Next action
-Build task 2 (compose: llama.cpp router service + restart loop)
+Build task 3 (client: router id + /tokenize + runtime endpoint). TEI references left in app code:
+- backend/app/ai.py ~L177/L197: hf: branch comment "TEI serves..." and model = router id (folder name <org>--<name>@<sha7>).
+- backend/app/local_models.py L71-91: tei_model_id() reads /info (llama.cpp has none: use /v1/models); tei_problem() prints the LOCAL_EMBEDDINGS_MODEL=... compose command (now: profile up only).
+- backend/app/pipeline_config.py L395 "runtime": "tei".
+- backend/app/ingestion/index.py L106 (tokenizer.json -> /tokenize), L307, L324.
+- backend/app/retrieval/search.py L175.
+- backend/app/api/local_models.py L115-117 runtime(); backend/app/api/settings.py L46 local_embeddings reachable/model_id.
+- backend/app/config.py L44 LOCAL_EMBEDDINGS_URL stays http://embeddings:80.
+- dims = n_embd / max tokens = n_ctx_train from /v1/models meta (task 1 left dimensions=0).
 
 ## Decisions
 - llama.cpp server-b13043 router mode (`--models-dir /data --embeddings`) replaces TEI in the compose `embeddings` service; sh watch-and-restart entrypoint (no docker socket).
