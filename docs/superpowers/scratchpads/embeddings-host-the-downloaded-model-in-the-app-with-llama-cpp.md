@@ -15,7 +15,7 @@ feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp
 01314b8
 
 ## Step
-QA
+ship
 
 ## Steps
 size, spike, spec and plan, isolate, build, review, final review, QA, ship, retro
