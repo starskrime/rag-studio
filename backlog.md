@@ -4,11 +4,11 @@ Board: running
 
 ## Doing
 
+## Ready for review
+
 - **Embeddings: host the downloaded model in the app with llama.cpp** (asked 2026-12-08) — user: "we can provide 2 solution:  host embedding here using llamacpp [...] like directly downloading from Hugging Face in an app and serve it from there". Size: project. Phase: spec and plan. Spec: `docs/superpowers/specs/2026-12-09-llama-cpp-host-design.md`. Plan: `docs/superpowers/plans/2026-12-09-llama-cpp-host.md`. Branch: `feat/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp`. Scratchpad: `docs/superpowers/scratchpads/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp.md`. After: ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.
   Prompt: Host the embedding model the user downloads from Hugging Face inside the app with llama.cpp and serve it from there; done when a model downloaded in the app is served by llama.cpp and the app embeds with it.
   Accept: (my call) A GGUF embedding model downloaded from the Local models page (preview picks Q8_0/F16/smallest, size and license checks, architecture allowlist) appears in the drop-down and is served by the compose `embeddings` service running llama.cpp server, with no manual command; An ingestion run on that model indexes and a chat retrieves with it, tested end to end on the stack (integration test against a real llama-server plus a Playwright run); A legacy safetensors `hf:` model shows "needs GGUF re-download" instead of failing at run time, and docs/decisions.md, docs/limitations.md record the TEI to llama.cpp switch
-
-## Ready for review
 
 ## QA
 
