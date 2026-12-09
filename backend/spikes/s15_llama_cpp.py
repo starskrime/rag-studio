@@ -15,11 +15,35 @@ from langchain_openai import OpenAIEmbeddings
 LLAMA = os.environ.get("LLAMA_URL", "http://embeddings:8080")
 BATCH = 32
 N_DOCS = 256
-WORDS = (
-    "attention transformer encoder decoder layer head query key value softmax "
-    "embedding position residual norm dropout token sequence model training "
-    "translation benchmark parallel recurrent convolution vector matrix weight"
-).split()
+WORDS = [
+    "attention",
+    "transformer",
+    "encoder",
+    "decoder",
+    "layer",
+    "head",
+    "query",
+    "key",
+    "value",
+    "softmax",
+    "embedding",
+    "position",
+    "residual",
+    "norm",
+    "dropout",
+    "token",
+    "sequence",
+    "model",
+    "training",
+    "translation",
+    "benchmark",
+    "parallel",
+    "recurrent",
+    "convolution",
+    "vector",
+    "matrix",
+    "weight",
+]
 
 
 def check() -> None:
@@ -32,7 +56,9 @@ def check() -> None:
     rng = np.random.default_rng(0)
     docs = [" ".join(rng.choice(WORDS, 200)) for _ in range(N_DOCS)]
     native = httpx.post(
-        f"{LLAMA}/v1/embeddings", json={"input": docs[:8], "model": meta["id"]}, timeout=60
+        f"{LLAMA}/v1/embeddings",
+        json={"input": docs[:8], "model": meta["id"]},
+        timeout=60,
     ).json()["data"]
     client = OpenAIEmbeddings(
         base_url=f"{LLAMA}/v1",
@@ -45,7 +71,9 @@ def check() -> None:
     b = np.array(client.embed_documents(docs[:8]))
     cosine = (a * b).sum(1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1))
     over = httpx.post(
-        f"{LLAMA}/v1/embeddings", json={"input": "word " * 700, "model": "x"}, timeout=60
+        f"{LLAMA}/v1/embeddings",
+        json={"input": "word " * 700, "model": "x"},
+        timeout=60,
     )
     start = time.perf_counter()
     vectors = client.embed_documents(docs)

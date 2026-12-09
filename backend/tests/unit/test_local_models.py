@@ -19,54 +19,30 @@ from app.models import Base, LocalEmbeddingModel
 
 SHA = "a" * 40
 GIB = 1024**3
-BERT = {
-    "architectures": ["BertModel"],
-    "hidden_size": 384,
-    "max_position_embeddings": 512,
-}
+FILE = "bge-q8_0.gguf"
 FILES = {
-    "model.safetensors": 90_000_000,
-    "pytorch_model.bin": 90_000_000,
-    "onnx/model.onnx": 90_000_000,
-    "config.json": 600,
-    "tokenizer.json": 400_000,
-    "1_Pooling/config.json": 200,
-    "sentence_bert_config.json": 50,
+    "bge-f16.gguf": 70_000_000,
+    FILE: 36_000_000,
+    "bge-q4_k_m.gguf": 20_000_000,
+    "README.md": 100,
 }
+BERT = {"architecture": "bert", "context_length": 512}
 
 
-def fake_hub(
-    monkeypatch,
-    config=BERT,
-    files=FILES,
-    license="apache-2.0",
-    sbert=None,
-    prompts=None,
-):
-    """Point the hub calls at an in-memory repo."""
+def fake_hub(monkeypatch, files=FILES, gguf=BERT, license="apache-2.0"):
+    """Point the hub calls at an in-memory GGUF repo."""
     info = SimpleNamespace(
         sha=SHA,
         gated=False,
+        gguf=gguf,
         card_data=ModelCardData(license=license),
         siblings=[SimpleNamespace(rfilename=f, size=s) for f, s in files.items()],
     )
-    contents = {
-        "config.json": config,
-        "sentence_bert_config.json": sbert or {"max_seq_length": 256},
-        "config_sentence_transformers.json": {"prompts": prompts or {}},
-    }
-
-    def download(repo_id, filename, *, revision, local_dir, token):
-        path = Path(local_dir) / filename
-        path.write_text(json.dumps(contents[filename]))
-        return str(path)
-
     monkeypatch.setattr(
         local_models,
         "HfApi",
         lambda token: SimpleNamespace(model_info=lambda *a, **k: info),
     )
-    monkeypatch.setattr(local_models, "hf_hub_download", download)
 
 
 @pytest.fixture
@@ -94,46 +70,54 @@ def test_validate_repo_id_rejects_bad_shapes(bad):
     assert refusal(local_models.validate_repo_id, bad).status_code == 422
 
 
-def test_preview_reads_metadata_and_counts_only_allowed_files(monkeypatch, sqlite_env):
-    """Preview resolves the sha, dims and size of the safetensors download set only."""
+def test_preview_picks_q8_gguf_and_reads_metadata(monkeypatch, sqlite_env):
+    """Preview picks the Q8_0 file and sizes the download by that one file."""
     fake_hub(monkeypatch)
     out = local_models.preview("sentence-transformers/all-MiniLM-L6-v2", None)
-    assert (out["revision"], out["dimensions"], out["max_input_tokens"]) == (
-        SHA,
-        384,
-        256,
-    )
-    assert out["size_bytes"] == 90_000_000 + 600 + 400_000 + 200 + 50
+    assert (out["revision"], out["file"], out["max_input_tokens"]) == (SHA, FILE, 512)
+    assert out["size_bytes"] == 36_000_000
     assert out["catalog_id"] == "hf:sentence-transformers/all-MiniLM-L6-v2@aaaaaaa"
     assert out["license_needs_accept"] is False
     assert (out["query_prefix"], out["document_prefix"]) == ("", "")
 
 
-@pytest.mark.parametrize("doc_key", ["document", "passage"])
-def test_preview_reads_prompt_prefixes(monkeypatch, sqlite_env, doc_key):
-    """Prefixes come from config_sentence_transformers.json, so e5-style models embed as trained."""
-    files = {**FILES, "config_sentence_transformers.json": 80}
-    fake_hub(
-        monkeypatch, files=files, prompts={"query": "query: ", doc_key: "passage: "}
-    )
-    out = local_models.preview("intfloat/e5-small-v2", None)
-    assert (out["query_prefix"], out["document_prefix"]) == ("query: ", "passage: ")
+@pytest.mark.parametrize(
+    "files,chosen",
+    [
+        ({"a-F16.gguf": 70, "a-Q4_K_M.gguf": 20}, "a-F16.gguf"),
+        ({"a-Q5_K_M.gguf": 30, "a-Q4_K_M.gguf": 20}, "a-Q4_K_M.gguf"),
+    ],
+    ids=["f16_without_q8", "smallest_otherwise"],
+)
+def test_preview_falls_back_to_f16_then_smallest(
+    monkeypatch, sqlite_env, files, chosen
+):
+    """Without Q8_0 the pick is F16, else the smallest GGUF."""
+    fake_hub(monkeypatch, files=files)
+    assert local_models.preview("org/name", None)["file"] == chosen
 
 
 @pytest.mark.parametrize(
-    "config,files",
+    "files,gguf",
     [
-        ({"architectures": ["LlamaForCausalLM"], "hidden_size": 4096}, FILES),
-        ({**BERT, "auto_map": {"AutoModel": "x.Model"}}, FILES),
-        (BERT, {**FILES, "modeling.py": 10}),
-        (BERT, {"config.json": 600, "pytorch_model.bin": 1}),
+        (FILES, {"architecture": "llama", "context_length": 4096}),
+        (FILES, None),
+        ({**FILES, "modeling.py": 10}, BERT),
+        ({"model.safetensors": 90, "config.json": 1}, BERT),
     ],
-    ids=["architecture", "auto_map", "python_file", "no_safetensors"],
+    ids=["architecture", "no_gguf_metadata", "python_file", "no_gguf_file"],
 )
-def test_preview_refuses_unsupported_repos(monkeypatch, sqlite_env, config, files):
-    """Only allowlisted encoders with safetensors and no remote code pass."""
-    fake_hub(monkeypatch, config=config, files=files)
+def test_preview_refuses_unsupported_repos(monkeypatch, sqlite_env, files, gguf):
+    """Only GGUF repos of an allowlisted embedding architecture with no code pass."""
+    fake_hub(monkeypatch, files=files, gguf=gguf)
     assert refusal(local_models.preview, "org/name", None).status_code == 422
+
+
+def test_model_dir_is_the_router_model_id(sqlite_env, monkeypatch, tmp_path):
+    """The folder name doubles as the llama.cpp router model id."""
+    monkeypatch.setenv("HF_MODELS_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    assert local_models.model_dir("org/name", SHA) == tmp_path / "org--name@aaaaaaa"
 
 
 def test_preview_maps_hub_errors(monkeypatch, sqlite_env):
@@ -153,34 +137,6 @@ def test_preview_maps_hub_errors(monkeypatch, sqlite_env):
             local_models, "HfApi", lambda token: SimpleNamespace(model_info=boom)
         )
         assert refusal(local_models.preview, "org/name", None).status_code == status
-
-
-def test_preview_maps_file_download_errors(monkeypatch, sqlite_env):
-    """A gated repo whose metadata is public still refuses cleanly when config.json is 401."""
-    fake_hub(monkeypatch)
-    req = httpx2.Request("GET", "https://huggingface.co")
-
-    def gated(*a, **k):
-        raise GatedRepoError("x", response=httpx2.Response(401, request=req))
-
-    monkeypatch.setattr(local_models, "hf_hub_download", gated)
-    error = refusal(local_models.preview, "org/name", None)
-    assert (error.status_code, error.code) == (422, "gated_repo")
-
-
-def test_preview_reads_distilbert_dim_and_refuses_unknown_shape(
-    monkeypatch, sqlite_env
-):
-    """DistilBERT names its width "dim"; a config with no width is a 422, not a 500."""
-    distil = {
-        "architectures": ["DistilBertModel"],
-        "dim": 768,
-        "max_position_embeddings": 512,
-    }
-    fake_hub(monkeypatch, config=distil)
-    assert local_models.preview("org/name", None)["dimensions"] == 768
-    fake_hub(monkeypatch, config={"architectures": ["BertModel"]}, sbert={"x": 1})
-    assert refusal(local_models.preview, "org/name", None).status_code == 422
 
 
 def test_check_limits_refuses_cap_and_low_disk(monkeypatch, sqlite_env, tmp_path):
@@ -263,35 +219,37 @@ def test_delete_removes_files_and_row(client):
         assert session.scalars(select(LocalEmbeddingModel)).all() == []
 
 
-def fake_snapshot(monkeypatch, fail: Exception | None = None):
-    """Stand in for snapshot_download: write one weight file, report its bytes, maybe fail."""
+def fake_download(monkeypatch, fail: Exception | None = None):
+    """Stand in for hf_hub_download: write the picked GGUF, report its bytes, maybe fail."""
+    fake_hub(monkeypatch)
 
-    def snapshot(repo_id, *, revision, local_dir, token, allow_patterns, tqdm_class):
+    def download(repo_id, filename, *, revision, local_dir, token, tqdm_class):
         Path(local_dir).mkdir(parents=True, exist_ok=True)
-        (Path(local_dir) / "model.safetensors").write_bytes(b"x" * 10)
-        bar = tqdm_class(total=10, name="huggingface_hub.snapshot_download")
+        (Path(local_dir) / filename).write_bytes(b"x" * 10)
+        bar = tqdm_class(total=10, name="huggingface_hub.http_get")
         bar.update(4)
         if fail:
             raise fail
         bar.update(6)
         bar.close()
+        return str(Path(local_dir) / filename)
 
-    monkeypatch.setattr(local_models, "snapshot_download", snapshot)
+    monkeypatch.setattr(local_models, "hf_hub_download", download)
 
 
 def test_download_model_marks_ready(client, monkeypatch):
     """The worker task fills the folder and ends ready with every byte counted."""
-    fake_snapshot(monkeypatch)
+    fake_download(monkeypatch)
     model_id = add_row("queued")
     local_models.download_model(model_id)
     row = client.get("/api/v1/embeddings/models").json()[0]
     assert (row["status"], row["progress_bytes"], row["error"]) == ("ready", 10, None)
-    assert (local_models.model_dir("org/name", SHA) / "model.safetensors").exists()
+    assert (local_models.model_dir("org/name", SHA) / FILE).exists()
 
 
 def test_download_failure_cleans_folder_and_redacts(client, monkeypatch):
     """A failed download leaves no partial files and stores a redacted error."""
-    fake_snapshot(monkeypatch, fail=OSError("auth hf_secret123 refused"))
+    fake_download(monkeypatch, fail=OSError("auth hf_secret123 refused"))
     model_id = add_row("queued")
     local_models.download_model(model_id)
     row = client.get("/api/v1/embeddings/models").json()[0]
@@ -304,8 +262,7 @@ def test_hf_token_never_leaves_the_server(client, monkeypatch, caplog):
     """HF_TOKEN reaches the hub calls but no response or log line."""
     monkeypatch.setenv("HF_TOKEN", "hf_testtoken123")
     get_settings.cache_clear()
-    fake_hub(monkeypatch)
-    fake_snapshot(monkeypatch)
+    fake_download(monkeypatch)
     monkeypatch.setattr(route.celery_app, "send_task", lambda name, args: None)
     body = {"repo_id": "org/name", "revision": SHA}
     bodies = [

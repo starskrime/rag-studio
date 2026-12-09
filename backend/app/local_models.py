@@ -4,7 +4,6 @@ import json
 import logging
 import re
 import shutil
-import threading
 import time
 import uuid
 from datetime import UTC, datetime
@@ -13,13 +12,12 @@ from tempfile import TemporaryDirectory
 
 import httpx
 import httpx2
-from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+from huggingface_hub import HfApi, hf_hub_download
 from huggingface_hub.errors import (
     GatedRepoError,
     RepositoryNotFoundError,
     RevisionNotFoundError,
 )
-from huggingface_hub.utils import filter_repo_objects
 from huggingface_hub.utils import tqdm as hf_tqdm
 from sqlalchemy import update
 
@@ -30,34 +28,9 @@ from app.logging import redact
 from app.models import LocalEmbeddingModel
 
 REPO_ID = re.compile(r"^[\w.-]+/[\w.-]+$")
-ARCHITECTURES = {
-    "BertModel",
-    "XLMRobertaModel",
-    "RobertaModel",
-    "MPNetModel",
-    "NomicBertModel",
-    "DistilBertModel",
-    "ModernBertModel",
-}
-MODEL_TYPES = {
-    "bert",
-    "xlm-roberta",
-    "roberta",
-    "mpnet",
-    "nomic_bert",
-    "distilbert",
-    "modernbert",
-}
+# GGUF general.architecture of the BERT-family encoders llama.cpp embeds.
+ARCHITECTURES = {"bert", "nomic-bert", "jina-bert-v2"}
 OPEN_LICENSES = {"apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0"}
-# Never *.bin / *.pt: pickled weights can run code on load.
-ALLOW_PATTERNS = [
-    "*.safetensors",
-    "*.json",
-    "tokenizer*",
-    "*.txt",
-    "1_Pooling/*",
-    "modules.json",
-]
 GIB = 1024**3
 
 
@@ -81,7 +54,18 @@ def hf_token() -> str | None:
 
 
 def model_dir(repo_id: str, sha: str) -> Path:
-    return Path(get_settings().hf_models_dir) / repo_id.replace("/", "--") / sha
+    return (
+        Path(get_settings().hf_models_dir) / f"{repo_id.replace('/', '--')}@{sha[:7]}"
+    )
+
+
+def gguf_file(sizes: dict[str, int]) -> str | None:
+    """The one .gguf to serve: Q8_0 (near-lossless), else F16, else the smallest."""
+    names = sorted(n for n in sizes if n.lower().endswith(".gguf"))
+    for quant in ("q8_0", "f16"):
+        if match := next((n for n in names if quant in n.lower()), None):
+            return match
+    return min(names, key=sizes.__getitem__, default=None)
 
 
 def tei_model_id() -> str | None:
@@ -119,29 +103,23 @@ def preview(repo_id: str, revision: str | None) -> dict:
             raise refuse(
                 "The repo ships Python code (remote code), which is not allowed."
             )
-        if (
-            not any(name.endswith(".safetensors") for name in sizes)
-            or "config.json" not in sizes
-        ):
-            raise refuse("The repo needs config.json and safetensors weights.")
-
-        with TemporaryDirectory() as tmp:
-            config, sbert, st_config = (
-                json.loads(
+        file = gguf_file(sizes)
+        if not file:
+            raise refuse("The repo has no GGUF file for llama.cpp to serve.")
+        st_config = {}
+        if "config_sentence_transformers.json" in sizes:
+            with TemporaryDirectory() as tmp:
+                st_config = json.loads(
                     Path(
                         hf_hub_download(
-                            repo_id, name, revision=info.sha, local_dir=tmp, token=token
+                            repo_id,
+                            "config_sentence_transformers.json",
+                            revision=info.sha,
+                            local_dir=tmp,
+                            token=token,
                         )
                     ).read_text()
                 )
-                if name in sizes
-                else {}
-                for name in (
-                    "config.json",
-                    "sentence_bert_config.json",
-                    "config_sentence_transformers.json",
-                )
-            )
     # GatedRepoError subclasses RepositoryNotFoundError, so it goes first.
     except GatedRepoError:
         raise refuse(
@@ -157,22 +135,9 @@ def preview(repo_id: str, revision: str | None) -> dict:
             "Hugging Face is unreachable. Retry later.", "hub_unreachable", 502
         ) from None
 
-    if "auto_map" in config:
-        raise refuse(
-            "The model config needs remote code (auto_map), which is not allowed."
-        )
-    if not (ARCHITECTURES & set(config.get("architectures") or [])) and (
-        config.get("model_type") not in MODEL_TYPES
-    ):
-        raise refuse("Only BERT-family encoder models are supported.")
-
-    # DistilBERT names the width "dim"; the rest of the family "hidden_size".
-    dimensions = config.get("hidden_size") or config.get("dim")
-    max_input_tokens = sbert.get("max_seq_length") or config.get(
-        "max_position_embeddings"
-    )
-    if not (dimensions and max_input_tokens):
-        raise refuse("The model config does not state its width and input length.")
+    gguf = info.gguf or {}
+    if gguf.get("architecture") not in ARCHITECTURES:
+        raise refuse("Only BERT-family embedding models in GGUF are supported.")
     license_ = info.card_data.license if info.card_data else None
     # e5-style models are trained with these prefixes; sentence-transformers names the document one either way.
     prompts = st_config.get("prompts") or {}
@@ -180,11 +145,11 @@ def preview(repo_id: str, revision: str | None) -> dict:
         "repo_id": repo_id,
         "revision": info.sha,
         "catalog_id": f"hf:{repo_id}@{info.sha[:7]}",
-        "dimensions": dimensions,
-        "max_input_tokens": max_input_tokens,
-        "size_bytes": sum(
-            sizes[n] for n in filter_repo_objects(sizes, allow_patterns=ALLOW_PATTERNS)
-        ),
+        "file": file,
+        # The hub's GGUF summary has no width: task 3 reads n_embd from the llama.cpp router.
+        "dimensions": 0,
+        "max_input_tokens": gguf["context_length"],
+        "size_bytes": sizes[file],
         "license": license_,
         "license_needs_accept": license_ not in OPEN_LICENSES,
         "query_prefix": prompts.get("query", ""),
@@ -222,40 +187,33 @@ def set_row(model_id: str, **values) -> None:
 
 
 def download_model(model_id: str) -> None:
-    """Worker task: fetch the safetensors set into hf_models, reporting bytes as they arrive."""
+    """Worker task: fetch the one GGUF file into hf_models, reporting bytes as they arrive."""
     with session_scope() as session:
         row = session.get(LocalEmbeddingModel, model_id)
         repo_id, revision, size = row.repo_id, row.revision, row.size_bytes
     folder = model_dir(repo_id, revision)
     set_row(model_id, status="downloading", progress_bytes=0)
-    lock, done, last = threading.Lock(), [0], [0.0]
+    done, last = [0], [0.0]
 
     class Progress(hf_tqdm):
-        # snapshot_download makes one bytes bar shared by its download threads; disabled bars
-        # keep n at 0, so count the bytes here and write them at most once a second.
-        def __init__(self, *args, name=None, **kwargs):
-            self.is_bytes = name == "huggingface_hub.snapshot_download"
-            super().__init__(*args, name=name, **kwargs)
-
+        # Disabled bars keep n at 0, so count the bytes here and write them at most once a second.
         def update(self, n=1):
             super().update(n)
-            if not self.is_bytes:
-                return
-            with lock:
-                done[0] += n or 0
-                if time.monotonic() - last[0] < 1:
-                    return
+            done[0] += n or 0
+            if time.monotonic() - last[0] >= 1:
                 last[0] = time.monotonic()
-                progress = done[0]
-            set_row(model_id, progress_bytes=progress)
+                set_row(model_id, progress_bytes=done[0])
 
     try:
-        snapshot_download(
+        info = HfApi(token=hf_token()).model_info(
+            repo_id, revision=revision, files_metadata=True
+        )
+        hf_hub_download(
             repo_id,
+            gguf_file({f.rfilename: f.size or 0 for f in info.siblings}),
             revision=revision,
-            local_dir=str(folder),
+            local_dir=folder,
             token=hf_token(),
-            allow_patterns=ALLOW_PATTERNS,
             tqdm_class=Progress,
         )
     except Exception as exc:
