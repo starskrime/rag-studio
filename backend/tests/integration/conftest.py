@@ -41,9 +41,10 @@ BACKEND = Path(__file__).resolve().parents[2]
 
 
 def pytest_collection_modifyitems(items):
+    # `-m integration` runs with a real key in the worker: it must not select paid live tests.
     here = os.path.dirname(__file__)
     for item in items:
-        if str(item.path).startswith(here):
+        if str(item.path).startswith(here) and not item.get_closest_marker("live"):
             item.add_marker(pytest.mark.integration)
 
 
