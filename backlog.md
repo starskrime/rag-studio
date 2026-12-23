@@ -4,14 +4,14 @@ Board: running
 
 ## Doing
 
+- **T20 Portfolio documentation, reproducible demo and release** (asked 2026-11-29) — user: "Create the final professional GitHub README, architecture diagrams, setup instructions, API documentation, technical decisions, screenshots, demonstration workflow, limitations, and reproducible examples. Document actual benchmark and evaluation results obtained from the Transformer paper. Explain architectural trade-offs, conditional summarization, searchable representations, original evidence retrieval, prompt versioning, configuration snapshots, and evaluation methodology. Verify installation from a clean environment. Prepare the initial release according to the project’s OpenKanban shipping workflow.". Size: ?. Phase: intake. Ticket: `docs/tickets/T20-portfolio-docs-release.md`. Depends on: T19.
+
 ## Ready for review
 
 ## QA
 
 
 ## Backlog
-
-- **T20 Portfolio documentation, reproducible demo and release** (asked 2026-11-29) — user: "Create the final professional GitHub README, architecture diagrams, setup instructions, API documentation, technical decisions, screenshots, demonstration workflow, limitations, and reproducible examples. Document actual benchmark and evaluation results obtained from the Transformer paper. Explain architectural trade-offs, conditional summarization, searchable representations, original evidence retrieval, prompt versioning, configuration snapshots, and evaluation methodology. Verify installation from a clean environment. Prepare the initial release according to the project’s OpenKanban shipping workflow.". Size: ?. Phase: intake. Ticket: `docs/tickets/T20-portfolio-docs-release.md`. Depends on: T19.
 
 ## Blocked
 
