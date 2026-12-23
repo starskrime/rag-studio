@@ -1,38 +1,95 @@
 # RAG Studio
 
-A local-first RAG studio: upload PDFs, run an inspectable ingestion pipeline (partition, chunk, summarize, index) and chat with citations. Everything runs in Docker Compose.
+RAG Studio is a local-first app for asking questions about your own documents and seeing how each answer was made. You upload a document, watch it go through an ingestion pipeline (partition, chunk, summarize, embed, index), and chat with it. Citations open the original page, table or figure. Prompts and pipeline settings are edited in the UI and versioned, and experiments compare them on a fixed set of questions.
 
-## Run
+It runs in Docker Compose on one machine, for one user. It is also an engineering portfolio: this page says what the app does, how it is built, and where the evidence for each claim is.
+
+## Quick start
+
+You need Docker with Compose, and an OpenAI API key for summaries, chat and the evaluation judge.
 
 ```bash
 ./start.sh
 ```
 
-This creates `.env` from `.env.example` on first run (add `OPENAI_API_KEY` to enable live AI), then builds and starts redis, chroma, api, worker and frontend. API: http://localhost:8000/api/v1/ready, UI: http://localhost:3000 (override with `API_PORT` and `WEB_PORT`, see `.env.example`).
+On the first run this copies `.env.example` to `.env`; then it builds and starts everything. Add your key as `OPENAI_API_KEY` in `.env` and run it again. Without a key the app starts, but steps that call OpenAI do not work.
 
-For scripts and CI: `docker compose up -d --build --wait`.
+1. Open the UI at http://localhost:3000. The API is at http://localhost:8000, with a readiness report at [`/api/v1/ready`](http://localhost:8000/api/v1/ready) and interactive docs at [`/docs`](http://localhost:8000/docs).
+2. In **Knowledge Bases**, create a knowledge base, open its documents and choose **Load sample paper**. It downloads "Attention Is All You Need" from arXiv and checks its SHA-256. The PDF is not in this repository.
+3. Start an ingestion run and follow it in **Pipeline Explorer**.
+4. Ask a question in **Chat Playground**.
 
-Time until all five services are healthy (`./start.sh -d --wait`, Apple M5 Max, Docker 29.9.3): 44 s after a change to the backend code (images already built, so the app layers rebuild), 18 s with nothing changed. A build from an empty Docker cache was not measured: the worker image is 8.31 GB and CI allows 10 minutes.
+For scripts and CI use `docker compose up -d --build --wait`. `API_PORT` and `WEB_PORT` change the ports; [docs/configuration.md](docs/configuration.md) lists every setting.
 
-## Documents
+Starting with images already built took 18 s with nothing changed, and 44 s after a change to the backend code (`./start.sh -d --wait`, Apple M5 Max, Docker 29.9.3, measured when the stack had five services, before `embeddings` was added). The worker image is 8.31 GB because it holds the document layout models.
 
-Open **Documents** with a knowledge base selected. **Upload** takes PDF, DOCX, HTML or TXT (up to the server's `MAX_UPLOAD_MB` limit; choose or drop a file, see its name, size and format, then upload with a progress bar). Identical bytes are detected by checksum and offer **Create new version**. Click a row to see its metadata, versions, a preview (PDF canvas with page controls, sanitized HTML, text; DOCX preview comes with ingestion), **Download original** and **Delete**. **Load sample paper** downloads the "Attention Is All You Need" PDF from arXiv and checks its SHA-256 (needs network).
+## Architecture
 
-## Prompt Studio
+```mermaid
+flowchart LR
+    browser([Browser])
+    subgraph compose["Docker Compose"]
+        frontend["frontend<br/>Next.js, port 3000"]
+        api["api<br/>FastAPI, port 8000<br/>REST, SSE, chat answers"]
+        redis["redis<br/>Celery broker only"]
+        worker["worker<br/>Celery: ingestion, experiments,<br/>judge, model downloads"]
+        chroma["chroma<br/>vectors, one collection<br/>per index variant"]
+        embeddings["embeddings<br/>llama.cpp server<br/>GGUF models on CPU"]
+        appdata[("app_data volume<br/>SQLite, uploads, artifacts")]
+        models[("hf_models volume<br/>GGUF files")]
+    end
+    openai["OpenAI API<br/>chat, embeddings"]
+    own["Your embedding server<br/>OpenAI-compatible, optional"]
+    hub["Hugging Face Hub"]
 
-Open **Prompt Studio** (`/prompts`). The tree lists the four prompt purposes (search text, query rewrite, answer, judge) and their variants; the seeded "Default" of each is the default. Editing a template and saving creates a new immutable revision (with an optional note); History lists revisions, compares any two (side by side or as plain text), restores an old one as a new revision and sets the default per purpose. A live preview shows the variables, the rendered messages and approximate token counts. Variants can be cloned or archived; nothing is deleted.
+    browser --> frontend -->|rewrites| api
+    api -->|enqueue| redis --> worker
+    api --> appdata
+    worker --> appdata
+    api --> chroma
+    worker --> chroma
+    api --> embeddings
+    worker --> embeddings
+    embeddings -->|read only| models
+    worker -->|download| models
+    hub --> worker
+    api -->|model info| hub
+    api --> openai
+    worker --> openai
+    api -.-> own
+    worker -.-> own
+```
 
-## Local embeddings
+Six services run in Compose ([`compose.yaml`](compose.yaml)). [docs/architecture.md](docs/architecture.md) has the ingestion and chat diagrams, the data model, and the reasons for SQLite.
 
-There are three ways to embed: **OpenAI** (`OPENAI_API_KEY` in `.env`), **your own OpenAI-compatible server**, or **a model hosted in the app** (below). For your own server (vLLM, TEI, Ollama and the like), open **Embeddings**, then **Connections**, then **Add connection**, and enter a name, the base URL as the API container reaches it (for example `http://host.docker.internal:8080/v1`), the model name and an optional secret key. Saving sends one test request to read the vector size; the connection then appears as `conn:<name>` among the embedding models. The key stays on the server: responses show only whether one is set.
+## Features
 
-Open **Embeddings** to download a Hugging Face embedding model as one GGUF file (Q8_0 preferred, pinned by commit; for example `CompendiumLabs/bge-small-en-v1.5-gguf`; gated repos need `HF_TOKEN` in `.env`). A llama.cpp server in router mode serves every downloaded model at once from the `embeddings` service, which `./start.sh` starts with the rest of the stack, and restarts itself to pick up a new download.
+| Screen | What you do there |
+|---|---|
+| Overview | See the recent runs, failures and stage timings of a knowledge base, and recent experiments |
+| Knowledge Bases | Upload PDF, DOCX, HTML or TXT files (50 MB and 200 PDF pages by default); preview, version, download or delete them |
+| Pipeline Configuration | Edit and version the ingestion, retrieval and generation settings |
+| Pipeline Explorer | Follow a run stage by stage and inspect its elements, chunks and search texts |
+| Vector Explorer | Look at the vectors and stored documents of an index |
+| Chat Playground | Ask questions, open citations, and see what was retrieved |
+| Prompt Studio | Edit, preview, compare and restore the prompts |
+| Evaluations | Keep versioned question sets and read the metrics |
+| Experiments | Run several configurations on the same questions |
+| Embeddings | Download embedding models or connect your own server |
 
-An ingestion profile that picks a local model builds its own index variant, and search, chat and experiments use it while the `embeddings` container runs. Limits: `docs/limitations.md` (Local embedding models in use).
+A file with the same checksum as an existing document is not stored twice without asking: the app offers to create a new version. Every route is listed in [docs/api.md](docs/api.md).
 
-### OpenAI against local, measured
+### Embedding models
 
-One `one_factor` experiment on the same document version and dataset version (4 cases, `top_k` 3, `gpt-6-luna` for answer and judge), varying only the index variant (2026-12-08, experiment `cc9b2815`, all 8 rows succeeded, judged 8 of 8):
+There are three ways to embed, chosen per ingestion run. Each model builds its own index variant, so one document can be indexed by several of them. A question is always embedded with the model that built the index.
+
+- **OpenAI.** Uses `OPENAI_API_KEY`; the default model is `text-embedding-3-small`.
+- **A model hosted by the app.** In **Embeddings**, download a single GGUF file from Hugging Face, for example `CompendiumLabs/bge-small-en-v1.5-gguf`. The app prefers a Q8_0 file and pins the commit. The `embeddings` service, a [llama.cpp](https://github.com/ggml-org/llama.cpp) server in router mode, serves every downloaded model on the CPU ([why llama.cpp](docs/decisions.md#serving-in-app-models-with-llamacpp-2026-12-08)). Gated models need `HF_TOKEN` in `.env`.
+- **Your own OpenAI-compatible server**, such as vLLM, Text Embeddings Inference (TEI) or Ollama. In **Embeddings > Connections > Add connection**, enter a name, the model name, an optional key, and the base URL as the API container reaches it, for example `http://host.docker.internal:8080/v1`. Saving sends one test request. The key stays on the server; responses only say whether one is set ([details](docs/decisions.md#connecting-an-openai-compatible-embedding-server-2026-12-08)).
+
+Answers, summaries and the judge use OpenAI with all three.
+
+One measured comparison: 2026-12-08, experiment `cc9b2815`, 4 questions, `top_k` 3, `gpt-6-luna` as answer model and judge, with only the index variant changed. All 8 rows succeeded and were judged.
 
 | | OpenAI `text-embedding-3-small` | Local `hf:BAAI/bge-small-en-v1.5@5c38ec7` (TEI, Mac CPU) |
 |---|---|---|
@@ -43,11 +100,85 @@ One `one_factor` experiment on the same document version and dataset version (4 
 | retrieval time per case | 560-1303 ms | 50-82 ms |
 | query cost (answer calls) | $0.00065158 | $0.0006537 |
 
-Four cases is a tiny sample and both variants hit the ceiling, so this run does not separate them on quality; it shows the local model matching on these questions while retrieval no longer waits on an API call. Ingestion cost was not recorded for these runs (`rows_missing_cost`).
+Four questions is a tiny sample and both models reach the maximum score, so this does not show which one retrieves better. It does show that retrieval was faster without a network call. Ingestion cost was not recorded for these runs (`rows_missing_cost`). The local model ran on a TEI server; the llama.cpp service came later and is not measured here.
 
-## Docs
+## How it works
 
-- Spec: `RAG_STUDIO_SPEC.md` (T01 design: `docs/superpowers/specs/2026-11-29-t01-foundation-design.md`)
-- Tickets: `docs/tickets/`
-- Engineering instructions: `AGENTS.md`
-- Measured results: `docs/spike.md`; decisions: `docs/decisions.md`; known limits: `docs/limitations.md`
+### Conditional summarization
+
+Only chunks that contain a table, an image or a formula are sent to the model. A text-only chunk makes no model call and is indexed by its own text. The other chunks get one structured-output call each, which writes a description for search. Results are cached, and a retry repeats only the calls that failed.
+
+Evidence: [`summarize.py`](backend/app/ingestion/summarize.py), and `test_text_only_stage_makes_zero_calls` in [`test_summarize_stage.py`](backend/tests/integration/test_summarize_stage.py). Reasons: [decisions](docs/decisions.md#t10-summarize).
+
+### Searchable representations
+
+What is searched and what is shown are stored separately. Chroma holds the search text: the original text for a text-only chunk, the generated description for the others. SQLite holds the original text, table HTML and image crops, which are never overwritten. Both use the same chunk id.
+
+Evidence: [`index.py`](backend/app/ingestion/index.py) and [`test_index_documents.py`](backend/tests/unit/test_index_documents.py). Reasons: [decisions](docs/decisions.md#t11-embeddings-and-index-variants).
+
+### Original evidence retrieval
+
+A search hit is only a pointer. The app loads the original chunk from SQLite, checks that it belongs to this knowledge base and index, removes duplicates, and fits the evidence into a token and image budget. The answer model gets the original text, tables and images, not the generated descriptions. A citation is kept only if its source was sent to the model. If no evidence is found, the app replies with a fixed text and makes no answer call.
+
+Evidence: [`context.py`](backend/app/retrieval/context.py), [`generate.py`](backend/app/retrieval/generate.py) and [`test_retrieval_evidence.py`](backend/tests/integration/test_retrieval_evidence.py). Reasons: [decisions](docs/decisions.md#t14-retrieval-and-evidence).
+
+### Prompt versioning
+
+The four kinds of prompt (search text, query rewrite, answer, judge) are edited in Prompt Studio, with a live preview and approximate token counts. Saving creates a new version, and so does restoring an old one. Database triggers reject changes to a saved version and its deletion.
+
+Evidence: [`0003_prompts.py`](backend/migrations/versions/0003_prompts.py) and [`test_prompt_store.py`](backend/tests/integration/test_prompt_store.py). Reasons: [decisions](docs/decisions.md#prompt-studio-t05).
+
+### Configuration snapshots
+
+Each run points to a snapshot of what it used: settings, full prompt text, model names, library versions and prices. A snapshot is identified by the hash of its content and cannot be changed, so an old run stays readable after the settings change. Only listed fields are copied into it, and secrets are not among them.
+
+Evidence: [`snapshots.py`](backend/app/snapshots.py) and [`test_config_immutability.py`](backend/tests/integration/test_config_immutability.py). Reasons: [decisions](docs/decisions.md#t06-configuration-and-snapshots).
+
+### Evaluation methodology
+
+- **Same questions for every configuration.** An experiment fixes its dataset version and settings when it is created. The included [Transformer paper dataset](docs/evaluation-datasets.md) has 24 questions on text, diagrams, formulas, tables, several sections at once, and things the paper does not answer.
+- **Computed and judged metrics stay apart.** Recall@K, MRR, citation checks, latency, tokens and cost are computed from stored rows. Correctness and faithfulness come from a judge model that is not told which configuration it is scoring.
+- **Missing is not zero.** A metric that cannot be computed is `null` with a reason.
+
+The judge reads text and tables but not images. Formulas and a worked example: [docs/evaluation.md](docs/evaluation.md). Running a comparison: [docs/experiments.md](docs/experiments.md).
+
+## Trade-offs
+
+| Choice | Gain | Cost |
+|---|---|---|
+| [SQLite in WAL mode](docs/architecture.md#why-sqlite) | No database server; one file | One writer at a time; local disk only |
+| [Celery worker for ingestion](docs/decisions.md#t07-async-pipeline-execution) | Heavy parsing does not block the API | Redis and a second large image |
+| [Chat answers run in the API process](docs/decisions.md#t15-chat-2026-12-01) | Simple streaming to the browser | A restart interrupts the answer, which can be retried; one API process only |
+| [Search text separate from the original](docs/decisions.md#t11-embeddings-and-index-variants) | Tables and figures can be found by meaning | One model call for each such chunk |
+| [One index per embedding model and settings](docs/decisions.md#t11-embeddings-and-index-variants) | Old indexes stay usable and comparable | More disk space and embedding calls |
+| [llama.cpp on the CPU](docs/decisions.md#serving-in-app-models-with-llamacpp-2026-12-08) | Local embeddings with no GPU or extra setup | GGUF models only |
+
+[docs/decisions.md](docs/decisions.md) has the full list with reasons and version pins.
+
+## Limitations
+
+- There is no login. Run it on your own machine and do not expose it to the internet.
+- A valid citation shows that the source was sent to the model. It does not prove that the source supports the sentence.
+- Retrieval is vector search only: no keyword search and no reranking.
+- Formula detection was tuned on 7 equation lines from one paper.
+- Keys for your own embedding servers are stored as plain text in the server's database.
+- There is no backup or restore function.
+
+[docs/limitations.md](docs/limitations.md) has the full list.
+
+## Tests
+
+```bash
+cd backend && uv sync --frozen && uv run pytest    # unit tests, no network
+cd backend && uv run pytest -m integration         # needs Redis and Chroma
+cd frontend && npm ci && npm test                  # Vitest
+cd frontend && npm run e2e                         # Playwright
+```
+
+[CI](.github/workflows/ci.yml) runs the backend lint, unit and integration tests, and the frontend lint, type check, unit tests and build. It does not run Playwright or start the full stack. Tests that call OpenAI are marked `live` and need a key. [docs/test-matrix.md](docs/test-matrix.md) maps requirements to tests, and [docs/spike.md](docs/spike.md) records early measurements.
+
+The [spec](RAG_STUDIO_SPEC.md), the [tickets](docs/tickets/README.md) and the [engineering instructions](AGENTS.md) show how the project was built.
+
+## Licence status
+
+No licence has been chosen for this repository yet. One dependency affects that choice: PyMuPDF, used by the API and the worker, is offered under the GNU AGPL 3.0 or a commercial licence from Artifex.
