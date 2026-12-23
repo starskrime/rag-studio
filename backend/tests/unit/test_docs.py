@@ -6,7 +6,12 @@ from pathlib import Path
 import pytest
 
 from app.main import api
-from scripts.export_docs import render_api, render_configuration
+from scripts.export_docs import (
+    render_api,
+    render_configuration,
+    render_readme,
+    render_results,
+)
 
 REPO = Path(__file__).resolve().parents[3]
 DOCS = [REPO / "README.md", *sorted((REPO / "docs").glob("*.md"))]
@@ -63,10 +68,15 @@ def test_link_check_finds_broken_links(tmp_path):
 
 @pytest.mark.parametrize(
     ("name", "render"),
-    [("api.md", render_api), ("configuration.md", render_configuration)],
+    [
+        ("api.md", render_api),
+        ("configuration.md", render_configuration),
+        ("results.md", render_results),
+        ("../README.md", render_readme),
+    ],
 )
 def test_generated_reference_matches_the_code(name, render):
-    """A route or setting cannot change without its reference: rerun scripts/export_docs.py."""
+    """A route, setting or result cannot change without its page: rerun scripts/export_docs.py."""
     assert (REPO / "docs" / name).read_text() == render()
 
 
@@ -75,3 +85,10 @@ def test_version_strings_match():
     backend = tomllib.loads((REPO / "backend/pyproject.toml").read_text())
     frontend = json.loads((REPO / "frontend/package.json").read_text())
     assert backend["project"]["version"] == frontend["version"] == api.version
+
+
+def test_committed_results_come_from_the_real_provider():
+    """A fake-AI rehearsal can never be published as the paper results."""
+    export = json.loads((REPO / "docs/results/transformer-v1.json").read_text())
+    assert export["fake_provider"] is False
+    assert export["manifest"]["status"] == "completed"

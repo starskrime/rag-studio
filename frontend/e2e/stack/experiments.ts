@@ -18,7 +18,7 @@ export const post = async <T>(request: APIRequestContext, path: string, data: un
   expect(response.status(), await response.text()).toBe(status);
   return (await response.json()) as T;
 };
-const defaultPrompt = async (request: APIRequestContext, purpose: string) =>
+export const defaultPrompt = async (request: APIRequestContext, purpose: string) =>
   (await get<{ items: Prompt[] }>(request, `/prompts?purpose=${purpose}&limit=200`)).items.find((prompt) => prompt.default_version_id)!;
 const clonePrompt = (request: APIRequestContext, source: Prompt, name: string) => post<Prompt>(request, `/prompts/${source.id}/clone`, { name }, 201);
 

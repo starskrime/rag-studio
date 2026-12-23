@@ -327,5 +327,9 @@ export default defineConfig({
       dependencies: ["stack-sweep-tablet"],
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: webUrl },
     },
+    // Writes the README's results, screenshots and demo into the folder DOCS_CAPTURE names. On a stack with a key it makes paid calls.
+    ...(process.env.DOCS_CAPTURE
+      ? [{ name: "docs-capture", testMatch: /docs-capture\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: webUrl } }]
+      : []),
   ],
 });

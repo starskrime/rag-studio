@@ -151,6 +151,11 @@ Evidence: [`snapshots.py`](backend/app/snapshots.py) and [`test_config_immutabil
 
 The judge reads text and tables but not images. Formulas and a worked example: [docs/evaluation.md](docs/evaluation.md). Running a comparison: [docs/experiments.md](docs/experiments.md).
 
+## Results on the Transformer paper
+
+<!-- results:start -->
+<!-- results:end -->
+
 ## Trade-offs
 
 | Choice | Gain | Cost |

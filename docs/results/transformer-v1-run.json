@@ -1,0 +1,52 @@
+{
+  "pricing": {
+    "source_url": "https://developers.openai.com/api/docs/pricing",
+    "checked_on": "2026-12-22",
+    "currency": "USD",
+    "models": {
+      "gpt-6-luna": {
+        "input_per_1m": 0.1,
+        "output_per_1m": 0.5
+      },
+      "text-embedding-3-small": {
+        "input_per_1m": 0.02,
+        "output_per_1m": null
+      }
+    }
+  },
+  "started_at": "2026-12-23T04:47:40.874Z",
+  "config_version_id": "f2493bb9-3fd9-45fa-9bae-b644aeb59433",
+  "kb_id": "0df1c2f2-7085-43a9-838a-d56d2a2f988d",
+  "sample": {
+    "document": {
+      "id": "33682874-acec-4976-96ea-acc8a62e07e3",
+      "knowledge_base_id": "0df1c2f2-7085-43a9-838a-d56d2a2f988d",
+      "filename": "attention-is-all-you-need.pdf",
+      "format": "pdf",
+      "checksum": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+      "size_bytes": 2215244,
+      "page_count": 15,
+      "source_uri": "https://arxiv.org/abs/1706.03762v7",
+      "status": "uploaded",
+      "active_version_id": null,
+      "version_count": 1,
+      "latest_version": {
+        "id": "720b9844-a02c-457e-a220-2750ee3aff9a",
+        "version_number": 1,
+        "status": "uploaded"
+      },
+      "latest_run": {
+        "id": "5db8c647-3fb5-42dd-974b-30c1fdc342a5",
+        "status": "pending"
+      },
+      "created_at": "2026-12-23T04:47:41.124767Z",
+      "updated_at": "2026-12-23T04:47:41.124767Z"
+    },
+    "version": {
+      "id": "720b9844-a02c-457e-a220-2750ee3aff9a",
+      "version_number": 1,
+      "status": "uploaded"
+    },
+    "run_id": "5db8c647-3fb5-42dd-974b-30c1fdc342a5"
+  }
+}
