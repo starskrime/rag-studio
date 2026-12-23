@@ -4,11 +4,11 @@ Board: running
 
 ## Doing
 
+## Ready for review
+
 - **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: project. Phase: build (task 6 of 6: final stack run). Branch: `feat/t19-system-reliability-security-and-end-to-end-verification`. Spec: `docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t19-reliability-security.md`. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18. Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
   Accept: Hardening, one test each: 429 with Retry-After, 413 over the JSON cap, huge pages rejected, unsafe filenames and ids never escape storage, canary key leaks nowhere, injected PDF stays untrusted; docs/test-matrix.md maps every listed property to a collected test, enforced by a unit test, incl. an OpenAPI cross-KB 404 sweep and an experiment worker-kill recovery test; Playwright at 1440, 1024 and 390 over every route: no overflow, serious or critical axe violation or XSS, full fake-AI stack suites pass, unverified items are in docs/limitations.md
   Note (you, 2026-12-22): "Start fresh"
-
-## Ready for review
 
 ## QA
 
