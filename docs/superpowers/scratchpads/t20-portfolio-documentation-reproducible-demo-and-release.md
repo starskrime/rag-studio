@@ -11,7 +11,7 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 .claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
 
 ## Head
-a07eb86 (task 2: README and architecture diagrams)
+a64932f (task 3: measured install timings in the README)
 
 ## Step
 5 Build
@@ -19,7 +19,7 @@ a07eb86 (task 2: README and architecture diagrams)
 ## Steps
 - [x] 1 generated API and configuration reference, docs test (no cost)
 - [x] 2 README and architecture diagrams (no cost)
-- [ ] 3 clean install check (no cost)
+- [x] 3 clean install check (no cost)
 - [ ] 4 the one paid run: results, screenshots, demo video
 - [ ] 5 limitations, licence if chosen, secret scan, release preparation (no cost)
 
@@ -35,10 +35,9 @@ a07eb86 (task 2: README and architecture diagrams)
 none
 
 ## Next action
-Task 3 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in the worktree): clean install check. Where later results go in `README.md`:
-- Task 3, install timings: `## Quick start`, the paragraph starting "Starting with images already built took 18 s" (its numbers predate the `embeddings` service).
-- Task 4, screenshots and demo video: after the intro paragraphs, before `## Quick start`.
-- Task 4, Transformer paper results: a new section after `## How it works`, before `## Trade-offs`. The small embedding comparison stays under Embedding models.
+Task 4 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in the worktree): the one paid run. First get the Lead's go-ahead to copy `.env` (Open findings). Where the results go in `README.md`:
+- Screenshots and demo video: after the intro paragraphs, before `## Quick start`.
+- Transformer paper results: a new section after `## How it works`, before `## Trade-offs`. The small embedding comparison stays under Embedding models.
 The system diagram is in both `README.md` and `docs/architecture.md`: change both together.
 
 ## Decisions
@@ -55,6 +54,8 @@ The system diagram is in both `README.md` and `docs/architecture.md`: change bot
 - my call: `test_errors.py` now adds its throwaway routes per test, not at import — why: they leaked into the shared app's schema and broke the drift test in a full run.
 
 ## Open findings
+- Docker disk: 12.3 GB free of 58.4 GB after task 3 (25.3 GB before it, 15.2 GB after the build). Another no-cache build needs about 10 GB.
+- Documents table at 1440 px: the Ingestion column is cut off when the detail pane is open. Not changed.
 - Five operations have no usable response schema in the code; `docs/api.md` shows "untyped" (2 file downloads, retrieval search, dataset import, experiment export). Not changed: outside task 1.
 - Owner must confirm the licence (ticket recommends AGPL-3.0 because of PyMuPDF) before the release.
 - Task 4 needs the Lead's go-ahead to copy the main checkout's `.env` into the worktree (never printed).
@@ -69,6 +70,7 @@ The system diagram is in both `README.md` and `docs/architecture.md`: change bot
   - Not checked: installed PyMuPDF metadata (PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
+Task 3 (a64932f): clean clone of a07eb86, no key, own project and ports 8417/3417, exit 0. No-cache build 141 s, first start to healthy 20 s, unchanged restart 19 s, after a backend change 23 s (base images and package cache were warm). Images: worker 8.33 GB, api and migrate 1.35 GB each, frontend 215 MB. Six services healthy, /ready 200 all ok, UI opened with Playwright, knowledge base created, sample paper loaded, no console errors. Torn down, other projects' Docker objects unchanged. No quick start defect found. Backend unit suite 662 passed, test_docs 16 passed, ruff clean. Not run: quick start steps 3 and 4 (need a key), integration, live, slow, frontend suites.
 Task 2 (a07eb86): backend unit suite 662 passed before two last README wording edits, test_docs 16 passed after them; ruff check and format clean; Mermaid blocks rendered with mermaid-cli and the three required diagrams viewed. Not run: integration, live, slow, frontend; no stack started, so the quick start steps were checked against the code only.
 Task 1 (4a5febf): backend unit suite 662 passed; ruff check and format clean. Drift test also passes with other OPENAI_* model values and fails on an edited api.md. No broken links found in the existing docs. Not run: integration, live, slow, frontend.
 
