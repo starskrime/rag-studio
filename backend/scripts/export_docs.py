@@ -193,7 +193,15 @@ def render_results() -> str:
         ),
     ]
     # both variants share one index, so its cost counts once
+    failed = run["failed_ingestions"]
     costs = [
+        *(
+            [
+                f"Failed ingestion (recorded part: {f['completed']} of {f['calls']} calls)",
+                f["summary_cost_usd"],
+            ]
+            for f in failed
+        ),
         [
             "Ingestion: summaries and embeddings (estimate)",
             metrics[0]["cost.ingestion"]["value"],
@@ -203,6 +211,7 @@ def render_results() -> str:
         ["Chat questions", sum(float(c["cost"]["amount"]) for c in run["chat"])],
     ]
     calls = [
+        *(f["calls"] for f in failed),
         run["ingestion"]["summaries"],
         run["experiment"]["budget"]["llm_calls"],
         judge["succeeded"] + judge["failed"],
@@ -212,7 +221,7 @@ def render_results() -> str:
         [
             HEADER,
             "# Results on the Transformer paper\n",
-            "One measured run on *Attention Is All You Need*: one ingestion, one experiment with two answer prompt revisions over the same index, one judge pass. The numbers come from the app's own export, [results/transformer-v1.json](results/transformer-v1.json), and from [results/transformer-v1-run.json](results/transformer-v1-run.json), the record of the run around it.\n",
+            "One measured run on *Attention Is All You Need*: one completed ingestion (a first attempt failed, see [below](#failed-first-attempt)), one experiment with two answer prompt revisions over the same index, one judge pass. The numbers come from the app's own export, [results/transformer-v1.json](results/transformer-v1.json), and from [results/transformer-v1-run.json](results/transformer-v1-run.json), the record of the run around it.\n",
             f'Revision 2 adds one instruction to revision 1: "{run["answer_prompt_b_instruction"]}"\n',
             "## Provenance\n",
             _table(["What", "Value"], provenance),
@@ -247,6 +256,11 @@ def render_results() -> str:
                 ],
             ),
             "The app computes cost from the token usage each call returned and the typed-in prices. It is not an invoice. Not recorded: the number of embedding calls, and requests the OpenAI client retried by itself.\n",
+            "## Failed first attempt\n",
+            *(
+                f"The ingestion started at {f['started_at']} failed at the summarize stage: {f['truncated']} of {f['calls']} `{f['model']}` summaries hit the output limit of {f['max_output_tokens']} tokens, which includes reasoning tokens. The app stores no usage for truncated calls, so their cost is not recorded. The shipped limit was raised ([decisions.md](decisions.md#t20-default-output-limits-2026-12-22)) and the paper was ingested again from an empty database.\n"
+                for f in failed
+            ),
             "## Limits\n",
             "- One paper, one dataset written for it, one run of each question. The sample is too small to call either prompt better.",
             "- Correctness and faithfulness come from a model, the same one that wrote the answers.",
