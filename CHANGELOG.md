@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.41.0] - 2026-12-22
+
+### Added
+- Reliability, security and end-to-end verification of the whole app.
+- Request limits: per-client read, write and expensive limits answer 429 with Retry-After; bodies over the JSON cap get 413 whatever the content type. New settings, passed by compose: RATE_LIMIT_READ_PER_MIN, RATE_LIMIT_WRITE_PER_MIN, RATE_LIMIT_EXPENSIVE_PER_MIN, MAX_JSON_BODY_BYTES. Search now falls under the expensive limit.
+- Uploads: PDFs with huge pages are rejected; filenames lose angle brackets. Embedding base URLs with credentials are refused; rows saved earlier are not re-validated.
+- Recovery: an experiment whose worker was killed is now reconciled instead of staying running.
+- UI fixes found by the sweep: axe violations, dialog focus, a dataset page crash.
+- Tests: secret and injected-PDF canaries, cross-KB 404 sweep from OpenAPI, Playwright sweep at 1440, 1024 and 390. docs/test-matrix.md maps each property to a test and a unit test enforces it.
+- Not run: live OpenAI tests, sample-paper tests, the network upload spec (docs/limitations.md). Backup/restore is out of scope.
+
 ## [0.40.0] - 2026-12-08
 
 ### Added
