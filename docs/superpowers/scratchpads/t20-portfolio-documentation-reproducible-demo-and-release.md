@@ -11,14 +11,14 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 .claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
 
 ## Head
-4a5febf (task 1: generated references and docs test)
+a07eb86 (task 2: README and architecture diagrams)
 
 ## Step
 5 Build
 
 ## Steps
 - [x] 1 generated API and configuration reference, docs test (no cost)
-- [ ] 2 README and architecture diagrams (no cost)
+- [x] 2 README and architecture diagrams (no cost)
 - [ ] 3 clean install check (no cost)
 - [ ] 4 the one paid run: results, screenshots, demo video
 - [ ] 5 limitations, licence if chosen, secret scan, release preparation (no cost)
@@ -35,7 +35,11 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 none
 
 ## Next action
-Task 2 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in the worktree): README and architecture diagrams. Link `docs/api.md` and `docs/configuration.md` from the README; `backend/tests/unit/test_docs.py` checks every relative link and anchor. README still says "five services", there are six.
+Task 3 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in the worktree): clean install check. Where later results go in `README.md`:
+- Task 3, install timings: `## Quick start`, the paragraph starting "Starting with images already built took 18 s" (its numbers predate the `embeddings` service).
+- Task 4, screenshots and demo video: after the intro paragraphs, before `## Quick start`.
+- Task 4, Transformer paper results: a new section after `## How it works`, before `## Trade-offs`. The small embedding comparison stays under Embedding models.
+The system diagram is in both `README.md` and `docs/architecture.md`: change both together.
 
 ## Decisions
 - my call (Lead): paid OpenAI calls only for the real Transformer-paper results and demo, cheapest configured models, one run each — why: the user said "use economic" and approved T20 after being told it needs a few paid calls.
@@ -56,15 +60,16 @@ Task 2 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in 
 - Task 4 needs the Lead's go-ahead to copy the main checkout's `.env` into the worktree (never printed).
 - `origin` is already a PUBLIC GitHub repo with no licence; ship pushes main and the tag there.
 - Licence options (read 2026-12-22 from PyPI metadata of the locked versions, package-lock.json and arXiv; not legal advice):
-  - Facts: PyMuPDF 2.2 (direct, worker image) is "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License", the only copyleft direct Python dependency; the others are MIT, BSD-3-Clause or Apache-2.0. Frontend direct dependencies are MIT, ISC, Apache-2.0, BSD-3-Clause, and dompurify (MPL-2.0 or Apache-2.0). The npm lockfile also has 14 transitive LGPL-3.0-or-later packages and one CC-BY-4.0.
+  - Facts: PyMuPDF 2.2 (direct, main dependency: api and worker images) is "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License", the only copyleft direct Python dependency; the others are MIT, BSD-3-Clause or Apache-2.0. Frontend direct dependencies are MIT, ISC, Apache-2.0, BSD-3-Clause, and dompurify (MPL-2.0 or Apache-2.0). The npm lockfile also has 14 transitive LGPL-3.0-or-later packages and one CC-BY-4.0.
   - Paper: arXiv 1706.03762 uses arXiv's non-exclusive distribution licence, which gives us no right to redistribute. It is downloaded on demand; no PDF and no full-page crops in the repo.
   - (a) AGPL-3.0 for the repo: compatible with PyMuPDF, no code change. RECOMMENDED.
   - (b) an Artifex commercial licence: any repo licence, costs money (price not checked).
   - (c) replace PyMuPDF (for example pypdfium2, untried), then MIT or Apache-2.0: a separate card.
   - (d) no licence for now: nobody gets reuse rights, weak for a portfolio.
-  - Not checked: installed PyMuPDF metadata (container-only; PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
+  - Not checked: installed PyMuPDF metadata (PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
+Task 2 (a07eb86): backend unit suite 662 passed before two last README wording edits, test_docs 16 passed after them; ruff check and format clean; Mermaid blocks rendered with mermaid-cli and the three required diagrams viewed. Not run: integration, live, slow, frontend; no stack started, so the quick start steps were checked against the code only.
 Task 1 (4a5febf): backend unit suite 662 passed; ruff check and format clean. Drift test also passes with other OPENAI_* model values and fails on an edited api.md. No broken links found in the existing docs. Not run: integration, live, slow, frontend.
 
 ## External state
