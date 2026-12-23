@@ -30,7 +30,7 @@ Measured on 2026-12-22 from a fresh clone with empty volumes and no API key (App
 | `./start.sh -d --wait` again, nothing changed | 19 s |
 | `./start.sh -d --wait` after a change to the backend code | 23 s |
 
-The base images were already pulled and the Python package download cache was warm, so a first build on a new machine takes longer. The worker image is 8.33 GB because it holds the document layout models; the API image is 1.35 GB and the frontend image 215 MB.
+The base images were already pulled and the Python package download cache was warm, so a first build on a new machine takes longer. The worker image is 8.33 GB, mostly PyTorch and the NVIDIA CUDA libraries it installs; the API image is 1.35 GB and the frontend image 215 MB.
 
 ## Architecture
 
@@ -168,10 +168,12 @@ One real run on 2026-12-22 with `gpt-6-luna` for summaries, answers and judging,
 | Latency p95, ms | 20,368 (24/24) | 3,985 (24/24) |
 <!-- results:end -->
 
+n is the number of answers measured. The denominator is what the value divides by: answers, or citations for the two citation metrics.
+
 - **Neither prompt is shown to be better.** 24 questions, asked once, are too few for that, and the judge is the same model that wrote the answers.
 - **Abstention is the weak spot.** The paper does not answer 3 of the 24 questions. All six answers to them say so in words, but they also cite sources, so the structural check counted none of them as an abstention. The judge flagged one.
 - **The first ingestion failed.** 5 of 12 summaries hit the output token limit of 1024. The default is now 4096, and the second ingestion completed with 12 of 12.
-- **Cost.** The app recorded $0.068 for 123 chat model calls. That leaves out the 5 cut-off calls, for which it stores no usage.
+- **Cost.** The app recorded $0.068 for 123 chat model calls. 5 of those calls were cut off, and the app stores no usage for them, so their cost is missing from the total.
 
 [docs/results.md](docs/results.md) has every metric, the hashes, the models and the prices. The raw [export](docs/results/transformer-v1.json) has every answer.
 
@@ -204,7 +206,7 @@ On a phone: [experiment results](docs/screenshots/experiment-results-mobile.png)
 
 ## Limitations
 
-- Neither answer prompt declined the 3 unanswerable questions correctly: 0 of 3 each by the structural check.
+- The structural check counted no abstention on the 3 unanswerable questions, for either answer prompt: the answers decline in words but also cite sources.
 - The results come from one paper, 24 questions and one run.
 - Document text and images, questions and evidence are sent to OpenAI for summaries, answers and judging.
 - There is no login. Run it on your own machine and do not expose it to the internet.

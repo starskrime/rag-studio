@@ -36,7 +36,7 @@ The list covers direct runtime dependencies, container images and the sample pap
 
 ### NVIDIA packages in the worker image
 
-PyTorch, an indirect dependency of the worker, installs NVIDIA CUDA libraries on Linux through `cuda-toolkit`. 15 of the installed packages declare a proprietary NVIDIA licence, which is not compatible with the AGPL. This repository does not ship them, and this Compose stack runs the models on the CPU. **Review those terms before you distribute a built worker image.** The API image does not contain them.
+PyTorch, an indirect dependency of the worker, installs NVIDIA CUDA libraries on Linux through `cuda-toolkit`. 15 of the installed packages declare a proprietary NVIDIA licence. This repository does not ship them, and this Compose stack runs the models on the CPU. **Review those terms before you distribute a built worker image.** The API image does not contain them.
 
 ## npm packages
 
@@ -83,7 +83,7 @@ The other Alpine and Debian packages in the base images are not listed.
 
 ## Models
 
-Partitioning and local embedding models are downloaded at run time and are not in this repository. Their licences are **not verified** here: read the model card of each model you use.
+Partitioning and local embedding models are downloaded at run time and are not in this repository. The PyMuPDF layout package also ships small ONNX models inside its wheel, so the API and worker images contain those. Their licences are **not verified** here: read the model card of each model you use.
 
 ## Sample paper
 

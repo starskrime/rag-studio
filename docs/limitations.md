@@ -2,7 +2,7 @@
 
 ## Read this first
 
-- **Neither answer prompt abstained correctly.** On the 3 unanswerable cases of the real run, both prompt versions scored 0 of 3 by the structural check. The judge flagged 0 of 3 for one version and 1 of 3 for the other. Details in [`results.md`](results.md).
+- **The structural check counted no abstention.** On the 3 unanswerable cases of the real run, both prompt versions scored 0 of 3: the answers decline in words but also cite sources. The judge flagged 0 of 3 for one version and 1 of 3 for the other. Details in [`results.md`](results.md).
 - **The evidence is small.** One paper, 24 evaluation cases, two prompt versions, one run. The numbers describe that run; they do not show that one version is better, or how the app does on other documents.
 - **Your content goes to OpenAI.** Document text and images (for summaries), text to embed when an OpenAI embedding model is selected, questions, retrieved evidence and judged answers are sent to the configured provider. Do not upload documents you may not share with it.
 - **One user, no login.** Anyone who can reach the ports can read, change and delete everything. Do not expose the app publicly.
