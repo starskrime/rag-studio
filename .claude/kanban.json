@@ -7,7 +7,7 @@
       "model": "opus"
     }
   },
-  "tests": "",
+  "tests": "export PATH=\"$HOME/.local/bin:$PATH\"; (cd backend && uv sync --frozen && uv run ruff check . && uv run ruff format --check . && uv run pytest -q) && (cd frontend && npm ci && npm run lint && npm run typecheck && npx vitest run)",
   "release": [],
   "gates": [],
   "notify": {
