@@ -11,10 +11,10 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 .claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
 
 ## Head
-4e1e642 (task 5 done: licence, notices, limitations; build complete)
+c0b4a61 (review fixes, docs only; not rebased: main differs only in board files, and a rebase would orphan dc09242, the measured-run revision named in the docs)
 
 ## Step
-6 Review
+7 Final review and QA
 
 ## Steps
 - [x] 1 generated API and configuration reference, docs test (no cost)
@@ -27,7 +27,7 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 - [x] Size (project)
 - [x] Spec and plan
 - [x] Build
-- [ ] Review
+- [x] Review
 - [ ] Final review and QA
 - [ ] Ship
 
@@ -35,7 +35,7 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 none
 
 ## Next action
-Review: invoke openkanban:reviewer once on the branch diff (main...branch). Judge the open findings below. No paid calls.
+Final review + QA: invoke openkanban:final-reviewer once on main...branch, then QA each Accept item. The review fix round is used. Read the first lines of Open findings. No paid calls. Do not run `npm run build` while port 3100 is served from this worktree.
 
 ## Decisions
 - my call (Lead): paid OpenAI calls only for the real Transformer-paper results and demo, cheapest configured models, one run each — why: the user said "use economic" and approved T20 after being told it needs a few paid calls.
@@ -59,6 +59,17 @@ Review: invoke openkanban:reviewer once on the branch diff (main...branch). Judg
 - my call: no UI change for the mobile leaderboard or the Overview's "unavailable" metrics — why: neither is broken; the second is by design and is now in docs/limitations.md.
 
 ## Open findings
+- Review (2026-12-22, branch diff once): no Critical or backend finding; docs wording only, one fix round:
+  - R1 FIXED c0b4a61: README results table: "0.717949 (21/39)" reads as a wrong ratio; n and denominator not explained there.
+  - R2 FIXED c0b4a61: README "Known limitations" and docs/limitations.md:5 say the prompts did not abstain; the README results say all six answers decline in words. Same fact, conflicting wording.
+  - R3 FIXED c0b4a61: README Cost: the 5 cut-off calls are among the 123; only their cost is missing.
+  - R4 FIXED c0b4a61: THIRD_PARTY_NOTICES.md:39: "not compatible with the AGPL" is an unsupported legal conclusion.
+  - R5 FIXED c0b4a61: README:33: the worker image is not large because of layout models (they download into a volume) but because of PyTorch and NVIDIA CUDA libraries (about 4.4 of 8.33 GB measured in site-packages).
+  - R6 FIXED c0b4a61: THIRD_PARTY_NOTICES.md Models: PyMuPDF's small layout ONNX files ship inside its wheel in the API and worker images.
+  - R7 no fix: run timestamps are 2026-12-23 UTC, docs say 2026-12-22 (local date).
+  - R8 OPEN, minor, not from this branch: `tests/integration/conftest.py:47` marks everything `integration`, so the documented `pytest -m integration` also selects 5 `live` tests. With a real key test_embed_live can make paid calls. Possible fix: `-m "integration and not live"` in the README and AGENTS.md:22-23.
+  - Not checked in review: the docs claim that the judge has no output limit; experiment-results-mobile.png not viewed.
+- Review, leaderboard at 1440 px: it SCROLLS, not clipped (wrapper overflow-x-auto, scrollWidth 1627, clientWidth 1126, scrollLeft reaches 501; no page overflow).
 - Task 5, licence: LICENSE (AGPL-3.0 text), THIRD_PARTY_NOTICES.md, README section, decisions.md entry, SPDX id in both manifests. Not legal advice. The worker image pulls 15 proprietary NVIDIA packages (torch -> cuda-toolkit); the repo ships none of them. PyMuPDF Layout has its own licence terms: see THIRD_PARTY_NOTICES.md.
 - Task 5, secret scan: no real key in 695 tree files, 2942 history blobs on all refs and all commit messages. Two hits, both test dummies: backend/tests/integration/test_experiment_create_api.py and backend/tests/unit/test_embedding_connections.py. Limits: own regex scanner (gitleaks and trufflehog not installed), .env not read, git-ignored files not scanned.
 - Task 5, screenshots (all 8 viewed, none changed): overview.png shows the experiment metrics as "unavailable" (headline only for one-variant experiments); vector-explorer.png has uneven stat card heights; experiment-results.png cuts the leaderboard's last columns at 1440 px (not checked whether the table scrolls).
@@ -83,6 +94,11 @@ Review: invoke openkanban:reviewer once on the branch diff (main...branch). Judg
   - Not checked: installed PyMuPDF metadata (PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
+Review (c0b4a61), fake AI, own project t20-review-fake (8300/3300), now removed:
+- Host: unit 667 passed; ruff check and format clean; lint and typecheck exit 0; Vitest 148 passed.
+- Integration, whole suite once: 707 passed, 7 skipped, 1 FAILED (test_embed_live, FileNotFoundError before any API call: my dummy key defeated its no-key skip). That file with an empty key: 1 skipped. The whole suite was not rerun.
+- Playwright --workers=1: experiments (3 projects) 12 passed; config, explorer, comparison, sweep 112 passed; stack-runs + mobile 56 passed, 1 FAILED (run-embedding-model.spec.ts, 507 disk_full: Docker VM had 2.4 GB free, the app keeps 5 GB). After freeing 7.5 GB of my own build cache (9.9 GB free), that spec alone, with an empty key: 1 passed. For that rerun the worker used the paid stack's worker image (same app code and packages, only pyproject.toml licence metadata differs).
+- Not run: stack-partition, stack-summarize, stack-index, comparison/sweep tablet and mobile.
 Task 5 (4e1e642): backend unit 667 passed, ruff check and format clean, frontend lint and typecheck exit 0, Vitest 148 passed, frontend build exit 0; one limitations.md line added after that, test_docs rerun, 20 passed. Not run: integration, live, slow, Playwright.
 Task 4 (b701864): backend unit suite 667 passed (test_docs included); integration on throwaway Redis and Chroma, only test_config_api, test_config_store, test_experiment_create_api, test_ingestion_matrix_api: 50 passed; ruff check and format clean; frontend lint and typecheck exit 0. Staged diff scanned: no key, personal path or PDF. All 8 screenshots and 12 demo frames viewed. Not run: the other integration tests, live, slow, Vitest, the UI Playwright projects.
 Task 4, partial (4166bc3): capture spec passed 3 rehearsals with fake AI (3 tests each), tsc and eslint clean, ruff check and format clean. Backend unit: 662 passed, 3 FAILED, all in test_docs.py because the real results do not exist yet. Real run: failed at summarize; no experiment, judge, chat, screenshots or demo.
