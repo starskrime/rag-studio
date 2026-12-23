@@ -1,24 +1,21 @@
 # Scratchpad: T19 System reliability, security and end-to-end verification
 
+## Card line
+
+- **T19 System reliability, security and end-to-end verification** (asked 2026-11-29) — user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria.". Size: project. Phase: build (task 6 of 6: final stack run). Branch: `feat/t19-system-reliability-security-and-end-to-end-verification`. Spec: `docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md`. Plan: `docs/superpowers/plans/2026-12-01-t19-reliability-security.md`. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Depends on: T18. Scratchpad: `docs/superpowers/scratchpads/t19-system-reliability-security-and-end-to-end-verification.md`.
+  Accept: Hardening, one test each: 429 with Retry-After, 413 over the JSON cap, huge pages rejected, unsafe filenames and ids never escape storage, canary key leaks nowhere, injected PDF stays untrusted; docs/test-matrix.md maps every listed property to a collected test, enforced by a unit test, incl. an OpenAPI cross-KB 404 sweep and an experiment worker-kill recovery test; Playwright at 1440, 1024 and 390 over every route: no overflow, serious or critical axe violation or XSS, full fake-AI stack suites pass, unverified items are in docs/limitations.md
+  Note (you, 2026-12-22): "Start fresh"
+
 ## Card
+
 user: "Validate the complete application across all components. Verify configuration immutability, prompt versioning, index isolation, original evidence preservation, cancellation, retries, SQLite concurrency, duplicate handling, document deletion, resource cleanup, storage consistency, and error recovery. Validate prompt injection defenses, input validation, secret handling, upload restrictions, request limits, and appropriate knowledge base isolation. Run complete end-to-end workflows and responsive UI checks. Fix integration issues and verify all project-level acceptance criteria." Asked 2026-11-29. Size: project. Ticket: `docs/tickets/T19-reliability-security-e2e.md`. Spec: docs/superpowers/specs/2026-12-01-t19-reliability-security-design.md. Plan: docs/superpowers/plans/2026-12-01-t19-reliability-security.md.
 
-## Branch
-feat/t19-system-reliability-security-and-end-to-end-verification
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t19-system-reliability-security-and-end-to-end-verification
-
-## Head
-4e5c6af97987069d23a6e711a9547968fb14f821
-
-## Step
-9 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size, spec and plan
 - [x] Task 1 Request limits — 07c7d3f
 - [x] Task 2 Upload pixel bomb and path safety — 60b17ff
@@ -31,13 +28,8 @@ none
 - [x] QA on the worktree stack at 4e5c6af
 - [ ] Ship
 
-## In flight
-none (worktree clean; worktree stack is down)
-
-## Next action
-Ship: `board.py ship` flow for this card (Lead's go first). Final review, QA, evidence, release and retro are done; nothing is open. After the ship: delete `backup/t19-pre-rebase`, take the worktree stack down.
-
 ## Decisions
+
 - my call: Size project — why: 20 ticket ACs, new middleware, cross-route sweeps, Playwright axe/overflow sweep; gap audit (research, sonnet) found gaps in request limits, secret canary, injection e2e, pixel bomb, traversal on file/export routes, OpenAPI KB sweep, axe, experiment kill.
 - my call: Accept = 3 items scoped to the user's verbatim list — why: verbatim words win over the ticket.
 - my call: out of scope, written to docs/limitations.md: backup/restore scripts and docs/operations.md, live smoke (AC19), Redis/Chroma compose-restart slow tests beyond what exists, lint ban on Math.random — why: not in the user's words; the live smoke is paid and T20 owns real benchmark results.
@@ -50,6 +42,7 @@ Ship: `board.py ship` flow for this card (Lead's go first). Final review, QA, ev
 - my call: POST /chunk-preview stays `write` — why: in memory, the UI repeats it on each edit.
 
 ## Open findings
+
 - Final review (main...2beb366): 0 Critical, 0 Important, 3 Minor, all fixed in 4e5c6af:
   - `compose.yaml:7-9` does not pass MAX_JSON_BODY_BYTES (Lead's call: pass it, only list the older settings in limitations.md).
   - `docs/experiments.md:87` names `check_search_rate()`, which this branch removed.
@@ -63,6 +56,7 @@ Ship: `board.py ship` flow for this card (Lead's go first). Final review, QA, ev
 - Unit tests must run in a shell without the stack's env: with RAG_FAKE_AI=1 and the raised limits exported, 7 fail; clean shell 638 pass.
 
 ## Tests
+
 Closing run on a fresh worktree stack, fixes included up to a31d47d. Start env: API_PORT=8100 WEB_PORT=3200 RATE_LIMIT_READ/WRITE/EXPENSIVE_PER_MIN=6000/1200/600 APP_ENV=test.
 - Host (a31d47d, clean shell): ruff check and format clean (251 files); `uv run pytest -q` 638 passed; eslint and typecheck clean; vitest 148 passed (at f35e615).
 - Integration, whole suite once: `docker compose exec -T worker uv run pytest tests/integration -m integration -q -rs`: 2 failed, 704 passed, 8 skipped. The 2 were stale migration tests: fixed, their two files 20 passed. The whole suite was not rerun. Of the 8 skips, test_embedding_connection was then run with a downloaded model: 1 passed. The other 7 were NOT run: 5 live tests (need a real key), 2 need the sample paper. Secret canaries 3 passed.
@@ -93,10 +87,12 @@ Task 5 (166a7a9): stack-sweep 55, -tablet 110, -mobile 165 passed (cumulative vi
   - Never run: 5 live OpenAI tests, 2 sample-paper tests, the E2E_NETWORK=1 upload spec.
 
 ## External state
+
 Worktree stack left up. The closing run installed Playwright's chromium-headless-shell 1255 in the user-level cache (~/Library/Caches/ms-playwright). start.sh made the git-ignored worktree .env.
 Not pushed. Task 5 implementer ran `docker builder prune -af` on the Docker VM after ENOSPC (build cache only; no images, volumes or data). ~40GB reclaimable images untouched. Task 6 implementer ran `docker builder prune -af` again and `docker compose down -v --rmi local` in the worktree only. Docker was reset since (about 54 GB free, no images or volumes). Backup branch `backup/t19-pre-rebase` (65bc085, before the rebase onto b5b2deb): delete after the ship.
 
 ## Notes
+
 - Gap audit: /private/tmp/claude-501/-Users-bakirtalibov-Desktop-projects-for-github-ai-openRag/90c1359d-863f-4758-b535-d183de3eff6b/scratchpad/t19-gap-audit.md. FastAPI 0.165.0, Starlette 1.10.0 pinned. Only limiter: check_search_rate (retrieval/search.py); only body cap: CappedRequest (documents.py). Fake AI switch refused outside APP_ENV=test (config.py:78). @axe-core/playwright not installed. Real SIGKILL tests exist in test_pipeline_recovery.py.
 - Ticket T19 has 20 ACs; much is beyond the user's words (backup/restore scripts, live smoke). Verbatim words win.
 - Existing: errors.py has 429/Retry-After envelopes; documents.py:341 and artifacts.py:40 set nosniff; no scripts/ dir; no docs/test-matrix.md; playwright projects desktop/tablet/mobile already exist (1440/1024/390).
@@ -123,6 +119,7 @@ Lesson candidate: Decide a body-size or rate guard by route, never by a request 
 Lesson candidate: When a card adds a setting, check that compose.yaml passes it to the containers, with a test that compares its default to Settings.
 
 ## Release
+
 Reliability, security and end-to-end verification of the whole app.
 - Request limits: per-client read, write and expensive limits answer 429 with Retry-After; bodies over the JSON cap get 413 whatever the content type. New settings, passed by compose: RATE_LIMIT_READ_PER_MIN, RATE_LIMIT_WRITE_PER_MIN, RATE_LIMIT_EXPENSIVE_PER_MIN, MAX_JSON_BODY_BYTES. Search now falls under the expensive limit.
 - Uploads: PDFs with huge pages are rejected; filenames lose angle brackets. Embedding base URLs with credentials are refused; rows saved earlier are not re-validated.
@@ -130,6 +127,3 @@ Reliability, security and end-to-end verification of the whole app.
 - UI fixes found by the sweep: axe violations, dialog focus, a dataset page crash.
 - Tests: secret and injected-PDF canaries, cross-KB 404 sweep from OpenAPI, Playwright sweep at 1440, 1024 and 390. docs/test-matrix.md maps each property to a test and a unit test enforces it.
 - Not run: live OpenAI tests, sample-paper tests, the network upload spec (docs/limitations.md). Backup/restore is out of scope.
-
-## Ledger
-none
