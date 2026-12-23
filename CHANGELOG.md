@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.42.0] - 2026-12-23
+
+### Added
+- v0.42.0, the initial public release of RAG Studio.
+- **What it does**
+- Upload PDFs and other documents and run an inspectable pipeline: partition, chunk, summarize only the chunks with tables or images, embed, index.
+- Chat with citations. Search runs on searchable text; the answer model gets the original text, tables and images.
+- Every prompt edit is a new version, and every run keeps its configuration snapshot.
+- Compare prompts and settings with evaluation datasets, experiments and an LLM judge.
+- **New in this release**
+- New README with architecture diagrams, setup, trade-offs and evaluation method; generated API and configuration references, checked by a test.
+- Results, screenshots and a demo video from one real run on "Attention Is All You Need".
+- Default output limits for summaries, answers and question rewriting are now 4096 tokens. With 1024, 5 summary calls of the first real run were cut off and it failed.
+- Licence: AGPL-3.0-only, with third-party notices.
+- `pytest -m integration` no longer selects tests that call OpenAI.
+- **Measured results:** [docs/results.md](docs/results.md). One paper, 24 questions, two answer prompts: judge correctness 0.854 and 0.875, faithfulness 1.0 for both, recall@8 0.968 for both. Neither prompt is shown to be better.
+- **Known limitations:** [docs/limitations.md](docs/limitations.md)
+- The structural check counted no abstention on the 3 unanswerable questions, for either prompt.
+- No login: run it on your own machine only. Document content is sent to OpenAI.
+- Vector search only, no keyword search or reranking.
+- Recorded cost leaves out calls cut off at their output limit.
+- **Install:** clone the repository, run `./start.sh`, then follow the quick start in [README.md](README.md). Needs Docker. Summaries, answers and judging need an OpenAI API key. The worker image is 8.33 GB.
+
 ## [0.41.0] - 2026-12-22
 
 ### Added
