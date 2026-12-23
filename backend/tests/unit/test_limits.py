@@ -32,6 +32,7 @@ def make_client(monkeypatch):
             return {}
 
         @app.post("/api/v1/echo")
+        @app.post("/api/v1/knowledge-bases/{kb}/documents")
         async def echo(request: Request):
             return {"size": len(await request.body())}
 
@@ -117,10 +118,20 @@ def test_ready_is_never_limited(make_client):
         assert all((c.get("/api/v1/ready")).status_code == 200 for _ in range(5))
 
 
-def test_json_body_over_cap_is_413_by_length_and_when_chunked(make_client):
-    """A JSON body over the cap is a 413 payload_too_large, declared or streamed without Content-Length."""
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"content-type": "application/json"},
+        {"content-type": "Application/JSON"},
+        {"content-type": "text/plain"},
+        {"content-type": "multipart/form-data; boundary=b"},
+        {},
+    ],
+    ids=["json", "case", "text", "multipart", "none"],
+)
+def test_json_body_over_cap_is_413_by_length_and_when_chunked(make_client, headers):
+    """A body over the cap is a 413 payload_too_large, declared or streamed, whatever Content-Type it claims."""
     with make_client(MAX_JSON_BODY_BYTES="100") as c:
-        headers = {"content-type": "application/json"}
         declared = c.post("/api/v1/echo", content=b"x" * 101, headers=headers)
 
         def stream():
@@ -134,8 +145,8 @@ def test_json_body_over_cap_is_413_by_length_and_when_chunked(make_client):
         assert r.json()["error"]["details"] == {"max": 100}
 
 
-def test_bodies_within_cap_and_multipart_pass(make_client):
-    """A body one byte under the cap and a non-JSON body over it are not refused."""
+def test_bodies_within_cap_and_uploads_pass(make_client):
+    """A body one byte under the cap and a file upload over it are not refused."""
     with make_client(MAX_JSON_BODY_BYTES="100") as c:
         ok = c.post(
             "/api/v1/echo",
@@ -143,7 +154,7 @@ def test_bodies_within_cap_and_multipart_pass(make_client):
             headers={"content-type": "application/json"},
         )
         big = c.post(
-            "/api/v1/echo",
+            "/api/v1/knowledge-bases/kb/documents",
             content=b"x" * 500,
             headers={"content-type": "multipart/form-data"},
         )

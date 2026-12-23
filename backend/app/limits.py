@@ -23,6 +23,10 @@ EXPENSIVE = tuple(
         "embeddings/connections(/[^/]+/test)?",
     )
 )
+# File uploads: CappedRoute cuts these off at the upload cap while they stream to disk.
+UPLOAD = re.compile(
+    "/api/v1/(knowledge-bases/[^/]+/documents|evaluation-datasets/import)"
+)
 EXEMPT = {"/api/v1/health", "/api/v1/ready"}  # compose healthchecks poll these
 
 # (client host, class) -> (tokens, last refill time).
@@ -41,7 +45,7 @@ def route_class(method: str, path: str) -> str | None:
 
 
 class RateLimitMiddleware:
-    """Token bucket per client host and route class (429 + Retry-After), and a byte cap on JSON bodies (413)."""
+    """Token bucket per client host and route class (429 + Retry-After), and a byte cap on every body but a file upload (413)."""
 
     def __init__(self, app: ASGIApp):
         self.app = app
@@ -79,8 +83,8 @@ class RateLimitMiddleware:
                 )
             buckets[key] = (tokens - 1, now)
 
-        content_type = dict(scope["headers"]).get(b"content-type", b"")
-        if not content_type.startswith(b"application/json"):
+        # By route, not by Content-Type: FastAPI reads the whole body whatever type the client claims.
+        if scope["method"] == "POST" and UPLOAD.fullmatch(scope["path"]):
             return await self.app(scope, receive, send)
         # Buffer the (capped) body here: an error raised from `receive` inside FastAPI is swallowed into a 400.
         cap = settings.max_json_body_bytes

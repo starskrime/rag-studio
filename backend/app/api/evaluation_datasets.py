@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.documents import CappedRoute
 from app.api.prompts import Page
 from app.config import get_settings
 from app.db import get_session, session_scope, write_with_retry
@@ -28,7 +29,7 @@ from app.evaluation.datasets import (
 )
 from app.models import DatasetVersion, EvaluationDataset
 
-router = APIRouter(tags=["evaluation-datasets"])
+router = APIRouter(tags=["evaluation-datasets"], route_class=CappedRoute)
 
 # Bundled datasets, like app/model_catalog.json: data files inside the package (the image copies only app/).
 SEEDS = {

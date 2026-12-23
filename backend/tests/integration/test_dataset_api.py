@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 
 from app.api import evaluation_datasets
+from app.config import get_settings
 from app.db import session_scope
 from app.evaluation.datasets import Rubric, content_hash, validate_cases
 from app.main import app
@@ -315,6 +316,18 @@ def test_oversize_upload_is_413(api):
         files={"file": ("big.csv", b"x" * 2_097_153)},
     )
     assert error(r) == (413, "import_too_large")
+
+
+def test_import_body_is_cut_off_while_streaming(api, monkeypatch):
+    """An import body past the upload cap is refused before the form is spooled to disk."""
+    monkeypatch.setenv("MAX_UPLOAD_MB", "1")
+    get_settings.cache_clear()
+    r = api.post(
+        f"{URL}/import",
+        data={"format": "csv", "name": "Big"},
+        files={"file": ("big.csv", b"x" * 3 * 1024 * 1024)},
+    )
+    assert error(r) == (413, "file_too_large")
 
 
 def test_seed_import_is_created_once_then_a_no_op(api, tmp_path, monkeypatch):
