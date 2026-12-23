@@ -21,7 +21,16 @@ On the first run this copies `.env.example` to `.env`; then it builds and starts
 
 For scripts and CI use `docker compose up -d --build --wait`. `API_PORT` and `WEB_PORT` change the ports; [docs/configuration.md](docs/configuration.md) lists every setting.
 
-Starting with images already built took 18 s with nothing changed, and 44 s after a change to the backend code (`./start.sh -d --wait`, Apple M5 Max, Docker 29.9.3, measured when the stack had five services, before `embeddings` was added). The worker image is 8.31 GB because it holds the document layout models.
+Measured on 2026-12-22 from a fresh clone with empty volumes and no API key (Apple M5 Max, Docker 29.10.1 with 8 CPUs and 8 GB of memory):
+
+| Step | Time |
+| --- | --- |
+| `docker compose build --no-cache` | 141 s |
+| First `./start.sh` after that build, until all six services were healthy | 20 s |
+| `./start.sh -d --wait` again, nothing changed | 19 s |
+| `./start.sh -d --wait` after a change to the backend code | 23 s |
+
+The base images were already pulled and the Python package download cache was warm, so a first build on a new machine takes longer. The worker image is 8.33 GB because it holds the document layout models; the API image is 1.35 GB and the frontend image 215 MB.
 
 ## Architecture
 
