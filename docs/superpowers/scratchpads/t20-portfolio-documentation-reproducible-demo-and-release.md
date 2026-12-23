@@ -11,7 +11,8 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 .claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
 
 ## Head
-0a5dded (integration selection excludes live tests; not rebased: a rebase would orphan dc09242, the measured-run revision named in the docs)
+567423e (docs/results.md explains the recorded revision dc09242: the release rebase drops that hash, the published commit with the same title has the same code)
+
 
 ## Step
 8 Ship
@@ -35,7 +36,8 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 none
 
 ## Next action
-Ship as v0.42.0 with `board.py ship` (minor bump), on the Lead's go. The review fix round is used. Do not rebase or squash (dc09242 must stay reachable; docs/results.md names it). `origin` is a public repo, ship pushes main and the tag there. The paid stack (API 8100, web 3200) still runs from this worktree: copy anything wanted from its volumes before the worktree is removed.
+Run `board.py ship` as v0.42.0 (it rebases; that is fine now, the docs explain dc09242). Then verify the tag, main == origin/main, CI and the licence on GitHub, and clean up.
+
 
 ## Decisions
 - my call (Lead): paid OpenAI calls only for the real Transformer-paper results and demo, cheapest configured models, one run each — why: the user said "use economic" and approved T20 after being told it needs a few paid calls.
@@ -95,6 +97,7 @@ Ship as v0.42.0 with `board.py ship` (minor bump), on the Lead's go. The review 
   - Not checked: installed PyMuPDF metadata (PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
+Ship preparation (567423e, one docs paragraph through export_docs.py): test_docs.py 20 passed, ruff check and format clean. The full suite runs in ship.
 Final review and QA (0a5dded), no paid calls, empty key, fake AI, own project t20-final-fake (8420/3420), now removed:
 - Host: unit 668 passed; ruff check and format clean; lint and typecheck exit 0; Vitest 148 passed.
 - Integration, whole suite: 707 passed, 3 skipped, 0 failed. Skips: the sample paper is not in the image (2), the embeddings router serves no model (1).
@@ -114,7 +117,8 @@ Task 2 (a07eb86): backend unit suite 662 passed before two last README wording e
 Task 1 (4a5febf): backend unit suite 662 passed; ruff check and format clean. Drift test also passes with other OPENAI_* model values and fails on an edited api.md. No broken links found in the existing docs. Not run: integration, live, slow, frontend.
 
 ## External state
-T20 paid stack is left up from the worktree (API 8100, web 3200), with the real run's data in its volumes; never stopped. Something also serves this worktree's frontend build on port 3100 (node, not started in the final review, left running). Four t19-* images removed. Docker is short on space (1.9 GB free while the test project ran).
+Paid stack stopped with `docker compose down` (volumes kept), port 3100 freed. Nothing of this card runs.
+
 
 ## Notes
 none
