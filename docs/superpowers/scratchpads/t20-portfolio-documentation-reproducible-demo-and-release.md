@@ -11,22 +11,22 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 .claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
 
 ## Head
-b701864 (task 4 done: real results, screenshots, demo)
+4e1e642 (task 5 done: licence, notices, limitations; build complete)
 
 ## Step
-5 Build
+6 Review
 
 ## Steps
 - [x] 1 generated API and configuration reference, docs test (no cost)
 - [x] 2 README and architecture diagrams (no cost)
 - [x] 3 clean install check (no cost)
 - [x] 4 the paid run: results, screenshots, demo video
-- [ ] 5 limitations, licence if chosen, secret scan, release preparation (no cost)
+- [x] 5 limitations, licence if chosen, secret scan, release preparation (no cost)
 
 ## Done
 - [x] Size (project)
 - [x] Spec and plan
-- [ ] Build
+- [x] Build
 - [ ] Review
 - [ ] Final review and QA
 - [ ] Ship
@@ -35,7 +35,7 @@ b701864 (task 4 done: real results, screenshots, demo)
 none
 
 ## Next action
-Task 5 (no cost, no more paid calls): add the licence, AGPL-3.0 (decided by the user 2026-12-22: "Agpl"), and say so in the README; third-party notices as the plan asks; finish limitations; secret scan of the tree and history; release preparation for v0.42.0. Then Review.
+Review: invoke openkanban:reviewer once on the branch diff (main...branch). Judge the open findings below. No paid calls.
 
 ## Decisions
 - my call (Lead): paid OpenAI calls only for the real Transformer-paper results and demo, cheapest configured models, one run each — why: the user said "use economic" and approved T20 after being told it needs a few paid calls.
@@ -55,18 +55,23 @@ Task 5 (no cost, no more paid calls): add the licence, AGPL-3.0 (decided by the 
 - my call: terminal-status stop lives in the capture spec, not waitForRun — why: retry callers would see the old failed status.
 - my call: README table lists the weak metrics too, not only HEADLINE — why: unfavourable results must be visible.
 
+- my call (Lead): SPDX id AGPL-3.0-only — why: the owner named version 3 terms and no "or later".
+- my call: no UI change for the mobile leaderboard or the Overview's "unavailable" metrics — why: neither is broken; the second is by design and is now in docs/limitations.md.
+
 ## Open findings
+- Task 5, licence: LICENSE (AGPL-3.0 text), THIRD_PARTY_NOTICES.md, README section, decisions.md entry, SPDX id in both manifests. Not legal advice. The worker image pulls 15 proprietary NVIDIA packages (torch -> cuda-toolkit); the repo ships none of them. PyMuPDF Layout has its own licence terms: see THIRD_PARTY_NOTICES.md.
+- Task 5, secret scan: no real key in 695 tree files, 2942 history blobs on all refs and all commit messages. Two hits, both test dummies: backend/tests/integration/test_experiment_create_api.py and backend/tests/unit/test_embedding_connections.py. Limits: own regex scanner (gitleaks and trufflehog not installed), .env not read, git-ignored files not scanned.
+- Task 5, screenshots (all 8 viewed, none changed): overview.png shows the experiment metrics as "unavailable" (headline only for one-variant experiments); vector-explorer.png has uneven stat card heights; experiment-results.png cuts the leaderboard's last columns at 1440 px (not checked whether the table scrolls).
 - Paid in task 4: 123 chat calls (12 of them the failed first ingestion), recorded cost $0.068286. Not recorded: usage of 5 truncated calls, embedding call count, client auto-retries.
 - Results v1/v2: judge correctness 0.854/0.875, faithfulness 1.0/1.0 (24/24), recall@8 0.968 both, evidence accuracy 0.718/0.737, structural abstention 0 of 3 both, judge abstention 0 of 3 / 1 of 3, p95 latency 20368/3985 ms. No superiority claim.
 - Structural abstention misses answers that decline in words (in docs/limitations.md).
 - Chat answers can show formulas as raw LaTeX (in README limitations). Not changed.
-- The mobile screenshot does not show the leaderboard.
+- The mobile screenshot does not show the leaderboard: capture position only, not clipped. At 390x844 it starts at y=905 and scrolling shows it; no horizontal page overflow.
 - The low default summary limit is fixed in fdcb694.
 - /prompts at 1440x900: the page scrolls into blank space (scrollHeight 1084). Not changed.
 - Docker disk: 12.3 GB free of 58.4 GB after task 3 (25.3 GB before it, 15.2 GB after the build). Another no-cache build needs about 10 GB.
 - Documents table at 1440 px: the Ingestion column is cut off when the detail pane is open. Not changed.
 - Five operations have no usable response schema in the code; `docs/api.md` shows "untyped" (2 file downloads, retrieval search, dataset import, experiment export). Not changed: outside task 1.
-- Licence decided: AGPL-3.0 (task 5).
 - `origin` is already a PUBLIC GitHub repo with no licence; ship pushes main and the tag there.
 - Licence options (read 2026-12-22 from PyPI metadata of the locked versions, package-lock.json and arXiv; not legal advice):
   - Facts: PyMuPDF 2.2 (direct, main dependency: api and worker images) is "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License", the only copyleft direct Python dependency; the others are MIT, BSD-3-Clause or Apache-2.0. Frontend direct dependencies are MIT, ISC, Apache-2.0, BSD-3-Clause, and dompurify (MPL-2.0 or Apache-2.0). The npm lockfile also has 14 transitive LGPL-3.0-or-later packages and one CC-BY-4.0.
@@ -78,6 +83,7 @@ Task 5 (no cost, no more paid calls): add the licence, AGPL-3.0 (decided by the 
   - Not checked: installed PyMuPDF metadata (PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
+Task 5 (4e1e642): backend unit 667 passed, ruff check and format clean, frontend lint and typecheck exit 0, Vitest 148 passed, frontend build exit 0; one limitations.md line added after that, test_docs rerun, 20 passed. Not run: integration, live, slow, Playwright.
 Task 4 (b701864): backend unit suite 667 passed (test_docs included); integration on throwaway Redis and Chroma, only test_config_api, test_config_store, test_experiment_create_api, test_ingestion_matrix_api: 50 passed; ruff check and format clean; frontend lint and typecheck exit 0. Staged diff scanned: no key, personal path or PDF. All 8 screenshots and 12 demo frames viewed. Not run: the other integration tests, live, slow, Vitest, the UI Playwright projects.
 Task 4, partial (4166bc3): capture spec passed 3 rehearsals with fake AI (3 tests each), tsc and eslint clean, ruff check and format clean. Backend unit: 662 passed, 3 FAILED, all in test_docs.py because the real results do not exist yet. Real run: failed at summarize; no experiment, judge, chat, screenshots or demo.
 Task 3 (a64932f): clean clone of a07eb86, no key, own project and ports 8417/3417, exit 0. No-cache build 141 s, first start to healthy 20 s, unchanged restart 19 s, after a backend change 23 s (base images and package cache were warm). Images: worker 8.33 GB, api and migrate 1.35 GB each, frontend 215 MB. Six services healthy, /ready 200 all ok, UI opened with Playwright, knowledge base created, sample paper loaded, no console errors. Torn down, other projects' Docker objects unchanged. No quick start defect found. Backend unit suite 662 passed, test_docs 16 passed, ruff clean. Not run: quick start steps 3 and 4 (need a key), integration, live, slow, frontend suites.
