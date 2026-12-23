@@ -179,7 +179,7 @@ One real run on 2026-12-22 with `gpt-6-luna` for summaries, answers and judging,
 
 ## Screens
 
-All pictures come from that run. A [29-second recording](docs/demo/prompt-to-evaluation.webm) goes from a prompt change to the experiment results and a cited answer.
+All pictures come from that run. A [29-second recording](docs/demo/prompt-to-evaluation.webm) goes from a prompt change to the experiment results and a cited answer. If GitHub does not play it on the file page, download it (3.7 MB, WebM) and open it in a browser.
 
 | | |
 |---|---|
@@ -204,6 +204,9 @@ On a phone: [experiment results](docs/screenshots/experiment-results-mobile.png)
 
 ## Limitations
 
+- Neither answer prompt declined the 3 unanswerable questions correctly: 0 of 3 each by the structural check.
+- The results come from one paper, 24 questions and one run.
+- Document text and images, questions and evidence are sent to OpenAI for summaries, answers and judging.
 - There is no login. Run it on your own machine and do not expose it to the internet.
 - A valid citation shows that the source was sent to the model. It does not prove that the source supports the sentence.
 - Retrieval is vector search only: no keyword search and no reranking.
@@ -227,6 +230,8 @@ cd frontend && npm run e2e                         # Playwright
 
 The [spec](RAG_STUDIO_SPEC.md), the [tickets](docs/tickets/README.md) and the [engineering instructions](AGENTS.md) show how the project was built.
 
-## Licence status
+## Licence
 
-No licence has been chosen for this repository yet. One dependency affects that choice: PyMuPDF, used by the API and the worker, is offered under the GNU AGPL 3.0 or a commercial licence from Artifex.
+RAG Studio is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, the licence requires you to offer its source code to the users of that service.
+
+Dependencies keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), including a note to read before you distribute a built worker image. The sample paper is not part of this repository and is not covered by its licence.

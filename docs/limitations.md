@@ -1,36 +1,47 @@
 # Known limitations
 
-Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spike.md).
+## Read this first
 
-- **Unreproduced hi_res run.** One earlier cold run returned 186 elements in 86.9 s with a different category mix; four later runs from an empty cache or fresh container returned 264 elements in about 38 s. The raw JSON of the odd run was overwritten, so there is no evidence of the cause. hi_res output may be nondeterministic; T08 should not assume identical element counts between runs. A token-mode chunking run also returned one table as `TableChunk` (S3), not investigated.
+- **Neither answer prompt abstained correctly.** On the 3 unanswerable cases of the real run, both prompt versions scored 0 of 3 by the structural check. The judge flagged 0 of 3 for one version and 1 of 3 for the other. Details in [`results.md`](results.md).
+- **The evidence is small.** One paper, 24 evaluation cases, two prompt versions, one run. The numbers describe that run; they do not show that one version is better, or how the app does on other documents.
+- **Your content goes to OpenAI.** Document text and images (for summaries), text to embed when an OpenAI embedding model is selected, questions, retrieved evidence and judged answers are sent to the configured provider. Do not upload documents you may not share with it.
+- **One user, no login.** Anyone who can reach the ports can read, change and delete everything. Do not expose the app publicly.
+- **Chat can show raw LaTeX.** Formulas in an answer are not always typeset.
+- **Truncated model calls are missing from the recorded cost.** When a call stops at its output limit, its token usage is not stored, so the shown cost is lower than the bill. Automatic client retries are not counted either.
+
+## Foundations and spikes
+
+Measurements are in [`spike.md`](spike.md).
+
+- **Unreproduced hi_res run.** One earlier cold run returned 186 elements in 86.9 s with a different category mix; four later runs from an empty cache or fresh container returned 264 elements in about 38 s. The raw JSON of the odd run was overwritten, so there is no evidence of the cause. hi_res output may be nondeterministic; do not assume identical element counts between runs. A token-mode chunking run also returned one table as `TableChunk` (S3), not investigated.
 - **Formula heuristic is tuned on n=7.** The S2 rule and its thresholds were written after reading this one partition of one paper (7 equation lines). Its 6 true positives, 0 false positives and 0 misses are an upper bound, not a measured precision. Native `Formula` detection also misses multi-line and multi-head equations, and the text is garbled linearisation, not LaTeX.
 - **Rotated pages.** The rotation rule (S4) was checked on synthetic PyMuPDF-generated PDFs (rotate 90 plus CropBox), not on real scanned or rotated documents. The paper itself is unrotated and uncropped. hi_res ignores `/Rotate`, so every consumer of coordinates must apply the rule.
 - **Chroma list-metadata leak.** In 1.5.9, deleting a collection that held list metadata leaks that key into records of collections created before the delete (S6). Its exact scope was not characterised. The mitigation is a rule (no list metadata), not a fix.
-- **Whole-worker death waits for `visibility_timeout`.** If the whole worker (main process and child) dies, for example an OOM kill, the task stays in Redis `unacked` and was not redelivered within 20 s; it returns only after 4 h (S8, not waited out). Pool-child death is covered. The pipeline needs its own recovery for stuck runs.
-- **Worker image is 8.31 GB** (api 719 MB). First build is long and needs disk; the image carries torch, onnxruntime, opencv and the dev group. Models (317 MiB) download on first use into the `hf_cache` volume, so the first ingestion needs network.
+- **Whole-worker death waits for `visibility_timeout`.** If the whole worker (main process and child) dies, for example an OOM kill, the task stays in Redis `unacked` and was not redelivered within 20 s; it returns only after 4 h (S8, not waited out). Pool-child death is covered. The pipeline does not wait for that: a reconciler finds runs whose heartbeat is stale (60 s by default) and retries them, or marks them failed after the last allowed attempt.
+- **Worker image is 8.33 GB** (api 1.35 GB, frontend 215 MB). First build is long and needs disk; the image carries torch, onnxruntime, opencv and the dev group. Models (317 MiB) download on first use into the `hf_cache` volume, so the first ingestion needs network.
 - **Containers run as root.** `backend/Dockerfile` has no `USER`, so the api and worker processes run as root (the frontend runs as `node`). Acceptable for the local single-user MVP, not for a public deployment.
 - **Oversized-table split not exercised.** The S3 paper has no table above the chunk limit, so the path that splits an oversized table (and the one `TableChunk` seen in token mode) was not tested (Task 8).
 - **hi_res memory.** One partition process peaked at about 2.2 GiB RSS on a 7.65 GiB Docker VM. Concurrent partitions were not measured; keep worker concurrency low.
-- **S5 is Blocked.** No `OPENAI_API_KEY` was available, so the structured multimodal call, `usage_metadata`, `temperature` acceptance, refusal handling and tiktoken behaviour for `gpt-6.2-astra` are unmeasured. Rerun command in `spike.md`.
-- **CI does not boot the full stack.** GitHub Actions runs only `backend` (ruff, unit, integration against service containers plus a worker) and `frontend` (lint, typecheck, build). The full Compose stack (`./start.sh`, `/ready`, the integration tests inside the worker) is verified locally in each card's QA step, not in CI.
-- **PyMuPDF licence unresolved.** The AGPL-3.0 or commercial choice affects the project licence (S9); the `pypdfium2` fallback is named but untried. Transitive dependency and model-weight licences were not reviewed.
+- **`gpt-6.2-astra` is unmeasured.** It is the fallback default model, but the real runs used `gpt-6-luna` (`spike.md`, `results.md`). Its `temperature` acceptance and tiktoken behaviour are unknown. A real refusal was never seen either: refusal handling is tested with fakes only.
+- **CI does not boot the full stack.** GitHub Actions runs only `backend` (ruff, unit, integration against service containers plus a worker) and `frontend` (lint, typecheck, unit tests, build). The full Compose stack (`./start.sh`, `/ready`, the integration tests inside the worker) is verified locally in each card's QA step, not in CI.
+- **Licences were not fully reviewed.** The project is AGPL-3.0-only (`decisions.md`). `THIRD_PARTY_NOTICES.md` covers direct dependencies; transitive ones and model weights were not all reviewed.
 - **Spike scope.** One machine (Apple M5 Max host, Docker VM 7.65 GiB, aarch64 containers), one paper, mostly one run per setting; the SQLite bind-mount leg ran through Docker Desktop file sharing, not natively on macOS. The S7 tables use tiny rows and `time.sleep` for lock hold time.
 - **Local single-user only.** No authentication; `/ready` returns exception text in its detail. Do not expose publicly.
 - **SQLite is a single-writer store (T03).** Writes from the API and the worker queue on one file lock. Throughput is bound by the lock, not by the number of writers (S7: short transactions 311 to 964 rows/s, long ones about 76 to 91 rows/s), and the queue is not fair (the slowest short transaction waited 3.1 to 3.3 s behind a worker holding the lock for 3 x 1 s). A writer that waits past `SQLITE_BUSY_TIMEOUT_MS` (30 s) plus `DB_WRITE_RETRIES` (5) gets 503 `database_busy`. Keep write transactions to database work only, and keep worker write concurrency low.
 - **The database file must stay on a local volume.** WAL needs shared memory and working file locks, so network filesystems (NFS, SMB) are unsupported; the S7 runs covered a Docker named volume and a Docker Desktop bind mount only.
 - **Copying the database means copying `-wal` and `-shm` with it.** `app.db-wal` can hold committed data that is not yet in `app.db`. A plain file copy of `app.db` alone, taken while the stack runs, can be stale or inconsistent.
-- **No backup until T19.** T03 ships no backup or restore tooling; the SQLite backup API or checkpoint procedure arrives with T19.
+- **No backup or restore tooling.** Copy the volumes yourself while the stack is stopped.
 - **The header KB selector lists at most 200 knowledge bases.** Beyond that it says so and points to the Knowledge Bases screen, which searches and pages. There is no searchable combobox.
 - **Knowledge base deletion is immediate and irreversible.** There is no soft delete or undo; later tables are removed by `ondelete=CASCADE`.
 
 ## Documents (T04)
 
-- **DOCX has no preview until T08.** The detail pane shows "Preview available after ingestion" with the name and size; the original can be downloaded. A second DOCX text reader here would contradict T08's.
+- **DOCX has no preview.** The detail pane shows the name and size, and the original can be downloaded.
 - **HTML previews drop external links and remote images.** The sanitizer allows only `#` anchors and inline `data:image`, so the preview is not a faithful rendering; an `<img>` whose remote `src` was removed stays as an empty element. Open the original download to see the real page.
-- **PyMuPDF opens untrusted PDFs in the API process.** A crafted PDF can use CPU or memory in the process that also serves requests. `MAX_PDF_PAGES` and `MAX_UPLOAD_MB` bound the common cases; isolation, rate limits and an upload concurrency bound are T19.
+- **PyMuPDF opens untrusted PDFs in the API process.** A crafted PDF can use CPU or memory in the process that also serves requests. `MAX_PDF_PAGES` and `MAX_UPLOAD_MB` bound the common cases; requests are rate limited, but there is no process isolation and no bound on concurrent uploads.
 - **The body is spooled before the handler runs.** Starlette writes the multipart body to a spooled temp file before our code starts. `CappedRequest` (`app/api/documents.py`) cuts the stream off at `MAX_UPLOAD_MB` plus 1 MiB of framing, so at most that much is spooled, and `save_stream` then applies the exact file limit. The bytes are written twice (spool, then `tmp/*.part`). An upload far over the limit that goes through the Next proxy is truncated there at 64 MB; the API still answers 413 because the declared `Content-Length` is already over the cap.
 - **The sample PDF is not committed.** `examples/download_transformer_paper.py` downloads it from arXiv and checks the committed SHA-256; the sample button therefore needs network, and the Playwright test for it runs only with `E2E_NETWORK=1`.
-- **DOCX bomb guard trusts the headers.** It sums the declared `file_size` of members and never extracts, which is enough for T04; T08 must cap the bytes it actually decompresses.
+- **DOCX bomb guard trusts the headers.** It sums the declared `file_size` of members and never extracts, so a file that lies about its sizes is not caught; the app does not cap the bytes actually decompressed.
 - **Previews load the whole text file.** HTML and TXT are fetched in full by the browser (TXT shows the first 20,000 characters with "Show more"); at the upload cap that is a heavy fetch.
 
 ## Prompt Studio (T05)
@@ -50,7 +61,6 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Unstructured parameters were not checked against the installed source on the host.** The `pdf` group is container-only, so the partition option names are not validated by a host run.
 - **No prices are seeded.** `pricing.models` starts empty, so cost is "unavailable" (badge in Compare, warning in validation) until a price is entered.
 - **Lists and objects are edited as JSON text.** Invalid text stays in the field and is not applied until it parses.
-- **A retrieval snapshot preview needs `index_variant_id`** and does not verify it until T11 adds the table.
 - **A retrieval snapshot records the `query_rewrite` prompt even when rewrite is off.**
 - **`Document.checksum` is the source hash** in an ingestion snapshot; there is no separate content hash.
 - **`git_revision` is `"unknown"` outside the compose build** (it comes from the `GIT_REVISION` build arg that `start.sh` sets).
@@ -58,8 +68,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Profiles and versions cannot be deleted or renamed**, and the page lists up to 200 of each.
 - **T07, unverified:** redelivery by Redis `visibility_timeout` with a short timeout (the default is 15000 s); engine disposal in `worker_process_init` with the prefork pool; the enqueue time when Redis is black-holed rather than refusing connections.
 - **The wizard exposes only the `search_text` prompt.** Other purposes use the configuration's selection.
-- **Run view metric cards show "-"** until a stage reports `elements`, `chunks`, `images` or `tables` in its `counts` (T08 to T11); nothing is estimated.
-- **Stage logic is test stages only until T08 to T11.** Outside `APP_ENV=test` a run executes the `upload` stage only; test stages write a `result.json` per stage and do no document work.
+- **Run view metric cards show "-"** until a stage reports `elements`, `chunks`, `images` or `tables` in its `counts`; nothing is estimated.
 - **DOCX and HTML images are not extracted.** Unstructured 0.27.38 yields no `Image` element for a DOCX, and an HTML data-URI `<img>` becomes an `Image` element with its alt text but no payload (spike S12). The partition stage makes no image artifact for DOCX, HTML or TXT, and never renders a region or formula crop for them (those need PDF coordinates).
 - **Partition failures are mapped, not exhaustive.** A corrupt or password-protected PDF, missing `pdftoppm` or `tesseract`, an unreachable model hub (`LocalEntryNotFoundError`, retried, then `retries_exhausted`), a child killed by a signal and a timeout each store a fixed cause and fix. Any other child exception stores only its class name and points to the worker log, whose traceback still holds Unstructured's own message (it can include file paths). The first hi_res run downloads about 317 MiB of models (332,122,538 bytes in 9.07 s, spike S1) and fails with the hub message when the worker has no network and an empty `hf_cache` volume.
 
@@ -74,7 +83,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Memory.** The child peaked at 2203 MB RSS in the measured run (`t08-paper.json`, `ru_maxrss` of children); with `WORKER_CONCURRENCY=2` two partitions can need about twice that. Concurrent partitions were not measured.
 - **Duration.** The same paper took 40701 ms in the last slow run and 30,705 ms in the one before: hi_res time varies by run and by machine.
 - **DOCX, HTML, TXT.** No page numbers or coordinates, so no region crops and no formula detection; DOCX and HTML images produce no image artifact (see the T07 entry above).
-- **PyMuPDF is AGPL-3.0** (carried from S9); fine for a local-first portfolio, a commercial closed-source deployment needs a licence decision.
+- **PyMuPDF is AGPL-3.0 or commercial.** A closed-source deployment needs an Artifex licence.
 - **Duplicate `element_id` values** were 0 on the paper; the artifact id includes the element order, but the element detail route looks an element up by `element_id` and was not tested with a duplicate.
 
 ## T09: chunking
@@ -119,11 +128,10 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A `variant_id` of the same knowledge base that does not hold the chunk's run shows the Chroma section as `record_missing`.** The variant is looked up by id, not matched to the run.
 - **The Chunk Inspector snapshot link opens the run in the explorer, not the snapshot sheet directly.** The sheet is opened from the explorer header.
 - **Embedding tokens are estimates** (tiktoken), labelled "(estimated)".
-- **Formulas are shown as text,** not typeset (no KaTeX).
+- **Formulas are shown as text,** not typeset, in the explorer and the Chunk Inspector.
 - **Run history is per document.** The history select lists runs of the run's document, not of the whole knowledge base; the Overview lists the knowledge base's recent runs.
 - **Offline detection depends on the browser.** The Reconnecting badge appeared within about 20 s of `setOffline(true)` in Chromium (not measured in other browsers); native `EventSource` retries by itself and the page polls meanwhile.
 - **The modality filter's `LIKE` on a JSON column** raises a SQLAlchemy deprecation warning; it is not covered by a future-proof operator.
-- **Screenshots for T20** are produced by the explorer projects only; they are git-ignored and are overwritten by the next Playwright run.
 
 ## T13: vector explorer
 
@@ -133,20 +141,20 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Large-offset listing performance is unverified.**
 - **Render time of a 2000-point scatter was not measured.**
 - **The `document_version_id` filter** resolves to `document_id` plus the version number through SQLite, so it needs the document row to exist.
-- **Live check AC12** (real query embedding) is opt-in and reports Blocked without `OPENAI_API_KEY`.
+- **Live check AC12** (real query embedding) is an opt-in test and needs `OPENAI_API_KEY`. It was not run for the release; the real run went through the app instead (`docs/results.md`).
 
 ## T14: retrieval
 
 - **Image token cost is not estimated.** The image budget is a count of images; the provider's image token rules are UNVERIFIED here.
 - **The text token budget is an o200k_base estimate,** not the provider's count.
 - **A failed attempt leaves no run row;** only `completed` retrievals are stored.
-- **Sources carry `bbox_pts` only.** A viewer needs T15 or `GET /chunks/{id}` for page fractions.
+- **Sources carry `bbox_pts` only.** `GET /chunks/{id}` gives page fractions.
 - **The query rewrite output is checked only for emptiness and length** (`rewrite_query_max_chars`); a fluent but wrong rewrite is not detected.
 - **`evidence_available` reflects the chunk row, not the asset file** on disk.
 - **The search rate limit is per API process,** so several workers multiply it.
 - **An unknown rewrite prompt version id returns 422 `validation_error`,** not `invalid_prompt_version`: `check_config` rejects it before the resolver runs.
 - **`score_threshold` had a misleading "minimum score" description;** fixed in T14. It is a maximum distance.
-- **AC14 (live evidence search with a real key) is Blocked** until the owner runs `tests/integration/test_retrieval_live.py` with `OPENAI_API_KEY`.
+- **The live evidence search test** (`tests/integration/test_retrieval_live.py`) needs `OPENAI_API_KEY` and was not run for the release.
 
 ## UI restructure (2026-11-30)
 
@@ -168,7 +176,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Images written by the model are not rendered** (`img` is disallowed); only the original assets in Sources are shown.
 - **Image-token cost is not estimated, and an answer's cost covers tokens only.** With no price configured the cost reads "unavailable".
 - **Citation boxes are null on rotated pages,** and a cited element without a stored fraction shows the page without a box.
-- **The live answer test (`tests/integration/test_chat_live.py`) is Blocked: not run.** The owner runs it once with `OPENAI_API_KEY`.
+- **The live answer test** (`tests/integration/test_chat_live.py`) needs `OPENAI_API_KEY` and was not run for the release; real answers were checked through the app (`docs/results.md`).
 
 ## T16: evaluation datasets
 
@@ -196,13 +204,12 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A failed matrix run keeps its idempotency key,** so relaunching that pair reports `reuse_in_progress` until the run is retried from the pipeline page.
 - **`trace_ref` holds prompt version hashes,** not hashes of the rendered prompt text (`generate_answer` returns no rendered prompt).
 - **The experiment path is not counted per call by the request limiter (only the `run` request is);** only the experiment's own budget bounds it.
-- **No judge, metric, evidence matching, comparison or export** (T18). The real worker-kill test is T19. One live experiment was run in T20 (`docs/results.md`).
+- **One live experiment has been run** (`docs/results.md`).
 - **No clone, edit or delete of an experiment, no per-row retry, no cross-knowledge-base picker in the builder** (the API accepts variants of other knowledge bases when their `source_manifest_hash` is equal).
 
 ## T18: evaluation metrics
 
 - **A judge is a model.** Scores are subjective, not reproducible across models or runs, and the judge can share biases with the answer model. They are labelled `judge` and never merged with deterministic metrics.
-- **Structural abstention misses a model that declines with evidence in hand;** only the judged flag sees that.
 - **A purged chunk** removes its row from Recall, MRR and evidence accuracy (`chunk_unavailable`) and makes judging that row fail with `evidence_unavailable`; the metrics row stored earlier keeps the old result.
 - **The judge does not see images,** so the faithfulness of image-only evidence is not assessed.
 - **Ingestion cost is an estimate** (embedding tokens are tiktoken estimates); carry-forward members are attributed to the variant that holds them. It is never added to query cost.
@@ -215,6 +222,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The automated judge tests use the fake provider.** One live judge pass was made (`docs/results.md`): 48 of 48 judgments completed, with one model that also wrote the answers.
 - **Structural abstention misses answers that decline in words but cite sources.** In the live run it counted 0 of 6 answers to unanswerable questions; the judge flagged 1 of 6.
 - **Review walks the first page of questions (up to 200) and ignores the filters.**
+- **The Overview shows an experiment's headline metrics only when it has one variant.** With two or more variants they read "unavailable"; the experiment's results page has them per variant.
 - **The Overview recent-experiments section renders only once a knowledge base is selected.**
 - **Sorting is client-side** (the leaderboard and the questions table sort what the page already holds).
 - **The drilldown shows the match basis only on the first candidate that covers each anchor.**
@@ -227,7 +235,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 ## Material Design 3
 
 - **Icons are Lucide, not Material Symbols**: same outlined style, no icon swap.
-- **Dark theme only**: there is no M3 light scheme or theme switch.
+- **Light theme only**: there is no dark scheme or theme switch.
 - **M3 is approximated on shadcn/radix**: state layers are a CSS overlay, there is no ripple, and text fields keep the compact 32px height instead of M3's 56px.
 
 ## Local model download
@@ -266,7 +274,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 ## T19 reliability and security
 
-- **Not built:** backup and restore and `docs/operations.md`; a live smoke test and a live prompt-injection variant (no live OpenAI call was made); slow compose-restart tests; a `Math.random` lint ban; a per-spec-item matrix (`docs/test-matrix.md` maps the card's twenty properties, not every spec line); a guard on `evaluations/results/`; a non-root backend container; a worker memory limit; a `docker compose config` secret check; a loading-state sweep (the route sweep covers populated, empty and error).
+- **Not built:** backup and restore; an automated live smoke test and a live prompt-injection variant; slow compose-restart tests; a `Math.random` lint ban; a per-spec-item matrix (`docs/test-matrix.md` maps the card's twenty properties, not every spec line); a guard on `evaluations/results/`; a non-root backend container; a worker memory limit; a `docker compose config` secret check; a loading-state sweep (the route sweep covers populated, empty and error).
 - **The upload pixel check rejects any page larger than `max_crop_pixels` at `max_render_dpi`** (25M pixels at 300 dpi, about 278 square inches). A3 and Tabloid pass; A2 and larger posters are rejected at upload with `page_too_large`.
 - **All browser traffic through the Next proxy shares one limiter bucket per route class,** because the key is the client host the API sees (the web container IP). The limiter ignores `X-Forwarded-For` on purpose (a client could forge it), so one noisy browser can exhaust the bucket for every other. The bucket dict lives in each API process and has no eviction; two API processes would each allow the full rate.
 - **Some settings in `.env.example` do not reach the containers:** `compose.yaml` does not pass `MAX_CONCURRENCY`, `MAX_RENDER_DPI`, `VECTOR_LIST_MAX_LIMIT`, `SEARCH_TOP_K_MAX`, `CHAT_DELTA_FLUSH_MS`, `CHAT_MAX_MESSAGE_CHARS`, `CHAT_MAX_CONCURRENT_GENERATIONS`, `REWRITE_TIMEOUT_S`, `REWRITE_QUERY_MAX_CHARS`, `DATASET_MAX_CASES`, `DATASET_IMPORT_MAX_BYTES`, `INGESTION_MATRIX_MAX_RUNS`, `EXPERIMENT_MAX_VARIANTS`, `EXPERIMENT_MAX_RESULT_ROWS`, `EXPERIMENT_MAX_CONCURRENCY`, `EXPERIMENT_CASE_TIMEOUT_S`, `EVIDENCE_MIN_BBOX_OVERLAP`, `PROJECTION_MAX_POINTS`, `PIPELINE_STAGE_MAX_ATTEMPTS`, `PIPELINE_HEARTBEAT_INTERVAL_S`, `PIPELINE_STALE_RUN_S`. Under Compose they keep the defaults in `app/config.py`, whatever `.env` says.
