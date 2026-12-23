@@ -13,7 +13,7 @@ feat/t19-system-reliability-security-and-end-to-end-verification
 2beb366a777f54c64c8fa3e1eeff5eee0342c8fa
 
 ## Step
-7 Review
+8 Final review + QA
 
 ## Steps
 none
@@ -26,6 +26,7 @@ none
 - [x] Task 4 KB isolation sweep and experiment worker-kill recovery — 969c9b9
 - [x] Task 5 Frontend sweep (overflow, axe, XSS) — 166a7a9
 - [x] Task 6 Matrix, docs and final full run — 18468f0, 8b17721, 536cb65 (base_url), 782684e (stale migration tests), f35e615 (dialog focus, dataset page crash), a31d47d (e2e specs, docs)
+- [x] Review, one fix round — 2beb366
 - [ ] Final review
 - [ ] Ship
 
@@ -33,7 +34,7 @@ none
 none (worktree clean; worktree stack up in config A on :8100 and :3200)
 
 ## Next action
-Review the branch diff main...HEAD once (`openkanban:reviewer`), at most one fix round; then final review.
+Final review of main...2beb366 (`openkanban:final-reviewer`), then QA and evidence. The stack is up in config B (API 8100, web 3200); integration needs config A.
 
 ## Decisions
 - my call: Size project — why: 20 ticket ACs, new middleware, cross-route sweeps, Playwright axe/overflow sweep; gap audit (research, sonnet) found gaps in request limits, secret canary, injection e2e, pixel bomb, traversal on file/export routes, OpenAPI KB sweep, axe, experiment kill.
@@ -72,6 +73,12 @@ Task 2 (60b17ff): unit 558 passed; integration -k path_safety/documents_api/uplo
 Task 3 (d6e6aa3): worker -k secret_canary/prompt_injection/prompt_sentinel/test_judge/test_chat_flow 35 passed; compose guard 3 passed; no defect. Planted log.info(key) verified the in-process canary fails.
 Task 4 (969c9b9): worker -k kb_isolation_sweep/experiment_worker_kill/experiment_* 43 passed; unit 562 passed. Defect confirmed+fixed: no experiment reconciler (stuck running until 15000 s visibility timeout) -> reconcile_experiments() in experiments/run.py, called from reconcile_forever. Sweep: 96 ops classified, no leak; experiments classified no_kb (scope via manifest).
 Task 5 (166a7a9): stack-sweep 55, -tablet 110, -mobile 165 passed (cumulative via deps); vitest 135 passed; typecheck clean; lint 0 errors. Axe defects fixed: label-content-name-mismatch (kb-selector), aria-prohibited-attr (skeletons role=status, 7 files), aria-valid-attr-value (vector tabs), scrollable-region-focusable (stepper tabIndex).
+
+- Review closing runs on 2beb366, no key, no paid calls:
+  - host, no stack env: ruff check and format clean; `uv run pytest -q` 642 passed.
+  - config A, worker: `uv run pytest tests/integration -m integration -q` 707 passed, 8 skipped (5 live without key, 2 sample paper, 1 embeddings router).
+  - config B: `npx playwright test --project=stack --no-deps --workers=1` 12 passed; `--project=stack-runs` 29 passed. Both whole.
+  - Not rerun after 2beb366: stack-runs-mobile and the other UI projects (frontend unchanged by the fix).
 
 ## External state
 Worktree stack left up. The closing run installed Playwright's chromium-headless-shell 1255 in the user-level cache (~/Library/Caches/ms-playwright). start.sh made the git-ignored worktree .env.
