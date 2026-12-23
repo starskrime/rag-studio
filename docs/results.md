@@ -27,6 +27,8 @@ Revision 2 adds one instruction to revision 1: "Answer in at most three sentence
 | Price of `gpt-6-luna` | $0.1 input, $0.5 output per 1M tokens, typed in from the [price page](https://developers.openai.com/api/docs/pricing) on 2026-12-22 |
 | Price of `text-embedding-3-small` | $0.02 input per 1M tokens, typed in from the [price page](https://developers.openai.com/api/docs/pricing) on 2026-12-22 |
 
+The Git revision is the one the run recorded. The branch was rebased onto main when it was released, so that hash is not in the published history. The published commit titled "docs: results page states the failed first ingestion" is the same change, with the same application code.
+
 ## Metrics
 
 n is the number of answers measured. The denominator is what the value divides by: answers, or citations for the two citation metrics. [evaluation.md](evaluation.md) defines each metric.

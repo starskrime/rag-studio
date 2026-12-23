@@ -226,6 +226,7 @@ def render_results() -> str:
             f'Revision 2 adds one instruction to revision 1: "{run["answer_prompt_b_instruction"]}"\n',
             "## Provenance\n",
             _table(["What", "Value"], provenance),
+            'The Git revision is the one the run recorded. The branch was rebased onto main when it was released, so that hash is not in the published history. The published commit titled "docs: results page states the failed first ingestion" is the same change, with the same application code.\n',
             "## Metrics\n",
             "n is the number of answers measured. The denominator is what the value divides by: answers, or citations for the two citation metrics. [evaluation.md](evaluation.md) defines each metric.\n",
             _table(
