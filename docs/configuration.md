@@ -71,7 +71,7 @@ Every setting of a pipeline configuration, by group. *New index* says whether ch
 | `model` | `OPENAI_CHAT_MODEL` (`gpt-6.2-astra` if unset) | string | yes | Model that writes search text for multimodal chunks |
 | `prompt_version_id` | required | string | yes | Pinned search_text prompt version |
 | `temperature` | `null` | >= 0, <= 2 | yes | Sampling temperature; null uses the model default |
-| `max_output_tokens` | `1024` | >= 1 tokens | yes | Output limit per call |
+| `max_output_tokens` | `4096` | >= 1 tokens | yes | Output limit per call |
 | `concurrency` | `4` | >= 1 requests | no | Parallel calls |
 | `timeout_s` | `60` | >= 1 seconds | no | Per-call timeout |
 | `max_retries` | `1` | >= 0 retries | no | Retries per call |
@@ -110,7 +110,7 @@ Every setting of a pipeline configuration, by group. *New index* says whether ch
 | `rewrite_prompt_version_id` | required | string | no | Pinned query_rewrite prompt version |
 | `rewrite_model` | `OPENAI_CHAT_MODEL` (`gpt-6.2-astra` if unset) | string | no | Model that rewrites queries |
 | `rewrite_temperature` | `null` | >= 0, <= 2 | no | Sampling temperature; null uses the model default |
-| `rewrite_max_output_tokens` | `256` | >= 1 tokens | no | Output limit for the rewrite |
+| `rewrite_max_output_tokens` | `4096` | >= 1 tokens | no | Output limit for the rewrite |
 | `history_turns` | `4` | >= 0 turns | no | Conversation turns given to the rewrite |
 | `history_max_tokens` | `1000` | >= 0 tokens | no | Token cap on that history |
 | `context_token_budget` | `8000` | >= 1 tokens | no | Token cap on evidence text |
@@ -124,7 +124,7 @@ Every setting of a pipeline configuration, by group. *New index* says whether ch
 | `model` | `OPENAI_CHAT_MODEL` (`gpt-6.2-astra` if unset) | string | yes | Answer model |
 | `prompt_version_id` | required | string | no | Pinned answer prompt version |
 | `temperature` | `null` | >= 0, <= 2 | no | Sampling temperature; null uses the model default |
-| `max_output_tokens` | `1024` | >= 1 tokens | no | Output limit |
+| `max_output_tokens` | `4096` | >= 1 tokens | no | Output limit |
 | `timeout_s` | `60` | >= 1 seconds | no | Call timeout |
 | `max_retries` | `1` | >= 0 retries | no | Retries per call |
 | `history_messages` | `6` | >= 0 messages | no | Past messages sent with the question |

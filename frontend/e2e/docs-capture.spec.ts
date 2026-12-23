@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { defaultPrompt, experimentBody, get, post, type Detail, type Seed } from "./stack/experiments";
-import { noHorizontalOverflow, waitForRun } from "./stack/runs";
+import { noHorizontalOverflow, runStatus } from "./stack/runs";
 
 const MODEL = "gpt-6-luna";
 const EMBEDDING = "text-embedding-3-small";
@@ -71,7 +71,9 @@ test("prepare: ingest the paper, compare two answer prompt revisions, judge, cha
   });
   const kbId = await once("kb_id", async () => (await post<{ id: string }>(request, "/knowledge-bases", { name: "Attention Is All You Need" }, 201)).id);
   const sample = await once("sample", () => post<{ run_id: string; version: { id: string } }>(request, `/knowledge-bases/${kbId}/sample-document`, {}, 202));
-  await waitForRun(request, sample.run_id, "completed", 30 * 60_000);
+  // Any end state stops the wait, so a failed run is reported at once and not after 30 minutes.
+  await expect.poll(() => runStatus(request, sample.run_id), { timeout: 30 * 60_000 }).toMatch(/^(completed|failed|cancelled)$/);
+  expect(await runStatus(request, sample.run_id)).toBe("completed");
   const representations = (await get<{ items: Representation[] }>(request, `/pipeline-runs/${sample.run_id}/search-representations?limit=200`)).items;
   const summaries = representations.filter((item) => item.usage);
   save("ingestion", { run_id: sample.run_id, chunks: representations.length, summaries: summaries.length, summary_cost_usd: summaries.reduce((sum, item) => sum + Number(item.cost), 0) });

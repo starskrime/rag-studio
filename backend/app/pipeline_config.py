@@ -196,7 +196,7 @@ class Summarization(_Group):
         model_field="summarization.model",
     )
     max_output_tokens: int = _f(
-        1024, "Output limit per call", True, unit="tokens", ge=1
+        4096, "Output limit per call", True, unit="tokens", ge=1
     )
     concurrency: int = _f(4, "Parallel calls", False, unit="requests", ge=1)
     timeout_s: int = _f(60, "Per-call timeout", False, unit="seconds", ge=1)
@@ -271,7 +271,7 @@ class Retrieval(_Group):
         model_field="retrieval.rewrite_model",
     )
     rewrite_max_output_tokens: int = _f(
-        256, "Output limit for the rewrite", False, unit="tokens", ge=1
+        4096, "Output limit for the rewrite", False, unit="tokens", ge=1
     )
     history_turns: int = _f(
         4, "Conversation turns given to the rewrite", False, unit="turns", ge=0
@@ -303,7 +303,7 @@ class Generation(_Group):
         le=2,
         model_field="generation.model",
     )
-    max_output_tokens: int = _f(1024, "Output limit", False, unit="tokens", ge=1)
+    max_output_tokens: int = _f(4096, "Output limit", False, unit="tokens", ge=1)
     timeout_s: int = _f(60, "Call timeout", False, unit="seconds", ge=1)
     max_retries: int = _f(1, "Retries per call", False, unit="retries", ge=0)
     history_messages: int = _f(

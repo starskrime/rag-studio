@@ -44,6 +44,14 @@ def test_title_defaults_match_spec() -> None:
     )
 
 
+def test_default_output_limits_leave_room_for_reasoning() -> None:
+    """Reasoning tokens count toward the limit: 1024 truncated 5 of 12 summaries of the sample paper."""
+    c = build()
+    assert c.summarization.max_output_tokens == 4096
+    assert c.retrieval.rewrite_max_output_tokens == 4096
+    assert c.generation.max_output_tokens == 4096
+
+
 def test_unknown_key_rejected() -> None:
     """A misspelt or unknown setting is an error, never silently dropped."""
     with pytest.raises(ValidationError):
