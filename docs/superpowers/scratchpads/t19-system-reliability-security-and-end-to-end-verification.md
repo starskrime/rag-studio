@@ -32,7 +32,7 @@ none
 - [ ] Ship
 
 ## In flight
-none (worktree clean; worktree stack up in config B on :8100 and :3200)
+none (worktree clean; worktree stack is down)
 
 ## Next action
 Ship: `board.py ship` flow for this card (Lead's go first). Final review, QA, evidence, release and retro are done; nothing is open. After the ship: delete `backup/t19-pre-rebase`, take the worktree stack down.
