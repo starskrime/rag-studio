@@ -5,6 +5,8 @@ import json
 import logging
 import secrets
 import sqlite3
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import httpx
@@ -42,6 +44,9 @@ READ_ROUTES = [
     "/overview/ingestion",
     "/evaluation/overview",
     "/experiments",
+    "/embeddings/connections",
+    "/embeddings/models",
+    "/embeddings/runtime",
 ]
 
 
@@ -153,3 +158,74 @@ def test_key_stays_out_of_real_process_logs_and_failed_runs(
         {**bodies, **logs, "database": database_dump(sqlite_env)},
         storage_root,
     )
+
+
+@pytest.fixture
+def embedding_server():
+    """An OpenAI-compatible embedding server; once `reject` is set it answers 401 and echoes the key, as providers do."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            key = self.headers["Authorization"]
+            self.server.seen.append(key)
+            body = (
+                {"error": {"message": f"Incorrect API key provided: {key}"}}
+                if self.server.reject
+                else {
+                    "object": "list",
+                    "model": "m",
+                    "data": [{"object": "embedding", "index": 0, "embedding": [0.5]}],
+                    "usage": {"prompt_tokens": 1, "total_tokens": 1},
+                }
+            )
+            self.send_response(401 if self.server.reject else 200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(body).encode())
+
+        def log_message(self, *args):
+            """Silence the default stderr line."""
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    server.reject, server.seen = False, []
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def test_connection_key_stays_in_its_own_table(
+    api, canary, embedding_server, monkeypatch, caplog, sqlite_env
+):
+    """An embedding connection's key, accepted or rejected, is in no body or log and in no table but its own."""
+    monkeypatch.setenv("RAG_FAKE_AI", "0")
+    get_settings.cache_clear()
+    caplog.set_level(logging.DEBUG)
+    url = "/api/v1/embeddings/connections"
+    row = {
+        "name": "canary",
+        "base_url": f"http://127.0.0.1:{embedding_server.server_port}/v1",
+        "model": "m",
+        "api_key": canary,
+    }
+    replies = [
+        (201, api.post(url, json=row)),
+        (409, api.post(url, json=row)),
+        (422, api.post(url, json={**row, "name": "Not Valid"})),
+        (200, api.post(f"{url}/canary/test")),
+        (200, api.get(url)),
+    ]
+    embedding_server.reject = True
+    replies += [
+        (422, api.post(f"{url}/canary/test")),
+        (422, api.post(url, json={**row, "name": "rejected"})),
+    ]
+    assert [r.status_code for _, r in replies] == [status for status, _ in replies]
+    assert set(embedding_server.seen) == {f"Bearer {canary}"}
+    own, rest = [], []
+    for line in database_dump(sqlite_env).splitlines():
+        (own if 'INSERT INTO "embedding_connections"' in line else rest).append(line)
+    assert canary in "".join(own)
+    for text in (*(r.text for _, r in replies), caplog.text, "\n".join(rest)):
+        assert canary not in text

@@ -82,8 +82,10 @@ for (const [path, trigger] of [
   ["/knowledge-bases", "Create"],
   ["/documents", "Upload"],
   ["/prompts", "New variant"],
+  ["/embeddings", "Add model"],
+  ["/embeddings", "Add connection"],
 ] as const) {
-  test(`${path} dialog returns focus to its trigger on Escape`, async ({ page }) => {
+  test(`${path} ${trigger} dialog returns focus on Escape`, async ({ page }) => {
     await page.goto(`${path}?kb=${emptyKb}`);
     const button = page.getByRole("main").getByRole("button", { name: trigger }).first();
     await button.click();

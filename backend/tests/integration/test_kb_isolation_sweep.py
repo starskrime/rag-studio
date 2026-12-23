@@ -16,9 +16,7 @@ from app.models import Chunk, Document, DocumentVersion
 from app.prompts import get_default_version_id
 from tests.integration.test_prepare_embed_stages import seed_run, text_chunk
 
-NO_KB = (
-    "global data with no knowledge base: config, prompts, datasets, experiments, health"
-)
+NO_KB = "global data with no knowledge base: config, prompts, datasets, experiments, embedding models and connections, health"
 KB_PATH = "the knowledge base is in the path"
 KB_OWNED = "a request body or query names a knowledge base and a KB-owned id"
 GLOBAL_ID = "the id alone is the address of one knowledge base's row"
@@ -41,9 +39,19 @@ CLASSIFICATION = {
             GET /config-versions/compare
             GET /config-versions/{version_id}
             POST /config/validate
+            GET /embeddings/connections
+            POST /embeddings/connections
+            DELETE /embeddings/connections/{name}
+            POST /embeddings/connections/{name}/test
+            GET /embeddings/models
+            POST /embeddings/models
+            POST /embeddings/models/download
+            DELETE /embeddings/models/{model_id}
+            GET /embeddings/runtime
             GET /evaluation-datasets
             POST /evaluation-datasets
             POST /evaluation-datasets/import
+            GET /evaluation-datasets/{dataset_id}
             POST /evaluation-datasets/{dataset_id}/archive
             GET /evaluation-datasets/{dataset_id}/versions
             POST /evaluation-datasets/{dataset_id}/versions
@@ -95,6 +103,7 @@ CLASSIFICATION = {
             GET /knowledge-bases/{kb_id}/documents
             GET /knowledge-bases/{kb_id}/index-variants
             POST /knowledge-bases/{kb_id}/ingestion-matrix
+            GET /knowledge-bases/{kb_id}/runs
             POST /knowledge-bases/{kb_id}/sample-document
             GET /knowledge-bases/{kb_id}/vectors
             GET /knowledge-bases/{kb_id}/vectors/projection
@@ -171,6 +180,7 @@ READS = {
     "GET /knowledge-bases/{kb_id}/conversations": lambda x: f"/knowledge-bases/{x['kb']}/conversations",
     "GET /knowledge-bases/{kb_id}/documents": lambda x: f"/knowledge-bases/{x['kb']}/documents",
     "GET /knowledge-bases/{kb_id}/index-variants": lambda x: f"/knowledge-bases/{x['kb']}/index-variants",
+    "GET /knowledge-bases/{kb_id}/runs": lambda x: f"/knowledge-bases/{x['kb']}/runs",
     "GET /overview/ingestion": lambda x: f"/overview/ingestion?knowledge_base_id={x['kb']}",
     "GET /conversations/{conversation_id}/messages": lambda x: f"/conversations/{x['conversation']}/messages",
     "GET /documents/{doc_id}": lambda x: f"/documents/{x['doc']}",

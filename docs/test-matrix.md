@@ -66,6 +66,7 @@ Every property in the T19 card, mapped to the tests that prove it. `backend/test
 | secret handling | 9 | T01 | `backend/tests/unit/test_config.py::test_every_logger_is_json_and_redacted` | unit |
 | secret handling | 9 | T19 | `backend/tests/integration/test_secret_canary.py::test_key_stays_out_of_every_output_of_chat_and_experiment` | integration |
 | secret handling | 9 | T19 | `backend/tests/integration/test_secret_canary.py::test_key_stays_out_of_real_process_logs_and_failed_runs` | integration |
+| secret handling | 9 | T19 | `backend/tests/integration/test_secret_canary.py::test_connection_key_stays_in_its_own_table` | integration |
 | secret handling | 17 | T17 | `backend/tests/integration/test_experiment_create_api.py::test_manifest_has_no_secret` | integration |
 | upload restrictions | 9 | T04 | `backend/tests/unit/test_validation.py::test_pdf_rejections` | unit |
 | upload restrictions | 9 | T19 | `backend/tests/unit/test_validation.py::test_pdf_pixel_bomb_is_page_too_large` | unit |

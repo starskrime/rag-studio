@@ -16,8 +16,11 @@ EXPENSIVE = tuple(
         "documents/[^/]+/(ingest|versions)",
         "pipeline-runs/[^/]+/retry",
         "retrieval/search",
-        "conversations/[^/]+/messages",
+        "conversations/[^/]+/messages(/[^/]+/retry)?",
         "experiments/[^/]+/(run|judge)",
+        "partition-samples",
+        "embeddings/models(/download)?",
+        "embeddings/connections(/[^/]+/test)?",
     )
 )
 EXEMPT = {"/api/v1/health", "/api/v1/ready"}  # compose healthchecks poll these
