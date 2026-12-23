@@ -31,7 +31,13 @@ def only_get():
     return {}
 
 
-api.include_router(router)
+@pytest.fixture(autouse=True)
+def throwaway_routes(monkeypatch):
+    """The throwaway routes exist only during a test, so the shared app's schema stays real."""
+    monkeypatch.setattr(api.router, "routes", [*api.router.routes])
+    api.include_router(router)
+
+
 client = TestClient(app, raise_server_exceptions=False)
 
 
