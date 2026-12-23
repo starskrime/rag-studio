@@ -1,23 +1,19 @@
 # Scratchpad: T20 Portfolio documentation, reproducible demo and release
 
+## Card line
+
+- **T20 Portfolio documentation, reproducible demo and release** (asked 2026-11-29) — user: "Create the final professional GitHub README, architecture diagrams, setup instructions, API documentation, technical decisions, screenshots, demonstration workflow, limitations, and reproducible examples. Document actual benchmark and evaluation results obtained from the Transformer paper. Explain architectural trade-offs, conditional summarization, searchable representations, original evidence retrieval, prompt versioning, configuration snapshots, and evaluation methodology. Verify installation from a clean environment. Prepare the initial release according to the project’s OpenKanban shipping workflow.". Size: project. Phase: build. Spec: `docs/superpowers/specs/2026-12-22-t20-portfolio-docs-release-design.md`. Plan: `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md`. Ticket: `docs/tickets/T20-portfolio-docs-release.md`. Depends on: T19. Scratchpad: `docs/superpowers/scratchpads/t20-portfolio-documentation-reproducible-demo-and-release.md`. Branch: `feat/t20-portfolio-documentation-reproducible-demo-and-release`.
+  Accept: README, architecture, API and configuration docs match the code, links and diagrams verified by test or render; Results, screenshots and demo video come from one real run on the Transformer paper, with model ids, counts and hashes; A fresh clone installs and starts healthy using only the README steps, with measured times recorded
+  Note (you, 2026-12-22): "Go ahead"
+  Note (you, 2026-12-22): "Agpl" (answer to the licence question: release the repository under AGPL-3.0)
+
 ## Card
+
 User words (verbatim, they win; asked 2026-11-29): "Create the final professional GitHub README, architecture diagrams, setup instructions, API documentation, technical decisions, screenshots, demonstration workflow, limitations, and reproducible examples. Document actual benchmark and evaluation results obtained from the Transformer paper. Explain architectural trade-offs, conditional summarization, searchable representations, original evidence retrieval, prompt versioning, configuration snapshots, and evaluation methodology. Verify installation from a clean environment. Prepare the initial release according to the project’s OpenKanban shipping workflow."
 Released 2026-12-22 by the user: "Go ahead". Ticket: docs/tickets/T20-portfolio-docs-release.md. Size: project
 
-## Branch
-feat/t20-portfolio-documentation-reproducible-demo-and-release
-
-## Worktree
-.claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
-
-## Head
-567423e (docs/results.md explains the recorded revision dc09242: the release rebase drops that hash, the published commit with the same title has the same code)
-
-
-## Step
-8 Ship
-
 ## Steps
+
 - [x] 1 generated API and configuration reference, docs test (no cost)
 - [x] 2 README and architecture diagrams (no cost)
 - [x] 3 clean install check (no cost)
@@ -25,6 +21,7 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 - [x] 5 limitations, licence if chosen, secret scan, release preparation (no cost)
 
 ## Done
+
 - [x] Size (project)
 - [x] Spec and plan
 - [x] Build
@@ -32,14 +29,8 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 - [x] Final review and QA
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Run `board.py ship` as v0.42.0 (it rebases; that is fine now, the docs explain dc09242). Then verify the tag, main == origin/main, CI and the licence on GitHub, and clean up.
-
-
 ## Decisions
+
 - my call (Lead): paid OpenAI calls only for the real Transformer-paper results and demo, cheapest configured models, one run each — why: the user said "use economic" and approved T20 after being told it needs a few paid calls.
 - my call: cut from the ticket, reasons in the spec: readme_results script, committed openapi.json, experiments-howto.md, clean_clone_check.sh, mmdc dependency, claims-audit file, 1.0.0 version strings. LICENSE and THIRD_PARTY_NOTICES wait for the owner.
 - my call: five tasks in one card, not split: about 14 text files plus generated media, and the release needs all of them together.
@@ -61,6 +52,7 @@ Run `board.py ship` as v0.42.0 (it rebases; that is fine now, the docs explain d
 - my call: no UI change for the mobile leaderboard or the Overview's "unavailable" metrics — why: neither is broken; the second is by design and is now in docs/limitations.md.
 
 ## Open findings
+
 - Final review (2026-12-23, 0a5dded, whole branch against main, 37 files, none deleted): PASS. No Critical or Important finding. Every item in the user's words is covered, nothing unrequested, no guard or test removed. The one fix is R8 below.
 - Review (2026-12-22, branch diff once): no Critical or backend finding; docs wording only, one fix round:
   - R1 FIXED c0b4a61: README results table: "0.717949 (21/39)" reads as a wrong ratio; n and denominator not explained there.
@@ -97,6 +89,7 @@ Run `board.py ship` as v0.42.0 (it rebases; that is fine now, the docs explain d
   - Not checked: installed PyMuPDF metadata (PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
+
 Ship preparation (567423e, one docs paragraph through export_docs.py): test_docs.py 20 passed, ruff check and format clean. The full suite runs in ship.
 Final review and QA (0a5dded), no paid calls, empty key, fake AI, own project t20-final-fake (8420/3420), now removed:
 - Host: unit 668 passed; ruff check and format clean; lint and typecheck exit 0; Vitest 148 passed.
@@ -117,10 +110,11 @@ Task 2 (a07eb86): backend unit suite 662 passed before two last README wording e
 Task 1 (4a5febf): backend unit suite 662 passed; ruff check and format clean. Drift test also passes with other OPENAI_* model values and fails on an edited api.md. No broken links found in the existing docs. Not run: integration, live, slow, frontend.
 
 ## External state
+
 Paid stack stopped with `docker compose down` (volumes kept), port 3100 freed. Nothing of this card runs.
 
-
 ## Notes
+
 none
 
 ## Evidence
@@ -144,6 +138,7 @@ Lesson candidate: Before starting a second compose stack, check free Docker spac
 Lesson candidate: A marker that a documented test command selects must exclude paid live tests, and a collect-only test should guard it
 
 ## Release
+
 v0.42.0, the initial public release of RAG Studio.
 
 **What it does**

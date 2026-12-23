@@ -8,10 +8,6 @@ Board: running
 
 ## QA
 
-- **T20 Portfolio documentation, reproducible demo and release** (asked 2026-11-29) — user: "Create the final professional GitHub README, architecture diagrams, setup instructions, API documentation, technical decisions, screenshots, demonstration workflow, limitations, and reproducible examples. Document actual benchmark and evaluation results obtained from the Transformer paper. Explain architectural trade-offs, conditional summarization, searchable representations, original evidence retrieval, prompt versioning, configuration snapshots, and evaluation methodology. Verify installation from a clean environment. Prepare the initial release according to the project’s OpenKanban shipping workflow.". Size: project. Phase: build. Spec: `docs/superpowers/specs/2026-12-22-t20-portfolio-docs-release-design.md`. Plan: `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md`. Ticket: `docs/tickets/T20-portfolio-docs-release.md`. Depends on: T19. Scratchpad: `docs/superpowers/scratchpads/t20-portfolio-documentation-reproducible-demo-and-release.md`. Branch: `feat/t20-portfolio-documentation-reproducible-demo-and-release`.
-  Accept: README, architecture, API and configuration docs match the code, links and diagrams verified by test or render; Results, screenshots and demo video come from one real run on the Transformer paper, with model ids, counts and hashes; A fresh clone installs and starts healthy using only the README steps, with measured times recorded
-  Note (you, 2026-12-22): "Go ahead"
-  Note (you, 2026-12-22): "Agpl" (answer to the licence question: release the repository under AGPL-3.0)
 
 ## Backlog
 
@@ -19,6 +15,7 @@ Board: running
 
 ## Shipped
 
+- **T20 Portfolio documentation, reproducible demo and release** — v0.42.0 (2026-12-23): v0.42.0, the initial public release of RAG Studio. Story: `docs/superpowers/cards/t20-portfolio-documentation-reproducible-demo-and-release.md`.
 - **T19 System reliability, security and end-to-end verification** — v0.41.0 (2026-12-22): Reliability, security and end-to-end verification of the whole app. Story: `docs/superpowers/cards/t19-system-reliability-security-and-end-to-end-verification.md`.
 - **Embeddings: host the downloaded model in the app with llama.cpp** — v0.40.0 (2026-12-08): Embeddings: the app hosts downloaded models with llama.cpp. Download a GGUF embedding model from Hugging Face on the Local models page; the compose `embeddings` service (llama.cpp router, starts with the stack) serves it with no manual command and it appears in the ingestion Embedding model drop-down. Replaces HF TEI and its `local-embeddings` profile. Older safetensors downloads show "needs GGUF re-download". Dimensions and max tokens come from the GGUF (n_embd, n_ctx_train); token counting uses the router's /tokenize. Story: `docs/superpowers/cards/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp.md`.
 - **Ingestion: choose the embedding model from a drop-down (OpenAI, own server, in-app model)** — v0.39.0 (2026-12-08): Run Setup now has an Embedding model drop-down grouped OpenAI / Connected servers / In-app models. Models that cannot be used right now are disabled with the reason shown. The chosen model is frozen in the run's configuration snapshot, and a rerun keeps it. Story: `docs/superpowers/cards/ingestion-choose-the-embedding-model-from-a-drop-down-openai-own-server-in-app-model.md`.
