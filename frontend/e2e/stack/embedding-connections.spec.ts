@@ -1,15 +1,22 @@
-// Purpose: real-stack test of the Connections section; connects to the stack's own llama.cpp router /v1 (a model downloaded in the app), no OpenAI key.
+// Purpose: real-stack test of the Connections section; connects to the stack's own llama.cpp router /v1 (downloads a free model when none is served), no OpenAI key.
 import { expect, test } from "@playwright/test";
+import { servedModel } from "./models";
 
 const NAME = "e2e-router";
+let addedId: string | undefined;
+test.afterEach(async ({ request }) => {
+  if (addedId) expect((await request.delete(`/api/v1/embeddings/models/${addedId}`)).status()).toBe(204);
+  addedId = undefined;
+});
 
 test("adds, tests and deletes a connection to an OpenAI-compatible server", async ({ page, request }) => {
+  test.setTimeout(300_000);
   // A row left by an earlier failed run would block the add, so start clean.
   await request.delete(`/api/v1/embeddings/connections/${NAME}`);
-  const runtime = (await (await request.get("/api/v1/embeddings/runtime")).json()) as { catalog_ids: string[] };
-  expect(runtime.catalog_ids[0], "download a model in the app").toBeTruthy();
+  const model = await servedModel(request);
+  addedId = model.addedId;
   // The router id is the model folder name: hf:<org>/<name>@<sha7> -> <org>--<name>@<sha7>.
-  const routerId = runtime.catalog_ids[0].slice(3).replace("/", "--");
+  const routerId = model.catalogId.slice(3).replace("/", "--");
 
   await page.goto("/embeddings");
   const section = page.getByRole("region", { name: "Connections" });

@@ -255,6 +255,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 
 - **A connection's secret key is plain text in the server-only SQLite database.** It is the same trust boundary as `.env`: anyone who can read the data volume can read the key. It is never sent to the browser, logged or written to a snapshot.
 - **There is no URL allow-list.** The API calls whatever base URL the user enters, so on a shared deployment a user could point it at internal hosts. The app is single-user and local-first; add an allow-list before exposing it.
+- **Connections saved before T19 are not re-validated.** A `base_url` with credentials, a query string or a fragment is refused on save, but a row stored earlier keeps its value: delete it and add it again.
 - **The vector size is read once, at save time.** The stored dimensions are not re-checked; if the server later swaps the model behind the same name, delete the connection and add it again (what indexing does on a mismatch is not tested).
 - **A connection counts as free.** Cost estimates and run costs show $0 for a `conn:` model, and the rate check skips it: the app has no price for a server it does not run. A hosted server that bills per token is not counted.
 
@@ -271,4 +272,4 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **The experiment reconciler:** if Redis is down when a stale pass writes `requeued`, the retry waits one more window.
 - **An unknown citation id in an answer is a warning, not a rejection:** it renders as an inert chip and creates no citation row.
 - **The axe sweep has no exceptions:** zero serious or critical violations on every route in three states at three widths (no rule is disabled). Minor and moderate findings are not asserted.
-- **The final full integration and Playwright run was not made on a fresh stack:** the Docker VM disk (58 GB, mostly other projects' images) ran out of space while building the worker image (the `pdf` group installs about 8 GB of CUDA wheels), so the matrix tests that need the stack are mapped but were not re-run in the closing pass.
+- **Not run in the closing full run:** the five live integration tests (they need a real `OPENAI_API_KEY`), the two that need the sample paper (`test_chunk_paper`, `test_partition_paper`), and the upload spec that needs `E2E_NETWORK=1`. The run used raised `RATE_LIMIT_*` values and, for most projects, fake AI.

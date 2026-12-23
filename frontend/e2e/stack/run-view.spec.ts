@@ -37,7 +37,7 @@ test("reload shows the same state", async ({ page, request }) => {
   await page.reload();
   await expect(page.locator('[data-slot="stage-timeline"] [data-status="completed"]').first()).toBeVisible();
   await expect(unfinished).toHaveCount(0);
-  await expect(page.getByText("Attempt 1")).toBeVisible();
+  await expect(page.getByText("Attempt 1", { exact: true })).toBeVisible();
 });
 
 // Purpose: a failing stage shows its error with a correlation ID and Retry; after the fault is cleared Retry completes the run as attempt 2.
@@ -52,7 +52,7 @@ test("a failing stage shows its error, correlation id and Retry, and Retry compl
   await waitForRun(request, up.run_id, "completed");
   await expect(page.locator('[data-slot="stage-timeline"] button:not([data-status="completed"])')).toHaveCount(0);
   await page.getByRole("button", { name: /Chunk/ }).click();
-  await expect(page.getByText("Attempt 2")).toBeVisible();
+  await expect(page.getByText("Attempt 2", { exact: true })).toBeVisible();
 });
 
 // Purpose: Cancel needs a confirmation, then the run ends cancelled.

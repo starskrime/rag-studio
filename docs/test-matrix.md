@@ -88,4 +88,5 @@ Every property in the T19 card, mapped to the tests that prove it. `backend/test
 | complete end-to-end workflows | 18 | T17 | `frontend/e2e/stack-experiments/experiments.spec.ts::builder to run to live progress` | playwright |
 | responsive UI checks | 19 | T19 | `frontend/e2e/stack-sweep/route-sweep.spec.ts::populated ${route}` | playwright |
 | responsive UI checks | 19 | T19 | `frontend/e2e/stack-sweep/route-sweep.spec.ts::empty ${route}` | playwright |
+| responsive UI checks | 19 | T19 | `frontend/e2e/stack-sweep/route-sweep.spec.ts::${path} ${trigger} dialog returns focus on Escape` | playwright |
 | responsive UI checks | 19 | T02 | `frontend/e2e/ui/navigation.spec.ts::no horizontal overflow at each size` | playwright |

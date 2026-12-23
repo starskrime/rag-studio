@@ -1,7 +1,7 @@
 // Purpose: real-stack test of the Embeddings page; downloads a ~37 MB GGUF model from the Hugging Face Hub, so it needs network.
 import { expect, test } from "@playwright/test";
+import { REPO } from "./models";
 
-const REPO = "CompendiumLabs/bge-small-en-v1.5-gguf";
 type Row = { id: string; repo_id: string; status: string };
 
 test("adds, previews, downloads to ready and deletes a real local model", async ({ page, request }) => {
