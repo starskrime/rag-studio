@@ -40,11 +40,11 @@ def db(alembic, tmp_path):
     conn.close()
 
 
-def test_head_tables_roundtrip_and_no_drift(alembic, db):
-    """Head is 0017; the three tables exist; there is no model drift; downgrade drops triggers and re-upgrade restores them."""
+def test_head_tables_roundtrip_and_no_drift(alembic, db, migration_head):
+    """The DB is at the head revision; the three tables exist; there is no model drift; downgrade drops triggers and re-upgrade restores them."""
     conn, path = db
     assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
-        "0017_local_embedding_prefixes",
+        migration_head,
     )
     tables = {
         r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
