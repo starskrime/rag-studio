@@ -11,13 +11,13 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 .claude/worktrees/t20-portfolio-documentation-reproducible-demo-and-release
 
 ## Head
-78c829a (spec and plan)
+4a5febf (task 1: generated references and docs test)
 
 ## Step
 5 Build
 
 ## Steps
-- [ ] 1 generated API and configuration reference, docs test (no cost)
+- [x] 1 generated API and configuration reference, docs test (no cost)
 - [ ] 2 README and architecture diagrams (no cost)
 - [ ] 3 clean install check (no cost)
 - [ ] 4 the one paid run: results, screenshots, demo video
@@ -35,7 +35,7 @@ feat/t20-portfolio-documentation-reproducible-demo-and-release
 none
 
 ## Next action
-Task 1 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in the worktree): write `backend/tests/unit/test_docs.py` first, then `backend/scripts/export_docs.py`, generating `docs/api.md` and `docs/configuration.md`.
+Task 2 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in the worktree): README and architecture diagrams. Link `docs/api.md` and `docs/configuration.md` from the README; `backend/tests/unit/test_docs.py` checks every relative link and anchor. README still says "five services", there are six.
 
 ## Decisions
 - my call (Lead): paid OpenAI calls only for the real Transformer-paper results and demo, cheapest configured models, one run each — why: the user said "use economic" and approved T20 after being told it needs a few paid calls.
@@ -45,7 +45,13 @@ Task 1 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in 
 - my call: task 4 uses gpt-6-luna for summaries, answers and judge, one ingestion, 24 cases x 2 answer-prompt versions, ceiling $0.50 for the experiment.
 - paid estimate: about 111 chat calls without retries (12 summaries, 48 answers, 48 judge, 3 chat). Known part about $0.014 (T10 live run, README experiment, hand-entered prices). Judge and embedding cost unknown, so the total is unknown.
 
+- my call (Lead): release as v0.42.0 through the normal ship, not v1.0.0, unless the owner asks for v1.0.0.
+- my call: "matching version strings" means backend/pyproject.toml, frontend/package.json and the OpenAPI version are equal (all 0.1.0 now) — why: the spec cuts bumping them, the git tag is the release version.
+- my call: model defaults in configuration.md name the environment variable and its fallback — why: the file must not depend on the machine that generates it.
+- my call: `test_errors.py` now adds its throwaway routes per test, not at import — why: they leaked into the shared app's schema and broke the drift test in a full run.
+
 ## Open findings
+- Five operations have no usable response schema in the code; `docs/api.md` shows "untyped" (2 file downloads, retrieval search, dataset import, experiment export). Not changed: outside task 1.
 - Owner must confirm the licence (ticket recommends AGPL-3.0 because of PyMuPDF) before the release.
 - Task 4 needs the Lead's go-ahead to copy the main checkout's `.env` into the worktree (never printed).
 - `origin` is already a PUBLIC GitHub repo with no licence; ship pushes main and the tag there.
@@ -59,7 +65,7 @@ Task 1 of `docs/superpowers/plans/2026-12-22-t20-portfolio-docs-release.md` (in 
   - Not checked: installed PyMuPDF metadata (container-only; PyPI metadata used), pymupdf4llm and pymupdf-layout (no licence declared on PyPI), Python transitive packages, model weights, the llama.cpp image.
 
 ## Tests
-none run in this chunk (documents only)
+Task 1 (4a5febf): backend unit suite 662 passed; ruff check and format clean. Drift test also passes with other OPENAI_* model values and fails on an edited api.md. No broken links found in the existing docs. Not run: integration, live, slow, frontend.
 
 ## External state
 none
