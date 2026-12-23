@@ -12,7 +12,7 @@ import { ErrorLine } from "./add-model-dialog";
 
 const FIELDS = [
   { key: "name", label: "Name", placeholder: "my-server", hint: "Lowercase letters, digits and dashes." },
-  { key: "base_url", label: "Base URL", placeholder: "https://host:port/v1", hint: "The OpenAI-compatible API root, as the API container reaches it." },
+  { key: "base_url", label: "Base URL", placeholder: "https://host:port/v1", hint: "The OpenAI-compatible API root, as the API container reaches it, without credentials or a query string." },
   { key: "model", label: "Model name", placeholder: "BAAI/bge-small-en-v1.5", hint: "The model name the server expects." },
   { key: "api_key", label: "Secret key", placeholder: "Optional", hint: "Stored on the server only; never shown again." },
 ] as const;

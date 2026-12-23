@@ -183,6 +183,38 @@ def test_add_connection_validates(api, monkeypatch, body):
     assert resp.json()["error"]["code"] == "validation_error"
 
 
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        f"https://user:{CANARY}@emb.example/v1",
+        f"https://{CANARY}@emb.example",
+        f"https://user:{CANARY}@emb.example\u2100/v1",
+        f"https://emb.example/v1?api_key={CANARY}",
+        f"https://emb.example/v1#{CANARY}",
+    ],
+)
+def test_add_connection_refuses_credentials_in_url(api, monkeypatch, caplog, base_url):
+    """Responses and snapshots show base_url, so a secret in it is refused, never echoed or stored."""
+    server(monkeypatch, None)
+    resp = api.post(
+        "/api/v1/embeddings/connections", json={**NEW, "base_url": base_url}
+    )
+    assert resp.status_code == 422
+    [detail] = resp.json()["error"]["details"]
+    assert detail["path"] == "body.base_url"
+    assert "API key field" in detail["message"]
+    listed = api.get("/api/v1/embeddings/connections")
+    assert [c["name"] for c in listed.json()] == ["lab"]
+    assert CANARY not in resp.text + caplog.text
+
+
+def test_add_connection_accepts_at_sign_in_path(api, monkeypatch):
+    """Only an @ before the host marks credentials; one in the path is a normal URL."""
+    server(monkeypatch, None)
+    body = {**NEW, "base_url": "https://emb.example/models@v1"}
+    assert api.post("/api/v1/embeddings/connections", json=body).status_code == 201
+
+
 def test_add_connection_name_taken(api, monkeypatch):
     """A second connection with a used name is a 409, not an overwrite."""
     server(monkeypatch, None)

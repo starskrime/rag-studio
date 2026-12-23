@@ -1,10 +1,11 @@
+import re
 import shutil
 from datetime import UTC, datetime, timedelta
 
 import openai
 from fastapi import APIRouter, Response
 from kombu.exceptions import OperationalError
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import or_, select, update
 
 from app import local_models
@@ -249,6 +250,16 @@ class ConnectionIn(BaseModel):
     base_url: str = Field(pattern=r"^https?://\S+$")
     model: str = Field(min_length=1)
     api_key: str = ""
+
+    @field_validator("base_url")
+    @classmethod
+    def no_credentials(cls, value: str) -> str:
+        # base_url is returned by the API and snapshotted. A regex, because urlsplit errors echo the host part.
+        if re.search(r"^https?://[^/]*@|[?#]", value):
+            raise ValueError(
+                "The URL must not contain credentials, a query string or a fragment. Put the key in the API key field."
+            )
+        return value
 
 
 class ConnectionOut(BaseModel):
