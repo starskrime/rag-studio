@@ -36,7 +36,7 @@ test("a dataset made in the UI from empty holds cases added one at a time, each 
   await dialog.getByLabel("Name").fill(name);
   await dialog.getByLabel("Description").fill("Made by hand");
   await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(page).toHaveURL(/\/evaluations\/[^/?]+$/);
+  await expect(page).toHaveURL(/\/evaluations\/[^/?]+(\?kb=[^&]+)?$/);
   await expect(page.getByText(name).first()).toBeVisible();
   await noHorizontalOverflow(page);
 
@@ -47,6 +47,12 @@ test("a dataset made in the UI from empty holds cases added one at a time, each 
   const metric = (label: string) => page.locator("p", { hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::p[1]");
   await expect(metric("Cases")).toHaveText("2");
   await expect(metric("Unanswerable")).toHaveText("2");
+  // The version list answers last here: the page must wait for it even when the version itself is already loaded.
+  const detail = page.waitForResponse(/\/versions\/[^/?]+$/);
+  await page.route(/\/versions\?/, async (route) => {
+    await (await detail).finished();
+    await route.continue();
+  });
   await page.reload();
   await expect(metric("Cases")).toHaveText("2");
   await noHorizontalOverflow(page);

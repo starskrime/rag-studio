@@ -31,7 +31,7 @@ export function NewDatasetForm({ onCreated }: { onCreated: (dataset: Dataset) =>
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="new-dataset-name">Name</Label>
-        <Input id="new-dataset-name" required autoFocus className="max-md:h-10" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
+        <Input id="new-dataset-name" required className="max-md:h-10" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="new-dataset-description">Description</Label>

@@ -84,6 +84,8 @@ for (const [path, trigger] of [
   ["/prompts", "New variant"],
   ["/embeddings", "Add model"],
   ["/embeddings", "Add connection"],
+  ["/evaluations", "New dataset"],
+  ["/evaluations", "Import dataset"],
 ] as const) {
   test(`${path} ${trigger} dialog returns focus on Escape`, async ({ page }) => {
     await page.goto(`${path}?kb=${emptyKb}`);

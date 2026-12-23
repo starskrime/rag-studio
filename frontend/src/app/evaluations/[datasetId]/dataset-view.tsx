@@ -156,7 +156,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   if (versions.error) return <ErrorState error={versions.error} onRetry={() => versions.refetch()} />;
   if (detail.error) return <ErrorState error={detail.error} onRetry={() => detail.refetch()} />;
   if (dataset.error) return <ErrorState error={dataset.error} onRetry={() => dataset.refetch()} />;
-  if (!version || !draft) {
+  if (!versions.data || !version || !draft) {
     return (
       <div aria-busy="true" className="flex flex-col gap-3">
         <Skeleton className="h-12" />
@@ -318,7 +318,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
         <TabsContent value="history">
           <HistoryTab
             datasetId={datasetId}
-            versions={versions.data!.items}
+            versions={versions.data.items}
             currentId={version.id}
             compare={compare}
             onCompare={(pair) => setParams({ compare: pair?.join(",") })}

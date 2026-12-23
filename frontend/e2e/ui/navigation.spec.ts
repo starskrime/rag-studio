@@ -40,7 +40,7 @@ test("browser tab title is the product name, RAG Studio", async ({ page }) => {
 
 test("root redirects to the first enabled item, /overview, and marks it aria-current", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page).toHaveURL(/\/overview(\?kb=[^&]+)?$/);
   await expect((await labelledNav(page)).getByRole("link", { name: "Overview" })).toHaveAttribute(
     "aria-current",
     "page",
