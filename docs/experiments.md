@@ -84,7 +84,7 @@ Written once at create and hashed once (`manifest_hash`); built only from alread
 
 ## Related changes in other modules
 
-`retrieve(snapshot_id=...)` uses the variant's frozen retrieval snapshot and answers 409 `snapshot_mismatch` when it does not match the variant; `check_search_rate()` moved from `retrieve()` to the chat and evidence routes, so the experiment path is bounded by its own budget instead. The chunk preview returns `planned {summarization_calls, embedding_inputs, text_tokens}`; the tokenizer falls back to the embedding model's encoding. `variant_references` also counts `experiments`.
+`retrieve(snapshot_id=...)` uses the variant's frozen retrieval snapshot and answers 409 `snapshot_mismatch` when it does not match the variant; the per-minute limit applies to HTTP routes only (the middleware in `app/limits.py`), so the experiment path is bounded by its own budget instead. The chunk preview returns `planned {summarization_calls, embedding_inputs, text_tokens}`; the tokenizer falls back to the embedding model's encoding. `variant_references` also counts `experiments`.
 
 ## Live run: Blocked (D11)
 
