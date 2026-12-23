@@ -10,7 +10,7 @@ feat/t19-system-reliability-security-and-end-to-end-verification
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/t19-system-reliability-security-and-end-to-end-verification
 
 ## Head
-a31d47d0800cf1d37a24fd06eb49ff0c73caeeaa
+2beb366a777f54c64c8fa3e1eeff5eee0342c8fa
 
 ## Step
 7 Review
@@ -48,7 +48,11 @@ Review the branch diff main...HEAD once (`openkanban:reviewer`), at most one fix
 - my call: POST /chunk-preview stays `write` — why: in memory, the UI repeats it on each edit.
 
 ## Open findings
-- none open. Closed: base_url credentials (536cb65); the limiter bucket and pixel check limits are in docs/limitations.md.
+- Review (one pass, a31d47d): 2 Important, same root, both fixed test first in 2beb366 (4 unit + 1 integration red, then green):
+  - `app/limits.py` body cap: it only applies when Content-Type starts with `application/json`. Another, missing or multipart content type on a JSON route skips it and FastAPI still reads the whole body into memory. Fix: decide by route, not by header.
+  - `POST /evaluation-datasets/import`: the multipart body is spooled whole to disk before the 2 MiB file check. Fix: reuse `CappedRoute`.
+- Review, minor, left: compose does not pass MAX_JSON_BODY_BYTES (nor about 20 older documented settings), so it only takes effect outside compose.
+- Closed before the review: base_url credentials (536cb65); the limiter bucket and pixel check limits are in docs/limitations.md.
 - For the reviewer: rows saved before 536cb65 are not re-validated (docs/limitations.md, Embedding connections).
 - Unit tests must run in a shell without the stack's env: with RAG_FAKE_AI=1 and the raised limits exported, 7 fail; clean shell 638 pass.
 
