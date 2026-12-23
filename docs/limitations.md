@@ -97,7 +97,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **`ai_input` is stored.** Each completed row keeps the rendered prompts and the image labels (document text, table HTML, section path) in the local SQLite database until the run is deleted; retention is the owner's. The same content, plus the chunk images, is sent to OpenAI on every uncached call.
 - **The fake model proves the stage, not the wire format.** It answers through a tool call; only the live test exercises strict `json_schema` with images.
 - **`duration_ms` is the last attempt's latency**, not the sum over retries.
-- **Live behaviour is unverified until the pending run is recorded** (`docs/spike.md`, "T10 live run"): three calls on one model, so no claim is made about other models or other documents.
+- **Live summaries were run on one paper with one model** (`docs/results.md`): with `gpt-6-luna`, 5 of 12 hit the old limit of 1024 output tokens, and 12 of 12 completed at 4096. No claim is made about other models or other documents.
 
 ## T11: embeddings and index variants
 
@@ -196,7 +196,7 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **A failed matrix run keeps its idempotency key,** so relaunching that pair reports `reuse_in_progress` until the run is retried from the pipeline page.
 - **`trace_ref` holds prompt version hashes,** not hashes of the rendered prompt text (`generate_answer` returns no rendered prompt).
 - **The experiment path is not counted per call by the request limiter (only the `run` request is);** only the experiment's own budget bounds it.
-- **No judge, metric, evidence matching, comparison or export** (T18). The real worker-kill test and a live run with a real key are T19 and Blocked: no live experiment was run.
+- **No judge, metric, evidence matching, comparison or export** (T18). The real worker-kill test is T19. One live experiment was run in T20 (`docs/results.md`).
 - **No clone, edit or delete of an experiment, no per-row retry, no cross-knowledge-base picker in the builder** (the API accepts variants of other knowledge bases when their `source_manifest_hash` is equal).
 
 ## T18: evaluation metrics
@@ -211,8 +211,9 @@ Plain statements of what T01 did not establish. Numbers are in [`spike.md`](spik
 - **Judge cost is unavailable without pricing** (`rows_missing_cost`), never 0.
 - **Metrics rows are recomputed lazily when `METRICS_VERSION` changes,** on the next aggregate read, not by a migration.
 - **The diagnostic baseline cannot find image-only chunks** by construction.
-- **The anchor-convention check on two real chunks of the paper was not run** (no live run, Blocked D11), and **the live judge run was not made**: no measured number is recorded.
-- **The judge flow is only tested with the fake provider;** its behaviour with a hosted model is unverified.
+- **The anchor-convention check on two real chunks of the paper was not run**.
+- **The automated judge tests use the fake provider.** One live judge pass was made (`docs/results.md`): 48 of 48 judgments completed, with one model that also wrote the answers.
+- **Structural abstention misses answers that decline in words but cite sources.** In the live run it counted 0 of 6 answers to unanswerable questions; the judge flagged 1 of 6.
 - **Review walks the first page of questions (up to 200) and ignores the filters.**
 - **The Overview recent-experiments section renders only once a knowledge base is selected.**
 - **Sorting is client-side** (the leaderboard and the questions table sort what the page already holds).

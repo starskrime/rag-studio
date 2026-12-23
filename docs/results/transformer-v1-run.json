@@ -26,5 +26,246 @@
       "truncated": 5,
       "summary_cost_usd": 0.0025137
     }
-  ]
+  ],
+  "started_at": "2026-12-23T05:32:08.467Z",
+  "config_version_id": "8dddf27c-9831-4dad-8b8d-69a75433b59b",
+  "kb_id": "c2bac1a0-874c-4144-983d-d20f58d971ba",
+  "sample": {
+    "document": {
+      "id": "ab4b5216-09c7-482d-9b7b-0e456b8e9db3",
+      "knowledge_base_id": "c2bac1a0-874c-4144-983d-d20f58d971ba",
+      "filename": "attention-is-all-you-need.pdf",
+      "format": "pdf",
+      "checksum": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+      "size_bytes": 2215244,
+      "page_count": 15,
+      "source_uri": "https://arxiv.org/abs/1706.03762v7",
+      "status": "uploaded",
+      "active_version_id": null,
+      "version_count": 1,
+      "latest_version": {
+        "id": "5c5ab290-e105-471a-8b33-0283c4b7d917",
+        "version_number": 1,
+        "status": "uploaded"
+      },
+      "latest_run": {
+        "id": "0a255e7a-b33a-41ea-8fb6-46b6308d174d",
+        "status": "pending"
+      },
+      "created_at": "2026-12-23T05:32:08.691801Z",
+      "updated_at": "2026-12-23T05:32:08.691801Z"
+    },
+    "version": {
+      "id": "5c5ab290-e105-471a-8b33-0283c4b7d917",
+      "version_number": 1,
+      "status": "uploaded"
+    },
+    "run_id": "0a255e7a-b33a-41ea-8fb6-46b6308d174d"
+  },
+  "ingestion": {
+    "run_id": "0a255e7a-b33a-41ea-8fb6-46b6308d174d",
+    "chunks": 36,
+    "summaries": 12,
+    "summary_cost_usd": 0.007006400000000001
+  },
+  "index_variant_id": "c5ab353a-a244-4dc6-ad43-d5149cd1b084",
+  "answer_prompt_a": "145bc360-57a7-4f37-a85c-3af7410b8626",
+  "answer_prompt_b": "b22cedb3-d6ff-4d23-95f9-99c7039fc07f",
+  "answer_prompt_id": "ab890f17-8f80-408e-898f-994a0b777d48",
+  "answer_prompt_b_instruction": "Answer in at most three sentences. State the exact figure, name or setting from the sources first, then the context.",
+  "dataset_version_id": "38fc22ce-08ee-4d4c-9701-28b6d7b495d2",
+  "preview": {
+    "variants": [
+      {
+        "position": 0,
+        "label": "v1",
+        "factors": {},
+        "index_variant_id": "c5ab353a-a244-4dc6-ad43-d5149cd1b084",
+        "retrieval_config_version_id": "8dddf27c-9831-4dad-8b8d-69a75433b59b",
+        "query_rewrite_prompt_version_id": "eef464ab-cb51-43a4-9514-fcea6f32c0ab",
+        "answer_prompt_version_id": "145bc360-57a7-4f37-a85c-3af7410b8626",
+        "generation_config_version_id": "8dddf27c-9831-4dad-8b8d-69a75433b59b"
+      },
+      {
+        "position": 1,
+        "label": "v2",
+        "factors": {
+          "answer_prompt_version_id": "b22cedb3-d6ff-4d23-95f9-99c7039fc07f"
+        },
+        "index_variant_id": "c5ab353a-a244-4dc6-ad43-d5149cd1b084",
+        "retrieval_config_version_id": "8dddf27c-9831-4dad-8b8d-69a75433b59b",
+        "query_rewrite_prompt_version_id": "eef464ab-cb51-43a4-9514-fcea6f32c0ab",
+        "answer_prompt_version_id": "b22cedb3-d6ff-4d23-95f9-99c7039fc07f",
+        "generation_config_version_id": "8dddf27c-9831-4dad-8b8d-69a75433b59b"
+      }
+    ],
+    "cases": 24,
+    "omitted_followups": [],
+    "planned_results": 48,
+    "planned_llm_calls": 48,
+    "judge_calls_planned": 48,
+    "estimated_cost_usd": 0.136704,
+    "cost_unavailable_reason": null,
+    "cost_basis": "per planned result: context_token_budget tokens in and max_output_tokens out at the generation model's price, plus one rewrite call per follow-up when rewriting is on; images and the judge are excluded",
+    "errors": []
+  },
+  "experiment_id": "3f28a2f4-5416-4101-a099-9a1197c35ab5",
+  "experiment": {
+    "status": "completed",
+    "counts": {
+      "pending": 0,
+      "running": 0,
+      "succeeded": 48,
+      "failed": 0,
+      "cancelled": 0
+    },
+    "budget": {
+      "max_llm_calls": 120,
+      "llm_calls": 48,
+      "cost_ceiling_usd": 0.5
+    },
+    "cost_so_far": 0.03116578
+  },
+  "judge": {
+    "snapshot_id": "7567fd05-2ce6-475a-ae2a-9af26f46cf24",
+    "hash": "8ad3efa7e05a33870fbc96fee38c628f6b0b534ef315ed4b7f49d60fc185705c",
+    "model": "gpt-6-luna",
+    "prompt": {
+      "version_id": "4f8cf274-a29c-453b-8a1d-299643a1bb83",
+      "hash": "8f7841434b0bb837d51439aefb74d173242f15578519684e6f868f804f719787"
+    },
+    "planned": 48,
+    "pending": 0,
+    "running": 0,
+    "succeeded": 48,
+    "failed": 0,
+    "active": false,
+    "stopped_reason": null
+  },
+  "conversation_id": "e6729953-45e9-4174-8368-88b92d57dccd",
+  "chat_keys": [
+    "ddd7a010-0619-41ab-bf68-83a3969eaf13",
+    "cdda9657-ca51-40e0-84d6-5802cf305561",
+    "a3f77092-7617-492c-8c1c-442710ba9cc9"
+  ],
+  "chat": [
+    {
+      "question": "What is the scaled dot-product attention equation?",
+      "status": "completed",
+      "usage": {
+        "answer": {
+          "input_tokens": 3885,
+          "output_tokens": 80,
+          "total_tokens": 3965,
+          "input_token_details": {
+            "audio": 0,
+            "cache_creation": 0,
+            "cache_read": 3882
+          },
+          "output_token_details": {
+            "audio": 0,
+            "reasoning": 0
+          }
+        },
+        "rewrite": null,
+        "query_embedding": {
+          "tokens": 9,
+          "estimated": true
+        }
+      },
+      "cost": {
+        "currency": "USD",
+        "components": {
+          "answer": {
+            "model": "gpt-6-luna",
+            "amount": "0.0004285"
+          },
+          "query_embedding": {
+            "model": "text-embedding-3-small",
+            "amount": "1.8E-7"
+          }
+        },
+        "amount": "0.00042868"
+      }
+    },
+    {
+      "question": "Explain multi-head attention using Figure 2.",
+      "status": "completed",
+      "usage": {
+        "answer": {
+          "input_tokens": 4760,
+          "output_tokens": 384,
+          "total_tokens": 5144,
+          "input_token_details": {
+            "audio": 0,
+            "cache_creation": 4757,
+            "cache_read": 0
+          },
+          "output_token_details": {
+            "audio": 0,
+            "reasoning": 152
+          }
+        },
+        "rewrite": null,
+        "query_embedding": {
+          "tokens": 10,
+          "estimated": true
+        }
+      },
+      "cost": {
+        "currency": "USD",
+        "components": {
+          "answer": {
+            "model": "gpt-6-luna",
+            "amount": "0.000668"
+          },
+          "query_embedding": {
+            "model": "text-embedding-3-small",
+            "amount": "2E-7"
+          }
+        },
+        "amount": "0.0006682"
+      }
+    },
+    {
+      "question": "What BLEU scores are reported for the relevant translation tasks?",
+      "status": "completed",
+      "usage": {
+        "answer": {
+          "input_tokens": 4551,
+          "output_tokens": 395,
+          "total_tokens": 4946,
+          "input_token_details": {
+            "audio": 0,
+            "cache_creation": 4548,
+            "cache_read": 0
+          },
+          "output_token_details": {
+            "audio": 0,
+            "reasoning": 266
+          }
+        },
+        "rewrite": null,
+        "query_embedding": {
+          "tokens": 12,
+          "estimated": true
+        }
+      },
+      "cost": {
+        "currency": "USD",
+        "components": {
+          "answer": {
+            "model": "gpt-6-luna",
+            "amount": "0.0006526"
+          },
+          "query_embedding": {
+            "model": "text-embedding-3-small",
+            "amount": "2.4E-7"
+          }
+        },
+        "amount": "0.00065284"
+      }
+    }
+  ],
+  "finished_at": "2026-12-23T05:35:19.743Z"
 }

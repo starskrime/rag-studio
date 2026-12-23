@@ -153,8 +153,41 @@ The judge reads text and tables but not images. Formulas and a worked example: [
 
 ## Results on the Transformer paper
 
+One real run on 2026-12-22 with `gpt-6-luna` for summaries, answers and judging, and `text-embedding-3-small` for the index. It compares two versions of the answer prompt over the same index: v2 adds "answer in at most three sentences" to v1. Each version answered the same 24 questions once.
+
 <!-- results:start -->
+| Metric (n / denominator) | Answer prompt v1 | Answer prompt v2 |
+| --- | --- | --- |
+| Recall@8 | 0.968254 (21/21) | 0.968254 (21/21) |
+| MRR | 0.920635 (21/21) | 0.920635 (21/21) |
+| Evidence accuracy | 0.717949 (21/39) | 0.736842 (21/38) |
+| Correct abstention, structural | 0 (3/3) | 0 (3/3) |
+| Correct abstention, judge | 0 (3/3) | 0.333333 (3/3) |
+| Correctness, judge | 0.854167 (24/24) | 0.875 (24/24) |
+| Faithfulness, judge | 1 (24/24) | 1 (24/24) |
+| Latency p95, ms | 20,368 (24/24) | 3,985 (24/24) |
 <!-- results:end -->
+
+- **Neither prompt is shown to be better.** 24 questions, asked once, are too few for that, and the judge is the same model that wrote the answers.
+- **Abstention is the weak spot.** The paper does not answer 3 of the 24 questions. All six answers to them say so in words, but they also cite sources, so the structural check counted none of them as an abstention. The judge flagged one.
+- **The first ingestion failed.** 5 of 12 summaries hit the output token limit of 1024. The default is now 4096, and the second ingestion completed with 12 of 12.
+- **Cost.** The app recorded $0.068 for 123 chat model calls. That leaves out the 5 cut-off calls, for which it stores no usage.
+
+[docs/results.md](docs/results.md) has every metric, the hashes, the models and the prices. The raw [export](docs/results/transformer-v1.json) has every answer.
+
+![Experiment results: both answer prompt versions side by side](docs/screenshots/experiment-results.png)
+
+## Screens
+
+All pictures come from that run. A [29-second recording](docs/demo/prompt-to-evaluation.webm) goes from a prompt change to the experiment results and a cited answer.
+
+| | |
+|---|---|
+| ![Pipeline Explorer](docs/screenshots/pipeline-explorer.png) Pipeline Explorer: the run, stage by stage | ![Chunk inspector](docs/screenshots/chunk-inspector.png) Chunk inspector: the original next to its search text |
+| ![Chat Playground](docs/screenshots/chat-citation.png) Chat Playground: an answer and its cited source | ![Prompt Studio](docs/screenshots/prompt-diff.png) Prompt Studio: two versions compared |
+| ![Vector Explorer](docs/screenshots/vector-explorer.png) Vector Explorer: the vectors of an index | ![Overview](docs/screenshots/overview.png) Overview: recent runs and experiments |
+
+On a phone: [experiment results](docs/screenshots/experiment-results-mobile.png).
 
 ## Trade-offs
 
@@ -174,6 +207,7 @@ The judge reads text and tables but not images. Formulas and a worked example: [
 - There is no login. Run it on your own machine and do not expose it to the internet.
 - A valid citation shows that the source was sent to the model. It does not prove that the source supports the sentence.
 - Retrieval is vector search only: no keyword search and no reranking.
+- Formulas in chat answers can show as raw LaTeX.
 - Formula detection was tuned on 7 equation lines from one paper.
 - Keys for your own embedding servers are stored as plain text in the server's database.
 - There is no backup or restore function.

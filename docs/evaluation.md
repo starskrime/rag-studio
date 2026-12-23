@@ -114,6 +114,6 @@ Missing-data branches (same fixture, `branches`):
 
 CSV, JSON and Markdown carry the dataset hash, manifest hash, source manifest hash, metrics version, judge settings (model, prompt version), each metric's value, denominator, kind and unavailable reason, and the limitations list. A CSV cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe so a spreadsheet never evaluates it. The export banner names a fake provider run. The words "significant", "best" and "winner" appear in no export or page.
 
-## Live run: Blocked (D11)
+## Live run (T20)
 
-No live judge run and no run on the real paper were made: no OpenAI call was issued for T18. Every test uses the fake provider (`APP_ENV=test RAG_FAKE_AI=1`). The anchor-convention check on two real chunks of the paper was not run and is Blocked. No measured number is recorded in the repo by this card.
+One live experiment and one judge pass were run on the real paper on 2026-12-22: 48 of 48 answers and 48 of 48 judgments succeeded. The numbers are in [results.md](results.md). The tests still use the fake provider (`APP_ENV=test RAG_FAKE_AI=1`). The separate anchor-convention check on two real chunks was not run.

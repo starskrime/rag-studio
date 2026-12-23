@@ -86,9 +86,9 @@ Written once at create and hashed once (`manifest_hash`); built only from alread
 
 `retrieve(snapshot_id=...)` uses the variant's frozen retrieval snapshot and answers 409 `snapshot_mismatch` when it does not match the variant; the per-minute limit applies to HTTP routes only (the middleware in `app/limits.py`), so the experiment path is bounded by its own budget instead. The chunk preview returns `planned {summarization_calls, embedding_inputs, text_tokens}`; the tokenizer falls back to the embedding model's encoding. `variant_references` also counts `experiments`.
 
-## Live run: Blocked (D11)
+## Live run (T20)
 
-No experiment was run against a real OpenAI key. Every test and the Playwright specs use fake chat and embedding models (`APP_ENV=test RAG_FAKE_AI=1`). A live run, and the real worker-kill test, belong to T19.
+One experiment was run with a real OpenAI key on 2026-12-22: 24 cases, two answer prompt versions, one repetition, 48 of 48 answers completed. The numbers are in [results.md](results.md). Every test still uses fake chat and embedding models (`APP_ENV=test RAG_FAKE_AI=1`).
 
 ## Metrics and judge (T18)
 

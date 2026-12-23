@@ -15,7 +15,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(BACKEND), str(BACKEND.parent)]
 
 from app.config import Settings
-from app.evaluation.reports import HEADLINE, flat_metrics, metric_text
+from app.evaluation.reports import flat_metrics, metric_text
 from app.main import api
 from app.pipeline_config import Chunking, field_meta
 
@@ -150,6 +150,7 @@ def render_results() -> str:
     document = run["sample"]["document"]
     pricing = run["pricing"]
     metrics = [flat_metrics(v["metrics"]) for v in variants]
+    unanswerable = [c for c in export["cases"] if not c["answerable"]]
     config = {k: variants[0]["config_hashes"][k] for k in ("ingestion", "retrieval")}
     provenance = [
         ["Started", run["started_at"]],
@@ -244,6 +245,7 @@ def render_results() -> str:
                     for path in metrics[0]
                 ],
             ),
+            f"Correct abstention needs reading with the answers. The structural check counts an answer as an abstention only when it cites nothing. {len(unanswerable)} answers belong to questions the paper cannot answer, and the check counted {sum(c['abstained'] for c in unanswerable)} of them as abstentions. The judge gave {sum(c['correctness'] == 2 for c in unanswerable)} of the {len(unanswerable)} full marks for correctness. The answers are in the [export](results/transformer-v1.json).\n",
             "## Cost and calls\n",
             _table(
                 ["Part", "Chat model calls", "USD"],
@@ -273,20 +275,21 @@ def render_results() -> str:
 def render_readme() -> str:
     """README.md with the headline table between its results markers."""
     variants = _results()[0]["variants"]
+    metrics = [flat_metrics(v["metrics"]) for v in variants]
+    k = max(variants[0]["metrics"]["recall_at_k"], key=int)
     names = {
-        "recall_at_k": f"Recall@{max(variants[0]['metrics']['recall_at_k'], key=int)}",
+        f"recall_at_k.{k}": f"Recall@{k}",
         "mrr": "MRR",
-        "correctness": "Judge correctness",
+        "evidence_accuracy": "Evidence accuracy",
+        "correct_abstention": "Correct abstention, structural",
+        "judge.correct_abstention": "Correct abstention, judge",
+        "judge.correctness": "Correctness, judge",
+        "judge.faithfulness": "Faithfulness, judge",
+        "latency_p95": "Latency p95, ms",
     }
     rows = [
-        [
-            names[key],
-            *(
-                f"{_cell(m)} ({_share(m)})"
-                for m in (read(v["metrics"]) for v in variants)
-            ),
-        ]
-        for key, read in HEADLINE.items()
+        [name, *(f"{_cell(m[path])} ({_share(m[path])})" for m in metrics)]
+        for path, name in names.items()
     ]
     table = _table(
         [
