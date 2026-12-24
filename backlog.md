@@ -12,8 +12,14 @@ Board: running
 ## Backlog
 
 - **Fix the failing GitHub CI on main** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
-- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
-- **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
+  Context: answers the Lead's question "Fix the GitHub tests?". Finished CI runs on main have failed since 2026-11-30 (run 51269733983: 85 integration tests).
+  Prompt: Make the GitHub CI on main pass by fixing the causes, such as the missing test mode setting and document tools on the runner, without skipping or weakening tests; done when a CI run on the released commit is green.
+- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: fix-the-failing-github-ci-on-main.
+  Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
+  Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
+- **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: refuse-questions-the-document-cannot-answer.
+  Context: answers the Lead's proposal "shows math formulas properly in chat". Answers can show raw LaTeX (docs/limitations.md).
+  Prompt: Show math formulas in chat answers as typeset math instead of raw LaTeX code; done when an answer with inline and block formulas displays them properly and other text is unchanged.
 
 ## Blocked
 
