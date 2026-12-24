@@ -13,6 +13,7 @@ Board: running
 
 - **Fix the failing GitHub CI on main** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
 - **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
+- **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
 
 ## Blocked
 
