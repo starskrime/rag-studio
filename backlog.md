@@ -4,6 +4,10 @@ Board: running
 
 ## Doing
 
+- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: fix-the-failing-github-ci-on-main.
+  Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
+  Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
+
 ## Ready for review
 
 ## QA
@@ -11,9 +15,6 @@ Board: running
 
 ## Backlog
 
-- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: fix-the-failing-github-ci-on-main.
-  Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
-  Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
 - **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: refuse-questions-the-document-cannot-answer.
   Context: answers the Lead's proposal "shows math formulas properly in chat". Answers can show raw LaTeX (docs/limitations.md).
   Prompt: Show math formulas in chat answers as typeset math instead of raw LaTeX code; done when an answer with inline and block formulas displays them properly and other text is unchanged.
