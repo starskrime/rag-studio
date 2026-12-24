@@ -17,7 +17,7 @@ Reported K are 1, 3, 5 not larger than the variant's `top_k`, plus `top_k` itsel
 - **MRR** (answerable rows): `1/rank` of the first candidate covering an anchor, 0 when none (a real zero: the list was searched).
 - **Citation validity:** valid distinct cited source ids divided by all distinct cited source ids (valid plus invalid), pooled over succeeded rows. A repeated `[S1]` is one citation.
 - **Evidence accuracy** (answerable rows): valid citations whose chunk covers an expected anchor, divided by valid citations.
-- **Abstention.** Structural (deterministic): abstained means `selected_sources` is empty. Correct-abstention rate is abstained over unanswerable rows; false-abstention rate is abstained over answerable rows. Judged abstention uses the judge's `abstained` flag with the same two rates and is shown beside, never added. The judged flag is the only signal for a model that declines while evidence was supplied.
+- **Abstention.** Structural (deterministic): abstained means `selected_sources` is empty, or the model refused and the app recorded it (`citations.refused`). Correct-abstention rate is abstained over unanswerable rows; false-abstention rate is abstained over answerable rows. Judged abstention uses the judge's `abstained` flag with the same two rates and is shown beside, never added. The judged flag is the only signal for a model that declines in its own words, without the refusal token.
 - **Latency:** p50 and p95 of `total_ms`, nearest rank (`ceil(p * n)`-th smallest); `low_n` when fewer than 20 rows.
 - **Tokens:** prompt and completion sums over succeeded rows (answer plus query rewrite) and the per-row mean. A row with no model call counts 0.
 - **Cost:** query cost is the sum of `cost_usd` of succeeded rows; judge cost is the sum over succeeded judgments. Ingestion cost is an estimate (embedding tokens are tiktoken estimates plus non-cached search-text calls of the variant's member runs), always `estimated: true`, shown as its own field and never added to query cost.
@@ -50,7 +50,7 @@ Source: `backend/tests/fixtures/metrics_handcalc.json`, checked by `test_doc_exa
 | `mrr` | 0.6666666666666666 | Reciprocal rank of the first covering candidate. Rep 1: Q1 1/2, Q2 1, Q3 0 (searched, nothing found: a real zero), mean 1/2. Rep 2: Q3 1, mean (1/2+1+1)/3 = 5/6. Variant: mean 2/3, std sqrt(1/18). |
 | `citation_validity` | 0.8 | Distinct cited source ids of succeeded rows. Rep 1: Q1 cites S1, S2 (valid) and S9 (invalid) = 3 total, 2 valid; Q2 1, 1; Q3 0, 0; Q4 1, 1; total 5, valid 4, so 4/5. Rep 2 is identical (Q3 still cites nothing): 4/5. Mean 4/5, std 0, denominators summed 5+5 = 10. |
 | `evidence_accuracy` | 0.6666666666666666 | Answerable rows only, valid citations whose chunk covers an anchor. Q1: S1 is rank 1 (covers nothing), S2 is rank 2 (covers anchor 0), so 1 of 2. Q2: S1 covers anchor 0, 1 of 1. Q3 cites nothing. Q4 is unanswerable and excluded. (1+1)/(2+1) = 2/3 in each repetition, denominators 3+3 = 6. |
-| `correct_abstention` | 0.0 | Structural abstention is empty selected_sources. The only unanswerable row is Q4; it selected S1 and cited it, so it did not abstain: 0/1 in each repetition, a real zero. Denominators 1+1 = 2. |
+| `correct_abstention` | 0.0 | Structural abstention is empty selected_sources or a recorded refusal. The only unanswerable row is Q4; it selected S1 and cited it, with no refusal, so it did not abstain: 0/1 in each repetition, a real zero. Denominators 1+1 = 2. |
 | `false_abstention` | 0.16666666666666666 | Answerable succeeded rows Q1, Q2, Q3. Rep 1: only Q3 has no selected sources, 1/3. Rep 2: Q3 has a source, 0/3. Mean 1/6, std sqrt(((1/6)^2*2)/1) = 0.2357022603955158. |
 | `latency_p50` | 200 | total_ms of succeeded rows Q1..Q4 = 100, 200, 300, 400 in both repetitions. Nearest rank: index ceil(0.5*4) = 2 gives 200. n = 8 < 20 so low_n. |
 | `latency_p95` | 400 | ceil(0.95*4) = ceil(3.8) = 4, the 4th value is 400. |
@@ -92,7 +92,7 @@ Missing-data branches (same fixture, `branches`):
 - **What the judge does not see:** images. It gets evidence text and table HTML only, so the faithfulness of image-only evidence is not assessed.
 - **Limits of LLM judging.** A judge is a model: scores are subjective, not reproducible across models or runs, and the judge may share biases with the answer model. Treat judged metrics as an inspectable opinion next to the deterministic ones.
 - **Human review** is append-only: `POST /judgments/{id}/reviews` adds a row with an optional correctness (0..2), an optional faithfulness (0..2) and a note. For each field the latest review with a value wins and is labelled `human`; otherwise the judge value shows as `judge`. A metric with every row overridden has kind `human`; `human_overridden: k` of `n` is shown otherwise.
-- **Abstention, structural versus judged.** Structural abstention is derived from empty `selected_sources` (deterministic). Judged abstention is the judge's flag. They answer different questions and are shown side by side.
+- **Abstention, structural versus judged.** Structural abstention is derived from empty `selected_sources` or a recorded refusal (deterministic). Judged abstention is the judge's flag. They answer different questions and are shown side by side.
 
 ## Diagnostic baseline
 

@@ -39,7 +39,7 @@
 
 - [ ] **Step 1: Write failing unit tests** in `test_generate.py`, feeding scripted chunks through the model:
   - `test_refusal_token_becomes_the_abstain_text`, chunks `["\n[NO_", "ANSWER]", " see [S1]"]`: `result.refused is True`, `result.text == ABSTAIN_TEXT`, `"".join(deltas) == ABSTAIN_TEXT`, `result.usage` is that of the last chunk.
-  - `test_ordinary_replies_are_never_held_back_or_lost`, parametrised over `["[S1]", " says so"]`, `["[NO", "TE] x [S1]"]`, `["[NO"]`, `["Partly [S1]. ", "[NO_ANSWER]"]`: `refused is False`, and text and joined deltas equal the joined chunks.
+  - `test_ordinary_replies_are_never_held_back_or_lost`, parametrised over `["[S1]", " says so"]`, `["[NO", "TE] x [S1]"]`, `["[NO"]`, `["Partly [S1]. ", "[NO_ANSWER]"]`: `refused is False`, and text and joined deltas equal the joined chunks without the token.
 - [ ] **Step 2: Write the failing metric test** `test_model_refusal_counts_as_abstention`: with sources selected, `refused: True` gives `abstained is True`; `refused: False` and a missing key both give `False`.
 - [ ] **Step 3: Run** `cd backend && uv run pytest tests/unit/test_generate.py tests/unit/test_metrics.py -q`. Expected: the new tests fail.
 - [ ] **Step 4: Implement.** In `generate_answer` hold text while its left-stripped form is a prefix of `NO_ANSWER`; decide once; flush held text when it is not the token, or at the end of the stream. Read the stream to its end in every case. Chat: `m.abstained = generated is None or generated.refused`; `mode` is `skipped_no_evidence` only when abstained and `usage["answer"]` is empty. Experiments store `refused`. Metric: `not row["selected_sources"] or row["citations"].get("refused", False)`. Correct the `reports.py:647` note: only a refusal without the token is missed.
@@ -72,7 +72,7 @@
 **Files:**
 - Modify: `docs/decisions.md` (near :302), `docs/limitations.md:5,223`, `docs/evaluation.md:20,53`, `RAG_STUDIO_SPEC.md:129,268,354`, `README.md:209`
 
-- [ ] **Step 1:** Record the decision (token against structured output, the upgrade rule, why `METRICS_VERSION` stays). Replace the statements that are no longer true. Limitations: the model must follow the token; customised prompts and saved configurations need the new text or version selected, with how to do it; a token in mid-answer is treated as text.
+- [ ] **Step 1:** Record the decision (token against structured output, the upgrade rule, why `METRICS_VERSION` stays). Replace the statements that are no longer true. Limitations: the model must follow the token; customised prompts and saved configurations need the new text or version selected, with how to do it; a token in mid-answer is removed and does not refuse; a leading one always refuses.
 - [ ] **Step 2:** Run `grep -rn "Structural abstention" docs README.md RAG_STUDIO_SPEC.md`. Expected: only true statements, and the v0.42.0 results untouched.
 - [ ] **Step 3: Commit** `docs: explain refusals`.
 

@@ -2,7 +2,7 @@
 
 ## Read this first
 
-- **The structural check counted no abstention.** On the 3 unanswerable cases of the real run, both prompt versions scored 0 of 3: the answers decline in words but also cite sources. The judge flagged 0 of 3 for one version and 1 of 3 for the other. Details in [`results.md`](results.md).
+- **Refusing unanswerable questions is not yet measured with a real model.** The app now has an explicit refusal ([below](#refusing-unanswerable-questions-2026-12-24)), but the published run is older. In that run, on the 3 unanswerable cases, both prompt versions scored 0 of 3: the answers decline in words but also cite sources. The judge flagged 0 of 3 for one version and 1 of 3 for the other. Details in [`results.md`](results.md).
 - **The evidence is small.** One paper, 24 evaluation cases, two prompt versions, one run. The numbers describe that run; they do not show that one version is better, or how the app does on other documents.
 - **Your content goes to OpenAI.** Document text and images (for summaries), text to embed when an OpenAI embedding model is selected, questions, retrieved evidence and judged answers are sent to the configured provider. Do not upload documents you may not share with it.
 - **One user, no login.** Anyone who can reach the ports can read, change and delete everything. Do not expose the app publicly.
@@ -220,7 +220,7 @@ Measurements are in [`spike.md`](spike.md).
 - **The diagnostic baseline cannot find image-only chunks** by construction.
 - **The anchor-convention check on two real chunks of the paper was not run**.
 - **The automated judge tests use the fake provider.** One live judge pass was made (`docs/results.md`): 48 of 48 judgments completed, with one model that also wrote the answers.
-- **Structural abstention misses answers that decline in words but cite sources.** In the live run it counted 0 of 6 answers to unanswerable questions; the judge flagged 1 of 6.
+- **Structural abstention misses answers that decline in words but cite sources.** In the live run (v0.42.0) it counted 0 of 6 answers to unanswerable questions; the judge flagged 1 of 6. Later runs also count an explicit refusal, but a model that declines without the token is still missed.
 - **Review walks the first page of questions (up to 200) and ignores the filters.**
 - **The Overview shows an experiment's headline metrics only when it has one variant.** With two or more variants they read "unavailable"; the experiment's results page has them per variant.
 - **The Overview recent-experiments section renders only once a knowledge base is selected.**
@@ -284,3 +284,13 @@ Measurements are in [`spike.md`](spike.md).
 - **The route sweep leaves out two routes:** `/` (a redirect) and `/dev/components` (404 unless `ENABLE_DEV_GALLERY=1`).
 - **The axe sweep has no exceptions:** zero serious or critical violations on every swept route in three states at three widths (no rule is disabled). Minor and moderate findings are not asserted.
 - **Not run in the closing full run:** the five live integration tests (they need a real `OPENAI_API_KEY`), the two that need the sample paper (`test_chunk_paper`, `test_partition_paper`), and the upload spec that needs `E2E_NETWORK=1`. The run used raised `RATE_LIMIT_*` values and, for most projects, fake AI.
+
+## Refusing unanswerable questions (2026-12-24)
+
+The reasons are in [decisions.md](decisions.md#refusing-unanswerable-questions-2026-12-24).
+
+- **It depends on the model following the prompt.** If it declines in its own words, the reply is shown as a normal answer with any citations it wrote. The effect on real answers has not been measured yet; the automated tests use a fake model.
+- **Customised prompts do not get the refusal text.** Add this to the system text of the answer prompt and save a new version: "If the evidence does not contain the answer, reply with exactly [NO_ANSWER] and nothing else."
+- **Saved configurations and experiments keep the prompt version they name.** Select the new version in them to use it.
+- **A reply that starts with the token is always a refusal,** also when a document contains that text and the model begins its answer by repeating it. A token later in the reply is removed, so an answer cannot quote it.
+- **A prompt version that a user saved with the note "Seeded default" counts as untouched,** so an upgrade can add a newer seeded version after it and move the default.

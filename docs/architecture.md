@@ -96,8 +96,9 @@ flowchart TB
     select["Select evidence<br/>drop duplicates, token and image budgets"]
     record[("retrieval_runs row")]
     any{"Any source<br/>selected?"}
-    abstain["Fixed 'not found' answer<br/>no model call"]
+    abstain["Fixed 'not found' answer<br/>no citations"]
     answer["Answer model<br/>original text, tables and image crops"]
+    refused{"Did the model<br/>refuse?"}
     cite["Check citations<br/>keep only ids that were sent"]
     out(["Answer with citations<br/>page and region of the source"])
 
@@ -108,8 +109,10 @@ flowchart TB
     chroma --> search
     sql --> resolve
     select --> record
-    any -->|no| abstain
-    any -->|yes| answer --> cite --> out
+    any -->|no, no model call| abstain
+    any -->|yes| answer --> refused
+    refused -->|yes| abstain
+    refused -->|no| cite --> out
 ```
 
 - **Original evidence.** Search uses the search text; the answer model never sees it. [`context.py`](../backend/app/retrieval/context.py) sends the original text, table HTML and image crops ([decisions.md](decisions.md#t14-retrieval-and-evidence)).
