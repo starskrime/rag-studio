@@ -4,7 +4,7 @@ Board: running
 
 ## Doing
 
-- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: fix-the-failing-github-ci-on-main.
+- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: fix-the-failing-github-ci-on-main. Scratchpad: `docs/superpowers/scratchpads/refuse-questions-the-document-cannot-answer.md`.
   Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
   Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
 
