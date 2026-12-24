@@ -117,6 +117,20 @@ def test_fixture_matches_hand_calculation():
     assert len(spec["rows"]) == spec["expected"]["counts.planned"]["value"]
 
 
+@pytest.mark.parametrize(
+    ("citations", "abstained"),
+    [({"refused": True}, True), ({"refused": False}, False), ({}, False)],
+)
+def test_model_refusal_counts_as_abstention(citations, abstained):
+    """A model refusal with evidence in hand is an abstention; rows stored before the flag existed still read as answers."""
+    row = {
+        "selected_sources": [{"chunk_id": "c", "source_id": "S1"}],
+        "candidates": [],
+        "citations": {"valid": [], "invalid": []} | citations,
+    }
+    assert result_metrics(row, {"anchors": []}, {}, 0.5, [1])["abstained"] is abstained
+
+
 def test_unavailable_is_null_never_zero():
     """Each missing-data branch reports null with its reason, and the partial-failure counts hold."""
     spec = json.loads(FIXTURE.read_text())

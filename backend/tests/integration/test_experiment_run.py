@@ -192,6 +192,16 @@ def test_full_run_two_variants_two_reps(api, env, variant, calls):
     assert events["case_completed"] == 12 and events["completed"] == 1
 
 
+def test_model_refusal_is_stored_as_refused(api, env, variant, calls):
+    """A refused case succeeds with the fixed text, no citation and the refused flag that the abstention metric reads."""
+    cases = [case("c1", question="Unknown [fake-refuse]")]
+    experiment_id = make(api, env, variant, cases=cases, repetitions=1)
+    run_experiment_task(experiment_id)
+    for r in rows(experiment_id):
+        assert (r.status, r.answer) == ("succeeded", experiment_run.ABSTAIN_TEXT)
+        assert r.citations == {"valid": {}, "invalid": [], "refused": True}
+
+
 def test_followup_history_and_parent_failed(api, env, variant, calls):
     """AC11: a follow-up sees its ancestors' question and answer of the same variant and repetition, and a child of a failed parent is parent_failed without any model call."""
     cases = [

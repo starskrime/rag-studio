@@ -27,13 +27,17 @@ from app.models import (
     RunSnapshot,
 )
 from app.pipeline_config import latest_default_version
-from app.retrieval.generate import generate_answer, message_cost, parse_citations
+from app.retrieval.generate import (
+    ABSTAIN_TEXT,
+    generate_answer,
+    message_cost,
+    parse_citations,
+)
 from app.retrieval.search import HistoryMessage, require_openai_key, retrieve
 from app.snapshots import create_snapshot
 
 log = logging.getLogger(__name__)
 
-ABSTAIN_TEXT = "I could not find evidence in this knowledge base to answer that."
 DEFAULT_TITLE = "New conversation"
 OPTION_FIELDS = (
     "config_version_id",
@@ -51,7 +55,9 @@ def message_out(session: Session, m: Message) -> dict:
         canonical = session.get(RunSnapshot, m.generation_snapshot_id).canonical
         prompt = canonical["prompts"]["answer"]
         generation = {
-            "mode": "skipped_no_evidence" if m.abstained else "model",
+            "mode": "skipped_no_evidence"
+            if m.abstained and not (m.usage or {}).get("answer")
+            else "model",
             "snapshot_id": m.generation_snapshot_id,
             "model": canonical["models"]["generation"]["id"],
             "prompt_version_id": prompt["version_id"],
@@ -457,7 +463,7 @@ async def run_generation(assistant_id: str) -> None:
             m.cost = message_cost(
                 pricing, usage, embedding_model, rewrite_model, answer_model
             )
-            m.abstained = generated is None
+            m.abstained = generated is None or generated.refused
             m.citation_warnings = warnings
             m.completed_at = now
             for item in cited:

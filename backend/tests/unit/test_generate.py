@@ -2,14 +2,14 @@ import asyncio
 from decimal import Decimal
 
 import pytest
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessageChunk, HumanMessage
 
 from app import ai
 from app.ai import FAKE_USAGE
 from app.errors import ApiError
 from app.prompts import SECURITY_BOUNDARIES, variable_schema_for
 from app.retrieval.context import AssetRef, EvidenceItem, wrap_evidence
-from app.retrieval.generate import generate_answer, message_cost
+from app.retrieval.generate import ABSTAIN_TEXT, generate_answer, message_cost
 from app.retrieval.prompts import ANSWER_SEED
 
 SNAPSHOT = {
@@ -104,6 +104,59 @@ def test_generate_answer_streams_from_rendered_prompt(fake_env, tmp_path, monkey
     assert out.usage == FAKE_USAGE
     assert out.model == "gpt-x"
     assert out.ttft_ms is not None
+
+
+def _generate(monkeypatch, chunks: list[str]):
+    """Answer from a scripted stream whose usage arrives last; returns the result and the deltas."""
+
+    async def scripted(self, messages, **kwargs):
+        for text in chunks:
+            yield AIMessageChunk(content=text)
+        yield AIMessageChunk(content="", usage_metadata=FAKE_USAGE)
+
+    monkeypatch.setattr(ai.FakeChatModel, "astream", scripted)
+    deltas: list[str] = []
+
+    async def on_delta(text: str) -> None:
+        deltas.append(text)
+
+    out = asyncio.run(
+        generate_answer(
+            generation_snapshot=SNAPSHOT,
+            question="why?",
+            history=[],
+            evidence=[_item(1)],
+            on_delta=on_delta,
+        )
+    )
+    return out, deltas
+
+
+def test_refusal_token_becomes_the_abstain_text(fake_env, monkeypatch):
+    """A reply that starts with the token, split over chunks, is the fixed text with its usage kept; nothing raw is streamed."""
+    out, deltas = _generate(monkeypatch, ["\n[NO_", "ANSWER]", " see [S1]"])
+    assert out.refused
+    assert out.text == "".join(deltas) == ABSTAIN_TEXT
+    assert out.usage == FAKE_USAGE
+
+
+@pytest.mark.parametrize(
+    ("chunks", "text"),
+    [
+        (["[S1]", " says so"], "[S1] says so"),
+        (["[NO", "TE] x [S1]"], "[NOTE] x [S1]"),
+        (["[NO"], "[NO"),
+        (["\n", "a [", "S1]"], "\na [S1]"),
+        (["Partly [S1]. ", "[NO_ANSWER]"], "Partly [S1]. "),
+        (["Partly [NO_", "ANS", "WER][S1]."], "Partly [S1]."),
+        ([], ""),
+    ],
+)
+def test_answers_are_kept_without_the_token(fake_env, monkeypatch, chunks, text):
+    """A reply that does not start with the token is an answer: all its text arrives, and a later token is dropped, never shown."""
+    out, deltas = _generate(monkeypatch, chunks)
+    assert not out.refused
+    assert out.text == "".join(deltas) == text
 
 
 def test_generate_answer_missing_key_is_503(monkeypatch):

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select, update
 
-from app import chat, vector_store
+from app import ai, chat, vector_store
 from app.ai import FAKE_USAGE, FakeEmbeddings
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
@@ -168,6 +168,24 @@ def test_unknown_citation_id_is_a_warning_not_a_row(conv):
     assert [c.source_id for c in citations(done.id)] == ["S1"]
     assert [w["source_id"] for w in done.citation_warnings] == ["S9"]
     assert done.citation_warnings[0]["code"] == "unknown_source_id"
+
+
+def test_model_refusal_has_no_citations(conv, monkeypatch):
+    """A refusal by the model is the fixed text with no citation or warning, streamed and stored without its token, and the next question is answered."""
+    done = ask(conv, "tell me [fake-refuse]")
+    assert done.abstained and done.status == "completed"
+    assert done.content == chat.ABSTAIN_TEXT
+    assert citations(done.id) == [] and done.citation_warnings == []
+    assert done.usage["answer"] == FAKE_USAGE
+    deltas = [e.payload["text"] for e in events(done.id) if e.event_type == "delta"]
+    assert "".join(deltas) == chat.ABSTAIN_TEXT
+    with session_scope() as s:
+        assert chat.message_out(s, done)["generation"]["mode"] == "model"
+    # The history repeats the first question, marker included: switch the fake's trigger off.
+    monkeypatch.setattr(ai, "REFUSE_MARKER", "[off]")
+    following = ask(conv)
+    assert not following.abstained
+    assert [c.source_id for c in citations(following.id)] == ["S1"]
 
 
 def test_no_evidence_abstains_without_a_model_call(env, conv, monkeypatch):

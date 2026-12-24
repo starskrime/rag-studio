@@ -644,7 +644,7 @@ def case_drilldown(session: Session, experiment: Experiment, case_id: str) -> di
 
 LIMITATIONS = (
     "A judge is a model: its scores are subjective, not reproducible across models or runs, and it may share biases with the answer model. Judge metrics are never merged with deterministic ones.",
-    "Structural abstention misses a model that declines with evidence in hand; only the judge sees that.",
+    "Structural abstention counts a model's refusal only when it uses the refusal token; one that declines in its own words is seen by the judge alone.",
     "A purged chunk removes its row from recall; judging that row fails with evidence_unavailable.",
     "Judge images are not sent: faithfulness of image-only evidence is not assessed.",
     "Ingestion cost is an estimate (embedding tokens are tiktoken estimates); carry-forward members are attributed to the variant that holds them.",

@@ -63,7 +63,8 @@ def result_metrics(
         "citations_total": len(valid) + len(row["citations"]["invalid"]),
         "citations_valid": len(valid),
         "citations_on_anchor": 0,
-        "abstained": not row["selected_sources"],
+        "abstained": not row["selected_sources"]
+        or row["citations"].get("refused", False),
         "unavailable_reason": None,
     }
     candidates = sorted(row["candidates"], key=lambda c: c["rank"])

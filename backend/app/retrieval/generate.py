@@ -9,7 +9,7 @@ from decimal import Decimal
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
-from app.ai import chat_model
+from app.ai import NO_ANSWER, chat_model
 from app.config import get_settings
 from app.errors import ApiError
 from app.pipeline_config import estimate_cost
@@ -18,6 +18,7 @@ from app.retrieval.context import EvidenceItem, build_evidence_content
 
 MARKER = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
 CODE_SPAN = re.compile(r"`[^`]*`")
+ABSTAIN_TEXT = "I could not find evidence in this knowledge base to answer that."
 
 
 class Generated(BaseModel):
@@ -26,6 +27,7 @@ class Generated(BaseModel):
     model: str
     ttft_ms: int | None
     generation_ms: int
+    refused: bool = False
 
 
 def parse_citations(
@@ -138,17 +140,48 @@ async def generate_answer(
     started = time.perf_counter()
     first = None
     aggregate = None
+    text = ""  # what the caller has been given
+    pending = ""  # received, but may still be the refusal token
+    refused = False
+
+    async def emit(ready: str) -> None:
+        nonlocal text
+        text += ready
+        if ready and on_delta:
+            await on_delta(ready)
+
     async for chunk in llm.astream(messages):
         if chunk.text and first is None:
             first = time.perf_counter()
-        if chunk.text and on_delta:
-            await on_delta(chunk.text)
         aggregate = chunk if aggregate is None else aggregate + chunk
+        if refused:
+            continue  # read to the end: the usage arrives last
+        pending += chunk.text
+        if not text and pending.lstrip().startswith(NO_ANSWER):
+            refused = True
+            continue
+        # Only a leading token refuses. A later one, such as document text the
+        # model repeats, must not discard a cited answer, so it is just dropped.
+        pending = pending.replace(NO_ANSWER, "")
+        held = next(
+            (
+                n
+                for n in range(len(NO_ANSWER) - 1, 0, -1)
+                if pending.endswith(NO_ANSWER[:n])
+            ),
+            0,
+        )
+        ready = pending[: len(pending) - held]
+        if text or ready.strip():
+            await emit(ready)
+            pending = pending[len(ready) :]
+    await emit(ABSTAIN_TEXT if refused else pending)
     ended = time.perf_counter()
     return Generated(
-        text=aggregate.text if aggregate else "",
+        text=text,
         usage=aggregate.usage_metadata if aggregate else None,
         model=model["id"],
         ttft_ms=None if first is None else round((first - started) * 1000),
         generation_ms=round((ended - started) * 1000),
+        refused=refused,
     )

@@ -17,6 +17,10 @@ from app.db import session_scope
 from app.local_models import model_dir
 from app.models import EmbeddingConnection
 
+# How the answer prompt asks a model to refuse. Never shown or stored: generate_answer turns it
+# into the fixed abstain text.
+NO_ANSWER = "[NO_ANSWER]"
+
 FAKE_MODEL = "fake-chat"
 FAKE_EMBEDDING_MODEL = "fake-embedding"
 FAKE_USAGE = {"input_tokens": 11, "output_tokens": 7, "total_tokens": 18}
@@ -25,6 +29,7 @@ FAIL_ONCE_MARKER = "[fake-fail-once]"
 SLOW_MARKER = "[fake-slow]"
 CITE_UNKNOWN_MARKER = "[fake-cite-unknown]"
 MARKDOWN_MARKER = "[fake-markdown]"
+REFUSE_MARKER = "[fake-refuse]"
 JUDGE_INVALID_MARKER = "[fake-judge-invalid]"  # criteria_met of the wrong length
 JUDGE_REFUSE_MARKER = "[fake-judge-refuse]"  # a reply without the structured call
 JUDGE_FAIL_ONCE_MARKER = "[fake-judge-fail-once]"
@@ -82,6 +87,8 @@ class FakeChatModel(BaseChatModel):
             raise _bad_request()
         if CITE_UNKNOWN_MARKER in text:
             answer = "Scaled attention is softmax(QK^T/sqrt(d)) V [S1] and also [S9]."
+        elif REFUSE_MARKER in text:
+            answer = f"{NO_ANSWER} see [S1]"
         elif MARKDOWN_MARKER in text:
             answer = (
                 "Results:\n\n| term | meaning |\n|---|---|\n| $a_i$ | a score |\n\n"

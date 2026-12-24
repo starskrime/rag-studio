@@ -9,7 +9,6 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
-from app.chat import ABSTAIN_TEXT
 from app.config import get_settings
 from app.db import session_scope, write_with_retry
 from app.errors import ApiError
@@ -26,7 +25,12 @@ from app.models import (
     RunSnapshot,
 )
 from app.retrieval.context import bound_history
-from app.retrieval.generate import generate_answer, message_cost, parse_citations
+from app.retrieval.generate import (
+    ABSTAIN_TEXT,
+    generate_answer,
+    message_cost,
+    parse_citations,
+)
 from app.retrieval.search import HistoryMessage, retrieve
 from app.worker import celery_app
 
@@ -412,7 +416,11 @@ async def execute_row(inputs: dict, variant: dict, repetition: int, case: dict) 
                 }
                 for i in run.sources
             ],
-            "citations": {"valid": valid, "invalid": warnings},
+            "citations": {
+                "valid": valid,
+                "invalid": warnings,
+                "refused": bool(generated and generated.refused),
+            },
             "trace_ref": {
                 "retrieval_run_id": run.retrieval_run_id,
                 "retrieval_snapshot_id": run.retrieval_snapshot_id,
