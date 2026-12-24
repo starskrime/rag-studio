@@ -121,21 +121,80 @@ def test_edits_archive_and_default_survive_restart(seeded):
     assert [v.id for v in _versions(old)][-1] == v2.id
 
 
-def test_concurrent_seed_is_safe(migrated_db):
-    """Two processes seeding at once leave one set of rows."""
-    barrier = threading.Barrier(2)
+def _with_newer_seed(monkeypatch, purpose: str = "answer") -> dict[str, str]:
+    """Pretend the app now ships another seed for a purpose; returns that seed."""
+    newer = _variant("newer", purpose)
+    monkeypatch.setitem(PURPOSES, purpose, replace(PURPOSES[purpose], seed=newer))
+    return newer
 
-    def run():
-        barrier.wait()
-        seed_prompts()
 
-    threads = [threading.Thread(target=run) for _ in range(2)]
-    [t.start() for t in threads]
-    [t.join() for t in threads]
+@pytest.mark.parametrize("purpose", list(PURPOSES))
+def test_untouched_seed_gets_the_new_version(seeded, monkeypatch, purpose):
+    """A new seed is appended to an untouched prompt once and becomes the default; revision 1 keeps its text and hash."""
+    pid = _default_prompt_id(purpose)
+    [r1] = _versions(pid)
+    newer = _with_newer_seed(monkeypatch, purpose)
+    seed_prompts()
+    seed_prompts()
+    old, new = _versions(pid)
+    assert (old.id, old.template, old.content_hash) == (
+        r1.id,
+        r1.template,
+        r1.content_hash,
+    )
+    assert (new.revision, new.parent_id, new.template) == (2, r1.id, newer)
+    with session_scope() as s:
+        assert s.get(PromptDefault, purpose).prompt_version_id == new.id
+
+
+@pytest.mark.parametrize("choice", ["edited", "archived", "other default"])
+def test_upgrade_leaves_user_choices_alone(seeded, monkeypatch, choice):
+    """An edited or archived seed prompt gets no new version, and a default the user chose stays."""
+    pid = _default_prompt_id("answer")
+    if choice == "edited":
+        _save(pid, _variant("mine"))
+    else:
+        other = write_with_retry(
+            lambda s: create_prompt(
+                s, purpose="answer", name="Other", description=None, template=None
+            )
+        )
+        chosen = _versions(other.id)[0].id
+        write_with_retry(lambda s: set_default(s, "answer", chosen))
+        if choice == "archived":
+            write_with_retry(lambda s: archive_prompt(s, pid))
+    with session_scope() as s:
+        default = s.get(PromptDefault, "answer").prompt_version_id
+    count = len(_versions(pid))
+    _with_newer_seed(monkeypatch)
+    seed_prompts()
+    assert len(_versions(pid)) == count + (choice == "other default")
+    with session_scope() as s:
+        assert s.get(PromptDefault, "answer").prompt_version_id == default
+
+
+def test_concurrent_seed_is_safe(migrated_db, monkeypatch):
+    """Two processes seeding, then upgrading, at once leave one set of rows."""
+
+    def seed_twice_at_once():
+        barrier = threading.Barrier(2)
+
+        def run():
+            barrier.wait()
+            seed_prompts()
+
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+
+    seed_twice_at_once()
     with session_scope() as s:
         assert len(list(s.scalars(select(Prompt)))) == 4
         assert len(list(s.scalars(select(PromptVersion)))) == 4
         assert len(list(s.scalars(select(PromptDefault)))) == 4
+    _with_newer_seed(monkeypatch)
+    seed_twice_at_once()
+    assert [v.revision for v in _versions(_default_prompt_id("answer"))] == [1, 2]
 
 
 def test_save_sets_revision_parent_hash_and_leaves_r1_untouched(seeded):

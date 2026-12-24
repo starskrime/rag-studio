@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.canonical import canonical_hash
 from app.config import get_settings
-from app.db import session_scope, write_with_retry
+from app.db import write_with_retry
 from app.evaluation.prompts import SEED as EVAL_JUDGE_SEED
 from app.ingestion.prompts import SEED as SEARCH_TEXT_SEED
 from app.models import Prompt, PromptDefault, PromptVersion, name_key
@@ -24,6 +24,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 STRAY_BRACES = re.compile(r"\{\{|\}\}")
 FIELDS = ("system", "user")
 NOTE_MAX_CHARS = 500
+SEED_NOTE = "Seeded default"
 ENCODING_NAME = "o200k_base"
 
 
@@ -442,40 +443,40 @@ def _validated(purpose: str, template: dict[str, str]) -> dict[str, str]:
 
 
 def seed_prompts() -> None:
-    """Insert each purpose's default prompt once; existing seed keys are never touched."""
-    with session_scope() as session:
-        present = set(session.scalars(select(Prompt.seed_key)))
-    for purpose, definition in PURPOSES.items():
-        if definition.seed_key not in present:
-            write_with_retry(partial(_seed_one, purpose=purpose))
+    """Give each purpose its default prompt, and an untouched one the current seed."""
+    for purpose in PURPOSES:
+        write_with_retry(partial(_seed_one, purpose=purpose))
 
 
 def _seed_one(session: Session, purpose: str) -> None:
     definition = PURPOSES[purpose]
-    try:
+    prompt = session.scalar(
+        select(Prompt).where(Prompt.seed_key == definition.seed_key)
+    )
+    latest = latest_version(session, prompt.id) if prompt else None
+    # The note marks a version nobody edited; anything else is the user's and stays.
+    if latest and (
+        prompt.archived_at is not None
+        or latest.note != SEED_NOTE
+        or latest.template == definition.seed
+    ):
+        return
+    if prompt is None:
         prompt = _new_prompt(
             session, purpose, "Default", definition.description, definition.seed_key
         )
-    except IntegrityError:
-        session.rollback()  # another process seeded this key first
-        return
     version = _add_version(
         session,
         prompt.id,
         purpose,
         definition.seed,
-        revision=1,
-        parent_id=None,
-        note="Seeded default",
+        revision=latest.revision + 1 if latest else 1,
+        parent_id=latest.id if latest else None,
+        note=SEED_NOTE,
     )
-    if session.get(PromptDefault, purpose) is None:
-        session.add(
-            PromptDefault(
-                purpose=purpose,
-                prompt_version_id=version.id,
-                updated_at=datetime.now(UTC),
-            )
-        )
+    default = session.get(PromptDefault, purpose)
+    if default is None or (latest and default.prompt_version_id == latest.id):
+        set_default(session, purpose, version.id)
 
 
 def create_prompt(

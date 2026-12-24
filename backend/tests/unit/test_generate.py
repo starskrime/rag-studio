@@ -5,7 +5,7 @@ import pytest
 from langchain_core.messages import AIMessageChunk, HumanMessage
 
 from app import ai
-from app.ai import FAKE_USAGE
+from app.ai import FAKE_USAGE, NO_ANSWER
 from app.errors import ApiError
 from app.prompts import SECURITY_BOUNDARIES, variable_schema_for
 from app.retrieval.context import AssetRef, EvidenceItem, wrap_evidence
@@ -207,3 +207,8 @@ def test_message_cost_unpriced_component_makes_total_null():
 def test_message_cost_without_usage_is_null_not_zero():
     """No usage at all is unknown cost, never "0"."""
     assert message_cost(PRICING, {}, "emb", None, "ans")["amount"] is None
+
+
+def test_answer_seed_explains_the_refusal_token():
+    """The shipped answer prompt names the exact token the code looks for."""
+    assert NO_ANSWER in ANSWER_SEED["system"]
