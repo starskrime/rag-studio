@@ -13,7 +13,7 @@ fix/fix-the-failing-github-ci-on-main
 .claude/worktrees/fix-the-failing-github-ci-on-main
 
 ## Head
-def9e0f
+07b6ab9 (def9e0f plus the backend job limit, 20 to 30 minutes; rebased by the ship)
 
 ## Step
 8 Ship
@@ -35,12 +35,13 @@ Ship: `board.py gate`, then `board.py ship fix-the-failing-github-ci-on-main` in
 
 ## Decisions
 - my call (Lead): prove the fix on GitHub with a draft pull request before the ship — why: ci.yml runs only on pull requests and main, and local green already hid this failure.
+- my call (Lead): backend job timeout-minutes 20 to 30 (07b6ab9) — why: 16m45s of 20 leaves no room for a slow runner. CI evidence is from def9e0f; main's run after the ship proves the final commit.
 - my call: size small; Accept as on the card; match the runner to the worker image instead of marking tests — why: the tests are right, the environment differs.
 
 ## Open findings
 - Review of def9e0f (once, self-review against the diff, the worker Dockerfile and the test fixtures): no findings; no test lost, limits in app/config.py untouched.
-- Watch: the backend job took 16m45s of its 20-minute limit (integration step 14m43s).
-- For the owner: AGENTS.md section 3 says only the worker image installs the pdf group; CI now does too. Not edited: CLAUDE.md imports it.
+- Watch: the backend job took 16m45s of its 20-minute limit (integration step 14m43s); fixed in 07b6ab9, limit now 30.
+- For the owner: AGENTS.md section 3 says only the worker image installs the pdf group; CI now does too. Not edited: CLAUDE.md imports it, so it needs the user's own OK.
 - Verified in the log of run 51269733983 (11 failed, 74 errors, 622 passed, 3 skipped): 74 errors are APP_ENV=test missing; 10 failures are the pdf group (docx) and pdftoppm/tesseract missing on the runner; 1 failure is test_concurrent_writers sending 150 writes against the 120/min limit.
 - Last green run on main: 6677d31 (2026-11-30). Every finished red run since failed at Integration tests, plus one failure of frontend npm test on 4418d7b, not seen in later runs.
 
