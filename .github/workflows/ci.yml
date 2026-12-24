@@ -33,6 +33,9 @@ jobs:
       REDIS_URL: redis://localhost:6379/0
       CHROMA_HOST: localhost
       CHROMA_PORT: "8001"
+      APP_ENV: test
+      # As in the worker image: `uv run` must not drop the pdf group.
+      UV_NO_SYNC: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +43,13 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
-      - run: uv sync --frozen
+      # The system packages and the pdf group match the worker target in backend/Dockerfile.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            poppler-utils tesseract-ocr libmagic1 libgl1 libglib2.0-0
+      - run: uv sync --frozen --group pdf
       - run: uv run ruff check
       - run: uv run ruff format --check
       - name: Unit tests

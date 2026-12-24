@@ -45,9 +45,10 @@ def _hold_lock(db_path) -> sqlite3.Connection:
 
 
 def test_api_and_worker_processes_write_concurrently_without_loss(
-    sqlite_env, start_api
+    sqlite_env, start_api, monkeypatch
 ):
     """AC11: a running API takes concurrent POSTs while a worker-like process writes."""
+    monkeypatch.setenv("RATE_LIMIT_WRITE_PER_MIN", str(N))
     base = start_api()
     worker = _writer(sqlite_env, "insert", "worker", str(N))
     worker.stdin.write("go\n")
