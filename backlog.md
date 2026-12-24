@@ -8,10 +8,6 @@ Board: running
 
 ## QA
 
-- **Fix the failing GitHub CI on main** (asked 2026-12-24) — user: "yes go ahead". Size: small. Phase: build. Scratchpad: `docs/superpowers/scratchpads/fix-the-failing-github-ci-on-main.md`. Branch: `fix/fix-the-failing-github-ci-on-main`.
-  Context: answers the Lead's question "Fix the GitHub tests?". Finished CI runs on main have failed since 2026-11-30 (run 51269733983: 85 integration tests).
-  Prompt: Make the GitHub CI on main pass by fixing the causes, such as the missing test mode setting and document tools on the runner, without skipping or weakening tests; done when a CI run on the released commit is green.
-  Accept: a CI run with this change is green in both jobs; no test is skipped, deselected or weakened, and CI counts match the last full run (707 passed, 3 skipped); production limits are unchanged.
 
 ## Backlog
 
@@ -26,6 +22,7 @@ Board: running
 
 ## Shipped
 
+- **Fix the failing GitHub CI on main** — v0.42.1 (2026-12-24): The GitHub CI passes again: the backend job now runs in test mode with the same document tools and libraries as the worker image, and the concurrent-writers test sets its own write limit. No test was skipped and no production limit changed. Story: `docs/superpowers/cards/fix-the-failing-github-ci-on-main.md`.
 - **T20 Portfolio documentation, reproducible demo and release** — v0.42.0 (2026-12-23): v0.42.0, the initial public release of RAG Studio. Story: `docs/superpowers/cards/t20-portfolio-documentation-reproducible-demo-and-release.md`.
 - **T19 System reliability, security and end-to-end verification** — v0.41.0 (2026-12-22): Reliability, security and end-to-end verification of the whole app. Story: `docs/superpowers/cards/t19-system-reliability-security-and-end-to-end-verification.md`.
 - **Embeddings: host the downloaded model in the app with llama.cpp** — v0.40.0 (2026-12-08): Embeddings: the app hosts downloaded models with llama.cpp. Download a GGUF embedding model from Hugging Face on the Local models page; the compose `embeddings` service (llama.cpp router, starts with the stack) serves it with no manual command and it appears in the ingestion Embedding model drop-down. Replaces HF TEI and its `local-embeddings` profile. Older safetensors downloads show "needs GGUF re-download". Dimensions and max tokens come from the GGUF (n_embd, n_ctx_train); token counting uses the router's /tokenize. Story: `docs/superpowers/cards/embeddings-host-the-downloaded-model-in-the-app-with-llama-cpp.md`.
