@@ -11,6 +11,8 @@ Board: running
 
 ## Backlog
 
+- **Fix the failing GitHub CI on main** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake.
+
 ## Blocked
 
 ## Shipped
