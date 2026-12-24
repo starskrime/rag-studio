@@ -13,7 +13,7 @@ fix/fix-the-failing-github-ci-on-main
 .claude/worktrees/fix-the-failing-github-ci-on-main
 
 ## Head
-none
+def9e0f
 
 ## Step
 5 Build
@@ -28,10 +28,10 @@ none
 - [ ] Ship
 
 ## In flight
-none
+CI run 51680672626 on the draft PR
 
 ## Next action
-Build: ci.yml env, apt packages and pdf group; write limit in test_concurrent_writers; then push and open the draft PR.
+Read CI run 51680672626: green -> compare counts with 707 passed, 3 skipped, then review; red -> fix causes in one batch and push.
 
 ## Decisions
 - my call (Lead): prove the fix on GitHub with a draft pull request before the ship — why: ci.yml runs only on pull requests and main, and local green already hid this failure.
@@ -42,10 +42,10 @@ Build: ci.yml env, apt packages and pdf group; write limit in test_concurrent_wr
 - Last green run on main: 6677d31 (2026-11-30). Every finished red run since failed at Integration tests, plus one failure of frontend npm test on 4418d7b, not seen in later runs.
 
 ## Tests
-none
+Host, before the rebase onto origin/main (same three-file change): ruff check and format check passed; unit 668 passed.
 
 ## External state
-none
+Branch fix/fix-the-failing-github-ci-on-main pushed; draft PR https://github.com/starskrime/rag-studio/pull/1 (never merge it on GitHub).
 
 ## Notes
 none
