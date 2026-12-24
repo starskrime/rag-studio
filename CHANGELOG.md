@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.42.1] - 2026-12-24
+
+### Fixed
+- The GitHub CI passes again: the backend job now runs in test mode with the same document tools and libraries as the worker image, and the concurrent-writers test sets its own write limit. No test was skipped and no production limit changed.
+
 ## [0.42.0] - 2026-12-23
 
 ### Added
