@@ -46,7 +46,7 @@ Free Docker tests: start the isolated stack in the worktree with no key (never t
 - my call: METRICS_VERSION stays "1" and the judge stays separate — why: the formula is unchanged, only its input is now correct.
 - my call: paid check estimated at $0.02 to $0.025, ceiling $0.05 per run, at most one re-run — why: "use economic".
 - my call: only a reply that starts with the token is a refusal; a later token is removed and the cited text stays — why: a supported partial answer must not be thrown away, nor may a token echoed from a document force a refusal.
-- my call: a seed version with the note "Seeded default" that is still the only one counts as untouched — why: that is the only mark the app keeps.
+- my call: a seed prompt is untouched while its latest version has the note "Seeded default" and it is not archived; a user version saved with that same note would count too — why: that is the only mark the app keeps.
 - my call: the seed upgrade runs at startup in one short write transaction per purpose, and the swallowed IntegrityError is gone — why: BEGIN IMMEDIATE makes the check and the insert safe together.
 
 ## Open findings
