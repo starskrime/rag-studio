@@ -13,10 +13,10 @@ feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 .claude/worktrees/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 
 ## Head
-16c676e
+ab1c1c5
 
 ## Step
-6 Review
+9 Ship
 
 ## Steps
 none
@@ -24,15 +24,15 @@ none
 ## Done
 - [x] Size — small, Accept on the card
 - [x] Build — 3805bcc (helpers), abe7637 (summary), 16c676e (UI spec)
-- [ ] Review
-- [ ] Final review and QA
+- [x] Review — 5 findings (2 Important), all fixed in the one fix round, ab1c1c5
+- [x] Final review and QA — nothing new found; real run viewed on desktop and mobile
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Review the branch diff main...16c676e once (openkanban:reviewer), including the point in Open findings.
+Ship: merge the branch to main per the card-lead ship phase, then move the card. Not pushed, not merged yet.
 
 ## Plan
 1. src/lib/runs.ts: stageCount takes several keys and sums them ("unavailable" if one is missing); formatDuration(ms). Vitest first.
@@ -50,16 +50,21 @@ Review the branch diff main...16c676e once (openkanban:reviewer), including the 
 - my call: one grid, no duplicate cards — why: smallest diff, and the drill-down e2e needs unique labels.
 - my call: the chat line says the chat uses the knowledge base's selected index — why: a diagnostic or older run's index may not be the selected one.
 - my call: after an embed retry the hint adds "last attempt only"; Indexed records says "In the whole index, all its documents" — why: that is what the backend counts cover.
+- my call: Indexed records = this document's prepared records, never more than the index count; the whole index only in the hint (replaces the earlier wording) — why: index.upserted counts all documents of the index; frontend only, so it also works for old runs.
+- my call: scroll the summary into view once when the run finishes on screen, no toast — why: a toast vanishes in 5 s; the scroll is instant (reduced motion) and leaves focus and the chosen stage alone.
 
 ## Open findings
-- For Review: AI tokens come from the saved summaries. summarize.py stores no usage when a chunk call fails, so tokens of failed calls are not in the total, and the hint ("Summaries only, input and output") does not say so.
+The five review findings are fixed in ab1c1c5. Remaining, accepted:
+- Minor, known limit (docs/limitations.md): Indexed records can be too high when a local or connection model skips too-long records in an index with several documents.
+- Note: stage durations of a minute or more now also read "N min N s" in the stage list.
 
 ## Tests
-At 16c676e, in the worktree's frontend/:
+At ab1c1c5, in the worktree's frontend/:
+- npx playwright test e2e/ui/run-summary.spec.ts e2e/ui/navigation.spec.ts e2e/ui/gallery.spec.ts --project=desktop --project=tablet --project=mobile: 77 passed, 43 skipped
 - npx vitest run src/lib/explorer.test.ts src/lib/runs.test.ts src/lib/tokens.test.ts: 27 passed
-- npx playwright test e2e/ui/run-summary.spec.ts e2e/ui/navigation.spec.ts e2e/ui/gallery.spec.ts --project=desktop --project=tablet --project=mobile: 74 passed, 43 skipped (none in run-summary)
-- npm run lint, npm run typecheck: exit 0
-- Not run: the real stack (mocked API only).
+- npm run lint, npm run typecheck, next build: exit 0
+- QA on port 3300 against the user's API, GET only (0 other requests attempted), the user's finished run, 1440 and 390 wide: 1.4 MB, 8 pages (page header), 107 elements, 32 chunks, 4 images, 5 tables, 9 summaries, 23 text-only skipped, 32 embeddings, 32 indexed, 19,275 tokens (16,994 + 2,281), 34.5 s, no cost shown; no page overflow, no console errors; the button opened /chat for the run's knowledge base. Server stopped.
+- Not run: a live run finishing on the real stack (that transition is covered by the mocked spec only).
 
 ## External state
 none
