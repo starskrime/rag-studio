@@ -212,7 +212,6 @@ On a phone: [experiment results](docs/screenshots/experiment-results-mobile.png)
 - There is no login. Run it on your own machine and do not expose it to the internet.
 - A valid citation shows that the source was sent to the model. It does not prove that the source supports the sentence.
 - Retrieval is vector search only: no keyword search and no reranking.
-- Formulas in chat answers can show as raw LaTeX.
 - Formula detection was tuned on 7 equation lines from one paper.
 - Keys for your own embedding servers are stored as plain text in the server's database.
 - There is no backup or restore function.

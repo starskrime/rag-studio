@@ -59,7 +59,7 @@ PyTorch, an indirect dependency of the worker, installs NVIDIA CUDA libraries on
 | rehype-katex | 7.0.1 | MIT |
 | rehype-sanitize | 6.0.0 | MIT |
 | remark-gfm | 4.0.1 | MIT |
-| remark-math | 6.0.0 | MIT |
+| remark-math-extended | 6.1.1 | MIT |
 | tailwind-merge | 3.7.1 | MIT |
 | tw-animate-css | 1.4.0 | MIT |
 

@@ -6,7 +6,7 @@
 - **The evidence is small.** One paper, 24 evaluation cases, two prompt versions, one run. The numbers describe that run; they do not show that one version is better, or how the app does on other documents.
 - **Your content goes to OpenAI.** Document text and images (for summaries), text to embed when an OpenAI embedding model is selected, questions, retrieved evidence and judged answers are sent to the configured provider. Do not upload documents you may not share with it.
 - **One user, no login.** Anyone who can reach the ports can read, change and delete everything. Do not expose the app publicly.
-- **Chat can show raw LaTeX.** Formulas in an answer are not always typeset.
+- **A few formulas in chat still show as LaTeX code.** `\(..\)`, `\[..\]` and `$$..$$` are typeset. A `\[` block that starts in the middle of a line of text, or has text after its closing `\]`, is not. `$x$` stays plain text on purpose, so prices are not read as formulas.
 - **Truncated model calls are missing from the recorded cost.** When a call stops at its output limit, its token usage is not stored, so the shown cost is lower than the bill. Automatic client retries are not counted either.
 
 ## Foundations and spikes
@@ -173,7 +173,7 @@ Measurements are in [`spike.md`](spike.md).
 - **Claim support is unverified.** A chip only proves the source id was one of the sources sent to the model and resolves to its original page; nothing checks that the cited source supports the sentence. The Sources pane says so.
 - **Generation tasks run in the API process** and are lost when it restarts; on startup the reconciler marks such messages `interrupted` and the user can Retry. Several API processes are unsupported for chat (a task and its events live in one process).
 - **The message list returns the newest 200 messages** (`limit`, max 500); there is no older-page cursor.
-- **`rehype-katex` shows an invalid formula as KaTeX's red error text** (`throwOnError` cannot be set), and an unfinished inline `$x` can flash while streaming; only an open `$$` block is held back.
+- **`rehype-katex` shows an invalid formula as KaTeX's red error text** (`throwOnError` cannot be set).
 - **Images written by the model are not rendered** (`img` is disallowed); only the original assets in Sources are shown.
 - **Image-token cost is not estimated, and an answer's cost covers tokens only.** With no price configured the cost reads "unavailable".
 - **Citation boxes are null on rotated pages,** and a cited element without a stored fraction shows the page without a box.
