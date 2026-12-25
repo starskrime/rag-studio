@@ -8,10 +8,6 @@ Board: running
 
 ## QA
 
-- **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: small. Phase: build. After: refuse-questions-the-document-cannot-answer. Scratchpad: `docs/superpowers/scratchpads/show-math-formulas-properly-in-chat.md`. Branch: `fix/show-math-formulas-properly-in-chat`.
-  Context: answers the Lead's proposal "shows math formulas properly in chat". Answers can show raw LaTeX (docs/limitations.md).
-  Prompt: Show math formulas in chat answers as typeset math instead of raw LaTeX code; done when an answer with inline and block formulas displays them properly and other text is unchanged.
-  Accept: (my call) (1) an answer with inline \(..\) and block \[..\] formulas shows both typeset, with no raw LaTeX left, on desktop and mobile without page overflow; (2) code, escaped \\(, dollar amounts and citation chips beside a formula look as before, and unsafe LaTeX still cannot inject content; (3) while an answer streams, an unfinished formula is held back until it closes.
 
 ## Backlog
 
@@ -19,6 +15,7 @@ Board: running
 
 ## Shipped
 
+- **Show math formulas properly in chat** — v0.44.1 (2026-12-25): Formulas in chat answers now show as real math instead of raw LaTeX code, both inside a sentence and on their own line, on desktop and mobile. While an answer is still being written, a formula appears once it is complete. Code, prices such as $5 and source links beside a formula look as before. A formula written with single dollar signs stays plain text. Story: `docs/superpowers/cards/show-math-formulas-properly-in-chat.md`.
 - **Show a final summary when ingestion finishes, with a button to chat** — v0.44.0 (2026-12-25): When a document finishes processing, its pipeline page now shows "Document ingested successfully" by itself, with the document size, partitions, chunks, summaries, embeddings, indexed records, AI tokens and processing time of that run. A Go to Chat Playground button opens the chat for its knowledge base. A number the run did not record reads "unavailable", and failed or cancelled runs show no success message. Story: `docs/superpowers/cards/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat.md`.
 - **Refuse questions the document cannot answer** — v0.43.0 (2026-12-25): When a document does not answer a question, the app now says so with one fixed refusal and shows no citations; questions it can answer keep their cited answers. Databases with the untouched default answer prompt get the new version at startup; edited prompts and past results stay as they were. Story: `docs/superpowers/cards/refuse-questions-the-document-cannot-answer.md`.
 - **Fix the failing GitHub CI on main** — v0.42.1 (2026-12-24): The GitHub CI passes again: the backend job now runs in test mode with the same document tools and libraries as the worker image, and the concurrent-writers test sets its own write limit. No test was skipped and no production limit changed. Story: `docs/superpowers/cards/fix-the-failing-github-ci-on-main.md`.
