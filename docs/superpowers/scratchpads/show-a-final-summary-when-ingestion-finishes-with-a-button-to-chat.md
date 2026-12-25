@@ -13,17 +13,17 @@ feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 .claude/worktrees/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 
 ## Head
-none
+16c676e
 
 ## Step
-5 Build
+6 Review
 
 ## Steps
 none
 
 ## Done
 - [x] Size — small, Accept on the card
-- [ ] Build
+- [x] Build — 3805bcc (helpers), abe7637 (summary), 16c676e (UI spec)
 - [ ] Review
 - [ ] Final review and QA
 - [ ] Ship
@@ -32,7 +32,7 @@ none
 none
 
 ## Next action
-Failing tests are in the worktree; build Plan steps 1 to 4 to green, commit each step, then Review.
+Review the branch diff main...16c676e once (openkanban:reviewer), including the point in Open findings.
 
 ## Plan
 1. src/lib/runs.ts: stageCount takes several keys and sums them ("unavailable" if one is missing); formatDuration(ms). Vitest first.
@@ -45,16 +45,21 @@ Failing tests are in the worktree; build Plan steps 1 to 4 to green, commit each
 - my call (Lead): no paid OpenAI call for this card — why: "use economic"; finished runs can be made with the mocked tests or an all-text document and a local embedding.
 - my call: frontend only, size small — why: the stage rows already hold every count.
 - my call: time is the sum of the finished stages' duration_ms, labelled "Processing time" — why: started_at to finished_at includes idle waiting before a retry; failed attempts store no duration, so the hint says so.
-- my call: AI tokens = summarize input + output; the embedding estimate is only a hint — why: summarize counts cover all attempts of the run, embed has only an estimate and may be local.
+- my call: AI tokens = summarize input + output; the embedding estimate is only a hint — why: summarize counts cover all attempts of the run, embed has only an estimate and may be local. Changed in the build: the estimate is not on the summary, only in the Embed stage detail.
 - my call: summaries = ai_completed + cache_hits, embeddings = texts + reused, reuse named in the hint — why: that is what the run ended up with.
 - my call: one grid, no duplicate cards — why: smallest diff, and the drill-down e2e needs unique labels.
 - my call: the chat line says the chat uses the knowledge base's selected index — why: a diagnostic or older run's index may not be the selected one.
+- my call: after an embed retry the hint adds "last attempt only"; Indexed records says "In the whole index, all its documents" — why: that is what the backend counts cover.
 
 ## Open findings
-none
+- For Review: AI tokens come from the saved summaries. summarize.py stores no usage when a chunk call fails, so tokens of failed calls are not in the total, and the hint ("Summaries only, input and output") does not say so.
 
 ## Tests
-none
+At 16c676e, in the worktree's frontend/:
+- npx vitest run src/lib/explorer.test.ts src/lib/runs.test.ts src/lib/tokens.test.ts: 27 passed
+- npx playwright test e2e/ui/run-summary.spec.ts e2e/ui/navigation.spec.ts e2e/ui/gallery.spec.ts --project=desktop --project=tablet --project=mobile: 74 passed, 43 skipped (none in run-summary)
+- npm run lint, npm run typecheck: exit 0
+- Not run: the real stack (mocked API only).
 
 ## External state
 none
