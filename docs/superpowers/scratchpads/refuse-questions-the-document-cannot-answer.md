@@ -13,10 +13,10 @@ feat/refuse-questions-the-document-cannot-answer
 /Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/refuse-questions-the-document-cannot-answer
 
 ## Head
-81a4c66
+53f8b27
 
 ## Step
-6 Review
+8 Ship
 
 ## Steps
 none
@@ -28,15 +28,15 @@ none
 - [x] Task 2 New seed prompt and upgrade of untouched databases — 00d0371
 - [x] Task 3 Documentation — aa5e2c8
 - [x] Task 4 Real check — 81a4c66
-- [ ] Review
-- [ ] Final review and QA
+- [x] Review — one Minor doc finding, fixed in 53f8b27 (fix round 1)
+- [x] Final review and QA — 53f8b27, no open finding
 - [ ] Ship
 
 ## In flight
 none
 
 ## Next action
-Review the branch diff main...81a4c66 once (openkanban:reviewer).
+Ship, on the Lead's go: `board.py gate`, then `board.py ship refuse-questions-the-document-cannot-answer` in its own call. Not pushed, not merged.
 
 ## Decisions
 - my call (Lead): no paid OpenAI call before the Lead has the plan's estimate and has told the user — why: the user said "use economic".
@@ -54,6 +54,13 @@ Review the branch diff main...81a4c66 once (openkanban:reviewer).
 none
 
 ## Tests
+Review and QA at 53f8b27 (only docs/spike.md changed since 81a4c66; no paid call):
+- `uv run --frozen pytest -q` in backend/: 680 passed, 725 deselected; ruff check and format check pass.
+- `pytest -q -m integration` on test_prompt_store, test_prompt_api, test_experiment_run, test_chat_flow with a local Chroma: 88 passed. (Without Chroma they fail at setup with connection refused.)
+- At 81a4c66: test_prompt_injection, test_prompt_resolution, test_prompt_sentinel, test_experiment_run_api: 12 passed.
+- The paid results in docs/spike.md match the raw database (31 results, citations, tokens, cost, 3 chat turns); the 48 older results are unchanged. The paid check stands.
+- Merges with main without conflicts (git merge-tree). The full integration and Docker suites were not rerun in review.
+Build phase:
 - Unit: 680 passed (includes test_docs); test_docs 20 passed after the last doc edit; ruff check and format check pass.
 - Integration on the host with a local Chroma, no Docker, no Redis: 56 files, 524 passed, 2 skipped, 3 deselected; test_experiment_run passed earlier with Tasks 1 and 2.
 - Docker integration (22 files that need Redis or the worker image, no key): 175 passed, 5 deselected. Docker slow: 4 passed, 1 skipped (partition_paper: the image has no sample paper).
@@ -78,5 +85,22 @@ Answers to the Lead's checks:
 - The seed-wording test was seen red only as a NameError, not for its real reason.
 - The real model followed the new prompt on the small sample in Tests; nothing broader is proven.
 
+## Evidence
+
+- Tests: `uv run --frozen pytest -q (backend); pytest -q -m integration on prompt_store, prompt_api, experiment_run, chat_flow` -> 680 passed, 725 deselected; 88 passed (on 53f8b27)
+- Diff: 24 files changed, 479 insertions(+), 63 deletions(-)
+- Commits: 53f8b27 docs: say how the new answer prompt reached the real check; 81a4c66 docs: record the real refusal check; aa5e2c8 docs: explain refusals; 00d0371 feat: teach the answer prompt to refuse, and upgrade untouched seeds; 5066d80 feat: make a model refusal explicit and uncited; 086309c docs: spec and plan for refusing unanswerable questions
+- Open findings: none
+- Note: branch not rebased on main
+- [x] a real run refuses the 3 unanswerable benchmark questions, citing nothing — paid run in docs/spike.md, checked against the raw database: 3 of 3 refused, 0 citations
+- [x] it refuses none of the 21 answerable ones and all keep citations — same run: 0 of 21 refused, 21 cited
+- [x] an untouched database gets the new prompt version, edited prompts and past results stay as they were — test_prompt_store.py test_untouched_seed_gets_the_new_version and test_upgrade_leaves_user_choices_alone pass; 48 older results unchanged in the real database copy
+
+## Retro
+
+- Slowed us: The copied benchmark database held an edited prompt, so the real check needed the new text added through the API.
+- Fix waves: 1
+- Open findings at ship: none
+
 ## Release
-none
+When a document does not answer a question, the app now says so with one fixed refusal and shows no citations; questions it can answer keep their cited answers. Databases with the untouched default answer prompt get the new version at startup; edited prompts and past results stay as they were.
