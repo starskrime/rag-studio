@@ -6,13 +6,12 @@ Board: running
 
 ## Ready for review
 
+## QA
+
 - **Show a final summary when ingestion finishes, with a button to chat** (asked 2026-12-25) — user: "Okay, so I didn't just document, okay, it's completed successful, but the thing is, okay, it's everything complete and I'm on validation. Okay, nothing happened, but after everything done, we should have, like a final, like a, document successful uploaded, like a overall, like a summary, we give like a how many, like a maybe chunks, partitioning, document size, injected, like overall summary, how many minutes it took, how many token it took, like a final, yeah. And then also we should have a button like go to chat playground, and automatically, like basically we need to drive a process like a UX, like okay, injection done, nice, then final gives us summary, like again how many partitions, how many chunks, how many summarize, how many token we spent, embeddings, indexes, and then button to go back to chat playground.". Size: small. Phase: review. Scratchpad: `docs/superpowers/scratchpads/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat.md`. Branch: `feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat`.
   Context: said after a real run finished in the pipeline explorer and the page stayed on the Validate stage. The user dictates: injected and injection mean ingested and ingestion.
   Prompt: When an ingestion run finishes, automatically show a final summary saying the document was ingested successfully, with document size, partitions, chunks, summaries, embeddings, indexed records, tokens spent and total time taken, and a button that goes to the Chat Playground; done when a finished run shows this without the user clicking a stage, every number comes from that run, and the button opens the chat.
   Accept: A completed run shows Document ingested successfully with size, partitions, chunks, summaries, embeddings, indexed records, tokens and time, with no stage clicked; Every number comes from that run's stages, a missing count reads unavailable, and failed or cancelled runs show no success summary; The Go to Chat Playground button opens the chat for that run's knowledge base
-
-## QA
-
 
 ## Backlog
 
