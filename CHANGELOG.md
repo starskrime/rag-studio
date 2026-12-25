@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.44.1] - 2026-12-25
+
+### Fixed
+- Formulas in chat answers now show as real math instead of raw LaTeX code, both inside a sentence and on their own line, on desktop and mobile. While an answer is still being written, a formula appears once it is complete. Code, prices such as $5 and source links beside a formula look as before. A formula written with single dollar signs stays plain text.
+
 ## [0.44.0] - 2026-12-25
 
 ### Added
