@@ -38,10 +38,16 @@ export type RunEvent = { sequence: number; type: string; payload: Record<string,
 export type StageProgress = { done: number; total?: number };
 export type StreamState = { last: number; progress: Record<string, StageProgress> };
 
-/** One numeric count of one stage ("unavailable" when that stage did not report it), so a key shared by two stages cannot mix. */
-export function stageCount(stages: RunStage[], stage: string, key: string) {
-  const value = stages.find((row) => row.stage === stage)?.counts?.[key];
-  return typeof value === "number" ? value : "unavailable";
+/** The sum of one stage's numeric counts ("unavailable" when that stage did not report one of them), so a key shared by two stages cannot mix. */
+export function stageCount(stages: RunStage[], stage: string, ...keys: string[]) {
+  const counts = stages.find((row) => row.stage === stage)?.counts;
+  let sum = 0;
+  for (const key of keys) {
+    const value = counts?.[key];
+    if (typeof value !== "number") return "unavailable";
+    sum += value;
+  }
+  return sum;
 }
 
 const TERMINAL: Status[] = ["completed", "failed", "cancelled"];

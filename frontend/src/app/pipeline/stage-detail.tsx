@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { formatDuration } from "@/lib/explorer";
 import type { RunStage } from "@/lib/runs";
 import { listSource } from "@/lib/stage-lists";
 import { stageLabel } from "@/lib/stages";
@@ -8,8 +9,6 @@ import { stageLabel } from "@/lib/stages";
 const INSPECTOR_TITLES: Partial<Record<string, string>> = { elements: "Element inspector", chunks: "Chunk inspector" };
 const COUNT_LABELS: Record<string, string> = { formula_candidates: "Formulas", by_category: "By category" };
 const countLabel = (key: string) => COUNT_LABELS[key] ?? stageLabel(key);
-
-const seconds = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);
 
 export function ErrorLine({ error }: { error: NonNullable<RunStage["error"]> }) {
   return (
@@ -74,7 +73,7 @@ export function StageDetail({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>Attempt {row.attempt}</span>
                 <span className="flex items-center gap-2">
-                  <span className="text-fg-muted">{seconds(row.duration_ms)}</span>
+                  <span className="text-fg-muted">{row.duration_ms === null ? "–" : formatDuration(row.duration_ms)}</span>
                   <StatusBadge status={row.status} />
                 </span>
               </div>

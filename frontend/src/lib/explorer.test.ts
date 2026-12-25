@@ -1,6 +1,6 @@
 // Purpose: protects the URL-state helper, the reconnect backoff bounds and the tile sub-line rule (no invented percentages).
 import { describe, expect, test } from "vitest";
-import { boxStyle, nextDelay, stageLine, withParams } from "@/lib/explorer";
+import { boxStyle, formatDuration, nextDelay, stageLine, withParams } from "@/lib/explorer";
 import type { RunStage } from "@/lib/runs";
 
 const row = (counts: RunStage["counts"], duration_ms: number | null = null, status: RunStage["status"] = "running"): RunStage => ({
@@ -29,6 +29,15 @@ describe("nextDelay", () => {
         expect(delay).toBeLessThanOrEqual(30_000);
       }
     }
+  });
+});
+
+describe("formatDuration", () => {
+  test("shows seconds under a minute and minutes from there, never 60 seconds", () => {
+    expect(formatDuration(0)).toBe("0.0 s");
+    expect(formatDuration(1200)).toBe("1.2 s");
+    expect(formatDuration(59_970)).toBe("1 min 0 s");
+    expect(formatDuration(125_400)).toBe("2 min 5 s");
   });
 });
 

@@ -23,6 +23,12 @@ export function withParams(search: string, patch: Record<string, string | undefi
 /** Reconnect delay in ms: exponential from 1 s, capped at 30 s, jittered into the upper half so clients spread out. */
 export const nextDelay = (attempt: number, random: number) => Math.min(30_000, 1000 * 2 ** attempt) * (0.5 + random / 2);
 
+/** Seconds with one decimal under a minute, else whole minutes and seconds. */
+export function formatDuration(ms: number) {
+  const seconds = Math.round(ms / 1000);
+  return seconds < 60 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
 /**
  * The tile sub-line: `done/total` only when the stage (or, while running, its live stream progress) reports both, else the attempt while retrying,
  * else its duration, else the whole seconds since a running stage started (`now`), else its status text. Never a percentage.
@@ -31,7 +37,7 @@ export function stageLine(row: RunStage, live?: StageProgress, now = Date.now())
   const { done, total } = (row.status === "running" && live) || row.counts || {};
   if (typeof done === "number" && typeof total === "number") return `${done}/${total}`;
   if (row.status === "retrying") return `Attempt ${row.attempt}`;
-  if (row.duration_ms !== null) return `${(row.duration_ms / 1000).toFixed(1)} s`;
+  if (row.duration_ms !== null) return formatDuration(row.duration_ms);
   if (row.status === "running" && row.started_at) return `${Math.max(0, Math.floor((now - Date.parse(row.started_at)) / 1000))} s`;
   return statuses[row.status].text;
 }

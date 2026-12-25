@@ -63,6 +63,12 @@ describe("stageCount", () => {
     expect(stageCount(rows, "chunk", "chunks")).toBe("unavailable");
     expect(stageCount(rows, "embed", "chunks")).toBe("unavailable");
   });
+
+  test("sums several keys, and is unavailable when one of them is missing, so a partial total never shows", () => {
+    const rows = [withCounts("embed", { texts: 5, reused: 2 })];
+    expect(stageCount(rows, "embed", "texts", "reused")).toBe(7);
+    expect(stageCount(rows, "embed", "texts", "cached")).toBe("unavailable");
+  });
 });
 
 const at = (stage: string, status: RunStage["status"], attempt = 1): RunStage => ({ ...row(stage, attempt), status });
