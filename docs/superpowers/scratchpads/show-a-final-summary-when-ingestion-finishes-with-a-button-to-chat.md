@@ -16,13 +16,13 @@ none
 none
 
 ## Step
-3 Size
+5 Build
 
 ## Steps
 none
 
 ## Done
-- [ ] Size
+- [x] Size — small, Accept on the card
 - [ ] Build
 - [ ] Review
 - [ ] Final review and QA
@@ -32,11 +32,23 @@ none
 none
 
 ## Next action
-Size the card: read explorer.tsx, metric-card.tsx, the stage counts and the chat page, then write Size, Accept and the plan.
+Create the worktree and build the Plan test-first with openkanban:implementer.
+
+## Plan
+1. src/lib/runs.ts: stageCount takes several keys and sums them ("unavailable" if one is missing); formatDuration(ms). Vitest first.
+2. src/app/pipeline/run-summary.tsx: the existing four-metric grid (moved), plus heading, chat button and more cards when the run is completed; explorer.tsx renders it.
+3. explorer.tsx: announce the finish; keep polling stages until the completed run's rows are final.
+4. e2e/ui/run-summary.spec.ts with mocked API: completed, failed, missing counts and null cost, chat button.
 
 ## Decisions
 - my call (Lead): show the summary on the run page itself and let the user press the button, no automatic jump to chat — why: the user asked for a summary and then a button.
 - my call (Lead): no paid OpenAI call for this card — why: "use economic"; finished runs can be made with the mocked tests or an all-text document and a local embedding.
+- my call: frontend only, size small — why: the stage rows already hold every count.
+- my call: time is the sum of the finished stages' duration_ms, labelled "Processing time" — why: started_at to finished_at includes idle waiting before a retry; failed attempts store no duration, so the hint says so.
+- my call: AI tokens = summarize input + output; the embedding estimate is only a hint — why: summarize counts cover all attempts of the run, embed has only an estimate and may be local.
+- my call: summaries = ai_completed + cache_hits, embeddings = texts + reused, reuse named in the hint — why: that is what the run ended up with.
+- my call: one grid, no duplicate cards — why: smallest diff, and the drill-down e2e needs unique labels.
+- my call: the chat line says the chat uses the knowledge base's selected index — why: a diagnostic or older run's index may not be the selected one.
 
 ## Open findings
 none
