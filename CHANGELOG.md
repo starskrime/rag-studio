@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.43.0] - 2026-12-25
+
+### Added
+- When a document does not answer a question, the app now says so with one fixed refusal and shows no citations; questions it can answer keep their cited answers. Databases with the untouched default answer prompt get the new version at startup; edited prompts and past results stay as they were.
+
 ## [0.42.1] - 2026-12-24
 
 ### Fixed
