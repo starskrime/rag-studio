@@ -1,27 +1,26 @@
 # Scratchpad: Refuse questions the document cannot answer
 
+## Card line
+
+- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: project. Phase: review. After: fix-the-failing-github-ci-on-main. Spec: `docs/superpowers/specs/2026-12-24-refuse-unanswerable-design.md`. Plan: `docs/superpowers/plans/2026-12-24-refuse-unanswerable.md`. Scratchpad: `docs/superpowers/scratchpads/refuse-questions-the-document-cannot-answer.md`. Branch: `feat/refuse-questions-the-document-cannot-answer`.
+  Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
+  Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
+  Accept: a real run refuses the 3 unanswerable benchmark questions, citing nothing; it refuses none of the 21 answerable ones and all keep citations; an untouched database gets the new prompt version, edited prompts and past results stay as they were
+
 ## Card
+
 User words (verbatim, they win; asked 2026-12-24): "yes go ahead", answering the Lead's proposal "makes the app refuse questions the document can't answer". Size: project
 
 ## Prompt
+
 Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
 
-## Branch
-feat/refuse-questions-the-document-cannot-answer
-
-## Worktree
-/Users/bakirtalibov/Desktop/projects_for_github_ai/openRag/.claude/worktrees/refuse-questions-the-document-cannot-answer
-
-## Head
-53f8b27
-
-## Step
-8 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size — 086309c
 - [x] Spec and plan — 086309c
 - [x] Task 1 Refusal signal through chat, experiments and metric — 5066d80
@@ -32,13 +31,8 @@ none
 - [x] Final review and QA — 53f8b27, no open finding
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Ship, on the Lead's go: `board.py gate`, then `board.py ship refuse-questions-the-document-cannot-answer` in its own call. Not pushed, not merged.
-
 ## Decisions
+
 - my call (Lead): no paid OpenAI call before the Lead has the plan's estimate and has told the user — why: the user said "use economic".
 - my call: the prompt asks for the exact token `[NO_ANSWER]`; `generate_answer` turns it into the existing abstain text with no citation — why: the model already declines in words, but the app has no signal for it and shows its markers as citations.
 - my call: a partial answer stays a cited answer that names the gap — why: refusing it would lose supported content.
@@ -51,9 +45,11 @@ Ship, on the Lead's go: `board.py gate`, then `board.py ship refuse-questions-th
 - Approval: the user approved the paid check on 2026-12-25 ("Ok", to about $0.02 to $0.03, hard limit $0.10 in total), relayed by the Lead. Terms: at most 36 paid calls per run, stop a run at $0.05, at most one repeat after one prompt revision.
 
 ## Open findings
+
 none
 
 ## Tests
+
 Review and QA at 53f8b27 (only docs/spike.md changed since 81a4c66; no paid call):
 - `uv run --frozen pytest -q` in backend/: 680 passed, 725 deselected; ruff check and format check pass.
 - `pytest -q -m integration` on test_prompt_store, test_prompt_api, test_experiment_run, test_chat_flow with a local Chroma: 88 passed. (Without Chroma they fail at setup with connection refused.)
@@ -71,10 +67,12 @@ Build phase:
 - Not run: embed_live and summarize_live (paid), frontend suites (no frontend change).
 
 ## External state
+
 - The four t20-portfolio-documentation-reproducible-demo-and-release_* volumes are unchanged (mounted read-only for the copy).
 - This card's stack is down; its own four volumes are kept (a copy of that data plus the paid results). The key is removed from the worktree's `.env`.
 
 ## Notes
+
 Answers to the Lead's checks:
 - Streaming: a possible partial token is held back, so the token is neither streamed nor stored, also when split across chunks or placed mid-answer (tested with the fake model).
 - Mixed output: a cited answer with a later token stays an answer, without the token.
@@ -103,4 +101,5 @@ Answers to the Lead's checks:
 - Open findings at ship: none
 
 ## Release
+
 When a document does not answer a question, the app now says so with one fixed refusal and shows no citations; questions it can answer keep their cited answers. Databases with the untouched default answer prompt get the new version at startup; edited prompts and past results stay as they were.

@@ -13,10 +13,6 @@ Board: running
 
 ## QA
 
-- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: project. Phase: review. After: fix-the-failing-github-ci-on-main. Spec: `docs/superpowers/specs/2026-12-24-refuse-unanswerable-design.md`. Plan: `docs/superpowers/plans/2026-12-24-refuse-unanswerable.md`. Scratchpad: `docs/superpowers/scratchpads/refuse-questions-the-document-cannot-answer.md`. Branch: `feat/refuse-questions-the-document-cannot-answer`.
-  Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
-  Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
-  Accept: a real run refuses the 3 unanswerable benchmark questions, citing nothing; it refuses none of the 21 answerable ones and all keep citations; an untouched database gets the new prompt version, edited prompts and past results stay as they were
 
 ## Backlog
 
@@ -28,6 +24,7 @@ Board: running
 
 ## Shipped
 
+- **Refuse questions the document cannot answer** — v0.43.0 (2026-12-25): When a document does not answer a question, the app now says so with one fixed refusal and shows no citations; questions it can answer keep their cited answers. Databases with the untouched default answer prompt get the new version at startup; edited prompts and past results stay as they were. Story: `docs/superpowers/cards/refuse-questions-the-document-cannot-answer.md`.
 - **Fix the failing GitHub CI on main** — v0.42.1 (2026-12-24): The GitHub CI passes again: the backend job now runs in test mode with the same document tools and libraries as the worker image, and the concurrent-writers test sets its own write limit. No test was skipped and no production limit changed. Story: `docs/superpowers/cards/fix-the-failing-github-ci-on-main.md`.
 - **T20 Portfolio documentation, reproducible demo and release** — v0.42.0 (2026-12-23): v0.42.0, the initial public release of RAG Studio. Story: `docs/superpowers/cards/t20-portfolio-documentation-reproducible-demo-and-release.md`.
 - **T19 System reliability, security and end-to-end verification** — v0.41.0 (2026-12-22): Reliability, security and end-to-end verification of the whole app. Story: `docs/superpowers/cards/t19-system-reliability-security-and-end-to-end-verification.md`.
