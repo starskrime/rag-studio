@@ -10,7 +10,7 @@ const COUNTS: Record<string, Record<string, number | null>> = {
   chunk: { chunks: 12 },
   classify: {},
   summarize: { total: 12, skipped_text_only: 9, ai_completed: 2, cache_hits: 1, failed: 0, input_tokens: 1500, output_tokens: 250, cost: 0.0123 },
-  prepare_documents: {},
+  prepare_documents: { eligible: 12, skipped: 0, failed: 0 },
   embed: { texts: 8, reused: 4, tokens_estimated: 900 },
   index: { upserted: 13 },
   validate: { expected: 13, found: 13 },
@@ -53,11 +53,13 @@ test("a finished run shows every total of that run without a click, and the butt
   await expect(card(page, "Summaries")).toContainText("3");
   await expect(card(page, "Summaries")).toContainText("1 reused, 9 text-only chunks skipped");
   await expect(card(page, "Embeddings")).toContainText("12");
-  // Embed counts cover its last attempt and the index count covers the whole index, so both say so.
+  await expect(card(page, "Elements")).toContainText("Partitions of the document");
+  // Embed counts cover its last attempt, so the card says so.
   await expect(card(page, "Embeddings")).toContainText("4 reused; last attempt only");
-  await expect(card(page, "Indexed records")).toContainText("In the whole index, all its documents");
-  await expect(card(page, "Indexed records")).toContainText("13");
+  // The index also holds another document's record: the number is this document's own.
+  await expect(card(page, "Indexed records")).toHaveText("Indexed records12Of this document; 13 in the whole index");
   await expect(card(page, "AI tokens")).toContainText("1,750");
+  await expect(card(page, "AI tokens")).toContainText("failed calls not counted");
   await expect(card(page, "AI tokens")).toContainText("$0.0123");
   await expect(card(page, "Processing time")).toContainText("1 min 30 s");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -87,7 +89,7 @@ for (const status of ["failed", "cancelled"]) {
 test("stage rows that lag behind the finished run are fetched again until they are final", async ({ page }) => {
   let calls = 0;
   await openRun(page, "completed", () => (++calls === 1 ? finished({ index: { status: "running", counts: null, duration_ms: null } }) : finished()));
-  await expect(card(page, "Indexed records")).toContainText("13");
+  await expect(card(page, "Indexed records")).toContainText("12");
 });
 
 test("a run that finishes on screen is announced, one opened from the history is not", async ({ page }) => {
@@ -101,4 +103,21 @@ test("a run that finishes on screen is announced, one opened from the history is
   await page.reload();
   await expect(title(page)).toBeVisible();
   await expect(announced).toHaveCount(0);
+});
+
+test("the finish brings the summary into view, without the event stream, and keeps the chosen stage", async ({ page }) => {
+  // The mocked event stream never opens, so only the polling can bring the final state.
+  const run = await openRun(page, "running", () => finished());
+  const embed = page.getByRole("button", { name: /^Embed/ });
+  await embed.click();
+  await expect(page).toHaveURL(/stage=embed/);
+  const elements = card(page, "Elements");
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
+  await page.mouse.move(page.viewportSize()!.width / 2, 300);
+  await page.mouse.wheel(0, 3000);
+  await expect(elements).not.toBeInViewport();
+  await page.route("**/api/v1/pipeline-runs/r1", (route) => route.fulfill(fulfill({ ...run, status: "completed" })));
+  await expect(title(page)).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL(/stage=embed/);
+  await expect(embed).toHaveAttribute("aria-current", "step");
 });

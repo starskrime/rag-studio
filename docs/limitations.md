@@ -128,6 +128,7 @@ Measurements are in [`spike.md`](spike.md).
 - **A `variant_id` of the same knowledge base that does not hold the chunk's run shows the Chroma section as `record_missing`.** The variant is looked up by id, not matched to the run.
 - **The Chunk Inspector snapshot link opens the run in the explorer, not the snapshot sheet directly.** The sheet is opened from the explorer header.
 - **Embedding tokens are estimates** (tiktoken), labelled "(estimated)".
+- **"Indexed records" in the run summary can be too high.** The index stage reports only the whole index, so the card shows the records this document prepared. In an index with several documents, records the embed stage skipped as too long for a local or connection model are still counted.
 - **Formulas are shown as text,** not typeset, in the explorer and the Chunk Inspector.
 - **Run history is per document.** The history select lists runs of the run's document, not of the whole knowledge base; the Overview lists the knowledge base's recent runs.
 - **Offline detection depends on the browser.** The Reconnecting badge appeared within about 20 s of `setOffline(true)` in Chromium (not measured in other browsers); native `EventSource` retries by itself and the page polls meanwhile.
