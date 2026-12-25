@@ -1,46 +1,34 @@
 # Scratchpad: Show a final summary when ingestion finishes, with a button to chat
 
+## Card line
+
+- **Show a final summary when ingestion finishes, with a button to chat** (asked 2026-12-25) — user: "Okay, so I didn't just document, okay, it's completed successful, but the thing is, okay, it's everything complete and I'm on validation. Okay, nothing happened, but after everything done, we should have, like a final, like a, document successful uploaded, like a overall, like a summary, we give like a how many, like a maybe chunks, partitioning, document size, injected, like overall summary, how many minutes it took, how many token it took, like a final, yeah. And then also we should have a button like go to chat playground, and automatically, like basically we need to drive a process like a UX, like okay, injection done, nice, then final gives us summary, like again how many partitions, how many chunks, how many summarize, how many token we spent, embeddings, indexes, and then button to go back to chat playground.". Size: small. Phase: review. Scratchpad: `docs/superpowers/scratchpads/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat.md`. Branch: `feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat`.
+  Context: said after a real run finished in the pipeline explorer and the page stayed on the Validate stage. The user dictates: injected and injection mean ingested and ingestion.
+  Prompt: When an ingestion run finishes, automatically show a final summary saying the document was ingested successfully, with document size, partitions, chunks, summaries, embeddings, indexed records, tokens spent and total time taken, and a button that goes to the Chat Playground; done when a finished run shows this without the user clicking a stage, every number comes from that run, and the button opens the chat.
+  Accept: A completed run shows Document ingested successfully with size, partitions, chunks, summaries, embeddings, indexed records, tokens and time, with no stage clicked; Every number comes from that run's stages, a missing count reads unavailable, and failed or cancelled runs show no success summary; The Go to Chat Playground button opens the chat for that run's knowledge base
+
 ## Card
+
 User words (verbatim, they win; asked 2026-12-25): "Okay, so I didn't just document, okay, it's completed successful, but the thing is, okay, it's everything complete and I'm on validation. Okay, nothing happened, but after everything done, we should have, like a final, like a, document successful uploaded, like a overall, like a summary, we give like a how many, like a maybe chunks, partitioning, document size, injected, like overall summary, how many minutes it took, how many token it took, like a final, yeah. And then also we should have a button like go to chat playground, and automatically, like basically we need to drive a process like a UX, like okay, injection done, nice, then final gives us summary, like again how many partitions, how many chunks, how many summarize, how many token we spent, embeddings, indexes, and then button to go back to chat playground.". Size: ?
 
 ## Prompt
+
 When an ingestion run finishes, automatically show a final summary saying the document was ingested successfully, with document size, partitions, chunks, summaries, embeddings, indexed records, tokens spent and total time taken, and a button that goes to the Chat Playground; done when a finished run shows this without the user clicking a stage, every number comes from that run, and the button opens the chat.
 
-## Branch
-feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
-
-## Worktree
-.claude/worktrees/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
-
-## Head
-5660709
-
-## Step
-9 Ship
-
 ## Steps
+
 none
 
 ## Done
+
 - [x] Size — small, Accept on the card
 - [x] Build — c797058 (helpers), 0e46c1e (summary), 3e53fd5 (UI spec)
 - [x] Review — 5 findings (2 Important), all fixed in the one fix round, 5660709 (ab1c1c5 before the rebase on v0.43.0)
 - [x] Final review and QA — nothing new found; real run viewed on desktop and mobile
 - [ ] Ship
 
-## In flight
-none
-
-## Next action
-Wait for CI run 51847008190 (v0.43.0) to succeed, then board.py ship; if it fails, do not ship. Not pushed, not merged yet.
-
-## Plan
-1. src/lib/runs.ts: stageCount takes several keys and sums them ("unavailable" if one is missing); formatDuration(ms). Vitest first.
-2. src/app/pipeline/run-summary.tsx: the existing four-metric grid (moved), plus heading, chat button and more cards when the run is completed; explorer.tsx renders it.
-3. explorer.tsx: announce the finish; keep polling stages until the completed run's rows are final.
-4. e2e/ui/run-summary.spec.ts with mocked API: completed, failed, missing counts and null cost, chat button.
-
 ## Decisions
+
 - my call (Lead): show the summary on the run page itself and let the user press the button, no automatic jump to chat — why: the user asked for a summary and then a button.
 - my call (Lead): no paid OpenAI call for this card — why: "use economic"; finished runs can be made with the mocked tests or an all-text document and a local embedding.
 - my call: frontend only, size small — why: the stage rows already hold every count.
@@ -54,11 +42,13 @@ Wait for CI run 51847008190 (v0.43.0) to succeed, then board.py ship; if it fail
 - my call: scroll the summary into view once when the run finishes on screen, no toast — why: a toast vanishes in 5 s; the scroll is instant (reduced motion) and leaves focus and the chosen stage alone.
 
 ## Open findings
+
 The five review findings are fixed in ab1c1c5. Remaining, accepted:
 - Minor, known limit (docs/limitations.md): Indexed records can be too high when a local or connection model skips too-long records in an index with several documents.
 - Note: stage durations of a minute or more now also read "N min N s" in the stage list.
 
 ## Tests
+
 At 5660709, after the rebase on main b94f27d (frontend/ identical to ab1c1c5), in the worktree's frontend/:
 - npx vitest run src/lib/explorer.test.ts src/lib/runs.test.ts src/lib/tokens.test.ts: 27 passed
 - npx playwright test e2e/ui/run-summary.spec.ts --project=desktop --project=tablet --project=mobile: 21 passed
@@ -71,9 +61,11 @@ At ab1c1c5, in the worktree's frontend/:
 - Not run: a live run finishing on the real stack (that transition is covered by the mocked spec only).
 
 ## External state
+
 none
 
 ## Notes
+
 Facts from the Lead, read on main at e4e6c47 and in the user's real run (read-only):
 - frontend/src/app/pipeline/explorer.tsx:102 selects the first unfinished stage, else the last one, so a finished run just shows Validate.
 - Reuse: MetricCard, METRICS and stageCount in explorer.tsx, hrefWithKb (src/lib/nav.ts), formatBytes (src/lib/documents.ts). documents/index-variants/page.tsx:144 already links to chat for a knowledge base.
@@ -102,7 +94,5 @@ Facts from the Lead, read on main at e4e6c47 and in the user's real run (read-on
 - Open findings at ship: The five review findings are fixed in ab1c1c5. Remaining, accepted: - Minor, known limit (docs/limitations.md): Indexed records can be too high when a local or connection model skips too-long records in an index with several documents. - Note: stage durations of a minute or more now also read "N min N s" in the stage list.
 
 ## Release
-When a document finishes processing, its pipeline page now shows "Document ingested successfully" by itself, with the document size, partitions, chunks, summaries, embeddings, indexed records, AI tokens and processing time of that run. A Go to Chat Playground button opens the chat for its knowledge base. A number the run did not record reads "unavailable", and failed or cancelled runs show no success message.
 
-## Ledger
-none
+When a document finishes processing, its pipeline page now shows "Document ingested successfully" by itself, with the document size, partitions, chunks, summaries, embeddings, indexed records, AI tokens and processing time of that run. A Go to Chat Playground button opens the chat for its knowledge base. A number the run did not record reads "unavailable", and failed or cancelled runs show no success message.
