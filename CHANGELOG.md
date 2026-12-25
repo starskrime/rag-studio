@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.44.0] - 2026-12-25
+
+### Added
+- When a document finishes processing, its pipeline page now shows "Document ingested successfully" by itself, with the document size, partitions, chunks, summaries, embeddings, indexed records, AI tokens and processing time of that run. A Go to Chat Playground button opens the chat for its knowledge base. A number the run did not record reads "unavailable", and failed or cancelled runs show no success message.
+
 ## [0.43.0] - 2026-12-25
 
 ### Added
