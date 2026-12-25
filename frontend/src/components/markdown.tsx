@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import remarkMath from "remark-math-extended";
 import { holdUnterminatedMath } from "@/lib/chat";
 import { remarkCitations } from "@/lib/citations";
 import { markdownSchema } from "@/lib/markdown-schema";
@@ -26,7 +26,7 @@ export function Markdown({ text, streaming, sources, activeSource, onOpen }: Pro
   return (
     <div className="min-w-0 break-words text-sm leading-relaxed [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_.katex-display]:overflow-x-auto">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkCitations]}
+        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkCitations]}
         rehypePlugins={[
           [rehypeSanitize, markdownSchema],
           [rehypeKatex, { trust: false, maxSize: 20, maxExpand: 1000 }],
