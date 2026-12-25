@@ -16,7 +16,7 @@ fix/show-math-formulas-properly-in-chat
 7b7a07a
 
 ## Step
-8 QA (done, next 9 Ship)
+9 Ship
 
 ## Steps
 none
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Ship, only when the Lead says go: not merged, not pushed. The branch is clean at 7b7a07a.
+Run `board.py ship show-math-formulas-properly-in-chat`, then verify and watch CI on main's final commit.
 
 ## Decisions
 - Cause confirmed: 15 of 48 saved answers in docs/results/transformer-v1.json hold formulas: 44 `\(`, 4 `\[`, 0 `$`. remark-math 6.0.0 reads only `$`; markdown takes `\(` as an escaped bracket, so raw LaTeX shows.
@@ -60,7 +60,8 @@ In the worktree's frontend/ at 7b7a07a, 2026-12-25, all exit 0:
 - `npx playwright test e2e/ui/chat-math.spec.ts e2e/ui/run-summary.spec.ts` on desktop, tablet, mobile: 24 passed.
 - Throwaway check, 48 saved answers through the real Markdown component: 15 with math, 48 formulas typeset, 0 with raw LaTeX, 0 with KaTeX errors.
 - Screenshots of saved answers (mocked API) viewed on desktop and mobile: typeset, citations intact, no page overflow; wide formulas stay inside their own block.
-- Not run: the full Playwright suite (release runs it), a live model answer.
+- `npx playwright test e2e/ui` in full on desktop, tablet, mobile: 195 passed, 51 skipped (2.1m), exit 0. The release `tests` command does not run Playwright, so this ran by hand before ship.
+- Not run: the Playwright specs outside e2e/ui, a live model answer.
 
 ## External state
 none
@@ -73,8 +74,25 @@ Facts from the Lead, read on main at 35d2708:
 - Watch: code spans and code blocks must stay literal, citation chips inside or beside math must work, plain dollar amounts must not turn into math, escaped \\( must stay.
 - Remove or correct the limitation lines when true: docs/limitations.md:9 and :176, README.md:215.
 
+## Evidence
+
+- Tests: `npx playwright test e2e/ui` -> 195 passed, 51 skipped (2.1m) (on 7b7a07a)
+- Diff: 11 files changed, 141 insertions(+), 39 deletions(-)
+- Commits: 7b7a07a fix: a formula that never closes no longer hides a streaming answer; 2dd7b40 test: mocked UI check of formulas in a chat answer; correct the docs; 067e8d7 fix(chat): hide a streamed formula until it closes; 33fafcf fix(chat): typeset \(..\) and \[..\] formulas in answers
+- Open findings: Fixed in 7b7a07a: an unclosed `\[` or `$$` hid the rest while streaming; the fork risk and the `$x$` cost in docs/decisions.md; the table `|` limit in docs/limitations.md. Final review: no new findings. Kept, documented: - A `\[..\]` in the middle of a line stays LaTeX code. The package has no such construct, and rewriting the text first would turn `\[1\]` into math. - A bare `|` in a formula in a table cell splits the cell; `$x$` is plain text.
+- Note: branch not rebased on main
+- [x] An answer with inline \(..\) and block \[..\] formulas shows both typeset, no raw LaTeX left, on desktop and mobile without page overflow — e2e/ui/chat-math.spec.ts passed on desktop, tablet and mobile (mocked API): 2 formulas typeset, 0 KaTeX errors, page width unchanged; 48 formulas in 15 saved real answers typeset with 0 raw LaTeX
+- [x] Code, escaped \\(, dollar amounts and citation chips beside a formula look as before, and unsafe LaTeX still cannot inject content — markdown.test.tsx passed: "leaves code, escaped delimiters and dollar amounts as text", "a citation beside a formula stays a button", and the XSS corpus with \href, \htmlClass and \includegraphics in both delimiters
+- [x] While an answer streams, an unfinished formula is held back until it closes — chat.test.ts holdUnterminatedMath cases and markdown.test.tsx "a streamed formula appears only once it is closed" passed; not tried on a live model stream
+
+## Retro
+
+- Slowed us: The QA note assumed the release tests run Playwright; they do not, so the full mocked UI suite was run by hand before ship.
+- Fix waves: 0
+- Open findings at ship: Fixed in 7b7a07a: an unclosed `\[` or `$$` hid the rest while streaming; the fork risk and the `$x$` cost in docs/decisions.md; the table `|` limit in docs/limitations.md. Final review: no new findings. Kept, documented: - A `\[..\]` in the middle of a line stays LaTeX code. The package has no such construct, and rewriting the text first would turn `\[1\]` into math. - A bare `|` in a formula in a table cell splits the cell; `$x$` is plain text.
+
 ## Release
-none
+Formulas in chat answers now show as real math instead of raw LaTeX code, both inside a sentence and on their own line, on desktop and mobile. While an answer is still being written, a formula appears once it is complete. Code, prices such as $5 and source links beside a formula look as before. A formula written with single dollar signs stays plain text.
 
 ## Ledger
 none
