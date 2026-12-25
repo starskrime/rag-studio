@@ -13,17 +13,17 @@ fix/show-math-formulas-properly-in-chat
 .claude/worktrees/show-math-formulas-properly-in-chat
 
 ## Head
-none
+2dd7b40
 
 ## Step
-5 Build
+6 Review
 
 ## Steps
 none
 
 ## Done
 - [x] Size
-- [ ] Build
+- [x] Build
 - [ ] Review
 - [ ] Final review and QA
 - [ ] Ship
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Work the Plan test first, then stop before Review.
+Review: openkanban:reviewer on `git diff main...` in the worktree. The card is still in Doing; move it with board.py when Review starts.
 
 ## Decisions
 - Cause confirmed: 15 of 48 saved answers in docs/results/transformer-v1.json hold formulas: 44 `\(`, 4 `\[`, 0 `$`. remark-math 6.0.0 reads only `$`; markdown takes `\(` as an escaped bracket, so raw LaTeX shows.
@@ -47,10 +47,14 @@ Work the Plan test first, then stop before Review.
 - my call (Lead): no paid OpenAI call — why: "use economic"; real answers with formulas are already saved.
 
 ## Open findings
-none
+- For Review: a `\[..\]` block that starts in the middle of a line, or has text after its closing `\]`, still shows as LaTeX code (probed: 4 such shapes 0 typeset, 5 normal shapes typeset). None of the 48 saved answers does this; written in docs/limitations.md:9.
 
 ## Tests
-none
+In the worktree's frontend/, 2026-12-25, all exit 0:
+- `npx vitest run src/lib/chat.test.ts src/components/markdown.test.tsx`: 41 passed (new cases seen failing first).
+- `npx playwright test e2e/ui/chat-math.spec.ts --project=desktop --project=tablet --project=mobile`: 3 passed; desktop fails with `backslashDelimiters: false`.
+- `npm run lint`, `npm run typecheck`, `git diff --check`: clean.
+- Not run: the full Vitest and Playwright suites (release runs them), a live model answer.
 
 ## External state
 none

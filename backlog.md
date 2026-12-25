@@ -7,7 +7,7 @@ Board: running
 - **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: small. Phase: build. After: refuse-questions-the-document-cannot-answer. Scratchpad: `docs/superpowers/scratchpads/show-math-formulas-properly-in-chat.md`.
   Context: answers the Lead's proposal "shows math formulas properly in chat". Answers can show raw LaTeX (docs/limitations.md).
   Prompt: Show math formulas in chat answers as typeset math instead of raw LaTeX code; done when an answer with inline and block formulas displays them properly and other text is unchanged.
-  Accept (my call): (1) an answer with inline `\(..\)` and block `\[..\]` formulas shows both typeset, with no raw LaTeX left, on desktop and mobile without page overflow; (2) code, escaped `\\(`, dollar amounts and citation chips beside a formula look as before; (3) while an answer streams, an unfinished formula is held back until it closes; (4) unsafe LaTeX still cannot inject content.
+  Accept: (my call) (1) an answer with inline \(..\) and block \[..\] formulas shows both typeset, with no raw LaTeX left, on desktop and mobile without page overflow; (2) code, escaped \\(, dollar amounts and citation chips beside a formula look as before, and unsafe LaTeX still cannot inject content; (3) while an answer streams, an unfinished formula is held back until it closes.
 
 ## Ready for review
 
