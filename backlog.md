@@ -19,6 +19,7 @@ Board: running
 - **Show math formulas properly in chat** (asked 2026-12-24) — user: "yes go ahead". Size: ?. Phase: intake. After: refuse-questions-the-document-cannot-answer.
   Context: answers the Lead's proposal "shows math formulas properly in chat". Answers can show raw LaTeX (docs/limitations.md).
   Prompt: Show math formulas in chat answers as typeset math instead of raw LaTeX code; done when an answer with inline and block formulas displays them properly and other text is unchanged.
+- **--help** (asked 2026-12-25) — user: "--help". Size: ?. Phase: intake.
 
 ## Blocked
 
