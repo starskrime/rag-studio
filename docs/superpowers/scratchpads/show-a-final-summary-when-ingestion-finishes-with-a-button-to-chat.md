@@ -7,10 +7,10 @@ User words (verbatim, they win; asked 2026-12-25): "Okay, so I didn't just docum
 When an ingestion run finishes, automatically show a final summary saying the document was ingested successfully, with document size, partitions, chunks, summaries, embeddings, indexed records, tokens spent and total time taken, and a button that goes to the Chat Playground; done when a finished run shows this without the user clicking a stage, every number comes from that run, and the button opens the chat.
 
 ## Branch
-none
+feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 
 ## Worktree
-none
+.claude/worktrees/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 
 ## Head
 none
@@ -32,7 +32,7 @@ none
 none
 
 ## Next action
-Create the worktree and build the Plan test-first with openkanban:implementer.
+Failing tests are in the worktree; build Plan steps 1 to 4 to green, commit each step, then Review.
 
 ## Plan
 1. src/lib/runs.ts: stageCount takes several keys and sums them ("unavailable" if one is missing); formatDuration(ms). Vitest first.
