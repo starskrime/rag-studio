@@ -6,7 +6,7 @@
 - **The evidence is small.** One paper, 24 evaluation cases, two prompt versions, one run. The numbers describe that run; they do not show that one version is better, or how the app does on other documents.
 - **Your content goes to OpenAI.** Document text and images (for summaries), text to embed when an OpenAI embedding model is selected, questions, retrieved evidence and judged answers are sent to the configured provider. Do not upload documents you may not share with it.
 - **One user, no login.** Anyone who can reach the ports can read, change and delete everything. Do not expose the app publicly.
-- **A few formulas in chat still show as LaTeX code.** `\(..\)`, `\[..\]` and `$$..$$` are typeset. A `\[` block that starts in the middle of a line of text, or has text after its closing `\]`, is not. `$x$` stays plain text on purpose, so prices are not read as formulas.
+- **A few formulas in chat still show as LaTeX code.** `\(..\)`, `\[..\]` and `$$..$$` are typeset. A `\[` block that starts in the middle of a line of text, or has text after its closing `\]`, is not. `$x$` stays plain text on purpose, so prices are not read as formulas. In a table, a `|` inside a formula splits the cell; `\|` or `\vert` works.
 - **Truncated model calls are missing from the recorded cost.** When a call stops at its output limit, its token usage is not stored, so the shown cost is lower than the bill. Automatic client retries are not counted either.
 
 ## Foundations and spikes

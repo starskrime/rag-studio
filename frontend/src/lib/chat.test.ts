@@ -55,6 +55,8 @@ describe("holdUnterminatedMath", () => {
     "~~~\n$$x",
     "\\\\(c",
     "never closed \\(x\n\nnext paragraph",
+    "never closed \\[x\n\nnext paragraph",
+    "never closed $$x\n\nnext paragraph",
   ])("leaves %j alone", (text) => {
     expect(holdUnterminatedMath(text)).toBe(text);
   });

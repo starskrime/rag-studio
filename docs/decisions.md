@@ -428,6 +428,6 @@ Supersedes the TEI notes above (`/info`, "Set as running model", `tokenizer.json
 
 ## Formulas in chat answers (2026-12-25)
 
-- **`remark-math-extended` 6.1.1 replaces `remark-math` 6.0.0.** Why: the model writes `\(..\)` and `\[..\]` (15 of the 48 saved answers in `docs/results/transformer-v1.json` hold formulas, none with `$`), and `remark-math` reads only `$`. The replacement reads both inside the markdown parser, so code spans and blocks stay literal. Rewriting the text before parsing could damage code.
-- **A single `$` is plain text.** Why: "$5 and $10" was read as a formula. `$$..$$` still works.
+- **`remark-math-extended` 6.1.1 replaces `remark-math` 6.0.0.** Why: the model writes `\(..\)` and `\[..\]` (15 of the 48 saved answers in `docs/results/transformer-v1.json` hold formulas, none with `$`), and `remark-math` reads only `$`. The replacement reads both inside the markdown parser, so code spans and blocks stay literal. Rewriting the text before parsing could damage code. The risk: it is a small fork with one author and far fewer users than `remark-math`. Its source and that of `micromark-extension-math-extended` were compared with the originals (only the two delimiters are added), and the lock file pins both.
+- **A single `$` is plain text.** Why: "$5 and $10" was read as a formula. `$$..$$` still works. The cost: `$x$`, typeset before, now shows as written, also in saved answers and from other models.
 - **While an answer streams, an unfinished formula is hidden until it closes.** Why: half a formula shows as raw LaTeX or as an error.

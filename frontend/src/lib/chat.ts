@@ -145,9 +145,9 @@ export function applyChatEvent(state: StreamState, event: ChatEvent): StreamStat
 }
 
 // $1 keeps what is complete: code, closed formulas, escapes. What is left at the end is an open formula, or a lone backslash that may start one.
-// An open \( stops at a blank line, where the parser gives up on it too.
+// An open formula stops at a blank line, so a delimiter that never closes cannot hide the rest of the answer.
 const OPEN_MATH =
-  /((`+|~~~)[\s\S]*?(?:\2|$)|\\\((?:(?!\n\n)[\s\S])*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\[^([])|(?:\\\((?:(?!\n\n)[\s\S])*|(?:\\\[|\$\$)[\s\S]*|\\)$/g;
+  /((`+|~~~)[\s\S]*?(?:\2|$)|\\\((?:(?!\n\n)[\s\S])*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\[^([])|(?:(?:\\[([]|\$\$)(?:(?!\n\n)[\s\S])*|\\)$/g;
 
 /** While streaming, hides a formula until its closing delimiter arrives, so raw or half-typeset LaTeX never flashes. */
 export function holdUnterminatedMath(text: string): string {
