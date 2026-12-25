@@ -7,7 +7,6 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { JsonViewer } from "@/components/json-viewer";
-import { MetricCard } from "@/components/metric-card";
 import { PageHeader } from "@/components/page-header";
 import { SplitPane } from "@/components/split-pane";
 import { StageTimeline } from "@/components/stage-timeline";
@@ -21,22 +20,16 @@ import { getKb, type ApiError } from "@/lib/api";
 import { getDocument } from "@/lib/documents";
 import { getRunHistory, getSnapshot, stageLine, type Snapshot } from "@/lib/explorer";
 import { hrefWithKb } from "@/lib/nav";
-import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, rerunHref, retryRun, runProgress, stageCount, useRunStream, type Run, type RunStage } from "@/lib/runs";
+import { cancelRun, getRun, getRunStages, isTerminal, latestPerStage, rerunHref, retryRun, runProgress, useRunStream, type Run, type RunStage } from "@/lib/runs";
 import { listSource, useUrlParams } from "@/lib/stage-lists";
 import { ChunkPanel, ElementInspector, EvidencePane } from "./element-inspector";
 import { stageLabel } from "@/lib/stages";
+import { RunSummary } from "./run-summary";
 import { ErrorLine, StageDetail } from "./stage-detail";
 import { StageOutputs } from "./stage-outputs";
 import { SummarizeInspector } from "./summarize-panel";
 import { useStageNotices } from "./use-stage-notices";
 
-// The mockup's four metric cards; each shows one real `counts` key of the stage that reports it.
-const METRICS = [
-  ["Elements", "partition", "elements"],
-  ["Chunks", "chunk", "chunks"],
-  ["Images", "partition", "images"],
-  ["Tables", "partition", "tables"],
-] as const;
 const POLL_MS = 2000;
 const SELECT = "h-10 rounded-lg border border-input bg-card px-2.5 md:h-8";
 
@@ -63,7 +56,12 @@ export function Explorer({ id }: { id: string }) {
   const stages = useQuery<RunStage[], ApiError>({
     queryKey: ["run-stages", id],
     queryFn: () => getRunStages(id),
-    refetchInterval: active && !live ? POLL_MS : false,
+    refetchInterval: (query) => {
+      if (active) return live ? false : POLL_MS;
+      // The run can read completed before the last stage rows do.
+      const { done, total } = runProgress(latestPerStage(query.state.data ?? []));
+      return run.data?.status === "completed" && done < total ? POLL_MS : false;
+    },
   });
   const documentId = run.data?.document_id;
   const document = useQuery({ queryKey: ["document", documentId], queryFn: () => getDocument(documentId as string), enabled: !!documentId });
@@ -181,11 +179,7 @@ export function Explorer({ id }: { id: string }) {
       </p>
       {retry.error && <ErrorState error={retry.error} onRetry={() => retry.mutate()} />}
       {current.error && !rows.some((row) => row.error) && <ErrorLine error={current.error} />}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {METRICS.map(([label, stage, key]) => (
-          <MetricCard key={label} label={label} value={stageCount(rows, stage, key)} />
-        ))}
-      </div>
+      <RunSummary key={id} run={current} rows={rows} doc={doc} />
       <section aria-labelledby="timeline-heading" className="flex flex-col gap-2">
         <h2 id="timeline-heading" className="text-body font-bold">
           Pipeline execution
