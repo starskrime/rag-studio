@@ -384,6 +384,7 @@ Machine: same Mac as S14 (Docker VM aarch64, 8 CPUs, 7.65 GiB, CPU only). Image 
 ## Real refusal check
 
 - Command (run once, 2026-12-25, this worktree's stack, `API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait`): `POST /api/v1/experiments` and `POST /api/v1/experiments/{id}/run` on a copy of the T20 volumes (the Transformer paper, already indexed with `text-embedding-3-small`), with the new seeded answer prompt, `gpt-6-luna`, top 8, a context budget of 8000 tokens and query rewriting off. The dataset was the 24 benchmark questions plus 7 held-out questions that are not in the prompt or its tests. Then one 3-turn chat through `POST /api/v1/conversations/{id}/messages`. The one-shot scripts were not kept.
+- How the prompt got there: the answer prompt in that copy had been edited in T20, so startup left it alone, as designed. The new seed text was added through the API as version 3, with the same content hash as the shipped seed. This check therefore does not cover the automatic upgrade of an untouched database; `backend/tests/integration/test_prompt_store.py` does.
 - Calls and cost: 31 answer calls in the experiment (none retried, $0.0195) and 3 in the chat ($0.0013). In total 34 calls and $0.0208, with query-embedding tokens estimated. The prompt was not revised and nothing was repeated. The experiment used 167,464 input and 5,416 output tokens; latency p50 1833 ms, p95 5859 ms.
 
 | Questions | Count | Refused | Answered with citations |
