@@ -13,10 +13,10 @@ fix/show-math-formulas-properly-in-chat
 .claude/worktrees/show-math-formulas-properly-in-chat
 
 ## Head
-2dd7b40
+7b7a07a
 
 ## Step
-6 Review
+8 QA (done, next 9 Ship)
 
 ## Steps
 none
@@ -24,8 +24,8 @@ none
 ## Done
 - [x] Size
 - [x] Build
-- [ ] Review
-- [ ] Final review and QA
+- [x] Review
+- [x] Final review and QA
 - [ ] Ship
 
 ## Plan
@@ -37,7 +37,7 @@ none
 none
 
 ## Next action
-Review: openkanban:reviewer on `git diff main...` in the worktree. The card is still in Doing; move it with board.py when Review starts.
+Ship, only when the Lead says go: not merged, not pushed. The branch is clean at 7b7a07a.
 
 ## Decisions
 - Cause confirmed: 15 of 48 saved answers in docs/results/transformer-v1.json hold formulas: 44 `\(`, 4 `\[`, 0 `$`. remark-math 6.0.0 reads only `$`; markdown takes `\(` as an escaped bracket, so raw LaTeX shows.
@@ -45,16 +45,22 @@ Review: openkanban:reviewer on `git diff main...` in the worktree. The card is s
 - my call: `singleDollarTextMath: false` — why: `$5 and $10` turned into math; real answers use no `$`. `$x$` is now plain text, `$$x$$` still renders.
 - my call: while streaming, hide an unfinished formula until it closes (one function, replacing the `$$` escape) — why: raw LaTeX would flash.
 - my call (Lead): no paid OpenAI call — why: "use economic"; real answers with formulas are already saved.
+- my call: keep `remark-math-extended` after review — why: source compared, it only adds the backslash delimiters, no network or eval, pinned to 6.1.1; our own version would be a tokenizer of about 300 lines or unsafe text rewriting.
 
 ## Open findings
-- For Review: a `\[..\]` block that starts in the middle of a line, or has text after its closing `\]`, still shows as LaTeX code (probed: 4 such shapes 0 typeset, 5 normal shapes typeset). None of the 48 saved answers does this; written in docs/limitations.md:9.
+Fixed in 7b7a07a: an unclosed `\[` or `$$` hid the rest while streaming; the fork risk and the `$x$` cost in docs/decisions.md; the table `|` limit in docs/limitations.md. Final review: no new findings.
+Kept, documented:
+- A `\[..\]` in the middle of a line stays LaTeX code. The package has no such construct, and rewriting the text first would turn `\[1\]` into math.
+- A bare `|` in a formula in a table cell splits the cell; `$x$` is plain text.
 
 ## Tests
-In the worktree's frontend/, 2026-12-25, all exit 0:
-- `npx vitest run src/lib/chat.test.ts src/components/markdown.test.tsx`: 41 passed (new cases seen failing first).
-- `npx playwright test e2e/ui/chat-math.spec.ts --project=desktop --project=tablet --project=mobile`: 3 passed; desktop fails with `backslashDelimiters: false`.
-- `npm run lint`, `npm run typecheck`, `git diff --check`: clean.
-- Not run: the full Vitest and Playwright suites (release runs them), a live model answer.
+In the worktree's frontend/ at 7b7a07a, 2026-12-25, all exit 0:
+- `npx vitest run`: 23 files, 170 passed (the 2 fix-round cases seen failing first).
+- `npm run lint`, `npm run typecheck`, `npm run build`: clean.
+- `npx playwright test e2e/ui/chat-math.spec.ts e2e/ui/run-summary.spec.ts` on desktop, tablet, mobile: 24 passed.
+- Throwaway check, 48 saved answers through the real Markdown component: 15 with math, 48 formulas typeset, 0 with raw LaTeX, 0 with KaTeX errors.
+- Screenshots of saved answers (mocked API) viewed on desktop and mobile: typeset, citations intact, no page overflow; wide formulas stay inside their own block.
+- Not run: the full Playwright suite (release runs it), a live model answer.
 
 ## External state
 none
