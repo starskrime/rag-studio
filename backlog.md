@@ -8,12 +8,13 @@ Board: running
   Context: said after a real run finished in the pipeline explorer and the page stayed on the Validate stage. The user dictates: injected and injection mean ingested and ingestion.
   Prompt: When an ingestion run finishes, automatically show a final summary saying the document was ingested successfully, with document size, partitions, chunks, summaries, embeddings, indexed records, tokens spent and total time taken, and a button that goes to the Chat Playground; done when a finished run shows this without the user clicking a stage, every number comes from that run, and the button opens the chat.
   Accept: A completed run shows Document ingested successfully with size, partitions, chunks, summaries, embeddings, indexed records, tokens and time, with no stage clicked; Every number comes from that run's stages, a missing count reads unavailable, and failed or cancelled runs show no success summary; The Go to Chat Playground button opens the chat for that run's knowledge base
-- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: project. Phase: review. After: fix-the-failing-github-ci-on-main. Spec: `docs/superpowers/specs/2026-12-24-refuse-unanswerable-design.md`. Plan: `docs/superpowers/plans/2026-12-24-refuse-unanswerable.md`. Scratchpad: `docs/superpowers/scratchpads/refuse-questions-the-document-cannot-answer.md`.
+
+## Ready for review
+
+- **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: project. Phase: review. After: fix-the-failing-github-ci-on-main. Spec: `docs/superpowers/specs/2026-12-24-refuse-unanswerable-design.md`. Plan: `docs/superpowers/plans/2026-12-24-refuse-unanswerable.md`. Scratchpad: `docs/superpowers/scratchpads/refuse-questions-the-document-cannot-answer.md`. Branch: `feat/refuse-questions-the-document-cannot-answer`.
   Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
   Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
   Accept: a real run refuses the 3 unanswerable benchmark questions, citing nothing; it refuses none of the 21 answerable ones and all keep citations; an untouched database gets the new prompt version, edited prompts and past results stay as they were
-
-## Ready for review
 
 ## QA
 
