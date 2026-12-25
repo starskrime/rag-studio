@@ -11,13 +11,12 @@ Board: running
 
 ## Ready for review
 
+## QA
+
 - **Refuse questions the document cannot answer** (asked 2026-12-24) — user: "yes go ahead". Size: project. Phase: review. After: fix-the-failing-github-ci-on-main. Spec: `docs/superpowers/specs/2026-12-24-refuse-unanswerable-design.md`. Plan: `docs/superpowers/plans/2026-12-24-refuse-unanswerable.md`. Scratchpad: `docs/superpowers/scratchpads/refuse-questions-the-document-cannot-answer.md`. Branch: `feat/refuse-questions-the-document-cannot-answer`.
   Context: answers the Lead's proposal "makes the app refuse questions the document can't answer". In the v0.42.0 benchmark the answers to unanswerable questions declined in words but still cited sources (docs/limitations.md).
   Prompt: Make the app clearly refuse a question the document cannot answer, with no source cited as if it supported an answer, while answerable questions keep their cited answers; done when the benchmark's unanswerable questions are refused and its answerable ones are not.
   Accept: a real run refuses the 3 unanswerable benchmark questions, citing nothing; it refuses none of the 21 answerable ones and all keep citations; an untouched database gets the new prompt version, edited prompts and past results stay as they were
-
-## QA
-
 
 ## Backlog
 
