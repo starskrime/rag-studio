@@ -206,7 +206,7 @@ On a phone: [experiment results](docs/screenshots/experiment-results-mobile.png)
 
 ## Limitations
 
-- In the published run the structural check counted no abstention on the 3 unanswerable questions, for either answer prompt: the answers decline in words but also cite sources. The answer prompt now asks for an explicit refusal, which is shown without citations; that change has not been measured with a real model yet.
+- In the published run the structural check counted no abstention on the 3 unanswerable questions, for either answer prompt: the answers decline in words but also cite sources. The answer prompt now asks for an explicit refusal, which is shown without citations; in a later small run it refused all 8 unanswerable questions and none of the 23 others ([`docs/spike.md`](docs/spike.md#real-refusal-check)).
 - The results come from one paper, 24 questions and one run.
 - Document text and images, questions and evidence are sent to OpenAI for summaries, answers and judging.
 - There is no login. Run it on your own machine and do not expose it to the internet.

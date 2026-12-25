@@ -380,3 +380,23 @@ Machine: same Mac as S14 (Docker VM aarch64, 8 CPUs, 7.65 GiB, CPU only). Image 
 - **Router mode.** `... server-b13043 --models-dir /models --embeddings --no-webui` with both GGUFs: `/v1/models` lists both as "unloaded"; the request's `model` selects the model and loads it on demand (both 384 dims, norm 1.0); an unknown `model` gets 400; RSS with both loaded 175.2 MiB. Default pooling for bge (from GGUF metadata) vs an explicit `--pooling cls` server: cosine 1.00000003. Verdict: **confirmed**.
 - **Router discovery.** A `.gguf` at the top of `--models-dir` gets its file stem as id; one at `<dir>/<file>.gguf` gets the directory name (`BAAI--x@abc1234`); one two levels down (`<repo>/<sha>/<file>.gguf`) is not found. A directory added after start is not listed and its id gets 400; `POST /models/load` exists but answers 404 for an id the router has not discovered ("model is already running" 400 for a known one). Verdict: **changed** (downloads go to `<models>/<repo--name>@<sha7>/<file>.gguf`, and the server must restart to see a new download).
 - **Compose restart loop (addendum, plan task 2).** Worktree stack (`API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait`, then `docker compose --profile local-embeddings up -d embeddings`): healthy on `/health` with an empty `hf_models`. `CompendiumLabs/bge-small-en-v1.5-gguf` downloaded through `POST /api/v1/embeddings/models/download` (ready in about 40 s); within 10 s the loop had restarted the router and `/v1/models` listed `CompendiumLabs--bge-small-en-v1.5-gguf@d32f8c0`; `/v1/embeddings` from the worker returned 384 dims. A second download (`second-state/All-MiniLM-L6-v2-Embedding-GGUF`, Q8_0) restarted it again (3 router starts in the log): both ids listed, both embed at 384 dims, and the loaded child `llama-server` of the old router was gone from `ps` (no orphan). `docker compose restart embeddings` took under 1 s (tini forwards the stop). Verdict: **confirmed**.
+
+## Real refusal check
+
+- Command (run once, 2026-12-25, this worktree's stack, `API_PORT=8100 WEB_PORT=3200 ./start.sh -d --wait`): `POST /api/v1/experiments` and `POST /api/v1/experiments/{id}/run` on a copy of the T20 volumes (the Transformer paper, already indexed with `text-embedding-3-small`), with the new seeded answer prompt, `gpt-6-luna`, top 8, a context budget of 8000 tokens and query rewriting off. The dataset was the 24 benchmark questions plus 7 held-out questions that are not in the prompt or its tests. Then one 3-turn chat through `POST /api/v1/conversations/{id}/messages`. The one-shot scripts were not kept.
+- Calls and cost: 31 answer calls in the experiment (none retried, $0.0195) and 3 in the chat ($0.0013). In total 34 calls and $0.0208, with query-embedding tokens estimated. The prompt was not revised and nothing was repeated. The experiment used 167,464 input and 5,416 output tokens; latency p50 1833 ms, p95 5859 ms.
+
+| Questions | Count | Refused | Answered with citations |
+| --- | --- | --- | --- |
+| Benchmark, answerable | 21 | 0 | 21 |
+| Benchmark, unanswerable (tf-010, tf-023, tf-024) | 3 | 3 | 0 |
+| Held-out, unanswerable | 5 | 5 | 0 |
+| Held-out, partly answerable | 2 | 0 | 2 |
+
+- Held-out unanswerable, all refused: accuracy on ImageNet; how many people judged the translations by hand; BLEU for English to Japanese; the capital of Australia; inference latency per sentence.
+- Held-out partly answerable, both answered and both named the gap. BLEU for German and Japanese: "28.4 BLEU on English-to-German. The supplied evidence does not give a score for English-to-Japanese." GPUs and their cost: "8 P100 GPUs", with the training cost in FLOPs and "the evidence gives no monetary cost".
+- Metrics of the run: correct abstention 1.0 (8), false abstention 0.0 (23), valid citations 43 of 43. No stored answer contained the token.
+- Chat: turn 1 (encoder layers) and turn 3 (dropout rate) were answered with citations. Turn 2 (which GPU cloud provider) was refused, stored with no citations, and the chat page showed the fixed text with "No supporting evidence found".
+- Before the change: in the published T20 run the same three benchmark questions were declined in words, and 0 of 6 answers counted as an abstention.
+- Not measured: whether the answers are correct (no judge ran), other papers and models, repetitions, and follow-up questions with query rewriting on. Eight unanswerable questions are too few to give a rate.
+- Verdict: confirmed on this small sample.

@@ -2,7 +2,7 @@
 
 ## Read this first
 
-- **Refusing unanswerable questions is not yet measured with a real model.** The app now has an explicit refusal ([below](#refusing-unanswerable-questions-2026-12-24)), but the published run is older. In that run, on the 3 unanswerable cases, both prompt versions scored 0 of 3: the answers decline in words but also cite sources. The judge flagged 0 of 3 for one version and 1 of 3 for the other. Details in [`results.md`](results.md).
+- **Refusing unanswerable questions is measured on a small sample only.** One run on 2026-12-25 with `gpt-6-luna` refused all 8 unanswerable questions and answered the other 23 ([`spike.md`](spike.md#real-refusal-check)). That is one paper, one model and one repetition, and nobody checked whether the answers are correct. The published run in [`results.md`](results.md) is older than the refusal: there both prompt versions scored 0 of 3, because the answers decline in words but also cite sources.
 - **The evidence is small.** One paper, 24 evaluation cases, two prompt versions, one run. The numbers describe that run; they do not show that one version is better, or how the app does on other documents.
 - **Your content goes to OpenAI.** Document text and images (for summaries), text to embed when an OpenAI embedding model is selected, questions, retrieved evidence and judged answers are sent to the configured provider. Do not upload documents you may not share with it.
 - **One user, no login.** Anyone who can reach the ports can read, change and delete everything. Do not expose the app publicly.
@@ -22,7 +22,7 @@ Measurements are in [`spike.md`](spike.md).
 - **Containers run as root.** `backend/Dockerfile` has no `USER`, so the api and worker processes run as root (the frontend runs as `node`). Acceptable for the local single-user MVP, not for a public deployment.
 - **Oversized-table split not exercised.** The S3 paper has no table above the chunk limit, so the path that splits an oversized table (and the one `TableChunk` seen in token mode) was not tested (Task 8).
 - **hi_res memory.** One partition process peaked at about 2.2 GiB RSS on a 7.65 GiB Docker VM. Concurrent partitions were not measured; keep worker concurrency low.
-- **`gpt-6.2-astra` is unmeasured.** It is the fallback default model, but the real runs used `gpt-6-luna` (`spike.md`, `results.md`). Its `temperature` acceptance and tiktoken behaviour are unknown. A real refusal was never seen either: refusal handling is tested with fakes only.
+- **`gpt-6.2-astra` is unmeasured.** It is the fallback default model, but the real runs used `gpt-6-luna` (`spike.md`, `results.md`). Its `temperature` acceptance and tiktoken behaviour are unknown. A refusal by the provider itself (its safety refusal, not the app's `[NO_ANSWER]`) was never seen either: that handling is tested with fakes only.
 - **CI does not boot the full stack.** GitHub Actions runs only `backend` (ruff, unit, integration against service containers plus a worker) and `frontend` (lint, typecheck, unit tests, build). The full Compose stack (`./start.sh`, `/ready`, the integration tests inside the worker) is verified locally in each card's QA step, not in CI.
 - **Licences were not fully reviewed.** The project is AGPL-3.0-only (`decisions.md`). `THIRD_PARTY_NOTICES.md` covers direct dependencies; transitive ones and model weights were not all reviewed.
 - **Spike scope.** One machine (Apple M5 Max host, Docker VM 7.65 GiB, aarch64 containers), one paper, mostly one run per setting; the SQLite bind-mount leg ran through Docker Desktop file sharing, not natively on macOS. The S7 tables use tiny rows and `time.sleep` for lock hold time.
@@ -289,7 +289,8 @@ Measurements are in [`spike.md`](spike.md).
 
 The reasons are in [decisions.md](decisions.md#refusing-unanswerable-questions-2026-12-24).
 
-- **It depends on the model following the prompt.** If it declines in its own words, the reply is shown as a normal answer with any citations it wrote. The effect on real answers has not been measured yet; the automated tests use a fake model.
+- **It depends on the model following the prompt.** If it declines in its own words, the reply is shown as a normal answer with any citations it wrote. This did not happen in the one small real run ([`spike.md`](spike.md#real-refusal-check)), but it can. The automated tests use a fake model.
+- **Follow-up questions with query rewriting on are not measured.** The real run and the real chat had rewriting off.
 - **Customised prompts do not get the refusal text.** Add this to the system text of the answer prompt and save a new version: "If the evidence does not contain the answer, reply with exactly [NO_ANSWER] and nothing else."
 - **Saved configurations and experiments keep the prompt version they name.** Select the new version in them to use it.
 - **A reply that starts with the token is always a refusal,** also when a document contains that text and the model begins its answer by repeating it. A token later in the reply is removed, so an answer cannot quote it.
