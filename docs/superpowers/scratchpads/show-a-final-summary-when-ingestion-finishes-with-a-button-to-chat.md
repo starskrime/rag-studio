@@ -13,7 +13,7 @@ feat/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 .claude/worktrees/show-a-final-summary-when-ingestion-finishes-with-a-button-to-chat
 
 ## Head
-ab1c1c5
+5660709
 
 ## Step
 9 Ship
@@ -23,8 +23,8 @@ none
 
 ## Done
 - [x] Size — small, Accept on the card
-- [x] Build — 3805bcc (helpers), abe7637 (summary), 16c676e (UI spec)
-- [x] Review — 5 findings (2 Important), all fixed in the one fix round, ab1c1c5
+- [x] Build — c797058 (helpers), 0e46c1e (summary), 3e53fd5 (UI spec)
+- [x] Review — 5 findings (2 Important), all fixed in the one fix round, 5660709 (ab1c1c5 before the rebase on v0.43.0)
 - [x] Final review and QA — nothing new found; real run viewed on desktop and mobile
 - [ ] Ship
 
@@ -32,7 +32,7 @@ none
 none
 
 ## Next action
-Ship: merge the branch to main per the card-lead ship phase, then move the card. Not pushed, not merged yet.
+Wait for CI run 51847008190 (v0.43.0) to succeed, then board.py ship; if it fails, do not ship. Not pushed, not merged yet.
 
 ## Plan
 1. src/lib/runs.ts: stageCount takes several keys and sums them ("unavailable" if one is missing); formatDuration(ms). Vitest first.
@@ -59,6 +59,10 @@ The five review findings are fixed in ab1c1c5. Remaining, accepted:
 - Note: stage durations of a minute or more now also read "N min N s" in the stage list.
 
 ## Tests
+At 5660709, after the rebase on main b94f27d (frontend/ identical to ab1c1c5), in the worktree's frontend/:
+- npx vitest run src/lib/explorer.test.ts src/lib/runs.test.ts src/lib/tokens.test.ts: 27 passed
+- npx playwright test e2e/ui/run-summary.spec.ts --project=desktop --project=tablet --project=mobile: 21 passed
+
 At ab1c1c5, in the worktree's frontend/:
 - npx playwright test e2e/ui/run-summary.spec.ts e2e/ui/navigation.spec.ts e2e/ui/gallery.spec.ts --project=desktop --project=tablet --project=mobile: 77 passed, 43 skipped
 - npx vitest run src/lib/explorer.test.ts src/lib/runs.test.ts src/lib/tokens.test.ts: 27 passed
@@ -80,8 +84,25 @@ Facts from the Lead, read on main at e4e6c47 and in the user's real run (read-on
 - Tokens of a retried stage: check whether the last attempt's counts cover the whole run before calling them the run's total.
 - Cases to cover: old finished runs opened from history, runs with nothing summarized, diagnostic runs and runs whose index is not the one chat uses, failed and cancelled runs (no success summary), selecting a stage still works.
 
+## Evidence
+
+- Tests: `npx playwright test e2e/ui/run-summary.spec.ts --project=desktop --project=tablet --project=mobile` -> 21 passed (35.2s) (on 5660709)
+- Diff: 9 files changed, 241 insertions(+), 24 deletions(-)
+- Commits: 5660709 fix: run summary counts this document's records and comes into view when the run finishes; 3e53fd5 test: cover the run summary in the mocked UI suite; 0e46c1e feat: show a final summary with a chat button when a run completes; c797058 feat: sum several stage counts and format durations in minutes
+- Open findings: The five review findings are fixed in ab1c1c5. Remaining, accepted: - Minor, known limit (docs/limitations.md): Indexed records can be too high when a local or connection model skips too-long records in an index with several documents. - Note: stage durations of a minute or more now also read "N min N s" in the stage list.
+- Note: branch not rebased on main
+- [x] A completed run shows Document ingested successfully with size, partitions, chunks, summaries, embeddings, indexed records, tokens and time, with no stage clicked — run-summary.spec.ts 'a finished run shows every total of that run without a click' passed on desktop, tablet and mobile (mocked API); read-only QA at ab1c1c5 on a real finished run showed all eight
+- [x] Every number comes from that run's stages, a missing count reads unavailable, and failed or cancelled runs show no success summary — run-summary.spec.ts 'a count the run did not report reads unavailable' and the failed and cancelled run tests passed at 5660709; vitest runs and explorer helpers passed
+- [x] The Go to Chat Playground button opens the chat for that run's knowledge base — run-summary.spec.ts asserts the href and the opened URL /chat?kb=k1; in read-only QA the button opened the real run's knowledge base
+
+## Retro
+
+- Slowed us: The rebase on v0.43.0 changed no frontend file; a live run finishing on the real stack was not tried, only the mocked transition.
+- Fix waves: 1
+- Open findings at ship: The five review findings are fixed in ab1c1c5. Remaining, accepted: - Minor, known limit (docs/limitations.md): Indexed records can be too high when a local or connection model skips too-long records in an index with several documents. - Note: stage durations of a minute or more now also read "N min N s" in the stage list.
+
 ## Release
-none
+When a document finishes processing, its pipeline page now shows "Document ingested successfully" by itself, with the document size, partitions, chunks, summaries, embeddings, indexed records, AI tokens and processing time of that run. A Go to Chat Playground button opens the chat for its knowledge base. A number the run did not record reads "unavailable", and failed or cancelled runs show no success message.
 
 ## Ledger
 none
