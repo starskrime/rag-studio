@@ -54,9 +54,16 @@ describe("Markdown rendering", () => {
   test("renders a GFM table", () => {
     expect(html("| a | b |\n|---|---|\n| 1 | 2 |")).toContain("<table");
   });
-  test("an unterminated $$ is plain text while streaming and a closed one renders", () => {
-    expect(html("$$x^2", true)).not.toContain('class="katex');
-    expect(html("$$x^2$$", true)).toContain('class="katex');
+  test("a streamed formula appears only once it is closed", () => {
+    const answer = "Use \\(\\frac{a}{b}\\) and\n\\[\ny\n=\nx\n\\]\n`\\(code\\)` [S1]";
+    for (let end = 1; end < answer.indexOf("`"); end++) {
+      const page = document.createElement("div");
+      page.innerHTML = html(answer.slice(0, end), true);
+      expect(page.querySelector(".katex-error, h1")).toBeNull();
+      page.querySelectorAll(".katex").forEach((formula) => formula.remove());
+      expect("Use  and\n\n").toContain(page.textContent!.trimEnd());
+    }
+    expect(html(answer, true)).toBe(html(answer));
   });
   test("a recursive macro terminates", { timeout: 2000 }, () => {
     expect(() => html("$$\\def\\a{\\a\\a}\\a$$")).not.toThrow();

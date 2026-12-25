@@ -35,12 +35,28 @@ describe("applyChatEvent", () => {
 });
 
 describe("holdUnterminatedMath", () => {
-  test("escapes the last $$ when the count is odd", () => {
-    expect(holdUnterminatedMath("a $$x^2$$ b $$y")).toBe("a $$x^2$$ b \\$\\$y");
+  test.each([
+    ["a \\(x\\) b \\(\\frac{1}{", "a \\(x\\) b "],
+    ["a\n\\[\ny\n=\n", "a\n"],
+    ["a $$x^2$$ b $$y", "a $$x^2$$ b "],
+    ["a \\(x\\", "a "],
+    ["a \\", "a "],
+    ["`\\(` then \\(x", "`\\(` then "],
+    ["\\\\(c) \\(x", "\\\\(c) "],
+  ])("hides the unfinished formula at the end of %j", (text, shown) => {
+    expect(holdUnterminatedMath(text)).toBe(shown);
   });
-  test("leaves balanced and math-free text alone", () => {
-    expect(holdUnterminatedMath("$$x$$")).toBe("$$x$$");
-    expect(holdUnterminatedMath("plain")).toBe("plain");
+  test.each([
+    "plain [1](x) costs $5 or $10",
+    "$$x$$ \\(y\\) \\[z\\]",
+    "`\\(x",
+    "`a` and `\\(x`",
+    "```tex\n\\[\nx",
+    "~~~\n$$x",
+    "\\\\(c",
+    "never closed \\(x\n\nnext paragraph",
+  ])("leaves %j alone", (text) => {
+    expect(holdUnterminatedMath(text)).toBe(text);
   });
 });
 

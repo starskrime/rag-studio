@@ -144,11 +144,14 @@ export function applyChatEvent(state: StreamState, event: ChatEvent): StreamStat
   }
 }
 
-/** While streaming, an odd number of `$$` leaves the last one as literal text so an open block does not render half a formula. */
+// $1 keeps what is complete: code, closed formulas, escapes. What is left at the end is an open formula, or a lone backslash that may start one.
+// An open \( stops at a blank line, where the parser gives up on it too.
+const OPEN_MATH =
+  /((`+|~~~)[\s\S]*?(?:\2|$)|\\\((?:(?!\n\n)[\s\S])*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\[^([])|(?:\\\((?:(?!\n\n)[\s\S])*|(?:\\\[|\$\$)[\s\S]*|\\)$/g;
+
+/** While streaming, hides a formula until its closing delimiter arrives, so raw or half-typeset LaTeX never flashes. */
 export function holdUnterminatedMath(text: string): string {
-  if ((text.split("$$").length - 1) % 2 === 0) return text;
-  const at = text.lastIndexOf("$$");
-  return `${text.slice(0, at)}\\$\\$${text.slice(at + 2)}`;
+  return text.replace(OPEN_MATH, "$1");
 }
 
 const EVENT_TYPES = ["message.created", "retrieval", "delta", "citations", "final", "error"] as const;
